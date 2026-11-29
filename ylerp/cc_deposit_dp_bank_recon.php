@@ -162,6 +162,11 @@ function dbr_ensure($conn) {
         INDEX idx_recon (recon_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+    /* a bank credit can be used in parts: alloc = the part of the credit used by this reconciliation (NULL = all of it) */
+    if (!dbr_has_col($conn, 'cc_dp_bank_recon_bank', 'alloc')) dbr_q($conn, "ALTER TABLE cc_dp_bank_recon_bank ADD COLUMN alloc DECIMAL(15,2) NULL AFTER credit");
+    $ix = dbr_q($conn, "SHOW INDEX FROM cc_dp_bank_recon_bank WHERE Key_name = 'uq_txn'");
+    if ($ix && mysqli_num_rows($ix) > 0) dbr_q($conn, "ALTER TABLE cc_dp_bank_recon_bank DROP INDEX uq_txn, ADD INDEX idx_txn (bank_txn_id)");
+
     /* snapshot of what was NOT reconciled when the batch was saved */
     dbr_q($conn, "CREATE TABLE IF NOT EXISTS cc_dp_bank_recon_batch_unrec (
         id               INT AUTO_INCREMENT PRIMARY KEY,
@@ -304,11 +309,29 @@ function dbr_collectors($conn) {
     return [$by_ref, $by_key];
 }
 
+/* the part of each bank credit already used by reconciliations: [bank_txn_id => amount] */
+function dbr_txn_used($conn, $ids) {
+    $o = []; $ids = array_filter(array_map('intval', (array)$ids)); if (!$ids) return $o;
+    $r = dbr_q($conn, "SELECT bank_txn_id, SUM(COALESCE(alloc, credit)) FROM cc_dp_bank_recon_bank WHERE bank_txn_id IN (" . dbr_ids($ids) . ") GROUP BY bank_txn_id");
+    while ($r && ($x = mysqli_fetch_row($r))) $o[(int)$x[0]] = round((float)$x[1], 2);
+    return $o;
+}
+/* set a bank credit's status from its allocations: nothing used → open; part used → 'partial'; all used → reconciled */
+function dbr_txn_restatus($conn, $tid) {
+    $tid = (int)$tid;
+    $r = dbr_q($conn, "SELECT t.credit, (SELECT SUM(COALESCE(b.alloc, b.credit)) FROM cc_dp_bank_recon_bank b WHERE b.bank_txn_id = t.id) used,
+                              (SELECT MAX(b.recon_id) FROM cc_dp_bank_recon_bank b WHERE b.bank_txn_id = t.id) rid FROM bank_statement_transactions t WHERE t.id = $tid");
+    $x = $r ? mysqli_fetch_assoc($r) : null; if (!$x) return;
+    $used = round((float)$x['used'], 2); $cr = round((float)$x['credit'], 2);
+    if ($used <= 0.005) dbr_q($conn, "UPDATE bank_statement_transactions SET recon_status = NULL, recon_source = NULL, recon_category = NULL, recon_ref_id = NULL, recon_remark = NULL, recon_by = NULL, recon_at = NULL WHERE id = $tid");
+    else dbr_q($conn, "UPDATE bank_statement_transactions SET recon_status = '" . ($used < $cr - 0.005 ? 'partial' : 'reconciled') . "', recon_source = '" . DBR_SOURCE . "', recon_ref_id = " . (int)$x['rid'] . " WHERE id = $tid");
+}
+
 /* rebuild the bank-side remark kept on a deposit, from all its saved reconciliations */
 function dbr_refresh_deposit_remark($conn, $deposit_id) {
     $deposit_id = (int)$deposit_id;
     $parts = [];
-    $r = dbr_q($conn, "SELECT r.id, r.delivery_person, r.status, bt.batch_no, b.transaction_date, b.credit, b.description
+    $r = dbr_q($conn, "SELECT r.id, r.delivery_person, r.status, bt.batch_no, b.transaction_date, b.credit, b.alloc, b.description
                          FROM cc_dp_bank_recon_deposits rd
                          JOIN cc_dp_bank_recon r      ON r.id = rd.recon_id
                          JOIN cc_dp_bank_recon_bank b ON b.recon_id = r.id
@@ -318,7 +341,7 @@ function dbr_refresh_deposit_remark($conn, $deposit_id) {
     if ($r) while ($row = mysqli_fetch_assoc($r)) {
         $parts[] = ($row['batch_no'] ? $row['batch_no'] . ' ' : '') . 'Recon #' . $row['id']
                  . ' (' . $row['delivery_person'] . ($row['status'] !== 'reconciled' ? ', with difference' : '') . '): '
-                 . 'Bank ' . $row['transaction_date'] . ' Rs ' . dbr_money($row['credit']) . ' — ' . dbr_norm($row['description']);
+                 . 'Bank ' . $row['transaction_date'] . ' Rs ' . dbr_money($row['alloc'] !== null ? $row['alloc'] : $row['credit']) . ($row['alloc'] !== null && (float)$row['alloc'] < (float)$row['credit'] - 0.005 ? ' (part of Rs ' . dbr_money($row['credit']) . ')' : '') . ' — ' . dbr_norm($row['description']);
     }
     $txt = $parts ? implode(' || ', $parts) : null;
     $st = mysqli_prepare($conn, "UPDATE cc_cash_deposit_dp SET bank_recon_remark = ? WHERE id = ?");
@@ -435,6 +458,10 @@ function dbr_run($conn, $o) {
         $b_to   = date('Y-m-d', strtotime($o['dd_to'] . " +$tol days"));
     }
     $R['bank_range'] = [$b_from, $b_to];
+    /* split / partly used credits are matched within ±3 days (dbr_combine): load those days too; the extra credits that
+       match nothing are not listed here (a run of their own dates lists them) */
+    $wx = max(0, 3 - $tol); $rng = [$b_from, $b_to];
+    if ($wx > 0) { $b_from = date('Y-m-d', strtotime($b_from . " -$wx days")); $b_to = date('Y-m-d', strtotime($b_to . " +$wx days")); }
 
     $bunits = []; $seen = [];
     $type = (string)$o['type'];
@@ -454,10 +481,16 @@ function dbr_run($conn, $o) {
         $dk = $t['transaction_date'] . '|' . dbr_norm($t['description']) . '|' . $t['credit'] . '|' . $t['balance'];
         if (isset($seen[$dk])) continue;
         $seen[$dk] = true;
-        if ($t['recon_status'] !== null && $t['recon_status'] !== '') { $R['already']['bank']++; continue; }
+        if ($t['recon_status'] === 'partial') {                         /* used in part before: its balance is open */
+            $usedP = dbr_txn_used($conn, [$t['id']])[(int)$t['id']] ?? 0.0;
+            $bal = round((float)$t['credit'] - $usedP, 2);
+            if ($bal <= 0.005) { $R['already']['bank']++; continue; }
+            $t['description'] .= ' [balance of Rs ' . dbr_money($t['credit']) . ']'; $t['credit'] = $bal;
+        } elseif ($t['recon_status'] !== null && $t['recon_status'] !== '') { $R['already']['bank']++; continue; }
 
         $t['credit'] = (float)$t['credit'];
-        $R['totals']['bank'] += $t['credit']; $R['totals']['bank_cnt']++;
+        $inRng = $t['transaction_date'] >= $rng[0] && $t['transaction_date'] <= $rng[1];      /* the extra ±3 days are for matching only */
+        if ($inRng) { $R['totals']['bank'] += $t['credit']; $R['totals']['bank_cnt']++; }
         $refs = dbr_extract_refs($t['description'] . ' ' . $t['reference']);
         $dp = ''; $ref = '';
         foreach ($refs as $c) if (isset($by_ref[$c])) { $dp = $by_ref[$c]; $ref = $c; break; }
@@ -466,7 +499,7 @@ function dbr_run($conn, $o) {
         $u = ['dp' => $dp, 'key' => $dp !== '' ? dbr_key($dp) : '', 'date' => $t['transaction_date'],
               'amount' => round($t['credit'], 2), 'txns' => [$t], 'ref' => $ref, 'used' => false];
         if ($dp === '') {
-            $R['bank_only'][] = ['g' => $u, 'why' => $refs ? 'Ref ' . $ref . ' is not in Cash Collectors' : 'No ref number in the description'];
+            if ($inRng) $R['bank_only'][] = ['g' => $u, 'why' => $refs ? 'Ref ' . $ref . ' is not in Cash Collectors' : 'No ref number in the description'];
             continue;
         }
         $bunits[] = $u;
@@ -502,7 +535,7 @@ function dbr_run($conn, $o) {
     foreach ($dunits as $du) if (!$du['used']) {
         $R['dep_only'][] = ['g' => $du, 'why' => isset($by_key[$du['key']]) ? 'No bank transaction found for this deposit' : 'Delivery person has no ref code in Cash Collectors'];
     }
-    foreach ($bunits as $bu) if (!$bu['used']) {
+    foreach ($bunits as $bu) if (!$bu['used'] && $bu['date'] >= $rng[0] && $bu['date'] <= $rng[1]) {
         $R['bank_only'][] = ['g' => $bu, 'why' => 'No matching deposit for this delivery person'];
     }
     usort($R['pairs'], function ($a, $b) { return strcmp($a['d']['date'], $b['d']['date']) ?: strcasecmp($a['d']['dp'], $b['d']['dp']); });
@@ -607,20 +640,33 @@ function dbr_save_item($conn, $it, &$ctx) {
                                 JOIN bank_statement_uploads u ON u.id = t.upload_id
                                WHERE t.id IN (" . dbr_ids($txnIds) . ")");
     while ($r && ($row = mysqli_fetch_assoc($r))) $txns[(int)$row['id']] = $row;
+    $usedNow = dbr_txn_used($conn, $txnIds);
     foreach ($txnIds as $tid) {
         if (!isset($txns[$tid])) throw new DbrUserError('A bank transaction no longer exists.');
         $t = $txns[$tid];
-        if ($t['recon_status'] !== null && $t['recon_status'] !== '') throw new DbrUserError('A bank transaction is already reconciled.');
+        if ($t['recon_status'] !== null && $t['recon_status'] !== '' && $t['recon_status'] !== 'partial') throw new DbrUserError('A bank transaction is already reconciled.');
         if ((int)$t['account_id'] !== $ctx['account'] || ($ctx['type'] !== '' && strtoupper($t['bank_type']) !== $ctx['type'])) {
             throw new DbrUserError('A bank transaction is not from the bank account in Settings.');
         }
         if ((float)$t['credit'] <= 0) throw new DbrUserError('A bank transaction is not a credit.');
-        $bankTotal += (float)$t['credit'];
+        $txns[$tid]['avail'] = round((float)$t['credit'] - ($usedNow[$tid] ?? 0), 2);           /* what is left of the credit */
+        if ($txns[$tid]['avail'] <= 0.005) throw new DbrUserError('A bank transaction is already reconciled.');
+        $bankTotal += $txns[$tid]['avail'];
         $txnDates[$t['transaction_date']] = true;
     }
 
     $depTotal  = round($depTotal, 2);
     $bankTotal = round($bankTotal, 2);
+    /* how much of each credit this reconciliation uses: all that is left — or, for a partial match (credits more than the deposit),
+       only the deposit amount; the balance stays open for another deposit */
+    $left = (!empty($it['partial']) && $bankTotal > $depTotal + 0.005) ? $depTotal : null;
+    foreach ($txnIds as $tid) {
+        $a = $txns[$tid]['avail'];
+        if ($left !== null) { $a = min($a, $left); $left = round($left - $a, 2); }
+        $txns[$tid]['alloc'] = round($a, 2);
+    }
+    $txnIds = array_values(array_filter($txnIds, function ($tid) use ($txns) { return $txns[$tid]['alloc'] > 0.005; }));
+    $bankTotal = round(array_sum(array_map(function ($tid) use ($txns) { return $txns[$tid]['alloc']; }, $txnIds)), 2);
     $diff      = round($bankTotal - $depTotal, 2);
     if (abs($diff) >= 0.005 && !$allowDif) throw new DbrUserError('Amounts no longer tally. Run the reconcile again.');
     $status = abs($diff) < 0.005 ? 'reconciled' : 'difference';
@@ -673,10 +719,11 @@ function dbr_save_item($conn, $it, &$ctx) {
                 . ' | by ' . $user . ' on ' . $now
                 . ($ctx['remark'] !== '' ? ' | Note: ' . $ctx['remark'] : '');
 
-    $stB = mysqli_prepare($conn, "INSERT INTO cc_dp_bank_recon_bank (recon_id, bank_txn_id, transaction_date, description, credit) VALUES (?,?,?,?,?)");
+    $stB = mysqli_prepare($conn, "INSERT INTO cc_dp_bank_recon_bank (recon_id, bank_txn_id, transaction_date, description, credit, alloc) VALUES (?,?,?,?,?,?)");
     $stU = mysqli_prepare($conn, "UPDATE bank_statement_transactions
-                                     SET recon_status = ?, recon_source = ?, recon_category = ?, recon_ref_id = ?, recon_remark = ?, recon_by = ?, recon_at = ?
-                                   WHERE id = ? AND (recon_status IS NULL OR recon_status = '')");
+                                     SET recon_status = ?, recon_source = ?, recon_category = ?, recon_ref_id = ?,
+                                         recon_remark = IF(recon_status = 'partial' AND recon_remark IS NOT NULL, CONCAT(recon_remark, ' || ', ?), ?), recon_by = ?, recon_at = ?
+                                   WHERE id = ? AND (recon_status IS NULL OR recon_status = '' OR recon_status = 'partial')");
     $src = DBR_SOURCE;
     $cat = DBR_CATEGORY;
     foreach ($txnIds as $tid) {
@@ -684,9 +731,12 @@ function dbr_save_item($conn, $it, &$ctx) {
         $desc = dbr_norm($t['description'] . ($t['reference'] ? ' ' . $t['reference'] : ''));
         $cr   = (float)$t['credit'];
         $td   = $t['transaction_date'];
-        mysqli_stmt_bind_param($stB, 'iissd', $rid, $tid, $td, $desc, $cr);
+        $al   = (float)$t['alloc'];
+        mysqli_stmt_bind_param($stB, 'iissdd', $rid, $tid, $td, $desc, $cr, $al);
         if (!mysqli_stmt_execute($stB)) throw new DbrUserError('A bank transaction is already reconciled.');
-        mysqli_stmt_bind_param($stU, 'sssisssi', $status, $src, $cat, $rid, $bankRemark, $user, $now, $tid);
+        $tStatus = $t['avail'] - $al > 0.005 ? 'partial' : $status;          /* a balance left → partial, open for another deposit */
+        $rem = $bankRemark . ($tStatus === 'partial' ? ' | Used Rs ' . dbr_money($al) . ', balance Rs ' . dbr_money($t['avail'] - $al) . ' open' : '');
+        mysqli_stmt_bind_param($stU, 'sssissssi', $tStatus, $src, $cat, $rid, $rem, $rem, $user, $now, $tid);
         mysqli_stmt_execute($stU);
         if (mysqli_stmt_affected_rows($stU) !== 1) throw new DbrUserError('A bank transaction was just reconciled by someone else.');
     }
@@ -718,7 +768,10 @@ function dbr_delete_batch($conn, $bid) {
                                     SET recon_status = NULL, recon_source = NULL, recon_category = NULL, recon_ref_id = NULL,
                                         recon_remark = NULL, recon_by = NULL, recon_at = NULL
                                   WHERE recon_source = '" . DBR_SOURCE . "' AND recon_ref_id IN ($in)");
+            $tids = []; $r = mysqli_query($conn, "SELECT DISTINCT bank_txn_id FROM cc_dp_bank_recon_bank WHERE recon_id IN ($in)");
+            while ($r && ($row = mysqli_fetch_row($r))) $tids[] = (int)$row[0];
             mysqli_query($conn, "DELETE FROM cc_dp_bank_recon_bank     WHERE recon_id IN ($in)");
+            foreach ($tids as $tid) dbr_txn_restatus($conn, $tid);           /* credits used by other batches too keep their status */
             mysqli_query($conn, "DELETE FROM cc_dp_bank_recon_deposits WHERE recon_id IN ($in)");
             mysqli_query($conn, "DELETE FROM cc_dp_bank_recon          WHERE id IN ($in)");
         }
@@ -908,13 +961,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
 
         list($by_ref, ) = dbr_collectors($conn);
         $bt = $eff['type']; $acc = $eff['account'];
-        $st = mysqli_prepare($conn, "SELECT t.id, t.transaction_date, t.description, t.reference, t.credit, t.balance
+        $st = mysqli_prepare($conn, "SELECT t.id, t.transaction_date, t.description, t.reference, t.credit, t.balance, t.recon_status
                                        FROM bank_statement_transactions t
                                        JOIN bank_statement_uploads u ON u.id = t.upload_id
                                       WHERE u.account_id = ? " . ($bt !== '' ? "AND UPPER(u.bank_type) = ?" : "AND ? = ''") . "
                                         AND t.transaction_date BETWEEN ? AND ?
                                         AND t.credit > 0
-                                        AND (t.recon_status IS NULL OR t.recon_status = '')
+                                        AND (t.recon_status IS NULL OR t.recon_status = '' OR t.recon_status = 'partial')
                                       ORDER BY t.transaction_date, t.id
                                       LIMIT 2000");
         mysqli_stmt_bind_param($st, 'isss', $acc, $bt, $from, $to);
@@ -929,8 +982,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
             $dp = ''; $ref = '';
             foreach ($refs as $c) if (isset($by_ref[$c])) { $dp = $by_ref[$c]; $ref = $c; break; }
             if ($ref === '' && $refs) $ref = $refs[0];
+            $full = round((float)$t['credit'], 2); $bal = $full;
+            if (($t['recon_status'] ?? '') === 'partial') { $bal = round($full - (dbr_txn_used($conn, [$t['id']])[(int)$t['id']] ?? 0), 2); if ($bal <= 0.005) continue; }
             $rows[] = ['id' => (int)$t['id'], 'date' => $t['transaction_date'], 'desc' => dbr_norm($t['description'] . ' ' . $t['reference']),
-                       'credit' => round((float)$t['credit'], 2), 'ref' => $ref, 'dp' => $dp, 'key' => $dp !== '' ? dbr_key($dp) : '', 'refs' => $refs];
+                       'credit' => $bal, 'full' => $full, 'partial' => $bal < $full - 0.005 ? 1 : 0, 'ref' => $ref, 'dp' => $dp, 'key' => $dp !== '' ? dbr_key($dp) : '', 'refs' => $refs];
         }
         mysqli_stmt_close($st);
         echo json_encode(['ok' => true, 'rows' => $rows], $JSON);
@@ -1600,7 +1655,7 @@ function dbr_diff_html($diff) {
                     <td style="white-space:nowrap;"><?php echo dbr_fmt_date($rc['txn_date']); ?></td>
                     <td style="min-width:220px;">
                         <?php foreach ($rc['txns'] as $t): ?>
-                            <span class="desc"><?php echo dbr_h($t['description']); ?><?php echo count($rc['txns']) > 1 ? ' — ' . dbr_money($t['credit']) : ''; ?></span>
+                            <span class="desc"><?php echo dbr_h($t['description']); ?><?php echo $t['alloc'] !== null && (float)$t['alloc'] < (float)$t['credit'] - 0.005 ? ' — used Rs ' . dbr_money($t['alloc']) . ' of ' . dbr_money($t['credit']) : (count($rc['txns']) > 1 ? ' — ' . dbr_money($t['credit']) : ''); ?></span>
                         <?php endforeach; ?>
                     </td>
                     <td class="num"><b><?php echo dbr_money($rc['bank_amount']); ?></b></td>
@@ -1833,9 +1888,10 @@ function dbr_diff_html($diff) {
         Object.keys(staged).forEach(function (k) {
             var s = staged[k], ids = Object.keys(s.txns).map(Number), sum = 0;
             ids.forEach(function (id) { sum += s.txns[id]; if (seen[id]) clash = 'A bank transaction picked manually for ' + s.data.dp + ' is also ticked in the auto list.'; seen[id] = 1; });
-            var hasDiff = Math.abs(r2(sum - s.data.amount)) >= 0.005;
+            var partial = r2(sum - s.data.amount) >= 0.005;           /* more than the deposit: only the deposit amount is used, the balance stays open */
+            var hasDiff = r2(s.data.amount - sum) >= 0.005;
             if (hasDiff) dif++;
-            items.push({row: k, method: 'manual', dp: s.data.dp, deposits: s.data.deposits, txns: ids, allow_diff: hasDiff ? 1 : 0});
+            items.push({row: k, method: 'manual', dp: s.data.dp, deposits: s.data.deposits, txns: ids, allow_diff: hasDiff ? 1 : 0, partial: partial ? 1 : 0});
         });
         if (clash) { toast(clash + ' Untick one of them.', 'err'); return; }
         var msg = items.length
@@ -1897,7 +1953,8 @@ function dbr_diff_html($diff) {
         document.getElementById('mrBankAmt').textContent = money(sum) + (n > 1 ? ' (' + n + ')' : '');
         if (!n) { d.textContent = '—'; d.className = ''; }
         else if (Math.abs(diff) < 0.005) { d.textContent = 'Tallied'; d.className = 'ok'; }
-        else { d.textContent = (diff > 0 ? '+' : '') + money(diff); d.className = 'bad'; }
+        else if (diff > 0) { d.textContent = 'Tallied · balance ' + money(diff) + ' stays open'; d.className = 'ok'; }   /* only the deposit amount is used */
+        else { d.textContent = money(diff); d.className = 'bad'; }
         mrAdd.disabled = n === 0;
     }
     function render() {
@@ -1922,7 +1979,7 @@ function dbr_diff_html($diff) {
             return '<tr class="' + cls + '" data-id="' + r.id + '">' +
                    '<td><input type="checkbox" ' + (on ? 'checked ' : '') + (busy ? 'disabled ' : '') + 'aria-label="Select transaction"></td>' +
                    '<td style="white-space:nowrap;">' + esc(fmtD(r.date)) + '</td>' +
-                   '<td><span class="desc">' + esc(r.desc) + '</span>' + (busy ? '<div class="muted">' + esc(busy) + '</div>' : '') + '</td>' +
+                   '<td><span class="desc">' + esc(r.desc) + '</span>' + (r.partial ? '<div class="muted" style="color:#b45309">Balance of Rs ' + money(r.full) + ' (part used before)</div>' : '') + (busy ? '<div class="muted">' + esc(busy) + '</div>' : '') + '</td>' +
                    '<td>' + (r.ref ? '<code>' + esc(r.ref) + '</code>' : '<span class="muted">—</span>') + '</td>' +
                    '<td>' + (r.dp ? esc(r.dp) : '<span class="muted">—</span>') + '</td>' +
                    '<td style="white-space:nowrap;"><span class="badge ' + (mobOk(r) ? 'b-ok' : 'b-no') + '" title="Mobile no ' + esc(cur.mobile || '(not saved in Cash Collectors)') + '">' + (mobOk(r) ? '✓' : '✗') + ' Mobile</span> ' +
@@ -1974,7 +2031,7 @@ function dbr_diff_html($diff) {
             var ids = Object.keys(s.txns), sum = 0; ids.forEach(function (id) { sum += s.txns[id]; });
             var diff = r2(sum - s.data.amount);
             msg.className = 'rowmsg info';
-            msg.textContent = 'Added to batch: ' + ids.length + ' bank txn(s), ' + money(sum) + (Math.abs(diff) < 0.005 ? ' — tallied' : ' — difference ' + money(diff));
+            msg.textContent = 'Added to batch: ' + ids.length + ' bank txn(s), ' + money(sum) + (Math.abs(diff) < 0.005 ? ' — tallied' : (diff > 0 ? ' — tallied, bank balance ' + money(diff) + ' stays open' : ' — difference ' + money(diff)));
             btn.innerHTML = '<i class="fa-solid fa-pen"></i> Change';
             ids.forEach(function (id) {
                 var b = document.querySelector('tr[data-txn="' + id + '"]');
