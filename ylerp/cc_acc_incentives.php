@@ -124,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
                 if (!isl_put($conn, $pid, $eid, $sk, $key, $use, $act, $gm, $earn, 0, 'sheet', $by, true) && $err === '') $err = mysqli_error($conn);
                 $put($eid, ci_lbl_pct($c), $use, json_encode(['act' => $act, 'gm' => $gm, 'src' => 'cc_acc_incentives']), $type);
                 if ($sec[4] || ci_opt($c, 'save_amt')) $put($eid, ci_lbl_amt($c), $earn, null, $type);   /* the salary sheet reads the amount */
+                else $put($eid, ci_lbl_amt($c), null, null, $type);    /* CC / ACC / MR work the tier out from the %: an old amount row would win over it */
                 $n++;
             }
             /* reimbursements the salary sheet reads only from Incentive Entry (SR): saved from live data (kept up to date by this page) */
@@ -430,7 +431,7 @@ function ciRow(tr){
     var p = a ? num(g && g.value.trim() !== '' ? g.value : a.value, mode) : rate;
     tds.forEach(function(td){ td.classList.remove('hit', 'fx'); td.textContent = ''; td.dataset.v = 0; });
     var fixed = tds[0].dataset.fixed ? parseFloat(tds[0].dataset.fixed) : 0;
-    if (fixed > 0 && a && (a.dataset.d || (g && g.dataset.d)) && sa) fixed = 0;   /* saving the % here replaces that amount */
+    if (fixed > 0 && a && (a.dataset.d || (g && g.dataset.d))) fixed = 0;   /* a % typed here replaces that amount (every tab) */
     if (fixed > 0) { tds[0].classList.add('hit', 'fx'); tds[0].textContent = fmt(fixed); tds[0].dataset.v = fixed; tds[0].title = 'Amount entered in Incentive Entry'; inc += fixed; return; }
     if (p !== null && mode === 'dmg') { for (var x = 0; x < tds.length; x++) { if (p <= parseFloat(tds[x].dataset.t) + 1e-9 && (parseFloat(tds[x].dataset.r) || 0) > 0) { hit = tds[x]; break; } } }   /* lower damage is better */
     else if (p !== null) tds.forEach(function(td){ var t = parseFloat(td.dataset.t), r = parseFloat(td.dataset.r) || 0; if (p >= t - 1e-9 && r > 0) hit = td; });

@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'inc_s
     $raw = trim(str_replace(',', '', (string)($_POST['amount'] ?? '')));
     if ($raw !== '' && (!is_numeric($raw) || (float)$raw < 0)) $out(false, 'Enter an amount (0 or more).');
     $by = (string)($_SESSION['username'] ?? $_SESSION['user_name'] ?? $_SESSION['full_name'] ?? 'system');
-    $err = isl_set_amount($conn, $pp, $eid, $sk, $key, $raw === '' ? null : round((float)$raw, 2), $by);
+    $err = isl_set_amount($conn, $pp, $eid, $sk, $key, $raw === '' ? null : round((float)$raw, 2), $by, $es[$eid][1] ?? null);
     $out($err === '', $err === '' ? 'Saved.' : $err);
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ov_save') {

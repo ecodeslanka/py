@@ -364,10 +364,19 @@ function isl_incentives($sk, $rows, $e, $all = false) {
 }
 /* an incentive amount typed in elsewhere (Live Salary Sheet): kept as an entered amount on the Incentives Sheet
    (null = cleared; before ISL_CUTOVER only incentive_sheet_entries, from it also the old rows the salary sheets read) */
-function isl_set_amount($conn, $period, $eid, $sk, $key, $amount, $by) {
+function isl_set_amount($conn, $period, $eid, $sk, $key, $amount, $by, $e = null) {
     $c = isl_comp($sk, $key); if (!$c || in_array($c[3], ['att', 'live'], true)) return 'This incentive cannot be edited here.';
     $pid = (int)$period['id'];
-    if (!isl_put($conn, $pid, $eid, $sk, $key, null, null, null, $amount, 1, 'sheet', $by, true)) return 'Could not save: ' . mysqli_error($conn);
+    /* an amount that is a tier of the designation's Salary Configuration is saved as that % (the Incentives Sheet shows the tier) */
+    $pct = null;
+    if ($amount !== null && $amount > 0 && $e && in_array($c[3], ['gm', 'act', 'dmg'], true)) {
+        $cfg = ci_cfgs($conn)[(int)($e['designation_id'] ?? 0)] ?? [];
+        foreach (ci_tiers($c, $cfg) as $t => $f) if (abs((float)($cfg[$f] ?? 0) - $amount) < 0.01) { $pct = (float)$t; break; }
+        if ($pct !== null && abs(ci_amount($c[3], ci_tiers($c, $cfg), $cfg, $pct) - $amount) >= 0.01) $pct = null;
+    }
+    $ok = $pct !== null ? isl_put($conn, $pid, $eid, $sk, $key, $pct, $pct, null, $amount, 0, 'sheet', $by, true)
+                        : isl_put($conn, $pid, $eid, $sk, $key, null, null, null, $amount, 1, 'sheet', $by, true);
+    if (!$ok) return 'Could not save: ' . mysqli_error($conn);
     if (isl_is_old($period)) return '';
     $type = ci_type_id($conn, isl_sections()[$sk][1]);
     $put = function ($label, $val) use ($conn, $pid, $eid, $type) {
@@ -375,6 +384,11 @@ function isl_set_amount($conn, $period, $eid, $sk, $key, $amount, $by) {
         ci_q($conn, "DELETE FROM incentive_entries WHERE employee_id = $eid AND payroll_period_id = $pid AND component_label = '$l'");
         if ($val !== null) ci_q($conn, "INSERT INTO incentive_entries (incentive_type_id, employee_id, payroll_period_id, component_label, amount, notes) VALUES ($type, $eid, $pid, '$l', '$val', NULL)");
     };
+    if ($pct !== null) {                                       /* the % for the salary sheets; the amount too where they read it */
+        $put(ci_lbl_pct($c), $pct);
+        $put(ci_lbl_amt($c), (isl_sections()[$sk][4] || ci_opt($c, 'save_amt')) ? $amount : null);
+        return '';
+    }
     $put(ci_lbl_amt($c), $amount);
     if ($c[3] !== 'amt') $put(ci_lbl_pct($c), null);          /* the amount is used, not a % tier */
     return '';
