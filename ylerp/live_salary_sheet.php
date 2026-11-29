@@ -62,12 +62,28 @@ function ls_adj_ensure($conn) {
 }
 /* ── edit / remove an Additional Earnings / Deductions row of the saved salary sheet (the sheet's own JSON is changed) ── */
 /* ── amounts edited in the employee window (Additions): replace the live figure for the month until reset ── */
-const LS_EDIT_FIELDS = ['incentive', 'att_allow', 'meal', 'travel', 'mobile', 'fuel', 'dlink', 'arrears'];
+const LS_EDIT_FIELDS = ['att_allow', 'meal', 'travel', 'mobile', 'fuel', 'dlink', 'arrears'];   /* the incentive lines are edited on the Incentives Sheet table (inc_save) */
 function ls_ov_ensure($conn) {
     static $d = false; if ($d) return; $d = true;
     ls_q($conn, "CREATE TABLE IF NOT EXISTS live_salary_overrides (payroll_period_id INT NOT NULL, employee_id INT NOT NULL, field VARCHAR(30) NOT NULL,
         amount DECIMAL(12,2) NOT NULL DEFAULT 0, updated_by VARCHAR(100) NULL, updated_at DATETIME NULL,
         PRIMARY KEY (payroll_period_id, employee_id, field)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+/* an incentive line edited in the employee window → the Incentives Sheet (incentive_sheet_lib.php isl_set_amount) */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'inc_save') {
+    header('Content-Type: application/json; charset=utf-8');
+    $out = function ($ok, $msg) { echo json_encode(['ok' => $ok, 'msg' => $msg]); exit; };
+    if (function_exists('rbac_can') && !rbac_can('edit', 'live_salary_sheet')) $out(false, 'Permission blocked for your role.');
+    $pp = null; foreach ($periods as $p) if ((int)$p['id'] === (int)($_POST['period_id'] ?? 0)) $pp = $p;
+    if (!$pp) $out(false, 'Choose a payroll month.');
+    if (strtolower((string)$pp['status']) === 'closed') $out(false, 'This payroll month is closed.');
+    $eid = (int)($_POST['employee_id'] ?? 0); $key = (string)($_POST['comp'] ?? '');
+    $es = isl_emp_sections($conn, $pp); $sk = $es[$eid][0] ?? ''; if ($sk === '') $out(false, 'This employee has no Incentives Sheet category this month.');
+    $raw = trim(str_replace(',', '', (string)($_POST['amount'] ?? '')));
+    if ($raw !== '' && (!is_numeric($raw) || (float)$raw < 0)) $out(false, 'Enter an amount (0 or more).');
+    $by = (string)($_SESSION['username'] ?? $_SESSION['user_name'] ?? $_SESSION['full_name'] ?? 'system');
+    $err = isl_set_amount($conn, $pp, $eid, $sk, $key, $raw === '' ? null : round((float)$raw, 2), $by);
+    $out($err === '', $err === '' ? 'Saved.' : $err);
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ov_save') {
     header('Content-Type: application/json; charset=utf-8');
@@ -289,10 +305,11 @@ if ($period) {
         $arrears = $ov('override_arrears', $f($e, 'arrears_salary'));
         /* incentives of the employee's staff category (Incentives Sheet columns; attendance / reimbursements are their own columns here) */
         $incList = $cat === 'OTH' ? [] : isl_incentives($cat, $isl[$eid] ?? [], $e);
+        $incAll = $cat === 'OTH' ? [] : array_values(isl_incentives($cat, $isl[$eid] ?? [], $e, true));   /* every incentive column, for editing */
         $incent = round(array_sum(array_column($incList, 'amount')), 2);
         /* amounts edited in the employee window replace the live figure (the live one is kept for the hint) */
         $edited = [];
-        foreach (['incentive' => 'incent', 'att_allow' => 'att_allow', 'meal' => 'meal', 'travel' => 'travel', 'mobile' => 'mobile', 'fuel' => 'fuelA', 'dlink' => 'dlinkA', 'arrears' => 'arrears'] as $fk => $var)
+        foreach (['att_allow' => 'att_allow', 'meal' => 'meal', 'travel' => 'travel', 'mobile' => 'mobile', 'fuel' => 'fuelA', 'dlink' => 'dlinkA', 'arrears' => 'arrears'] as $fk => $var)
             if (isset($ovr[$eid][$fk])) { $edited[$fk] = $$var; $$var = $ovr[$eid][$fk]; }
         $earn = round($basic + $incent + $att_allow + $meal + $travel + $mobile + $fuelA + $dlinkA + $arrears + $addEarn, 2);
 
@@ -316,7 +333,7 @@ if ($period) {
             'initials' => trim((string)($e['name_with_initials'] ?? '')) !== '' ? trim($e['name_with_initials']) : ($e['employee_full_name'] ?? ''), 'det' => $det, 'eid' => (int)$eid,
             'desig' => $e['designation_name'] ?? '', 'status' => $e['status'] ?? '', 'note' => $e['pme_note'] ?? '', 'left' => $e['pme_exit'] ?? null, 'doj' => $e['date_of_join'] ?? '', 'norm' => $norm, 'worked' => $worked, 'leave' => $leave, 'rate' => $rate,
             'basic' => $basic, 'no_pay_days' => $no_pay_days, 'basic_adj' => round($basic - $no_pay, 2),
-            'incentive' => $incent, 'inc_list' => $incList, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'edited' => $edited, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'dlink' => $dlinkA, 'arrears' => $arrears, 'earn' => $earn]
+            'incentive' => $incent, 'inc_list' => $incList, 'inc_all' => $incAll, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'edited' => $edited, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'dlink' => $dlinkA, 'arrears' => $arrears, 'earn' => $earn]
             + $d + ['ded' => $ded, 'net' => round($earn - $ded, 2), 'epf12' => $epfR_, 'etf3' => $etf, 'bonus' => $bonus, 'gratuity' => $grat, 'insurance' => $ins,
             'benefit' => round($earn + $epfR_ + $etf + $bonus + $grat + $ins, 2)];
     }
@@ -541,7 +558,7 @@ tbody tr.r:hover td{background:#fff1a8}
 <script>
 <?php
   $jsCols = array_map(function ($c) { return ['k' => $c[0], 'l' => $c[1], 'g' => $c[2], 't' => $c[3]]; }, $COLS);
-  $jsRows = array_map(function ($x) { $v = []; foreach ($GLOBALS['COLS'] as $c) $v[$c[0]] = $x[$c[0]] ?? null; return ['n' => $x['name'], 'i' => $x['initials'], 'd' => $x['det'], 'v' => $v, 'inc' => array_values($x['inc_list']), 'ae' => $x['add_e'], 'ad' => $x['add_d'], 'eid' => $x['eid'], 'cat' => $x['cat'], 'adj' => $x['adj'], 'ed' => (object)$x['edited']]; }, $rows);
+  $jsRows = array_map(function ($x) { $v = []; foreach ($GLOBALS['COLS'] as $c) $v[$c[0]] = $x[$c[0]] ?? null; return ['n' => $x['name'], 'i' => $x['initials'], 'd' => $x['det'], 'v' => $v, 'inc' => array_values($x['inc_list']), 'ae' => $x['add_e'], 'ad' => $x['add_d'], 'eid' => $x['eid'], 'cat' => $x['cat'], 'adj' => $x['adj'], 'ed' => (object)$x['edited'], 'incAll' => $x['inc_all']]; }, $rows);
 ?>
 var LS_EDIT = <?= json_encode(LS_EDIT_FIELDS) ?>;
 var LS_PH = <?= json_encode(array_values($PHL), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>, LS_PID = <?= (int)$pid ?>, LS_LOCK = <?= ($period && strtolower((string)$period['status']) === 'closed') ? 'true' : 'false' ?>;
@@ -565,7 +582,11 @@ function lsShow(i){
            (on && !LS_LOCK ? ' <a href="#" class="edR" title="Back to the live amount ' + money(r.ed[c.k]) + '" onclick="lsOvSave(\'' + c.k + '\', \'\');return false">↺</a>' : '') + '</td></tr>';
   };
   var grp = function(g, skip){ return LS_COLS.filter(function(c){ return c.g === g && c.t === 2; }).map(function(c){
-      if (g === 'A' && LS_EDIT.indexOf(c.k) >= 0) return edLine(c) + (c.k === 'incentive' && r.inc && r.inc.length && !(r.ed && r.ed.incentive !== undefined) ? r.inc.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('') : '');
+      if (g === 'A' && c.k === 'incentive' && r.incAll && r.incAll.length)   /* every incentive line: click to edit (saved to the Incentives Sheet) */
+        return line(c.l + ' (Incentives Sheet)', r.v[c.k]) + r.incAll.map(function(x){
+          return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n ' + (LS_LOCK ? '' : 'edc') + '" data-comp="' + x.key + '" data-v="' + (parseFloat(x.amount) || 0) + '"' + (LS_LOCK ? '' : ' title="Click to edit — saved to the Incentives Sheet"') + '>' +
+                 money(x.amount) + (LS_LOCK ? '' : ' <i class="fa-solid fa-pen edI"></i>') + (x.set && !LS_LOCK ? ' <a href="#" class="edR" title="Clear this amount on the Incentives Sheet" onclick="lsIncSave(\'' + x.key + '\', \'\');return false">↺</a>' : '') + '</td></tr>'; }).join('');
+      if (g === 'A' && LS_EDIT.indexOf(c.k) >= 0) return edLine(c);
       var sub = c.k === 'add_earn' ? r.ae : (c.k === 'add_ded' ? r.ad : null);
       if (sub && sub.length) return line(c.l, r.v[c.k]) + sub.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('');
       if (c.k === 'incentive' && r.inc && r.inc.length) return line(c.l, r.v[c.k]) + r.inc.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('');
@@ -659,11 +680,17 @@ document.addEventListener('click', function(e){
     if (done) return; done = true;
     var v = inp.value.replace(/,/g, '').trim();
     if (!save || v === '' && !parseFloat(old) || parseFloat(v) === parseFloat(old)) { td.innerHTML = money(old) + ' <i class="fa-solid fa-pen edI"></i>'; return; }
-    td.innerHTML = '<span style="color:#8e909a">Saving…</span>'; lsOvSave(td.dataset.f, v === '' ? '0' : v);
+    td.innerHTML = '<span style="color:#8e909a">Saving…</span>';
+    if (td.dataset.comp) lsIncSave(td.dataset.comp, v === '' ? '0' : v); else lsOvSave(td.dataset.f, v === '' ? '0' : v);
   };
   inp.addEventListener('keydown', function(k){ if (k.key === 'Enter') { k.preventDefault(); finish(true); } else if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); finish(false); } });
   inp.addEventListener('blur', function(){ finish(true); });
 });
+function lsIncSave(k, v){
+  if (v !== '' && !(parseFloat(v) >= 0)) { alert('Enter an amount (0 or more).'); return; }
+  if (v === '' && !confirm('Clear this incentive amount on the Incentives Sheet?')) return;
+  lsAdjPost({action: 'inc_save', comp: k, amount: v}).then(lsAdjDone).catch(function(){ alert('Could not save (network / session).'); });
+}
 function lsOvSave(f, v){
   if (v !== '' && !(parseFloat(v) >= 0)) { alert('Enter an amount (0 or more).'); return; }
   lsAdjPost({action: 'ov_save', field: f, amount: v}).then(lsAdjDone).catch(function(){ alert('Could not save (network / session).'); });
