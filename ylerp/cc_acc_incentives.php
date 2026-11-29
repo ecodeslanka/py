@@ -192,6 +192,9 @@ $PH = []; $r = ci_q($conn, "SELECT id, name, component_key, active FROM payroll_
 while ($r && ($x = mysqli_fetch_assoc($r))) { $x['cats'] = []; $PH[(int)$x['id']] = $x; }
 $r = ci_q($conn, "SELECT header_id, category_code FROM payroll_header_categories"); while ($r && ($x = mysqli_fetch_row($r))) if (isset($PH[(int)$x[0]])) $PH[(int)$x[0]]['cats'][] = $x[1];
 $LINKS = []; $r = ci_q($conn, "SELECT section, comp_key, header_id FROM incentive_sheet_headers"); while ($r && ($x = mysqli_fetch_row($r))) if (isset($PH[(int)$x[2]])) $LINKS[$x[0]][$x[1]] = (int)$x[2];
+/* D-Link (MR) and SR Fuel: linked automatically to the header of their salary component when no link is saved */
+foreach ([['MR', 'dlink', 'dlink'], ['SR', 'fuel_sr', 'fuel']] as [$sk_, $k_, $cmp_]) if (!isset($LINKS[$sk_][$k_]))
+    foreach ($PH as $id_ => $x_) if ($x_['component_key'] === $cmp_ && (int)$x_['active'] === 1) { $LINKS[$sk_][$k_] = $id_; break; }
 /* suggested header of a column: same salary component ticked for the category, else same component, else same name */
 $ci_suggest = function ($sk, $key, $label) use ($PH, $SECTIONS) {
     $ck = CI_PH_KEY[$key] ?? ''; $cats = $SECTIONS[$sk][1]; $best = 0;

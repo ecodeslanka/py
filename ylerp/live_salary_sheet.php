@@ -34,6 +34,22 @@ $MON = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'Aug
 
 /* ── adjustments: Payroll Header items added on this sheet for an employee and month ── */
 include_once __DIR__ . '/payroll_headers_lib.php';
+include_once __DIR__ . '/incentive_sheet_lib.php';
+/* D-Link and SR Fuel columns ↔ Payroll Headers (incentive_sheet_headers, section LIVE); no saved link = auto by salary component */
+const LS_LINK_COLS = ['dlink' => ['D-Link', 'dlink'], 'fuel' => ['SR Fuel', 'fuel']];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'live_link_save') {
+    header('Content-Type: application/json; charset=utf-8');
+    if (function_exists('rbac_can') && !rbac_can('edit', 'live_salary_sheet')) { echo json_encode(['ok' => false, 'msg' => 'Permission blocked for your role.']); exit; }
+    isl_links_ensure($conn);
+    $by = mysqli_real_escape_string($conn, (string)($_SESSION['username'] ?? $_SESSION['user_name'] ?? $_SESSION['full_name'] ?? 'system'));
+    foreach (LS_LINK_COLS as $k => $x) {
+        if (!isset($_POST[$k])) continue;
+        $v = (string)$_POST[$k];
+        if ($v === 'auto') ls_q($conn, "DELETE FROM incentive_sheet_headers WHERE section = 'LIVE' AND comp_key = '$k'");
+        else ls_q($conn, "REPLACE INTO incentive_sheet_headers (section, comp_key, header_id, updated_by, updated_at) VALUES ('LIVE', '$k', " . max(0, (int)$v) . ", '$by', NOW())");
+    }
+    echo json_encode(['ok' => true, 'msg' => 'Links saved.']); exit;
+}
 function ls_adj_ensure($conn) {
     static $d = false; if ($d) return; $d = true;
     ls_q($conn, "CREATE TABLE IF NOT EXISTS live_salary_adjustments (
@@ -185,9 +201,9 @@ if ($period) {
     }
 
     /* incentives and reimbursements of the month: incentive_sheet_entries (the old incentive_entries are brought in first) */
-    include_once __DIR__ . '/incentive_sheet_lib.php';
     isl_sync($conn, $period);
     $isl = isl_rows($conn, $pid);
+    $dlinkMap = isl_dlink($conn, $period);                /* D-Link of the month (D-Link Budget Entry) */
     $rmbKeys = ['meal' => ['meal_sr', 'meal_mr', '_meal'], 'travel' => ['travel_sr', 'travel_mr'], 'mobile' => ['mobile_sr']];
     $rmb = function ($eid, $pat, $profile) use ($isl, $rmbKeys) {
         foreach ($rmbKeys[$pat] as $k) if (isset($isl[$eid][$k]) && $isl[$eid][$k]['amount'] !== null) return (float)$isl[$eid][$k]['amount'];
@@ -224,6 +240,7 @@ if ($period) {
         $travel = in_array($cat, ['SR', 'MR'], true) ? $rmb($eid, 'travel', $e['reimbursement_traveling'] ?? 0) : 0.0;
         $mobile = in_array($cat, ['SR', 'CC'], true) ? $rmb($eid, 'mobile', ($e['reimbursement_mobile'] ?? 0) ?: ($e['mobile_reimbursement'] ?? 0)) : 0.0;
         $fuelA  = $cat === 'SR' ? ($fuel[$eid] ?? $f($e, 'reimbursement_fuel')) : 0.0;
+        $dlinkA = (float)($dlinkMap[$eid] ?? 0);           /* as the MR salary sheet: per-day rate × attended days */
         /* saved salary sheet of the month: its overrides replace the profile values, its additional rows are added */
         $svKey = in_array($cat, ['ST', 'OFF'], true) && isset($sse[$cat][$eid]) ? $cat : '';
         $sv = $sse[$svKey][$eid] ?? [];   /* the employee's own sheet */ $ov = function ($k, $live) use ($sv) { return isset($sv[$k]) && $sv[$k] !== null && $sv[$k] !== '' ? (float)$sv[$k] : $live; };
@@ -246,7 +263,7 @@ if ($period) {
         /* incentives of the employee's staff category (Incentives Sheet columns; attendance / reimbursements are their own columns here) */
         $incList = $cat === 'OTH' ? [] : isl_incentives($cat, $isl[$eid] ?? [], $e);
         $incent = round(array_sum(array_column($incList, 'amount')), 2);
-        $earn = round($basic + $incent + $att_allow + $meal + $travel + $mobile + $fuelA + $arrears + $addEarn, 2);
+        $earn = round($basic + $incent + $att_allow + $meal + $travel + $mobile + $fuelA + $dlinkA + $arrears + $addEarn, 2);
 
         $epf8 = round($basic * $epfE / 100, 2);
         $d = ['epf8' => $epf8, 'welfare' => $f($e, 'welfare_amount'), 'w_loan' => $f($e, 'welfare_loan_deduction'), 'w_soc' => $f($e, 'welfare_society'),
@@ -268,7 +285,7 @@ if ($period) {
             'initials' => trim((string)($e['name_with_initials'] ?? '')) !== '' ? trim($e['name_with_initials']) : ($e['employee_full_name'] ?? ''), 'det' => $det, 'eid' => (int)$eid,
             'desig' => $e['designation_name'] ?? '', 'status' => $e['status'] ?? '', 'note' => $e['pme_note'] ?? '', 'left' => $e['pme_exit'] ?? null, 'doj' => $e['date_of_join'] ?? '', 'norm' => $norm, 'worked' => $worked, 'leave' => $leave, 'rate' => $rate,
             'basic' => $basic, 'no_pay_days' => $no_pay_days, 'basic_adj' => round($basic - $no_pay, 2),
-            'incentive' => $incent, 'inc_list' => $incList, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'arrears' => $arrears, 'earn' => $earn]
+            'incentive' => $incent, 'inc_list' => $incList, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'dlink' => $dlinkA, 'arrears' => $arrears, 'earn' => $earn]
             + $d + ['ded' => $ded, 'net' => round($earn - $ded, 2), 'epf12' => $epfR_, 'etf3' => $etf, 'bonus' => $bonus, 'gratuity' => $grat, 'insurance' => $ins,
             'benefit' => round($earn + $epfR_ + $etf + $bonus + $grat + $ins, 2)];
     }
@@ -280,11 +297,19 @@ if ($period) {
 $COLS = [
     ['code', 'Emp Code', '', 0], ['epf_no', 'EPF No', '', 0], ['name', 'Name', '', 0], ['desig', 'Designation', '', 0], ['status', 'Status', '', 0], ['doj', 'Date of Join', '', 0],
     ['norm', 'Norm Days', '', 1], ['worked', 'Days Worked', '', 1], ['leave', 'Leave Days', '', 1], ['rate', 'Att %', '', 1], ['basic', 'Basic Salary', '', 2], ['no_pay_days', 'No Pay Days', '', 1], ['basic_adj', 'Basic Adjusted', '', 2],
-    ['incentive', 'Incentive', 'A', 2], ['att_allow', 'Attendance Allowance', 'A', 2], ['meal', 'Meal Reimb.', 'A', 2], ['travel', 'Travelling Reimb.', 'A', 2], ['mobile', 'Mobile Reimb.', 'A', 2], ['fuel', 'Fuel Reimb.', 'A', 2], ['arrears', 'Arrears', 'A', 2], ['add_earn', 'Other Additions', 'A', 2], ['earn', 'Total Earnings', 'A', 2],
+    ['incentive', 'Incentive', 'A', 2], ['att_allow', 'Attendance Allowance', 'A', 2], ['meal', 'Meal Reimb.', 'A', 2], ['travel', 'Travelling Reimb.', 'A', 2], ['mobile', 'Mobile Reimb.', 'A', 2], ['fuel', 'Fuel Reimb.', 'A', 2], ['dlink', 'D-Link', 'A', 2], ['arrears', 'Arrears', 'A', 2], ['add_earn', 'Other Additions', 'A', 2], ['earn', 'Total Earnings', 'A', 2],
     ['epf8', 'EPF 8%', 'D', 2], ['welfare', 'Welfare', 'D', 2], ['w_loan', 'Welfare Loan', 'D', 2], ['w_soc', 'Welfare Society', 'D', 2], ['donations', 'Donations', 'D', 2], ['sal_adv', 'Salary Advance', 'D', 2], ['loan_ded', 'Loan Deduction', 'D', 2],
     ['credit_r', 'Credit Recovery', 'D', 2], ['cash_short', 'Cash Short', 'D', 2], ['good_short', 'Good Short', 'D', 2], ['no_pay', 'No Pay', 'D', 2], ['retention', 'Retention', 'D', 2], ['excess_p', 'Excess Payment', 'D', 2], ['payee', 'PAYEE', 'D', 2], ['add_ded', 'Other Deductions', 'D', 2], ['ded', 'Total Deductions', 'D', 2],
     ['net', 'Net Salary', 'S', 2], ['epf12', 'EPF 12%', 'B', 2], ['etf3', 'ETF 3%', 'B', 2], ['bonus', 'Bonus Prov.', 'B', 2], ['gratuity', 'Gratuity Prov.', 'B', 2], ['insurance', 'Insurance', 'B', 2], ['benefit', 'Total Benefit', 'B', 2],
 ];
+/* D-Link / Fuel columns titled by their Payroll Header */
+$LS_LINKS = []; $COLTIP = [];
+foreach (LS_LINK_COLS as $k => $x) $LS_LINKS[$k] = isl_header_link($conn, 'LIVE', $k, $x[1]);
+foreach ($COLS as &$c_) if (isset($LS_LINKS[$c_[0]]) && $LS_LINKS[$c_[0]]['name'] !== '') {
+    $COLTIP[$c_[0]] = 'Linked to Payroll Header: ' . $LS_LINKS[$c_[0]]['name'] . ($LS_LINKS[$c_[0]]['auto'] ? ' (auto)' : '') . ' — ' . $c_[1];
+    $c_[1] = $LS_LINKS[$c_[0]]['name'];
+}
+unset($c_);
 $SUMK = array_values(array_map(function ($c) { return $c[0]; }, array_filter($COLS, function ($c) { return $c[3] === 2; })));
 $num = function ($v, $dp = 2) { if ($v === null) return ''; return abs($v) < 0.005 ? '-' : ($v < 0 ? '(' . number_format(-$v, $dp) . ')' : number_format($v, $dp)); };
 $tot = array_fill_keys($SUMK, 0.0); $byCat = [];
@@ -384,6 +409,7 @@ tbody tr.r:hover td{background:#fff1a8}
   <div class="tb">
     <a href="<?= $h($back) ?>" class="btn" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
     <h1><i class="fa-solid fa-table"></i> Live Salary Sheet<?= $plabel ? ' — ' . $h($plabel) : '' ?></h1>
+    <button class="btn" onclick="document.getElementById('lsL').classList.add('on')" title="Link D-Link / SR Fuel to Payroll Headers"><i class="fa-solid fa-link"></i> Link Headers</button>
     <button class="btn" onclick="lsExport()"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
     <button class="btn" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
   </div>
@@ -410,8 +436,8 @@ tbody tr.r:hover td{background:#fff1a8}
   <div class="scroll">
     <table id="lsTbl">
       <thead>
-        <tr><th rowspan="2" class="sticky">#</th><th colspan="13">Employee &amp; Attendance</th><th colspan="9" class="gA">Additions</th><th colspan="16" class="gD">Deductions</th><th rowspan="2" class="gS">Net Salary</th><th colspan="6" class="gB">Employer Benefits</th></tr>
-        <tr><?php foreach ($COLS as $c) if ($c[0] !== 'net') echo '<th class="' . ($c[2] ? 'g' . $c[2] : '') . '">' . $h($c[1]) . '</th>'; ?></tr>
+        <tr><th rowspan="2" class="sticky">#</th><th colspan="13">Employee &amp; Attendance</th><th colspan="10" class="gA">Additions</th><th colspan="16" class="gD">Deductions</th><th rowspan="2" class="gS">Net Salary</th><th colspan="6" class="gB">Employer Benefits</th></tr>
+        <tr><?php foreach ($COLS as $c) if ($c[0] !== 'net') echo '<th class="' . ($c[2] ? 'g' . $c[2] : '') . '"' . (isset($COLTIP[$c[0]]) ? ' title="' . $h($COLTIP[$c[0]]) . '"' : '') . '>' . $h($c[1]) . (isset($COLTIP[$c[0]]) ? ' <i class="fa-solid fa-link" style="font-size:8px;opacity:.75"></i>' : '') . '</th>'; ?></tr>
       </thead>
       <tbody>
       <?php if (!$rows): ?><tr><td colspan="<?= count($COLS) + 1 ?>" style="text-align:center;padding:20px;color:#8e909a"><?= $period ? 'No employees found for this payroll month.' : 'No payroll month found.' ?></td></tr><?php endif; ?>
@@ -448,6 +474,25 @@ tbody tr.r:hover td{background:#fff1a8}
     </table>
   </div>
   <div class="note">Live figures for the chosen payroll month. From the salary sheet saved for the month: the values changed there (Arrears, Excess Payment, Credit Recovery, Cash / Good Short) and its Additional Earnings / Deductions rows (<span style="color:#7c3aed;font-weight:bold">purple</span>, hover for the rows); everything else is live. Employees as they were in that month: an employee who resigned in the month is in it (red "left"), a promotion takes the month's designation (tag on the designation). <b>Incentive</b> = the Incentives Sheet amounts of the employee's staff category (hover for the columns; before November 2026 from the old Incentive Entries). Norm days = days in the month − special holidays; days worked = attendance; No Pay as the Attendance Summary: no-pay days = norm days − days worked − approved Annual / Casual / Medical leave; amount = basic ÷ norm days × no-pay days. Attendance allowance from the Salary Configuration tiers (≥90% / ≥85%), else the employee profile. Reimbursements saved for the month in Incentive Entry, else the employee profile; SR fuel from SR Fuel Entry. Salary advance = approved advances of the month; loan = this month's instalment of approved loans. EPF / ETF from the EPF settings.</div>
+</div>
+<div class="mdl" id="lsL">
+  <div class="mbox" style="width:min(620px,100%)">
+    <div class="tb"><h1><i class="fa-solid fa-link"></i> Link columns to Payroll Headers</h1><button class="btn" onclick="document.getElementById('lsL').classList.remove('on')"><i class="fa-solid fa-xmark"></i> Close</button></div>
+    <div style="padding:10px;background:#fff;margin:8px;border:1px solid #a7a9ad">
+      <table style="width:100%"><thead><tr><th style="text-align:left">Column</th><th style="text-align:left">Payroll Header</th></tr></thead><tbody>
+      <?php foreach (LS_LINK_COLS as $k => $x): $cur = $LS_LINKS[$k] ?? ['id' => 0, 'auto' => true, 'none' => false, 'name' => '']; ?>
+        <tr><td class="b" style="height:34px"><?= $h($x[0]) ?></td><td>
+          <select class="lsLink" data-k="<?= $k ?>" style="width:100%;font:12px var(--f);height:30px">
+            <option value="auto"<?= $cur['auto'] ? ' selected' : '' ?>>Auto — <?= $h($cur['auto'] && $cur['name'] !== '' ? $cur['name'] : 'the header of the salary component') ?></option>
+            <option value="0"<?= !empty($cur['none']) ? ' selected' : '' ?>>— Not linked —</option>
+            <?php foreach ($PHL as $ph) if ($ph['type'] === 'addition'): ?><option value="<?= $ph['id'] ?>"<?= (!$cur['auto'] && empty($cur['none']) && (int)$cur['id'] === $ph['id']) ? ' selected' : '' ?>><?= $h($ph['name']) ?></option><?php endif; ?>
+          </select></td></tr>
+      <?php endforeach; ?>
+      </tbody></table>
+      <div style="color:#55585e;margin-top:6px">Auto links to the Payroll Header made from the salary component (Payroll Headers → Load Salary Components). The linked header's name is shown as the column title.</div>
+    </div>
+    <div class="bar" style="justify-content:flex-end;gap:6px;border-top:1px solid #a7a9ad"><button class="btn" onclick="document.getElementById('lsL').classList.remove('on')">Cancel</button><button class="btn pri" onclick="lsLinkSave()"><i class="fa-solid fa-floppy-disk"></i> Save Links</button></div>
+  </div>
 </div>
 <div class="mdl" id="lsM">
   <div class="mbox">
@@ -553,6 +598,12 @@ function lsAdjDel(k){
   k = String(k);
   if (k.charAt(0) === 's') { if (!confirm('Remove this row from the saved salary sheet?')) return; var p = k.split('|'); lsAdjPost({action: 'sheet_delete', src: p[1], kind: p[2], idx: p[3]}).then(lsAdjDone).catch(function(){ alert('Could not remove.'); }); return; }
   if (!confirm('Remove this item?')) return; lsAdjPost({action: 'adj_delete', id: k.replace(/^a/, '')}).then(lsAdjDone).catch(function(){ alert('Could not remove.'); });
+}
+function lsLinkSave(){
+  var fd = new FormData(); fd.append('action', 'live_link_save');
+  document.querySelectorAll('.lsLink').forEach(function(s){ fd.append(s.dataset.k, s.value); });
+  fetch(location.pathname + location.search, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); })
+    .then(function(j){ if (!j.ok) { alert(j.msg || 'Could not save.'); return; } location.reload(); }).catch(function(){ alert('Could not save the links.'); });
 }
 /* Select2 on the Payroll Month select */
 if (window.jQuery && jQuery.fn.select2) jQuery('select[name=period_id]').select2({width: '200px', minimumResultsForSearch: 8});

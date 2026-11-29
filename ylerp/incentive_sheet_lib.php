@@ -145,11 +145,7 @@ function ci_ctx($conn, $period, $pid) {
     while ($q && ($x = mysqli_fetch_row($q))) $x_['leave'][(int)$x[0]] = (float)$x[1];
     $x_['inc'] = isl_labels($conn, $pid);                                                                  /* saved entries: incentive_sheet_entries */
     $q = ci_q($conn, "SELECT employee_id, SUM(fuel_rate * fuel_liter) FROM sr_fuel_entries WHERE payroll_period_id = $pid GROUP BY employee_id"); while ($q && ($x = mysqli_fetch_row($q))) $x_['fuel'][(int)$x[0]] = (float)$x[1];
-    $q = ci_q($conn, "SELECT id, actual_per_day_rate FROM dlink_budget_entries WHERE year = " . (int)$period['year'] . " AND month = " . (int)$period['month'] . " LIMIT 1");
-    if ($q && ($dl = mysqli_fetch_assoc($q))) {
-        $q = ci_q($conn, "SELECT employee_db_id, attended_days FROM dlink_employee_days WHERE entry_id = " . (int)$dl['id'] . " AND employee_db_id > 0");
-        while ($q && ($x = mysqli_fetch_assoc($q))) $x_['dlink'][(int)$x['employee_db_id']] = round((float)$x['attended_days'] * (float)$dl['actual_per_day_rate'], 2);
-    }
+    $x_['dlink'] = isl_dlink($conn, $period);
     return $x_;
 }
 /* days / attendance rate / no pay of one employee */
@@ -182,6 +178,52 @@ function ci_live($ctx, $c, $e, $cfg, $calc) {
     if ($how === 'flat') return [$base, false];
     if ($how === 'att22') return [$calc['w'] > 22 ? $base : round($base * $share, 2), false];
     return [round($base * $share, 2), false];
+}
+
+/* D-Link of a payroll month (dlink_budget_entry.php): the entry of the payroll month (else of its year / month),
+   amount = actual per-day rate × attended days; rows without employees.id are matched by employee code, then by name */
+function isl_dlink($conn, $period) {
+    static $cache = []; $pid = (int)$period['id']; if (isset($cache[$pid])) return $cache[$pid];
+    $o = []; $dl = null;
+    $q = ci_q($conn, "SELECT id, actual_per_day_rate FROM dlink_budget_entries WHERE payroll_period_id = $pid ORDER BY id DESC LIMIT 1"); if ($q) $dl = mysqli_fetch_assoc($q);
+    if (!$dl) { $q = ci_q($conn, "SELECT id, actual_per_day_rate FROM dlink_budget_entries WHERE year = " . (int)$period['year'] . " AND month = " . (int)$period['month'] . " ORDER BY id DESC LIMIT 1"); if ($q) $dl = mysqli_fetch_assoc($q); }
+    if ($dl) {
+        $rate = (float)$dl['actual_per_day_rate']; $byCode = $byName = [];
+        $q = ci_q($conn, "SELECT * FROM dlink_employee_days WHERE entry_id = " . (int)$dl['id']);
+        $rows = []; while ($q && ($x = mysqli_fetch_assoc($q))) $rows[] = $x;
+        if (array_filter($rows, function ($x) { return (int)($x['employee_db_id'] ?? 0) <= 0; })) {
+            $q = ci_q($conn, "SELECT id, employee_id, employee_full_name, name_with_initials FROM employees");
+            while ($q && ($e = mysqli_fetch_assoc($q))) {
+                if (trim((string)$e['employee_id']) !== '') $byCode[strtolower(trim($e['employee_id']))] = (int)$e['id'];
+                foreach (['employee_full_name', 'name_with_initials'] as $f) if (trim((string)($e[$f] ?? '')) !== '') $byName[strtolower(preg_replace('/\s+/', ' ', trim($e[$f])))] = (int)$e['id'];
+            }
+        }
+        foreach ($rows as $x) {
+            $eid = (int)($x['employee_db_id'] ?? 0);
+            if ($eid <= 0) $eid = $byCode[strtolower(trim((string)($x['employee_id'] ?? '')))] ?? ($byName[strtolower(preg_replace('/\s+/', ' ', trim((string)($x['employee_name'] ?? ''))))] ?? 0);
+            if ($eid > 0) $o[$eid] = round(($o[$eid] ?? 0) + (float)$x['attended_days'] * $rate, 2);
+        }
+    }
+    return $cache[$pid] = $o;
+}
+/* the Payroll Header a column is linked to (incentive_sheet_headers: section, comp_key → header_id; 0 = not linked);
+   no saved link → auto: the active header made from the salary component ($component) */
+function isl_links_ensure($conn) {
+    ci_q($conn, "CREATE TABLE IF NOT EXISTS incentive_sheet_headers (section VARCHAR(10) NOT NULL, comp_key VARCHAR(60) NOT NULL, header_id INT NOT NULL,
+        updated_by VARCHAR(100) NULL, updated_at DATETIME NULL, PRIMARY KEY (section, comp_key)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function isl_header_link($conn, $section, $key, $component) {
+    isl_links_ensure($conn);
+    $s = mysqli_real_escape_string($conn, $section); $k = mysqli_real_escape_string($conn, $key);
+    $q = ci_q($conn, "SELECT header_id FROM incentive_sheet_headers WHERE section = '$s' AND comp_key = '$k'");
+    if ($q && ($x = mysqli_fetch_row($q))) {
+        if ((int)$x[0] <= 0) return ['id' => 0, 'name' => '', 'auto' => false, 'none' => true];
+        $h = ci_q($conn, "SELECT id, name FROM payroll_headers WHERE id = " . (int)$x[0]); $h = $h ? mysqli_fetch_assoc($h) : null;
+        if ($h) return ['id' => (int)$h['id'], 'name' => $h['name'], 'auto' => false, 'none' => false];
+    }
+    $c = mysqli_real_escape_string($conn, $component);
+    $h = ci_q($conn, "SELECT id, name FROM payroll_headers WHERE component_key = '$c' AND active = 1 ORDER BY id LIMIT 1"); $h = $h ? mysqli_fetch_assoc($h) : null;
+    return $h ? ['id' => (int)$h['id'], 'name' => $h['name'], 'auto' => true, 'none' => false] : ['id' => 0, 'name' => '', 'auto' => true, 'none' => false];
 }
 
 /* ════════ incentive_sheet_entries ════════ */
