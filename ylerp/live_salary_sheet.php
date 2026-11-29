@@ -243,7 +243,7 @@ if ($period) {
     /* incentives and reimbursements of the month: incentive_sheet_entries (the old incentive_entries are brought in first) */
     isl_sync($conn, $period);
     $isl = isl_rows($conn, $pid);
-    $dlinkMap = isl_dlink($conn, $period);                /* D-Link of the month (D-Link Budget Entry) */
+    $dlinkMap = isl_dlink($conn, $period, $dlinkAt);      /* D-Link of the month (D-Link Budget Entry) */
     $rmbKeys = ['meal' => ['meal_sr', 'meal_mr', '_meal'], 'travel' => ['travel_sr', 'travel_mr'], 'mobile' => ['mobile_sr']];
     $rmb = function ($eid, $pat, $profile) use ($isl, $rmbKeys) {
         foreach ($rmbKeys[$pat] as $k) if (isset($isl[$eid][$k]) && $isl[$eid][$k]['amount'] !== null) return (float)$isl[$eid][$k]['amount'];
@@ -258,6 +258,8 @@ if ($period) {
         while ($q && ($x = mysqli_fetch_assoc($q))) $sse[$sk_][(int)$x['employee_id']] = $x;
     }
     ls_ov_ensure($conn);
+    /* the D-Link entry saved again after a D-Link amount was edited here → the new D-Link data is used (the old edit is dropped) */
+    if ($dlinkAt) ls_q($conn, "DELETE FROM live_salary_overrides WHERE payroll_period_id = $pid AND field = 'dlink' AND (updated_at IS NULL OR updated_at < '" . mysqli_real_escape_string($conn, $dlinkAt) . "')");
     $ovr = []; $q = ls_q($conn, "SELECT employee_id, field, amount FROM live_salary_overrides WHERE payroll_period_id = $pid");
     while ($q && ($x = mysqli_fetch_assoc($q))) $ovr[(int)$x['employee_id']][$x['field']] = (float)$x['amount'];
     ls_adj_ensure($conn);
