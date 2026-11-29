@@ -62,7 +62,7 @@ function ls_adj_ensure($conn) {
 }
 /* ── edit / remove an Additional Earnings / Deductions row of the saved salary sheet (the sheet's own JSON is changed) ── */
 /* ── amounts edited in the employee window (Additions): replace the live figure for the month until reset ── */
-const LS_EDIT_FIELDS = ['att_allow', 'meal', 'travel', 'mobile', 'fuel', 'dlink', 'arrears'];   /* the incentive lines are edited on the Incentives Sheet table (inc_save) */
+const LS_EDIT_FIELDS = ['att_allow', 'meal', 'travel', 'mobile', 'fuel', 'dlink', 'arrears', 'no_pay'];   /* the incentive lines are edited on the Incentives Sheet table (inc_save) */
 function ls_ov_ensure($conn) {
     static $d = false; if ($d) return; $d = true;
     ls_q($conn, "CREATE TABLE IF NOT EXISTS live_salary_overrides (payroll_period_id INT NOT NULL, employee_id INT NOT NULL, field VARCHAR(30) NOT NULL,
@@ -313,6 +313,7 @@ if ($period) {
         $edited = [];
         foreach (['att_allow' => 'att_allow', 'meal' => 'meal', 'travel' => 'travel', 'mobile' => 'mobile', 'fuel' => 'fuelA', 'dlink' => 'dlinkA', 'arrears' => 'arrears'] as $fk => $var)
             if (isset($ovr[$eid][$fk])) { $edited[$fk] = $$var; $$var = $ovr[$eid][$fk]; }
+        if (isset($ovr[$eid]['no_pay'])) { $edited['no_pay'] = $no_pay; $no_pay = $ovr[$eid]['no_pay']; }   /* No Pay edited: EPF 8% and Basic Adjusted follow it */
         $earn = round($basic + $incent + $att_allow + $meal + $travel + $mobile + $fuelA + $dlinkA + $arrears + $addEarn, 2);
 
         $epf8 = round(max(0, $basic - $no_pay) * $epfE / 100, 2);          /* EPF 8% on the basic after no pay */
@@ -575,7 +576,7 @@ function lsShow(i){
   var line = function(k, v, t){ return '<tr' + (t ? ' class="t"' : '') + '><td class="k">' + esc(k) + '</td><td' + (typeof v === 'number' ? ' class="n"' : '') + '>' + (typeof v === 'number' ? money(v) : esc(v)) + '</td></tr>'; };
   var det = Object.keys(r.d).map(function(k){ return line(k, r.d[k]); });
   var att = ['norm', 'worked', 'leave', 'rate', 'no_pay_days'].map(function(k){ var c = LS_COLS.filter(function(x){ return x.k === k; })[0]; return line(c.l, (r.v[k] == null ? '' : r.v[k]) + (k === 'rate' ? '%' : '')); });
-  att.push(line('Basic Salary', r.v.basic)); att.push(line('Basic Adjusted', r.v.basic_adj, 1));
+  att.push(line('Basic Salary', r.v.basic)); att.push(line('No Pay', -(parseFloat(r.v.no_pay) || 0))); att.push(line('Basic Adjusted', r.v.basic_adj, 1));
   /* Additions amounts: click to edit, saved by itself (Enter / leaving the box); ↺ = back to the live amount */
   var edLine = function(c){
     var on = r.ed && Object.prototype.hasOwnProperty.call(r.ed, c.k);
@@ -588,7 +589,7 @@ function lsShow(i){
         return line(c.l + ' (Incentives Sheet)', r.v[c.k]) + r.incAll.map(function(x){
           return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n ' + (LS_LOCK ? '' : 'edc') + '" data-comp="' + x.key + '" data-v="' + (parseFloat(x.amount) || 0) + '"' + (LS_LOCK ? '' : ' title="Click to edit — saved to the Incentives Sheet"') + '>' +
                  money(x.amount) + (LS_LOCK ? '' : ' <i class="fa-solid fa-pen edI"></i>') + (x.set && !LS_LOCK ? ' <a href="#" class="edR" title="Clear this amount on the Incentives Sheet" onclick="lsIncSave(\'' + x.key + '\', \'\');return false">↺</a>' : '') + '</td></tr>'; }).join('');
-      if (g === 'A' && LS_EDIT.indexOf(c.k) >= 0) return edLine(c);
+      if ((g === 'A' || c.k === 'no_pay') && LS_EDIT.indexOf(c.k) >= 0) return edLine(c);   /* No Pay: shown even when 0, editable */
       var sub = c.k === 'add_earn' ? r.ae : (c.k === 'add_ded' ? r.ad : null);
       if (sub && sub.length) return line(c.l, r.v[c.k]) + sub.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('');
       if (c.k === 'incentive' && r.inc && r.inc.length) return line(c.l, r.v[c.k]) + r.inc.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('');
