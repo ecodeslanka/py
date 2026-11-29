@@ -7,6 +7,8 @@
  *   reimbursements saved for the month in Incentive Entry (else the profile), SR fuel entries.
  * Incentives come from the Incentives Sheet table (incentive_sheet_entries, incentive_sheet_lib.php) by staff category;
  * before November 2026 that table is filled from the old Incentive Entries.
+ * Adjustments: click a name → add / edit / remove Payroll Header items (additions or deductions) for the month
+ *   (live_salary_adjustments) — added to Other Additions / Other Deductions.
  */
 include 'config.php';
 @include_once __DIR__ . '/auth.php';
@@ -29,6 +31,57 @@ $pid = (int)($_GET['period_id'] ?? 0);
 if (!$pid && $periods) { foreach ($periods as $p) if (strtolower((string)$p['status']) === 'open') { $pid = (int)$p['id']; break; } if (!$pid) $pid = (int)$periods[0]['id']; }
 $period = null; foreach ($periods as $p) if ((int)$p['id'] === $pid) $period = $p;
 $MON = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/* ── adjustments: Payroll Header items added on this sheet for an employee and month ── */
+include_once __DIR__ . '/payroll_headers_lib.php';
+function ls_adj_ensure($conn) {
+    static $d = false; if ($d) return; $d = true;
+    ls_q($conn, "CREATE TABLE IF NOT EXISTS live_salary_adjustments (
+        id INT AUTO_INCREMENT PRIMARY KEY, payroll_period_id INT NOT NULL, employee_id INT NOT NULL,
+        header_id INT NULL, header_name VARCHAR(150) NOT NULL, header_type VARCHAR(10) NOT NULL DEFAULT 'addition',
+        amount DECIMAL(12,2) NOT NULL DEFAULT 0, note VARCHAR(255) NULL,
+        created_by VARCHAR(100) NULL, created_at DATETIME NULL, updated_by VARCHAR(100) NULL, updated_at DATETIME NULL,
+        INDEX idx_period_emp (payroll_period_id, employee_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['adj_save', 'adj_delete'], true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    $out = function ($ok, $msg) { echo json_encode(['ok' => $ok, 'msg' => $msg]); exit; };
+    if (function_exists('rbac_can') && !rbac_can('edit', 'live_salary_sheet')) $out(false, 'Permission blocked for your role.');
+    $pp = null; foreach ($periods as $p) if ((int)$p['id'] === (int)($_POST['period_id'] ?? 0)) $pp = $p;
+    if (!$pp) $out(false, 'Choose a payroll month.');
+    if (strtolower((string)$pp['status']) === 'closed') $out(false, 'This payroll month is closed.');
+    ls_adj_ensure($conn); $ppid = (int)$pp['id'];
+    $by = mysqli_real_escape_string($conn, (string)($_SESSION['username'] ?? $_SESSION['user_name'] ?? $_SESSION['full_name'] ?? 'system'));
+    $id = (int)($_POST['id'] ?? 0); $eid = (int)($_POST['employee_id'] ?? 0);
+    if ($_POST['action'] === 'adj_delete') {
+        $ok = ls_q($conn, "DELETE FROM live_salary_adjustments WHERE id = $id AND payroll_period_id = $ppid AND employee_id = $eid");
+        $out((bool)$ok && mysqli_affected_rows($conn) > 0, $ok ? 'Removed.' : 'Could not remove.');
+    }
+    $q = ls_q($conn, "SELECT id FROM employees WHERE id = $eid"); if (!$q || !mysqli_num_rows($q)) $out(false, 'Employee not found.');
+    if (function_exists('ph_ensure')) ph_ensure($conn);
+    $hid = (int)($_POST['header_id'] ?? 0);
+    $q = ls_q($conn, "SELECT id, name, header_type FROM payroll_headers WHERE id = $hid"); $hd = $q ? mysqli_fetch_assoc($q) : null;
+    if (!$hd) $out(false, 'Choose a payroll header.');
+    $amt = round((float)str_replace(',', '', (string)($_POST['amount'] ?? '')), 2);
+    if ($amt <= 0) $out(false, 'Enter the amount.');
+    $note = mysqli_real_escape_string($conn, mb_substr(trim((string)($_POST['note'] ?? '')), 0, 255));
+    $nm = mysqli_real_escape_string($conn, $hd['name']); $tp = $hd['header_type'] === 'deduction' ? 'deduction' : 'addition';
+    if ($id > 0) $ok = ls_q($conn, "UPDATE live_salary_adjustments SET header_id = $hid, header_name = '$nm', header_type = '$tp', amount = $amt, note = '$note', updated_by = '$by', updated_at = NOW()
+                                    WHERE id = $id AND payroll_period_id = $ppid AND employee_id = $eid");
+    else $ok = ls_q($conn, "INSERT INTO live_salary_adjustments (payroll_period_id, employee_id, header_id, header_name, header_type, amount, note, created_by, created_at)
+                            VALUES ($ppid, $eid, $hid, '$nm', '$tp', $amt, '$note', '$by', NOW())");
+    $out((bool)$ok, $ok ? ($id > 0 ? 'Updated.' : 'Added.') : 'Could not save: ' . mysqli_error($conn));
+}
+/* active payroll headers with the staff categories they are ticked for */
+$PHL = [];
+if (function_exists('ph_ensure')) {
+    ph_ensure($conn);
+    /* the sheet's own columns (headers made from the salary sheet components) are not offered — they are worked out already */
+    $q = ls_q($conn, "SELECT id, name, header_type FROM payroll_headers WHERE active = 1 AND COALESCE(source,'') <> 'salary_sheet' ORDER BY header_type, sort_order, name");
+    while ($q && ($x = mysqli_fetch_assoc($q))) $PHL[(int)$x['id']] = ['id' => (int)$x['id'], 'name' => $x['name'], 'type' => $x['header_type'] === 'deduction' ? 'deduction' : 'addition', 'cats' => []];
+    $q = ls_q($conn, "SELECT header_id, category_code FROM payroll_header_categories"); while ($q && ($x = mysqli_fetch_row($q))) if (isset($PHL[(int)$x[0]])) $PHL[(int)$x[0]]['cats'][] = strtoupper($x[1]);
+}
 
 $rows = []; $warn = [];
 if ($period) {
@@ -115,6 +168,9 @@ if ($period) {
         $q = ls_q($conn, "SELECT * FROM `$tb` WHERE payroll_period_id = $pid AND employee_id IN ($ids)");
         while ($q && ($x = mysqli_fetch_assoc($q))) $sse[$sk_][(int)$x['employee_id']] = $x;
     }
+    ls_adj_ensure($conn);
+    $adj = []; $q = ls_q($conn, "SELECT * FROM live_salary_adjustments WHERE payroll_period_id = $pid ORDER BY id");
+    while ($q && ($x = mysqli_fetch_assoc($q))) $adj[(int)$x['employee_id']][] = $x;
     $addRows = function ($json) { $o = []; foreach ((json_decode((string)$json, true) ?: []) as $r) { $a = round((float)($r['amount'] ?? 0), 2); if ($a != 0) $o[] = ['label' => trim((string)($r['desc'] ?? '')) ?: 'Other', 'amount' => $a]; } return $o; };
     $fuel = [];
     if (ls_has_table($conn, 'sr_fuel_entries')) { $q = ls_q($conn, "SELECT employee_id, SUM(fuel_rate * fuel_liter) FROM sr_fuel_entries WHERE payroll_period_id = $pid AND employee_id IN ($ids) GROUP BY employee_id"); while ($q && ($x = mysqli_fetch_row($q))) $fuel[(int)$x[0]] = (float)$x[1]; }
@@ -141,6 +197,13 @@ if ($period) {
         foreach (['override_arrears' => 'arrears', 'override_excess' => 'excess_p', 'override_credit_r' => 'credit_r', 'override_cash_short' => 'cash_short', 'override_good_short' => 'good_short'] as $ok => $ck)
             if (isset($sv[$ok]) && $sv[$ok] !== null && $sv[$ok] !== '') $fromSheet[$ck] = 1;
         $addE = $addRows($sv['additional_earnings'] ?? ''); $addD = $addRows($sv['additional_deductions'] ?? '');
+        /* + the Payroll Header items added on this sheet */
+        $adjList = [];
+        foreach ($adj[$eid] ?? [] as $a) {
+            $it = ['label' => $a['header_name'], 'amount' => round((float)$a['amount'], 2), 'adj' => (int)$a['id']];
+            if ($a['header_type'] === 'deduction') $addD[] = $it; else $addE[] = $it;
+            $adjList[] = ['id' => (int)$a['id'], 'hid' => (int)$a['header_id'], 'name' => $a['header_name'], 'type' => $a['header_type'], 'amount' => (float)$a['amount'], 'note' => (string)$a['note'], 'by' => (string)($a['updated_by'] ?: $a['created_by'])];
+        }
         $addEarn = round(array_sum(array_column($addE, 'amount')), 2); $addDed = round(array_sum(array_column($addD, 'amount')), 2);
         $arrears = $ov('override_arrears', $f($e, 'arrears_salary'));
         /* incentives of the employee's staff category (Incentives Sheet columns; attendance / reimbursements are their own columns here) */
@@ -168,7 +231,7 @@ if ($period) {
             'initials' => trim((string)($e['name_with_initials'] ?? '')) !== '' ? trim($e['name_with_initials']) : ($e['employee_full_name'] ?? ''), 'det' => $det, 'eid' => (int)$eid,
             'desig' => $e['designation_name'] ?? '', 'status' => $e['status'] ?? '', 'note' => $e['pme_note'] ?? '', 'left' => $e['pme_exit'] ?? null, 'doj' => $e['date_of_join'] ?? '', 'norm' => $norm, 'worked' => $worked, 'leave' => $leave, 'rate' => $rate,
             'basic' => $basic, 'no_pay_days' => $no_pay_days, 'basic_adj' => round($basic - $no_pay, 2),
-            'incentive' => $incent, 'inc_list' => $incList, 'add_e' => $addE, 'add_d' => $addD, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'arrears' => $arrears, 'earn' => $earn]
+            'incentive' => $incent, 'inc_list' => $incList, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'arrears' => $arrears, 'earn' => $earn]
             + $d + ['ded' => $ded, 'net' => round($earn - $ded, 2), 'epf12' => $epfR_, 'etf3' => $etf, 'bonus' => $bonus, 'gratuity' => $grat, 'insurance' => $ins,
             'benefit' => round($earn + $epfR_ + $etf + $bonus + $grat + $ins, 2)];
     }
@@ -236,6 +299,12 @@ td.nm a{color:var(--ob-navy);text-decoration:none;border-bottom:1px dotted var(-
 .mcard{border:1px solid #a7a9ad;background:#fff} .mcard h3{margin:0;padding:3px 8px;font-size:11px;color:#fff;background:linear-gradient(#3a64a0,var(--ob-navy))}
 .mcard.gA h3{background:linear-gradient(#4fa36a,#2e7d46)} .mcard.gD h3{background:linear-gradient(#df8b89,#c0504d 55%,#a33f3c)} .mcard.gB h3{background:linear-gradient(#9b7fd0,#6b4fa8)}
 .mcard table{width:100%} .mcard td{height:19px;white-space:normal} .mcard td.k{color:#55585e;width:44%} .mcard tr.t td{font-weight:bold;background:#f6f5f0}
+.mcard.adj{grid-column:1/-1} .mcard.adj h3{background:linear-gradient(#5b87c6,var(--ob-navy))}
+.adjF{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border-top:1px solid #e3e3df;background:#f6f5f0}
+.adjF select,.adjF input{font:11px var(--f);height:24px;border:1px solid #8e909a;border-radius:2px;padding:0 5px;background:#fff}
+.adjF select{flex:1 1 220px} .adjF #adjA{width:110px;text-align:right} .adjF #adjN{flex:1 1 160px}
+.adjT{display:inline-block;padding:0 5px;border-radius:6px;font-size:9.5px;font-weight:bold} .adjT.a{background:#e9f7ec;color:#1e6b34} .adjT.d{background:#fdecea;color:#b3261e}
+.btn.sm{height:20px;padding:0 8px;font-size:10px} .btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533}
 .mnet{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border:1px solid #d9b300;background:#fff3c4;font-weight:bold;font-size:13px;color:#3a2c00}
 @media (max-width:700px){.mbody{grid-template-columns:1fr}}
 thead th{position:sticky;z-index:2;background:linear-gradient(#3a64a0,var(--ob-navy));color:#fff;border-color:#173a63;font-weight:bold;text-align:center}
@@ -330,8 +399,9 @@ tbody tr.r:hover td{background:#fff1a8}
 <script>
 <?php
   $jsCols = array_map(function ($c) { return ['k' => $c[0], 'l' => $c[1], 'g' => $c[2], 't' => $c[3]]; }, $COLS);
-  $jsRows = array_map(function ($x) { $v = []; foreach ($GLOBALS['COLS'] as $c) $v[$c[0]] = $x[$c[0]] ?? null; return ['n' => $x['name'], 'i' => $x['initials'], 'd' => $x['det'], 'v' => $v, 'inc' => array_values($x['inc_list']), 'ae' => $x['add_e'], 'ad' => $x['add_d']]; }, $rows);
+  $jsRows = array_map(function ($x) { $v = []; foreach ($GLOBALS['COLS'] as $c) $v[$c[0]] = $x[$c[0]] ?? null; return ['n' => $x['name'], 'i' => $x['initials'], 'd' => $x['det'], 'v' => $v, 'inc' => array_values($x['inc_list']), 'ae' => $x['add_e'], 'ad' => $x['add_d'], 'eid' => $x['eid'], 'cat' => $x['cat'], 'adj' => $x['adj']]; }, $rows);
 ?>
+var LS_PH = <?= json_encode(array_values($PHL), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>, LS_PID = <?= (int)$pid ?>, LS_LOCK = <?= ($period && strtolower((string)$period['status']) === 'closed') ? 'true' : 'false' ?>;
 var LS_COLS = <?= json_encode($jsCols, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>, LS_ROWS = <?= json_encode($jsRows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function money(v){ v = parseFloat(v) || 0; return Math.abs(v) < 0.005 ? '-' : (v < 0 ? '(' + (-v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ')' : v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})); }
@@ -353,10 +423,55 @@ function lsShow(i){
   document.getElementById('lsMB').innerHTML = card('Employee', '', det) + card('Attendance & Basic', '', att)
     + card('Additions', 'gA', grp('A', 'earn')) + card('Deductions', 'gD', grp('D', 'ded'))
     + '<div class="mnet"><span>Net Salary</span><span>' + money(r.v.net) + '</span></div>'
-    + card('Employer Benefits', 'gB', grp('B', 'benefit'));
+    + card('Employer Benefits', 'gB', grp('B', 'benefit'))
+    + lsAdjCard(r);
   document.getElementById('lsM').classList.add('on');
+  LS_CUR = r; lsAdjReset();
+  try { history.replaceState(null, '', '#emp=' + r.eid); } catch (e) {}
 }
-function lsHide(){ document.getElementById('lsM').classList.remove('on'); }
+/* ── adjustments: Payroll Header items of the month (add / edit / remove) ── */
+var LS_CUR = null;
+function lsAdjCard(r){
+  var cats = r.cat === 'CC' ? ['CC', 'SACC'] : [r.cat];
+  var mine = function(h){ return h.cats.some(function(c){ return cats.indexOf(c) >= 0; }); };
+  var opt = function(list){ return list.map(function(h){ return '<option value="' + h.id + '">' + esc(h.name) + '</option>'; }).join(''); };
+  var groups = [['Additions — ' + r.cat, LS_PH.filter(function(h){ return h.type === 'addition' && mine(h); })], ['Deductions — ' + r.cat, LS_PH.filter(function(h){ return h.type === 'deduction' && mine(h); })],
+                ['Other additions', LS_PH.filter(function(h){ return h.type === 'addition' && !mine(h); })], ['Other deductions', LS_PH.filter(function(h){ return h.type === 'deduction' && !mine(h); })]];
+  var sel = '<select id="adjH"><option value="">— Payroll Header —</option>' + groups.filter(function(g){ return g[1].length; }).map(function(g){ return '<optgroup label="' + esc(g[0]) + '">' + opt(g[1]) + '</optgroup>'; }).join('') + '</select>';
+  var list = (r.adj || []).map(function(a){
+    return '<tr data-id="' + a.id + '"><td><span class="adjT ' + (a.type === 'deduction' ? 'd' : 'a') + '">' + (a.type === 'deduction' ? 'Deduction' : 'Addition') + '</span> ' + esc(a.name) + (a.note ? '<div style="color:#55585e;font-size:10px">' + esc(a.note) + '</div>' : '') + '</td>' +
+           '<td class="n">' + money(a.amount) + '</td><td style="white-space:nowrap;text-align:right">' + (LS_LOCK ? '' : '<button class="btn sm" onclick="lsAdjEdit(' + a.id + ')">Edit</button> <button class="btn sm del" onclick="lsAdjDel(' + a.id + ')">Remove</button>') + '</td></tr>';
+  }).join('') || '<tr><td colspan="3" style="color:#8e909a;text-align:center">No items added for this month.</td></tr>';
+  var form = LS_LOCK ? '<div style="padding:6px 8px;color:#b3261e;font-weight:bold">Closed month — view only</div>' :
+    '<div class="adjF"><input type="hidden" id="adjId">' + sel + '<input id="adjA" type="text" inputmode="decimal" placeholder="Amount"><input id="adjN" type="text" maxlength="255" placeholder="Note (optional)">' +
+    '<button class="btn pri" id="adjS" onclick="lsAdjSave()">Add</button><button class="btn" id="adjC" onclick="lsAdjReset()" style="display:none">Cancel</button></div>' +
+    (LS_PH.length ? '' : '<div style="padding:0 8px 6px;color:#b45309">No Payroll Headers yet — create them in <a href="payroll_headers.php" target="_blank">Payroll Headers</a>.</div>');
+  return '<div class="mcard adj"><h3><i class="fa-solid fa-pen-to-square"></i> Additions / Deductions for this month (Payroll Headers)</h3><table>' + list + '</table>' + form + '</div>';
+}
+function lsAdjReset(){ var f = document.getElementById('adjId'); if (!f) return; f.value = ''; document.getElementById('adjH').value = ''; document.getElementById('adjA').value = ''; document.getElementById('adjN').value = '';
+  document.getElementById('adjS').textContent = 'Add'; document.getElementById('adjC').style.display = 'none'; }
+function lsAdjEdit(id){ var a = (LS_CUR.adj || []).filter(function(x){ return x.id === id; })[0]; if (!a) return;
+  var sel = document.getElementById('adjH');
+  if (a.hid && !sel.querySelector('option[value="' + a.hid + '"]')) { var o = document.createElement('option'); o.value = a.hid; o.textContent = a.name; sel.appendChild(o); }   /* a header not offered any more */
+  document.getElementById('adjId').value = a.id; sel.value = a.hid || ''; document.getElementById('adjA').value = a.amount; document.getElementById('adjN').value = a.note || '';
+  document.getElementById('adjS').textContent = 'Update'; document.getElementById('adjC').style.display = ''; document.getElementById('adjA').focus(); }
+function lsAdjPost(data){
+  var fd = new FormData(); Object.keys(data).forEach(function(k){ fd.append(k, data[k]); });
+  fd.append('period_id', LS_PID); fd.append('employee_id', LS_CUR.eid);
+  return fetch(location.pathname + location.search, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); });
+}
+function lsAdjDone(j){ if (!j.ok) { alert(j.msg || 'Could not save.'); return; } location.hash = 'emp=' + LS_CUR.eid; location.reload(); }   /* the sheet is worked out again */
+function lsAdjSave(){
+  var h = document.getElementById('adjH').value, a = document.getElementById('adjA').value.replace(/,/g, '').trim();
+  if (!h) { alert('Choose a payroll header.'); return; } if (!(parseFloat(a) > 0)) { alert('Enter the amount.'); return; }
+  document.getElementById('adjS').disabled = true;
+  lsAdjPost({action: 'adj_save', id: document.getElementById('adjId').value, header_id: h, amount: a, note: document.getElementById('adjN').value})
+    .then(lsAdjDone).catch(function(){ alert('Could not save (network / session).'); }).then(function(){ var b = document.getElementById('adjS'); if (b) b.disabled = false; });
+}
+function lsAdjDel(id){ if (!confirm('Remove this item?')) return; lsAdjPost({action: 'adj_delete', id: id}).then(lsAdjDone).catch(function(){ alert('Could not remove.'); }); }
+/* back on the page after a save: open the same employee again */
+window.addEventListener('load', function(){ var m = /#emp=(\d+)/.exec(location.hash); if (!m) return; for (var i = 0; i < LS_ROWS.length; i++) if (String(LS_ROWS[i].eid) === m[1]) { lsShow(i); break; } });
+function lsHide(){ document.getElementById('lsM').classList.remove('on'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') lsHide(); });
 function lsApply(){
   var cats = [].filter.call(document.querySelectorAll('.lsCat'), function(c){ c.parentElement.classList.toggle('off', !c.checked); return c.checked; }).map(function(c){ return c.value; });
