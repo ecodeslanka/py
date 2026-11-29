@@ -154,27 +154,49 @@ async function ledgerDialog(id) {
 }
 
 /* ===== Sales ===== */
-let saleF = { from: '', to: '', q: '' };
+let saleF = { from: '', to: '', q: '' }, saleTab = 'list', delF = null;
 PAGES.sales = async function (m) {
   if (!saleF.from) saleF.from = saleF.to = ymd(new Date());
-  m.innerHTML = `<div class="page-h"><h2>🧾 Sales & Invoices</h2></div><div class="toolbar"><div><label>From</label><input class="fx" type="date" id="sf" value="${saleF.from}"></div><div><label>To</label><input class="fx" type="date" id="st" value="${saleF.to}"></div>
-    <div class="grow"><label>Search invoice / customer / cashier</label><input id="sq2" value="${esc(saleF.q)}"></div><button class="btn" id="sgo">Search</button></div><div id="slist"></div>`;
+  if (!isAdmin()) saleTab = 'list';
+  m.innerHTML = `<div class="page-h"><h2>🧾 Sales & Invoices</h2></div>${isAdmin() ? tabsHtml('stabs', [['list', 'Invoices'], ['deleted', '🗑 Deleted invoices (log)']], saleTab) : ''}<div id="sbody"></div>`;
+  if (isAdmin()) $('#stabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { saleTab = b.dataset.t; go('sales'); } };
+  if (saleTab === 'deleted') return drawDeletedInvoices();
+  $('#sbody').innerHTML = `<div class="toolbar"><div><label>From</label><input class="fx" type="date" id="sf" value="${saleF.from}"></div><div><label>To</label><input class="fx" type="date" id="st" value="${saleF.to}"></div>
+    <div class="grow"><label>Search invoice / customer / cashier</label><input id="sq2" value="${esc(saleF.q)}"></div><button class="btn primary" id="sgo">Search</button></div><div id="slist"></div>`;
+  let rows = [], picked = new Set();
+  const updPick = () => {
+    const btn = $('#sdelsel'); if (btn) { btn.disabled = !picked.size; btn.textContent = `🗑 Delete selected (${picked.size})`; }
+    const all = $('#sall'); if (all) { all.checked = rows.length > 0 && picked.size === rows.length; all.indeterminate = picked.size > 0 && picked.size < rows.length; }
+  };
   const load = async () => {
     saleF = { from: $('#sf').value, to: $('#st').value, q: $('#sq2').value };
-    const rows = await guard(() => call('sales.list', saleF)); if (!rows) return;
+    rows = await guard(() => call('sales.list', saleF)); if (!rows) return; picked = new Set();
     const tot = rows.filter((s) => !s.voided).reduce((a, s) => a + s.total, 0);
+    const admin = isAdmin();
     $('#slist').innerHTML = `<div class="cards"><div class="stat"><div class="l">Bills</div><div class="v">${rows.filter((s) => !s.voided).length}</div></div><div class="stat g"><div class="l">Sales total</div><div class="v">${money(tot)}</div></div></div>` +
-      tableHtml([{ h: 'Invoice', f: (s) => `<b>${esc(s.no)}</b>` }, { h: 'Date', f: (s) => dt(s.date) }, { h: 'Customer', f: (s) => esc(s.customerName) }, { h: 'Cashier', f: (s) => esc(s.userName) },
+      (admin ? '<div style="margin-bottom:10px"><button class="btn danger" id="sdelsel" disabled>🗑 Delete selected (0)</button></div>' : '') +
+      tableHtml([
+        ...(admin ? [{ h: '<input type="checkbox" id="sall" title="Select all shown">', f: (s) => `<input type="checkbox" data-pick="${s.id}">` }] : []),
+        { h: 'Invoice', f: (s) => `<b>${esc(s.no)}</b>` }, { h: 'Date', f: (s) => dt(s.date) }, { h: 'Customer', f: (s) => esc(s.customerName) }, { h: 'Cashier', f: (s) => esc(s.userName) },
         { h: 'Total', r: 1, f: (s) => money(s.total) }, { h: 'Paid', r: 1, f: (s) => money(s.paid) }, { h: 'Credit', r: 1, f: (s) => (s.due ? `<span class="neg-n">${money(s.due)}</span>` : '') },
-        ...(isAdmin() ? [{ h: 'Profit', r: 1, f: (s) => (s.voided ? '' : `<span class="${sgn(s.profit)}">${money(s.profit)}</span>`) }] : []),
+        ...(admin ? [{ h: 'Profit', r: 1, f: (s) => (s.voided ? '' : `<span class="${sgn(s.profit)}">${money(s.profit)}</span>`) }] : []),
         { h: 'Status', f: (s) => (s.voided ? '<span class="tag bad">VOID</span>' : s.editedAt ? '<span class="tag warn">EDITED</span>' : '<span class="tag ok">OK</span>') },
-        { h: '', act: 1, f: (s) => `<button class="btn sm" data-a="view" data-id="${s.id}">View / Print</button>${(isAdmin() || S.settings.cashierCanEditBills) && !s.voided ? ` <button class="btn sm" data-a="edit" data-id="${s.id}">✏ Edit</button>` : ''}${isAdmin() && !s.voided ? ` <button class="btn sm danger" data-a="void" data-id="${s.id}">Void</button>` : ''}` }], rows, 'No sales in this period');
+        { h: '', act: 1, f: (s) => `<button class="btn sm" data-a="view" data-id="${s.id}">View / Print</button>${(admin || S.settings.cashierCanEditBills) && !s.voided ? ` <button class="btn sm" data-a="edit" data-id="${s.id}">✏ Edit</button>` : ''}${admin && !s.voided ? ` <button class="btn sm" data-a="void" data-id="${s.id}">Void</button>` : ''}${admin ? ` <button class="btn sm danger" data-a="del" data-id="${s.id}">🗑 Delete</button>` : ''}` },
+      ], rows, 'No sales in this period');
+    updPick();
+    $('#slist').onchange = (e) => {
+      if (e.target.id === 'sall') { picked = e.target.checked ? new Set(rows.map((x) => x.id)) : new Set(); $$('[data-pick]', $('#slist')).forEach((c) => { c.checked = e.target.checked; }); }
+      else if (e.target.dataset.pick) { const id = +e.target.dataset.pick; if (e.target.checked) picked.add(id); else picked.delete(id); }
+      updPick();
+    };
     $('#slist').onclick = async (e) => {
+      if (e.target.closest('#sdelsel')) return deleteInvoices(rows.filter((x) => picked.has(x.id)), load);
       const b = e.target.closest('[data-a]'); if (!b) return;
       const s = rows.find((x) => x.id === +b.dataset.id);
       if (b.dataset.a === 'edit') return loadSaleForEdit(s.id);
+      if (b.dataset.a === 'del') return deleteInvoices([s], load);
       if (b.dataset.a === 'view') { const full = await guard(() => call('sales.get', s.id)); previewReceipt(saleReceiptHtml(full), 'Invoice ' + s.no); }
-      if (b.dataset.a === 'void' && await confirmBox('Void sale', `Void <b>${esc(s.no)}</b>? Stock will be returned and any credit removed.`, 'Void it')) {
+      if (b.dataset.a === 'void' && await confirmBox('Void sale', `Void <b>${esc(s.no)}</b>? Stock will be returned and any credit removed. The invoice stays in the list as VOID.`, 'Void it')) {
         const r = await guard(() => call('sales.void', s.id, 'voided by ' + S.user.name)); if (r) { toast('Sale voided', 'ok'); load(); }
       }
     };
@@ -182,6 +204,53 @@ PAGES.sales = async function (m) {
   $('#sgo').onclick = load; $('#sq2').onkeydown = (e) => { if (e.key === 'Enter') load(); };
   load();
 };
+// permanently delete one or many invoices (a copy is kept in the Deleted invoices log)
+function deleteInvoices(list, done) {
+  if (!list.length) return;
+  const live = list.filter((s) => !s.voided);
+  const total = list.reduce((a, s) => a + s.total, 0), credit = live.reduce((a, s) => a + (s.due || 0), 0);
+  const items = live.reduce((a, s) => a + s.lines.reduce((x, l) => x + l.qty, 0), 0);
+  const many = list.length > 1;
+  openModal({
+    title: `🗑 Delete ${many ? list.length + ' invoices' : esc(list[0].no)}`, width: 520, onEnter: () => {},
+    body: `<div class="banner" style="background:var(--badbg);color:var(--bad)">⚠ This removes ${many ? 'these invoices' : 'this invoice'} from sales, reports and the cash book.</div>
+      <p style="margin:0 0 8px"><b>${list.map((s) => esc(s.no)).slice(0, 6).join(', ')}${list.length > 6 ? ' …' : ''}</b> — total ${money(total)}</p>
+      <ul style="margin:0 0 10px;padding-left:18px"><li>${live.length ? `Stock returned for <b>${qtyFmt(items)}</b> item(s)` : 'Voided invoices: stock was already returned'}</li>
+      <li>Customer credit reduced by <b>${money(credit)}</b></li><li>Profit and sales reports no longer include ${many ? 'them' : 'it'}</li>
+      <li>A copy is saved in <b>Deleted invoices (log)</b> — you can <b>restore</b> it later</li></ul>
+      <label>Reason (saved in the log)</label><input id="delreason" placeholder="e.g. wrong customer, duplicate entry">
+      ${many ? '<label style="margin-top:10px">Type <b>DELETE</b> to confirm</label><input id="delconf" autocomplete="off">' : ''}`,
+    buttons: [{ label: 'Cancel', onClick: () => closeModal() }, {
+      label: '🗑 Delete permanently', cls: 'danger', onClick: async () => {
+        if (many && $('#delconf').value.trim() !== 'DELETE') return toast('Type DELETE to confirm', 'err');
+        const r = await guard(() => call('sales.delete', list.map((s) => s.id), $('#delreason').value)); if (!r) return;
+        closeModal(); toast(`${r.deleted} invoice(s) deleted`, 'ok'); done();
+      },
+    }],
+  });
+}
+async function drawDeletedInvoices() {
+  if (!delF) { const d = new Date(); delF = { from: ymd(new Date(d.getTime() - 29 * 864e5)), to: ymd(d), q: '' }; }
+  $('#sbody').innerHTML = `<div class="toolbar"><div><label>Deleted from</label><input class="fx" type="date" id="df" value="${delF.from}"></div><div><label>to</label><input class="fx" type="date" id="dt2" value="${delF.to}"></div>
+    <div class="grow"><label>Search invoice / customer / reason</label><input id="dq" value="${esc(delF.q)}"></div><button class="btn primary" id="dgo">Search</button></div><div id="dlist"></div>`;
+  const load = async () => {
+    delF = { from: $('#df').value, to: $('#dt2').value, q: $('#dq').value };
+    const rows = await guard(() => call('sales.deleted', delF)); if (!rows) return;
+    $('#dlist').innerHTML = `<div class="cards"><div class="stat r2"><div class="l">Deleted invoices</div><div class="v">${rows.length}</div></div><div class="stat o"><div class="l">Total value</div><div class="v">${money(rows.reduce((a, s) => a + s.total, 0))}</div></div></div>` +
+      tableHtml([{ h: 'Invoice', f: (s) => `<b>${esc(s.no)}</b>` }, { h: 'Invoice date', f: (s) => dt(s.date) }, { h: 'Customer', f: (s) => esc(s.customerName) }, { h: 'Total', r: 1, f: (s) => money(s.total) },
+        { h: 'Deleted', f: (s) => `${dt(s.deletedAt)}<br><span class="muted">by ${esc(s.deletedBy)}</span>` }, { h: 'Reason', f: (s) => esc(s.deleteReason || '—') },
+        { h: '', act: 1, f: (s) => `<button class="btn sm" data-a="view" data-id="${s.id}">View</button> <button class="btn sm ok" data-a="restore" data-id="${s.id}">↩ Restore</button>` }], rows, 'No deleted invoices in this period');
+    $('#dlist').onclick = async (e) => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const s = rows.find((x) => x.id === +b.dataset.id);
+      if (b.dataset.a === 'view') previewReceipt(saleReceiptHtml(s), 'Deleted invoice ' + s.no, false);
+      if (b.dataset.a === 'restore' && await confirmBox('Restore invoice', `Restore <b>${esc(s.no)}</b>? It returns to the sales list; stock and customer credit are applied again.`, 'Restore')) {
+        const r = await guard(() => call('sales.restore', s.id)); if (r) { toast(s.no + ' restored', 'ok'); load(); }
+      }
+    };
+  };
+  $('#dgo').onclick = load; $('#dq').onkeydown = (e) => { if (e.key === 'Enter') load(); };
+  load();
+}
 
 /* ===== Expenses ===== */
 let expF = null, expCat = '', expQ = '';
@@ -342,6 +411,8 @@ PAGES.settings = async function (m) {
   const c = s.company, b = s.backup;
   const printers = await call('printers').catch(() => []);
   let logo = c.logo;
+  const lay = {}; ['58mm', '80mm', 'A4'].forEach((p) => { lay[p] = { ...DEFAULT_LAYOUT[p], ...((s.layout || {})[p] || {}) }; });
+  let layPaper = s.paper; 
   m.innerHTML = `<div class="page-h"><h2>⚙️ Settings</h2><button class="btn primary" id="ssave">💾 Save settings</button></div>
   ${S.user.defaultPw ? '<div class="banner">⚠ You are using the default password. Change it below under "My account".</div>' : ''}
   <div id="sf" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px;align-items:start">
@@ -358,6 +429,19 @@ PAGES.settings = async function (m) {
     <label class="chk"><input type="checkbox" name="showLogo" ${s.showLogo ? 'checked' : ''}> Print logo</label><label class="chk"><input type="checkbox" name="showWebsite" ${s.showWebsite ? 'checked' : ''}> Print website</label>
     <label class="chk"><input type="checkbox" name="autoPrint" ${s.autoPrint ? 'checked' : ''}> Print after every sale</label><label class="chk"><input type="checkbox" name="silentPrint" ${s.silentPrint ? 'checked' : ''}> Print directly (no dialog)</label>
     <div class="full"><button class="btn" id="ptest">🖨 Print test receipt</button></div></div></div>
+  <div class="panel sect" style="grid-column:1/-1"><h3>📐 Invoice / receipt layout &amp; margins</h3>
+    <div class="lay"><div class="lay-ctl">
+      <label>Edit the layout for</label><div class="methods" id="lpaper">${['58mm', '80mm', 'A4'].map((p) => `<button type="button" data-p="${p}" class="${p === s.paper ? 'on' : ''}">${p === 'A4' ? 'A4 invoice' : p + ' roll'}</button>`).join('')}</div>
+      <div class="fgrid" id="lfields">
+        <div><label>Top margin (mm)</label><input type="number" step="0.5" min="-10" max="40" data-k="top"></div><div><label>Bottom margin (mm)</label><input type="number" step="0.5" min="0" max="40" data-k="bottom"></div>
+        <div><label>Left margin (mm)</label><input type="number" step="0.5" min="0" max="40" data-k="left"></div><div><label>Right margin (mm)</label><input type="number" step="0.5" min="0" max="40" data-k="right"></div>
+        <div><label>Text size (%)</label><input type="number" step="5" min="70" max="150" data-k="font"></div><div><label>Logo max height (mm)</label><input type="number" step="1" min="5" max="60" data-k="logo"></div>
+      </div>
+      <div class="tip" style="font-size:12px;margin:10px 0">Large gap at the <b>top</b> of the printed receipt? Lower <b>Top margin</b> — or enter a <b>negative</b> value such as <b>-5</b> to cancel the blank space some thermal printers feed before the first line. The shaded red area in the preview is the margin.</div>
+      <label class="chk"><input type="checkbox" id="lguides" checked> Show margin guides in the preview</label>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn" id="lreset">↺ Reset this paper to default</button><button type="button" class="btn primary" id="lprint">🖨 Print test with these margins</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Click <b>Save settings</b> (top right) to keep the margins.</p>
+    </div><div class="lay-prev"><div id="lpv"></div></div></div></div>
   <div class="panel sect"><h3>🛒 POS rules</h3><div class="fgrid"><label class="chk"><input type="checkbox" name="allowNegativeStock" ${s.allowNegativeStock ? 'checked' : ''}> Allow selling with zero stock</label><label class="chk"><input type="checkbox" name="cashierCanEditPrice" ${s.cashierCanEditPrice ? 'checked' : ''}> Cashier can change price</label><label class="chk"><input type="checkbox" name="cashierCanDiscount" ${s.cashierCanDiscount ? 'checked' : ''}> Cashier can give discount</label><label class="chk"><input type="checkbox" name="scanBeep" ${s.scanBeep !== false ? 'checked' : ''}> Beep when a barcode is scanned</label><label class="chk"><input type="checkbox" name="cashierCanEditBills" ${s.cashierCanEditBills ? 'checked' : ''}> Cashier can edit own saved bills</label><label class="chk"><input type="checkbox" name="showPoweredBy" ${s.showPoweredBy !== false ? 'checked' : ''}> Print “Powered by ECODES IT SOLUTIONS” on receipts</label></div></div>
   <div class="panel sect"><h3>💾 Backup</h3><div class="fgrid"><div class="full"><label>Backup folder</label><div style="display:flex;gap:6px"><input name="b.dir" id="bdir" value="${esc(b.dir)}" placeholder="Default: Documents\\EasyPOS-Backups"><button class="btn" id="bpick">Browse…</button></div></div>
     <label class="chk"><input type="checkbox" name="b.auto" ${b.auto ? 'checked' : ''}> Automatic backup</label><div><label>Every (minutes, only when data changed)</label><input name="b.everyMinutes" type="number" min="1" value="${b.everyMinutes}"></div>
@@ -373,7 +457,7 @@ PAGES.settings = async function (m) {
       else if (el.name.startsWith('b.')) o.backup[el.name.slice(2)] = el.type === 'number' ? num(v) : v;
       else o[el.name] = el.type === 'number' ? num(v) : v;
     });
-    o.company.logo = logo; return o;
+    o.company.logo = logo; o.layout = lay; return o;
   };
   const save = async () => { const r = await guard(() => call('settings.save', get())); if (r) { S.settings = r; renderNav(); toast('Settings saved', 'ok'); loadBackups(); } return r; };
   const loadBackups = async () => {
@@ -399,6 +483,42 @@ PAGES.settings = async function (m) {
     previewReceipt(saleReceiptHtml(t), 'Test receipt');
   };
   $('#pwgo').onclick = async () => { const r = await guard(() => call('users.changePassword', $('#opw').value, $('#npw').value)); if (r) { S.user.defaultPw = false; toast('Password changed', 'ok'); go('settings'); } };
+  // ---- invoice layout: live preview with margin guides ----
+  const sampleSale = () => ({
+    no: 'INV-000123', date: new Date().toISOString(), userName: S.user.name, customerName: 'Walk-in', customerId: null, method: 'Cash', subtotal: 1480, discount: 80, tax: 0, taxRate: 0, taxName: 'Tax', total: 1400, paid: 1500, change: 100, due: 0,
+    lines: [['Rice 1kg', 2, 220], ['Milk powder 400g', 1, 640], ['Soap', 3, 65], ['Biscuit pack', 1, 205]].map(([name, qty, price]) => ({ name, qty, price, total: qty * price, unit: 'pcs' })),
+  });
+  const renderLayoutPreview = () => {
+    const L = lay[layPaper], mmpx = 96 / 25.4, wpx = PAPER_MM[layPaper] * mmpx;
+    const scale = layPaper === 'A4' ? 0.5 : 1.2;
+    const html = saleReceiptHtml(sampleSale(), layPaper, L);
+    $('#lpv').innerHTML = `<div class="lp-outer"><div class="lp-paper" style="width:${wpx}px;transform:scale(${scale});transform-origin:top left"><iframe class="lp-frame" scrolling="no" style="width:${wpx}px;height:200px" srcdoc="${esc(html)}"></iframe><div class="lp-guides"></div></div></div>`;
+    const fr = $('#lpv iframe'), paper = $('.lp-paper', $('#lpv')), outer = $('.lp-outer', $('#lpv')), g = $('.lp-guides', $('#lpv'));
+    const place = () => {
+      const h = layPaper === 'A4' ? 297 * mmpx : Math.max(60, fr.contentDocument.documentElement.scrollHeight);
+      fr.style.height = h + 'px'; paper.style.height = h + 'px'; outer.style.width = wpx * scale + 'px'; outer.style.height = h * scale + 'px';
+      if (!$('#lguides').checked) { g.innerHTML = ''; return; }
+      const t = Math.max(L.top, 0) * mmpx, r = L.right * mmpx, b = L.bottom * mmpx, l = L.left * mmpx;
+      g.innerHTML = `<i style="top:0;left:0;right:0;height:${t}px"></i><i style="bottom:0;left:0;right:0;height:${b}px"></i><i style="left:0;top:${t}px;bottom:${b}px;width:${l}px"></i><i style="right:0;top:${t}px;bottom:${b}px;width:${r}px"></i>
+        <b style="top:${Math.max(0, t / 2 - 7)}px;left:50%;transform:translateX(-50%)">Top ${L.top} mm${L.top < 0 ? ' (pulled up)' : ''}</b><b style="bottom:${Math.max(0, b / 2 - 7)}px;left:50%;transform:translateX(-50%)">Bottom ${L.bottom} mm</b>`;
+    };
+    fr.addEventListener('load', place); if (fr.contentDocument && fr.contentDocument.readyState === 'complete') place();
+  };
+  const fillLayoutFields = () => {
+    $$('#lfields [data-k]').forEach((i) => { i.value = lay[layPaper][i.dataset.k]; });
+    $$('#lpaper button').forEach((b) => b.classList.toggle('on', b.dataset.p === layPaper));
+  };
+  let layTimer = null;
+  $('#lfields').addEventListener('input', (e) => {
+    const k = e.target.dataset.k; if (!k) return;
+    const v = parseFloat(e.target.value); if (Number.isFinite(v)) lay[layPaper][k] = v;
+    clearTimeout(layTimer); layTimer = setTimeout(renderLayoutPreview, 120);
+  });
+  $('#lpaper').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; layPaper = b.dataset.p; fillLayoutFields(); renderLayoutPreview(); };
+  $('#lguides').onchange = renderLayoutPreview;
+  $('#lreset').onclick = () => { lay[layPaper] = { ...DEFAULT_LAYOUT[layPaper] }; fillLayoutFields(); renderLayoutPreview(); toast('Reset to default (not saved yet)'); };
+  $('#lprint').onclick = () => guard(async () => { await printHtmlWith(saleReceiptHtml(sampleSale(), layPaper, lay[layPaper]), layPaper); });
+  fillLayoutFields(); renderLayoutPreview();
   loadBackups();
 };
 

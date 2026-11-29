@@ -83,14 +83,29 @@ function downloadCsv(name, header, rows) {
 }
 
 /* ===== receipt / invoice ===== */
-function receiptCss(paper) {
-  const base = '@page{margin:0}*{box-sizing:border-box}body{margin:0;color:#000;background:#fff;font-family:Consolas,"Courier New",monospace;}';
+const DEFAULT_LAYOUT = {
+  '58mm': { top: 2, right: 5, bottom: 6, left: 5, font: 100, logo: 22 },
+  '80mm': { top: 2, right: 4, bottom: 6, left: 4, font: 100, logo: 22 },
+  A4: { top: 14, right: 14, bottom: 14, left: 14, font: 100, logo: 20 },
+};
+const PAPER_MM = { '58mm': 58, '80mm': 80, A4: 210 };
+function layoutOf(paper, override) {
+  const saved = ((S.settings && S.settings.layout) || {})[paper] || {};
+  const L = { ...DEFAULT_LAYOUT[paper], ...saved, ...(override || {}) };
+  for (const k of Object.keys(L)) L[k] = Number.isFinite(parseFloat(L[k])) ? parseFloat(L[k]) : DEFAULT_LAYOUT[paper][k];
+  return L;
+}
+// margins are real page margins in mm: body padding. A negative top margin pulls the content up (cancels a printer's own top gap).
+function receiptCss(paper, override) {
+  const L = layoutOf(paper, override);
+  const pad = `${Math.max(L.top, 0)}mm ${Math.max(L.right, 0)}mm ${Math.max(L.bottom, 0)}mm ${Math.max(L.left, 0)}mm`;
+  const base = '@page{margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}.rc{margin-top:' + (L.top < 0 ? L.top : 0) + 'mm}';
   if (paper === 'A4') {
-    return base + 'body{font-family:"Segoe UI",Arial,sans-serif;font-size:13px;padding:14mm 14mm}.hd{display:flex;gap:16px;align-items:center;border-bottom:3px solid #4f46e5;padding-bottom:10px;margin-bottom:12px}.hd img{max-height:70px;max-width:160px}.hd h1{margin:0;font-size:24px}.meta{display:flex;justify-content:space-between;margin:10px 0}table{width:100%;border-collapse:collapse}th{background:#eef2ff;text-align:left;padding:7px;font-size:12px}td{padding:6px 7px;border-bottom:1px solid #e5e7eb}.r{text-align:right}.tot{margin-left:auto;width:280px;margin-top:10px}.tot div{display:flex;justify-content:space-between;padding:3px 0}.tot .g{font-size:17px;font-weight:700;border-top:2px solid #000;margin-top:4px;padding-top:6px}.ft{margin-top:24px;text-align:center;color:#444;border-top:1px solid #ccc;padding-top:10px}.ad{margin-top:10px;text-align:center;font-weight:700;color:#4f46e5}';
+    return base + `body{font-family:"Segoe UI",Arial,sans-serif;font-size:${(13 * L.font / 100).toFixed(2)}px;padding:${pad}}.hd{display:flex;gap:16px;align-items:center;border-bottom:3px solid #4f46e5;padding-bottom:10px;margin-bottom:12px}.hd img{max-height:${L.logo * 3.5}px;max-width:160px}.hd h1{margin:0;font-size:24px}.meta{display:flex;justify-content:space-between;margin:10px 0}table{width:100%;border-collapse:collapse}th{background:#eef2ff;text-align:left;padding:7px;font-size:12px}td{padding:6px 7px;border-bottom:1px solid #e5e7eb}.r{text-align:right}.tot{margin-left:auto;width:280px;margin-top:10px}.tot div{display:flex;justify-content:space-between;padding:3px 0}.tot .g{font-size:17px;font-weight:700;border-top:2px solid #000;margin-top:4px;padding-top:6px}.ft{margin-top:24px;text-align:center;color:#444;border-top:1px solid #ccc;padding-top:10px}.ad{margin-top:10px;text-align:center;font-weight:700;color:#4f46e5}`;
   }
-  const w = paper === '58mm' ? '48mm' : '72mm';
-  const fs = paper === '58mm' ? '11px' : '12.5px';
-  return base + `body{width:${w};margin:0 auto;padding:2mm 0 6mm;font-size:${fs};line-height:1.35}.c{text-align:center}.r{text-align:right}.b{font-weight:700}h1{font-size:${paper === '58mm' ? '15px' : '18px'};margin:2px 0}.logo{max-width:60%;max-height:22mm;display:block;margin:0 auto 3px}hr{border:0;border-top:1px dashed #000;margin:5px 0}.row{display:flex;justify-content:space-between;gap:6px}.it{margin:2px 0}.big{font-size:${paper === '58mm' ? '14px' : '16px'};font-weight:700}.ad{text-align:center;font-weight:700;margin-top:6px}`;
+  const pw = PAPER_MM[paper] || 80;
+  const fs = ((paper === '58mm' ? 11 : 12.5) * L.font / 100).toFixed(2);
+  return base + `body{width:${pw}mm;padding:${pad};font-family:Consolas,"Courier New",monospace;font-size:${fs}px;line-height:1.35}.c{text-align:center}.r{text-align:right}.b{font-weight:700}h1{font-size:${(paper === '58mm' ? 15 : 18) * L.font / 100}px;margin:2px 0}.logo{max-width:60%;max-height:${L.logo}mm;display:block;margin:0 auto 3px}hr{border:0;border-top:1px dashed #000;margin:5px 0}.row{display:flex;justify-content:space-between;gap:6px}.it{margin:2px 0}.big{font-size:${(paper === '58mm' ? 14 : 16) * L.font / 100}px;font-weight:700}.ad{text-align:center;font-weight:700;margin-top:6px}`;
 }
 function receiptHead(paper) {
   const c = S.settings.company, s = S.settings;
@@ -107,10 +122,10 @@ function receiptFoot(paper) {
   const pw = s.showPoweredBy === false ? '' : `<div style="text-align:center;font-size:${paper === 'A4' ? '10px' : '9px'};margin-top:6px;color:#555">Powered by ECODES IT SOLUTIONS · ecodes.lk</div>`;
   return ad + foot + pw;
 }
-function saleReceiptHtml(sale, paperOverride) {
+function saleReceiptHtml(sale, paperOverride, layoutOverride) {
   const paper = paperOverride || S.settings.paper;
   const head = receiptHead(paper), foot = receiptFoot(paper);
-  const void_ = sale.voided ? '<div class="c b" style="font-size:18px;color:#c00">*** VOID ***</div>' : '';
+  const void_ = sale.deletedAt ? '<div class="c b" style="font-size:18px;color:#c00;text-align:center">*** DELETED ***</div>' : sale.voided ? '<div class="c b" style="font-size:18px;color:#c00;text-align:center">*** VOID ***</div>' : '';
   let body;
   if (paper === 'A4') {
     body = `${head}${void_}<div class="meta"><div><b>Invoice:</b> ${esc(sale.no)}<br><b>Date:</b> ${dt(sale.date)}<br><b>Cashier:</b> ${esc(sale.userName)}</div><div class="r"><b>Customer:</b> ${esc(sale.customerName)}<br><b>Payment:</b> ${esc(sale.method)}</div></div>
@@ -123,13 +138,17 @@ function saleReceiptHtml(sale, paperOverride) {
       ${row('Subtotal', money(sale.subtotal))}${sale.discount ? row('Discount', '- ' + money(sale.discount)) : ''}${sale.tax ? row(esc(sale.taxName) + ' ' + sale.taxRate + '%', money(sale.tax)) : ''}
       ${row('TOTAL', money(sale.total), 'big')}${row('Paid', money(sale.paid))}${sale.change ? row('Change', money(sale.change)) : ''}${sale.due ? row('On credit', money(sale.due), 'b') : ''}${sale.balanceAfter ? row('Account balance', money(sale.balanceAfter), 'b') : ''}<hr>${foot}`;
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${receiptCss(paper)}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${receiptCss(paper, layoutOverride)}</style></head><body><div class="rc">${body}</div></body></html>`;
 }
 function paymentReceiptHtml(p, balance) {
   const paper = S.settings.paper;
   const row = (a, b, cls = '') => `<div class="row ${cls}" style="display:flex;justify-content:space-between"><span>${a}</span><span>${b}</span></div>`;
   const body = `${receiptHead(paper)}<hr style="border:0;border-top:1px dashed #000"><div class="c b" style="text-align:center;font-weight:700">PAYMENT RECEIPT</div>${row(esc(p.no), dt(p.date))}<div>Customer: ${esc(p.customerName)}</div>${row('Method', esc(p.method))}${row('Amount received', money(p.amount), 'big')}${row('Balance now', money(balance), 'b')}<hr style="border:0;border-top:1px dashed #000">${receiptFoot(paper)}`;
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${receiptCss(paper)}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${receiptCss(paper)}</style></head><body><div class="rc">${body}</div></body></html>`;
+}
+async function printHtmlWith(html, paper) {      // print with an explicit paper type (used by the layout test print)
+  const s = S.settings;
+  await call('print', html, { paper, printer: s.printer, silent: s.silentPrint });
 }
 async function printHtml(html, forceDialog) {
   const s = S.settings;

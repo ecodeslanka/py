@@ -77,7 +77,7 @@ M.print = async (html, opts = {}) => {
     } else {
       const mm = opts.paper === '58mm' ? 58 : 80;
       const hpx = await w.webContents.executeJavaScript('Math.ceil(document.documentElement.scrollHeight)');
-      options.pageSize = { width: mm * 1000, height: Math.max(60000, Math.ceil(hpx * 264.58) + 8000) };
+      options.pageSize = { width: mm * 1000, height: Math.max(20000, Math.ceil(hpx * 264.58) + 1500) };
     }
     await new Promise((resolve, reject) => {
       w.webContents.print(options, (ok, reason) => (ok || reason === 'cancelled' ? resolve() : reject(new Error('Print failed: ' + reason))));

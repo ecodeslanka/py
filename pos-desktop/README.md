@@ -4,6 +4,8 @@ Offline desktop POS (Electron). No database server needed – all data lives in 
 
 ## Features
 - **Barcode scanner** – scan anywhere on the POS screen: the item with that exact barcode is added automatically (beep on success, error for unknown codes); works with or without an Enter suffix.
+- **Full invoice delete** – delete one or many invoices (stock and credit reversed, reason required, DELETE confirmation for bulk), a **Deleted invoices log** and **Restore**; Void still available.
+- **Invoice layout & margins** – editable top/bottom/left/right margins (negative top supported) per paper type with a live preview and margin guides; fixes the large blank top gap on thermal printers.
 - **Fast POS screen** – item grid, barcode scanner / search box, bill panel, hold & recall bills, discount (amount or %), tax, quick cash.
 - **Full keyboard control** – `F2` search · `F3` customer · `F4` discount · `↑↓` select line · `+ −` qty · `*` type qty · `Del` remove · `F6` hold · `F7` recall · `F8` clear · `F9` pay · `F10` quick cash + print · `Ctrl+P` reprint · `Alt+1…8` pages · `F11` full screen · `F1` help.
 - **Items** – barcode, category, unit, **cost price** and **selling price** (live margin), stock, low-stock alert, add-stock.

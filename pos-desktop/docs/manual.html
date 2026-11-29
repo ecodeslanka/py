@@ -49,6 +49,12 @@ li{margin:2px 0}.toc li{margin:3px 0}
 <tr><td>POS rules</td><td>Allow selling when stock is 0; let cashiers change prices or give discounts.</td></tr></table>
 <p>Click <b>Print test receipt</b> to preview the layout. Always click <b>Save settings</b> after changes.</p>
 
+
+<h3>Invoice layout and margins (with live preview)</h3>
+<img src="img/layout-edited.png">
+<p>Open <b>Settings → 📐 Invoice / receipt layout &amp; margins</b>. Choose the paper (<b>58mm roll</b>, <b>80mm roll</b> or <b>A4 invoice</b>) and set the <b>Top, Bottom, Left and Right margins in millimetres</b>, the <b>Text size (%)</b> and the <b>Logo max height</b>. The preview on the right updates as you type and shades the margin area in red with its size, so you can see exactly what will print. <b>Show margin guides</b> turns the shading on or off, <b>Reset this paper to default</b> restores the standard values and <b>Print test with these margins</b> prints a sample on your printer. Click <b>Save settings</b> to keep the margins – every receipt and invoice then uses them.</p>
+<div class="tip"><b>Large gap at the top of the printed receipt?</b> Many thermal printers feed some blank paper before the first line. Lower the <b>Top margin</b> (for example to 0), and if the gap is still there enter a <b>negative</b> value such as <b>-5</b> – the content is pulled up by 5 mm. Each paper type keeps its own margins. The receipt page is now cut exactly to the length of the content, so there is no extra blank paper at the bottom either.</div>
+
 <h2>4. Creating items</h2>
 <img src="img/items.png">
 <p>Go to <b>Items → ＋ New item</b>.</p>
@@ -104,6 +110,18 @@ li{margin:2px 0}.toc li{margin:3px 0}
 
 <h2>9. Sales list, reprint and void</h2>
 <p><b>Sales</b> lists invoices for a date range with search. Click <b>View / Print</b> to preview and reprint any invoice. Administrators can <b>Void</b> a sale: stock is returned and any credit is removed from the customer. Voided sales show <b>VOID</b> and are excluded from reports.</p>
+
+<h3>Deleting invoices (full delete, with a log)</h3>
+<img src="img/delete-dialog.png">
+<table><tr><th></th><th>Void</th><th>Delete</th></tr>
+<tr><td>Invoice stays in the Sales list</td><td>Yes, marked <b>VOID</b></td><td>No – removed from the list, reports and cash book</td></tr>
+<tr><td>Stock returned / customer credit removed</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Can be undone</td><td>No</td><td>Yes – <b>Restore</b> from the deleted log</td></tr></table>
+<ol><li><b>Sales</b> (administrator only): click <b>🗑 Delete</b> on an invoice, or tick several invoices (the top checkbox selects all shown) and click <b>🗑 Delete selected</b>.</li>
+<li>The window lists what will happen: stock returned, customer credit reduced, reports no longer include the invoice. Enter a <b>reason</b>. For several invoices you must also type <b>DELETE</b> to confirm.</li>
+<li>Click <b>🗑 Delete permanently</b>. Invoice numbers are never reused, so the log shows the gap.</li></ol>
+<img src="img/deleted-log.png">
+<p>The <b>🗑 Deleted invoices (log)</b> tab lists every deleted invoice with who deleted it, when and why. <b>View</b> shows the invoice marked DELETED; <b>↩ Restore</b> puts it back in the Sales list and applies the stock and customer credit again. Deleting a voided invoice does not return stock a second time. Only administrators can delete or restore.</p>
 
 <h2>10. Expenses and profit reports</h2>
 <img src="img/reports.png">

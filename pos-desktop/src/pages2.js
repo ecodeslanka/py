@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Inventory: stock levels, adjustments, movement log ===== */
 let invTab = 'stock', invQ = '', invLow = false, invCat = '', invLog = null;
-const MOVE = { sale: ['Sale', 'out'], void: ['Sale void', 'in'], grn: ['GRN received', 'in'], 'grn-void': ['GRN void', 'out'], adjust: ['Adjustment', ''], 'bill-edit': ['Bill edit', ''], opening: ['Opening stock', 'in'] };
+const MOVE = { sale: ['Sale', 'out'], void: ['Sale void', 'in'], grn: ['GRN received', 'in'], 'grn-void': ['GRN void', 'out'], adjust: ['Adjustment', ''], 'bill-edit': ['Bill edit', ''], 'invoice-delete': ['Invoice deleted', 'in'], 'invoice-restore': ['Invoice restored', 'out'], opening: ['Opening stock', 'in'] };
 const tabsHtml = (id, tabs, cur) => `<div class="tabs" id="${id}">${tabs.map((t) => `<button data-t="${t[0]}" class="${cur === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
 
 PAGES.inventory = async function (m) {

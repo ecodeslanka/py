@@ -270,6 +270,17 @@ body{font-size:13.5px}
 [data-style=desktop] .ln,[data-style=desktop] .cust{border-radius:6px}
 [data-style=desktop] .topbar{background:linear-gradient(180deg,var(--panel),var(--panel2))}
 
+/* --- invoice layout preview --- */
+.lay{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:22px;align-items:start}
+.lay-prev{background:repeating-conic-gradient(color-mix(in srgb,var(--line) 70%,transparent) 0 25%,transparent 0 50%) 0 0/18px 18px;border:1px solid var(--line);border-radius:8px;padding:18px;overflow:auto;max-height:680px;display:flex;justify-content:center}
+.lp-outer{position:relative;flex:none}
+.lp-paper{position:absolute;top:0;left:0;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.28)}
+.lp-frame{border:0;display:block;background:#fff}
+.lp-guides{position:absolute;inset:0;pointer-events:none}
+.lp-guides i{position:absolute;background:rgba(239,68,68,.16);border:0;outline:1px dashed rgba(220,38,38,.55)}
+.lp-guides b{position:absolute;font:600 10px/14px "Segoe UI",sans-serif;color:#b91c1c;background:rgba(255,255,255,.85);padding:0 5px;border-radius:3px;white-space:nowrap}
+@media(max-width:1000px){.lay{grid-template-columns:1fr}}
+
 /* --- Compact density --- */
 [data-density=compact] body{font-size:12.5px}
 [data-density=compact] .main{padding:12px 16px}

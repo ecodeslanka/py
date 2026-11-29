@@ -124,5 +124,38 @@ assert.ok(newCat.id > 8 && C('categories.list').filter((c) => c.id === newCat.id
 C('login', 'bob', 'pw12');
 assert.throws(() => C('categories.save', { type: 'item', name: 'X' }), /Administrator/);
 C('login', 'admin', 'admin');
+
+// ---- full invoice delete / restore ----
+const dsup = C('customers.save', { name: 'Del Cust', creditLimit: 0 });
+const dit = C('items.save', { name: 'Delitem', cost: 10, price: 25, stock: 20 });
+const dsale = C('sales.create', { customerId: dsup.id, lines: [{ itemId: dit.id, qty: 4, price: 25 }], tendered: 40 });   // due 60
+assert.strictEqual(C('items.list', {}).find((i) => i.id === dit.id).stock, 16);
+assert.strictEqual(C('customers.list').find((c) => c.id === dsup.id).balance, 60);
+const dres = C('sales.delete', [dsale.id], 'wrong customer');
+assert.deepStrictEqual(dres.numbers, [dsale.no]);
+assert.strictEqual(C('items.list', {}).find((i) => i.id === dit.id).stock, 20);                // stock returned
+assert.strictEqual(C('customers.list').find((c) => c.id === dsup.id).balance, 0);              // credit removed
+assert.ok(!C('sales.list', {}).some((s) => s.id === dsale.id));
+const dlog = C('sales.deleted', {});
+assert.ok(dlog.length >= 1 && dlog[0].deleteReason === 'wrong customer' && dlog[0].deletedBy);
+assert.ok(C('stock.log', { itemId: dit.id }).some((e) => e.type === 'invoice-delete' && e.qty === 4));
+C('sales.restore', dsale.id);                                                                   // restore puts everything back
+assert.strictEqual(C('items.list', {}).find((i) => i.id === dit.id).stock, 16);
+assert.strictEqual(C('customers.list').find((c) => c.id === dsup.id).balance, 60);
+assert.ok(!C('sales.deleted', {}).some((s) => s.id === dsale.id));
+// deleting a VOIDED invoice must not return stock twice; multi-delete works
+const v1 = C('sales.create', { lines: [{ itemId: dit.id, qty: 2, price: 25 }] }); C('sales.void', v1.id);
+const v2 = C('sales.create', { lines: [{ itemId: dit.id, qty: 1, price: 25 }] });
+const stockBefore = C('items.list', {}).find((i) => i.id === dit.id).stock;                      // 16 -2 +2 -1 = 15
+C('sales.delete', [v1.id, v2.id], 'cleanup');
+assert.strictEqual(C('items.list', {}).find((i) => i.id === dit.id).stock, stockBefore + 1);     // only v2 returned
+C('login', 'bob', 'pw12');
+assert.throws(() => C('sales.delete', [dsale.id], 'x'), /Administrator/);
+C('login', 'admin', 'admin');
+// layout defaults + custom margins persist
+assert.strictEqual(C('settings.get').layout['80mm'].top, 2);
+C('settings.save', { layout: { '80mm': { top: -3, bottom: 8 } } });
+assert.strictEqual(C('settings.get').layout['80mm'].top, -3);
+assert.strictEqual(C('settings.get').layout['80mm'].left, 4);                                    // untouched values kept
 be.flush();
 console.log('all backend tests passed');

@@ -29,6 +29,11 @@ function stamp(d = new Date()) {
 
 const defaultSettings = () => ({
   company: { name: 'My Shop', address: '', email: '', phone: '', website: '', logo: '' },
+  layout: {                      // printed invoice / receipt margins in mm (top may be negative to cancel a printer's own gap)
+    '58mm': { top: 2, right: 5, bottom: 6, left: 5, font: 100, logo: 22 },
+    '80mm': { top: 2, right: 4, bottom: 6, left: 4, font: 100, logo: 22 },
+    A4: { top: 14, right: 14, bottom: 14, left: 14, font: 100, logo: 20 },
+  },
   currency: 'Rs.',
   taxName: 'Tax',
   taxRate: 0,
@@ -73,6 +78,7 @@ function freshDb() {
     }],
     items: [], customers: [], sales: [], payments: [], expenses: [], held: [],
     suppliers: [], grns: [], supplierPayments: [], stockLog: [], cashEntries: [], cashCloses: [],
+    deletedSales: [],
     categories: DEFAULT_EXPENSE_CATS.map((name, i) => ({ id: i + 1, type: 'expense', name })),
   };
 }
@@ -81,7 +87,7 @@ function normalizeDb(raw) {
   const out = { ...d, ...raw };
   out.seq = { ...d.seq, ...(raw.seq || {}) };
   out.settings = mergeDeep(d.settings, raw.settings || {});
-  for (const k of ['users', 'items', 'customers', 'sales', 'payments', 'expenses', 'held', 'suppliers', 'grns', 'supplierPayments', 'stockLog', 'cashEntries', 'cashCloses']) {
+  for (const k of ['users', 'items', 'customers', 'sales', 'payments', 'expenses', 'held', 'suppliers', 'grns', 'supplierPayments', 'stockLog', 'cashEntries', 'cashCloses', 'deletedSales']) {
     if (!Array.isArray(out[k])) out[k] = [];
   }
   // categories: older data files have none -> build the list from what is already used
@@ -553,6 +559,42 @@ function createBackend({ dataDir, defaultBackupDir }) {
     for (const l of s.lines) moveStock(db.items.find((x) => x.id === l.itemId), l.qty, 'void', s.no, 'Sale voided');
     s.voided = true; s.voidedAt = nowIso(); s.voidedBy = session.name; s.voidReason = String(reason || '');
     save(); return s;
+  };
+
+  // full invoice delete (archived in a log, can be restored)
+  H['sales.delete'] = ([ids, reason]) => {
+    admin();
+    const list = (Array.isArray(ids) ? ids : [ids]).map(Number);
+    const found = db.sales.filter((s) => list.includes(s.id));
+    if (!found.length) throw new Error('Invoice not found');
+    const numbers = [];
+    for (const s of found) {
+      if (!s.voided) for (const l of s.lines) moveStock(db.items.find((x) => x.id === l.itemId), l.qty, 'invoice-delete', s.no, 'Invoice deleted');
+      db.deletedSales.push({ ...s, deletedAt: nowIso(), deletedBy: session.name, deleteReason: String(reason || '').trim(), stockReturned: !s.voided });
+      numbers.push(s.no);
+    }
+    db.sales = db.sales.filter((s) => !list.includes(s.id));
+    save();
+    return { deleted: found.length, numbers };
+  };
+  H['sales.deleted'] = ([f]) => {
+    admin(); f = f || {};
+    const r = parseRange(f);
+    const q = String(f.q || '').trim().toLowerCase();
+    let list = db.deletedSales.filter((s) => inRange(s.deletedAt, r));
+    if (q) list = list.filter((s) => (s.no + ' ' + s.customerName + ' ' + s.deletedBy + ' ' + (s.deleteReason || '')).toLowerCase().includes(q));
+    return list.slice().reverse();
+  };
+  H['sales.restore'] = ([id]) => {
+    admin();
+    const d = db.deletedSales.find((s) => s.id === Number(id));
+    if (!d) throw new Error('Deleted invoice not found');
+    if (db.sales.some((s) => s.id === d.id || s.no === d.no)) throw new Error('An invoice with this number already exists');
+    const { deletedAt, deletedBy, deleteReason, stockReturned, ...sale } = d;
+    if (stockReturned) for (const l of sale.lines) moveStock(db.items.find((x) => x.id === l.itemId), -l.qty, 'invoice-restore', sale.no, 'Invoice restored');
+    db.sales.push(sale); db.sales.sort((a, b) => a.id - b.id);
+    db.deletedSales = db.deletedSales.filter((s) => s.id !== d.id);
+    save(); return sale;
   };
 
   // held bills
