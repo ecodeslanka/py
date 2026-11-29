@@ -77,8 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
 $PHL = [];
 if (function_exists('ph_ensure')) {
     ph_ensure($conn);
-    /* the sheet's own columns (headers made from the salary sheet components) are not offered — they are worked out already */
-    $q = ls_q($conn, "SELECT id, name, header_type FROM payroll_headers WHERE active = 1 AND COALESCE(source,'') <> 'salary_sheet' ORDER BY header_type, sort_order, name");
+    /* every active Payroll Header (the ones ticked for the employee's staff category are listed first) */
+    $q = ls_q($conn, "SELECT id, name, header_type FROM payroll_headers WHERE active = 1 ORDER BY header_type, sort_order, name");
     while ($q && ($x = mysqli_fetch_assoc($q))) $PHL[(int)$x['id']] = ['id' => (int)$x['id'], 'name' => $x['name'], 'type' => $x['header_type'] === 'deduction' ? 'deduction' : 'addition', 'cats' => []];
     $q = ls_q($conn, "SELECT header_id, category_code FROM payroll_header_categories"); while ($q && ($x = mysqli_fetch_row($q))) if (isset($PHL[(int)$x[0]])) $PHL[(int)$x[0]]['cats'][] = strtoupper($x[1]);
 }
@@ -294,17 +294,19 @@ th,td{border:1px solid var(--grid);padding:2px 4px;white-space:nowrap;height:18p
 thead tr:nth-child(2) th{white-space:normal;line-height:1.1;min-width:34px;max-width:66px;vertical-align:middle;font-size:10px;padding:2px 3px}
 td.nm a{color:var(--ob-navy);text-decoration:none;border-bottom:1px dotted var(--ob-acc)} td.nm a:hover{color:#0070C0;border-bottom-style:solid}
 .mdl{position:fixed;inset:0;background:rgba(30,32,36,.45);display:none;align-items:center;justify-content:center;z-index:8;padding:12px}.mdl.on{display:flex}
-.mbox{width:min(820px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--win);border:1px solid #4a4c52;border-radius:7px;box-shadow:0 10px 30px rgba(0,0,0,.4);overflow:hidden}
+.mbox{width:min(1120px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--win);border:1px solid #4a4c52;border-radius:7px;box-shadow:0 10px 30px rgba(0,0,0,.4);overflow:hidden}
 .mbody{overflow:auto;padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .mcard{border:1px solid #a7a9ad;background:#fff} .mcard h3{margin:0;padding:3px 8px;font-size:11px;color:#fff;background:linear-gradient(#3a64a0,var(--ob-navy))}
 .mcard.gA h3{background:linear-gradient(#4fa36a,#2e7d46)} .mcard.gD h3{background:linear-gradient(#df8b89,#c0504d 55%,#a33f3c)} .mcard.gB h3{background:linear-gradient(#9b7fd0,#6b4fa8)}
 .mcard table{width:100%} .mcard td{height:19px;white-space:normal} .mcard td.k{color:#55585e;width:44%} .mcard tr.t td{font-weight:bold;background:#f6f5f0}
-.mcard.adj{grid-column:1/-1} .mcard.adj h3{background:linear-gradient(#5b87c6,var(--ob-navy))}
-.adjF{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border-top:1px solid #e3e3df;background:#f6f5f0}
-.adjF select,.adjF input{font:11px var(--f);height:24px;border:1px solid #8e909a;border-radius:2px;padding:0 5px;background:#fff}
-.adjF select{flex:1 1 220px} .adjF #adjA{width:110px;text-align:right} .adjF #adjN{flex:1 1 160px}
-.adjT{display:inline-block;padding:0 5px;border-radius:6px;font-size:9.5px;font-weight:bold} .adjT.a{background:#e9f7ec;color:#1e6b34} .adjT.d{background:#fdecea;color:#b3261e}
-.btn.sm{height:20px;padding:0 8px;font-size:10px} .btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533}
+.mbox{max-height:94vh} .mcard.adj{grid-column:1/-1;font-size:12.5px} .mcard.adj h3{background:linear-gradient(#5b87c6,var(--ob-navy));font-size:13px;padding:6px 10px}
+.mcard.adj td{height:30px;padding:4px 8px}
+.adjF{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid #e3e3df;background:#f6f5f0;align-items:center}
+.adjF select,.adjF input{font:12.5px var(--f);height:32px;border:1px solid #8e909a;border-radius:4px;padding:0 8px;background:#fff}
+.adjF select{flex:2 1 300px} .adjF #adjA{width:150px;text-align:right;font-weight:bold} .adjF #adjN{flex:1 1 200px}
+.adjF .btn{height:32px;padding:0 18px;font-size:12.5px}
+.adjT{display:inline-block;padding:1px 7px;border-radius:7px;font-size:11px;font-weight:bold} .adjT.a{background:#e9f7ec;color:#1e6b34} .adjT.d{background:#fdecea;color:#b3261e}
+.btn.sm{height:26px;padding:0 12px;font-size:11.5px} .btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533}
 .mnet{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border:1px solid #d9b300;background:#fff3c4;font-weight:bold;font-size:13px;color:#3a2c00}
 @media (max-width:700px){.mbody{grid-template-columns:1fr}}
 thead th{position:sticky;z-index:2;background:linear-gradient(#3a64a0,var(--ob-navy));color:#fff;border-color:#173a63;font-weight:bold;text-align:center}
@@ -390,7 +392,7 @@ tbody tr.r:hover td{background:#fff1a8}
   </div>
   <div class="note">Live figures for the chosen payroll month. From the salary sheet saved for the month: the values changed there (Arrears, Excess Payment, Credit Recovery, Cash / Good Short) and its Additional Earnings / Deductions rows (<span style="color:#7c3aed;font-weight:bold">purple</span>, hover for the rows); everything else is live. Employees as they were in that month: an employee who resigned in the month is in it (red "left"), a promotion takes the month's designation (tag on the designation). <b>Incentive</b> = the Incentives Sheet amounts of the employee's staff category (hover for the columns; before November 2026 from the old Incentive Entries). Norm days = days in the month − special holidays; days worked = attendance; No Pay as the Attendance Summary: no-pay days = norm days − days worked − approved Annual / Casual / Medical leave; amount = basic ÷ norm days × no-pay days. Attendance allowance from the Salary Configuration tiers (≥90% / ≥85%), else the employee profile. Reimbursements saved for the month in Incentive Entry, else the employee profile; SR fuel from SR Fuel Entry. Salary advance = approved advances of the month; loan = this month's instalment of approved loans. EPF / ETF from the EPF settings.</div>
 </div>
-<div class="mdl" id="lsM" onclick="if(event.target===this)lsHide()">
+<div class="mdl" id="lsM">
   <div class="mbox">
     <div class="tb"><h1 id="lsMT"></h1><button class="btn" onclick="lsHide()"><i class="fa-solid fa-xmark"></i> Close</button></div>
     <div class="mbody" id="lsMB"></div>
@@ -420,11 +422,10 @@ function lsShow(i){
       if (c.k === 'incentive' && r.inc && r.inc.length) return line(c.l, r.v[c.k]) + r.inc.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('');
       if (c.k === skip) return line(c.l, r.v[c.k], 1);
       return (parseFloat(r.v[c.k]) || 0) === 0 ? '' : line(c.l, r.v[c.k]); }); };
-  document.getElementById('lsMB').innerHTML = card('Employee', '', det) + card('Attendance & Basic', '', att)
+  document.getElementById('lsMB').innerHTML = lsAdjCard(r) + card('Employee', '', det) + card('Attendance & Basic', '', att)
     + card('Additions', 'gA', grp('A', 'earn')) + card('Deductions', 'gD', grp('D', 'ded'))
     + '<div class="mnet"><span>Net Salary</span><span>' + money(r.v.net) + '</span></div>'
-    + card('Employer Benefits', 'gB', grp('B', 'benefit'))
-    + lsAdjCard(r);
+    + card('Employer Benefits', 'gB', grp('B', 'benefit'));
   document.getElementById('lsM').classList.add('on');
   LS_CUR = r; lsAdjReset();
   try { history.replaceState(null, '', '#emp=' + r.eid); } catch (e) {}
