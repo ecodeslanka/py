@@ -44,6 +44,39 @@ function ls_adj_ensure($conn) {
         INDEX idx_period_emp (payroll_period_id, employee_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
+/* ── edit / remove an Additional Earnings / Deductions row of the saved salary sheet (the sheet's own JSON is changed) ── */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['sheet_save', 'sheet_delete'], true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    $out = function ($ok, $msg) { echo json_encode(['ok' => $ok, 'msg' => $msg]); exit; };
+    if (function_exists('rbac_can') && !rbac_can('edit', 'live_salary_sheet')) $out(false, 'Permission blocked for your role.');
+    $pp = null; foreach ($periods as $p) if ((int)$p['id'] === (int)($_POST['period_id'] ?? 0)) $pp = $p;
+    if (!$pp) $out(false, 'Choose a payroll month.');
+    if (strtolower((string)$pp['status']) === 'closed') $out(false, 'This payroll month is closed.');
+    $tb = ['' => 'salary_sheet_entries', 'ST' => 'st_salary_sheet_entries', 'OFF' => 'off_salary_sheet_entries'][(string)($_POST['src'] ?? '')] ?? null;
+    if (!$tb) $out(false, 'Unknown salary sheet.');
+    $ppid = (int)$pp['id']; $eid = (int)($_POST['employee_id'] ?? 0); $idx = (int)($_POST['idx'] ?? -1);
+    $kind = ($_POST['kind'] ?? '') === 'ded' ? 'ded' : 'earn';
+    $q = ls_q($conn, "SELECT id, additional_earnings, additional_deductions FROM `$tb` WHERE payroll_period_id = $ppid AND employee_id = $eid LIMIT 1");
+    $row = $q ? mysqli_fetch_assoc($q) : null; if (!$row) $out(false, 'The saved salary sheet row was not found.');
+    $L = ['earn' => json_decode((string)$row['additional_earnings'], true) ?: [], 'ded' => json_decode((string)$row['additional_deductions'], true) ?: []];
+    if (!isset($L[$kind][$idx])) $out(false, 'This row was changed on the salary sheet. Reload the page.');
+    if ($_POST['action'] === 'sheet_delete') array_splice($L[$kind], $idx, 1);
+    else {
+        $amt = round((float)str_replace(',', '', (string)($_POST['amount'] ?? '')), 2); if ($amt <= 0) $out(false, 'Enter the amount.');
+        $item = $L[$kind][$idx]; $item['amount'] = $amt; $to = $kind;
+        $hid = (int)($_POST['header_id'] ?? 0);
+        if ($hid > 0) {                                                   /* a Payroll Header chosen: its name, and its type decides the side */
+            $hq = ls_q($conn, "SELECT name, header_type FROM payroll_headers WHERE id = $hid"); $hd = $hq ? mysqli_fetch_assoc($hq) : null;
+            if (!$hd) $out(false, 'Choose a payroll header.');
+            $item['desc'] = $hd['name']; $to = $hd['header_type'] === 'deduction' ? 'ded' : 'earn';
+        }
+        if ($to === $kind) $L[$kind][$idx] = $item; else { array_splice($L[$kind], $idx, 1); $L[$to][] = $item; }
+    }
+    $je = mysqli_real_escape_string($conn, json_encode(array_values($L['earn']), JSON_UNESCAPED_UNICODE));
+    $jd = mysqli_real_escape_string($conn, json_encode(array_values($L['ded']), JSON_UNESCAPED_UNICODE));
+    $ok = ls_q($conn, "UPDATE `$tb` SET additional_earnings = '$je', additional_deductions = '$jd' WHERE id = " . (int)$row['id']);
+    $out((bool)$ok, $ok ? ($_POST['action'] === 'sheet_delete' ? 'Removed.' : 'Updated.') : 'Could not save: ' . mysqli_error($conn));
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['adj_save', 'adj_delete'], true)) {
     header('Content-Type: application/json; charset=utf-8');
     $out = function ($ok, $msg) { echo json_encode(['ok' => $ok, 'msg' => $msg]); exit; };
@@ -171,7 +204,7 @@ if ($period) {
     ls_adj_ensure($conn);
     $adj = []; $q = ls_q($conn, "SELECT * FROM live_salary_adjustments WHERE payroll_period_id = $pid ORDER BY id");
     while ($q && ($x = mysqli_fetch_assoc($q))) $adj[(int)$x['employee_id']][] = $x;
-    $addRows = function ($json) { $o = []; foreach ((json_decode((string)$json, true) ?: []) as $r) { $a = round((float)($r['amount'] ?? 0), 2); if ($a != 0) $o[] = ['label' => trim((string)($r['desc'] ?? '')) ?: 'Other', 'amount' => $a]; } return $o; };
+    $addRows = function ($json, $src = '', $kind = 'earn') { $o = []; foreach (array_values(json_decode((string)$json, true) ?: []) as $i => $r) { $a = round((float)($r['amount'] ?? 0), 2); if ($a != 0) $o[] = ['label' => trim((string)($r['desc'] ?? '')) ?: 'Other', 'amount' => $a, 'src' => $src, 'kind' => $kind, 'idx' => $i]; } return $o; };
     $fuel = [];
     if (ls_has_table($conn, 'sr_fuel_entries')) { $q = ls_q($conn, "SELECT employee_id, SUM(fuel_rate * fuel_liter) FROM sr_fuel_entries WHERE payroll_period_id = $pid AND employee_id IN ($ids) GROUP BY employee_id"); while ($q && ($x = mysqli_fetch_row($q))) $fuel[(int)$x[0]] = (float)$x[1]; }
 
@@ -192,17 +225,21 @@ if ($period) {
         $mobile = in_array($cat, ['SR', 'CC'], true) ? $rmb($eid, 'mobile', ($e['reimbursement_mobile'] ?? 0) ?: ($e['mobile_reimbursement'] ?? 0)) : 0.0;
         $fuelA  = $cat === 'SR' ? ($fuel[$eid] ?? $f($e, 'reimbursement_fuel')) : 0.0;
         /* saved salary sheet of the month: its overrides replace the profile values, its additional rows are added */
-        $sv = (in_array($cat, ['ST', 'OFF'], true) ? ($sse[$cat][$eid] ?? null) : null) ?? ($sse[''][$eid] ?? []);   /* the employee's own sheet */ $ov = function ($k, $live) use ($sv) { return isset($sv[$k]) && $sv[$k] !== null && $sv[$k] !== '' ? (float)$sv[$k] : $live; };
+        $svKey = in_array($cat, ['ST', 'OFF'], true) && isset($sse[$cat][$eid]) ? $cat : '';
+        $sv = $sse[$svKey][$eid] ?? [];   /* the employee's own sheet */ $ov = function ($k, $live) use ($sv) { return isset($sv[$k]) && $sv[$k] !== null && $sv[$k] !== '' ? (float)$sv[$k] : $live; };
         $fromSheet = [];
         foreach (['override_arrears' => 'arrears', 'override_excess' => 'excess_p', 'override_credit_r' => 'credit_r', 'override_cash_short' => 'cash_short', 'override_good_short' => 'good_short'] as $ok => $ck)
             if (isset($sv[$ok]) && $sv[$ok] !== null && $sv[$ok] !== '') $fromSheet[$ck] = 1;
-        $addE = $addRows($sv['additional_earnings'] ?? ''); $addD = $addRows($sv['additional_deductions'] ?? '');
-        /* + the Payroll Header items added on this sheet */
+        $addE = $addRows($sv['additional_earnings'] ?? '', $svKey, 'earn'); $addD = $addRows($sv['additional_deductions'] ?? '', $svKey, 'ded');
+        /* the saved salary sheet's rows can be edited / removed from the employee window too */
         $adjList = [];
+        foreach (array_merge($addE, $addD) as $it) $adjList[] = ['k' => 's|' . $it['src'] . '|' . $it['kind'] . '|' . $it['idx'], 'sheet' => 1, 'src' => $it['src'], 'kind' => $it['kind'], 'idx' => $it['idx'],
+            'hid' => 0, 'name' => $it['label'], 'type' => $it['kind'] === 'ded' ? 'deduction' : 'addition', 'amount' => $it['amount'], 'note' => 'From the saved salary sheet'];
+        /* + the Payroll Header items added on this sheet */
         foreach ($adj[$eid] ?? [] as $a) {
             $it = ['label' => $a['header_name'], 'amount' => round((float)$a['amount'], 2), 'adj' => (int)$a['id']];
             if ($a['header_type'] === 'deduction') $addD[] = $it; else $addE[] = $it;
-            $adjList[] = ['id' => (int)$a['id'], 'hid' => (int)$a['header_id'], 'name' => $a['header_name'], 'type' => $a['header_type'], 'amount' => (float)$a['amount'], 'note' => (string)$a['note'], 'by' => (string)($a['updated_by'] ?: $a['created_by'])];
+            $adjList[] = ['k' => 'a' . (int)$a['id'], 'id' => (int)$a['id'], 'hid' => (int)$a['header_id'], 'name' => $a['header_name'], 'type' => $a['header_type'], 'amount' => (float)$a['amount'], 'note' => (string)$a['note'], 'by' => (string)($a['updated_by'] ?: $a['created_by'])];
         }
         $addEarn = round(array_sum(array_column($addE, 'amount')), 2); $addDed = round(array_sum(array_column($addD, 'amount')), 2);
         $arrears = $ov('override_arrears', $f($e, 'arrears_salary'));
@@ -306,7 +343,7 @@ td.nm a{color:var(--ob-navy);text-decoration:none;border-bottom:1px dotted var(-
 .adjF select,.adjF input{font:12.5px var(--f);height:32px;border:1px solid #8e909a;border-radius:4px;padding:0 8px;background:#fff}
 .adjF select{flex:2 1 300px} .adjF #adjA{width:150px;text-align:right;font-weight:bold} .adjF #adjN{flex:1 1 200px}
 .adjF .btn{height:32px;padding:0 18px;font-size:12.5px}
-.adjT{display:inline-block;padding:1px 7px;border-radius:7px;font-size:11px;font-weight:bold} .adjT.a{background:#e9f7ec;color:#1e6b34} .adjT.d{background:#fdecea;color:#b3261e}
+.adjT{display:inline-block;padding:1px 7px;border-radius:7px;font-size:11px;font-weight:bold} .adjT.a{background:#e9f7ec;color:#1e6b34} .adjT.d{background:#fdecea;color:#b3261e} .adjT.s{background:#f3e8ff;color:#7c3aed}
 .btn.sm{height:26px;padding:0 12px;font-size:11.5px} .btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533}
 /* Select2 — compact, page style */
 .select2-container{font:11px var(--f)}
@@ -465,20 +502,31 @@ function lsAdjCard(r){
                 ['Other additions', LS_PH.filter(function(h){ return h.type === 'addition' && !mine(h); })], ['Other deductions', LS_PH.filter(function(h){ return h.type === 'deduction' && !mine(h); })]];
   var sel = '<select id="adjH"><option value="">— Payroll Header —</option>' + groups.filter(function(g){ return g[1].length; }).map(function(g){ return '<optgroup label="' + esc(g[0]) + '">' + opt(g[1]) + '</optgroup>'; }).join('') + '</select>';
   var list = (r.adj || []).map(function(a){
-    return '<tr data-id="' + a.id + '"><td><span class="adjT ' + (a.type === 'deduction' ? 'd' : 'a') + '">' + (a.type === 'deduction' ? 'Deduction' : 'Addition') + '</span> ' + esc(a.name) + (a.note ? '<div style="color:#55585e;font-size:10px">' + esc(a.note) + '</div>' : '') + '</td>' +
-           '<td class="n">' + money(a.amount) + '</td><td style="white-space:nowrap;text-align:right">' + (LS_LOCK ? '' : '<button class="btn sm" onclick="lsAdjEdit(' + a.id + ')">Edit</button> <button class="btn sm del" onclick="lsAdjDel(' + a.id + ')">Remove</button>') + '</td></tr>';
+    return '<tr data-k="' + esc(a.k) + '"' + (a.id ? ' data-id="' + a.id + '"' : '') + '><td><span class="adjT ' + (a.type === 'deduction' ? 'd' : 'a') + '">' + (a.type === 'deduction' ? 'Deduction' : 'Addition') + '</span> ' +
+           (a.sheet ? '<span class="adjT s" title="A row of the saved salary sheet — edits change that sheet">Salary sheet</span> ' : '') + esc(a.name) + (a.note && !a.sheet ? '<div style="color:#55585e;font-size:10px">' + esc(a.note) + '</div>' : '') + '</td>' +
+           '<td class="n">' + money(a.amount) + '</td><td style="white-space:nowrap;text-align:right">' + (LS_LOCK ? '' : '<button class="btn sm" onclick="lsAdjEdit(\'' + a.k + '\')">Edit</button> <button class="btn sm del" onclick="lsAdjDel(\'' + a.k + '\')">Remove</button>') + '</td></tr>';
   }).join('') || '<tr><td colspan="3" style="color:#8e909a;text-align:center">No items added for this month.</td></tr>';
   var form = LS_LOCK ? '<div style="padding:6px 8px;color:#b3261e;font-weight:bold">Closed month — view only</div>' :
-    '<div class="adjF"><input type="hidden" id="adjId">' + sel + '<input id="adjA" type="text" inputmode="decimal" placeholder="Amount"><input id="adjN" type="text" maxlength="255" placeholder="Note (optional)">' +
+    '<div class="adjF"><input type="hidden" id="adjId"><input type="hidden" id="adjK">' + sel + '<input id="adjA" type="text" inputmode="decimal" placeholder="Amount"><input id="adjN" type="text" maxlength="255" placeholder="Note (optional)">' +
     '<button class="btn pri" id="adjS" onclick="lsAdjSave()">Add</button><button class="btn" id="adjC" onclick="lsAdjReset()" style="display:none">Cancel</button></div>' +
     (LS_PH.length ? '' : '<div style="padding:0 8px 6px;color:#b45309">No Payroll Headers yet — create them in <a href="payroll_headers.php" target="_blank">Payroll Headers</a>.</div>');
   return '<div class="mcard adj"><h3><i class="fa-solid fa-pen-to-square"></i> Additions / Deductions for this month (Payroll Headers)</h3><table>' + list + '</table>' + form + '</div>';
 }
 function lsS2(el){ if (window.jQuery && jQuery(el).data('select2')) jQuery(el).trigger('change.select2'); }   /* keep the Select2 box in step */
-function lsAdjReset(){ var f = document.getElementById('adjId'); if (!f) return; f.value = ''; document.getElementById('adjH').value = ''; lsS2(document.getElementById('adjH')); document.getElementById('adjA').value = ''; document.getElementById('adjN').value = '';
+function lsAdjReset(){ var f = document.getElementById('adjId'); if (!f) return; f.value = ''; document.getElementById('adjK').value = ''; document.getElementById('adjN').disabled = false;
+  var kp = document.querySelector('#adjH option[value="keep"]'); if (kp) kp.remove();
+  document.getElementById('adjH').value = ''; lsS2(document.getElementById('adjH')); document.getElementById('adjA').value = ''; document.getElementById('adjN').value = '';
   document.getElementById('adjS').textContent = 'Add'; document.getElementById('adjC').style.display = 'none'; }
-function lsAdjEdit(id){ var a = (LS_CUR.adj || []).filter(function(x){ return x.id === id; })[0]; if (!a) return;
+function lsAdjEdit(k){ var a = (LS_CUR.adj || []).filter(function(x){ return x.k === String(k) || x.id === k; })[0]; if (!a) return;
+  lsAdjReset();
   var sel = document.getElementById('adjH');
+  if (a.sheet) {                                         /* a salary sheet row: the header of the same name, else keep its name */
+    var hit = LS_PH.filter(function(h){ return h.name.trim().toLowerCase() === a.name.trim().toLowerCase(); })[0];
+    if (hit) a.hid = hit.id; else { var kp = document.createElement('option'); kp.value = 'keep'; kp.textContent = a.name + ' (keep this name)'; sel.options[0].after(kp); a.hid = 'keep'; }
+    document.getElementById('adjK').value = a.k; document.getElementById('adjN').value = ''; document.getElementById('adjN').disabled = true;
+    sel.value = a.hid; lsS2(sel); document.getElementById('adjA').value = a.amount;
+    document.getElementById('adjS').textContent = 'Update'; document.getElementById('adjC').style.display = ''; document.getElementById('adjA').focus(); return;
+  }
   if (a.hid && !sel.querySelector('option[value="' + a.hid + '"]')) { var o = document.createElement('option'); o.value = a.hid; o.textContent = a.name; sel.appendChild(o); }   /* a header not offered any more */
   document.getElementById('adjId').value = a.id; sel.value = a.hid || ''; lsS2(sel); document.getElementById('adjA').value = a.amount; document.getElementById('adjN').value = a.note || '';
   document.getElementById('adjS').textContent = 'Update'; document.getElementById('adjC').style.display = ''; document.getElementById('adjA').focus(); }
@@ -492,10 +540,20 @@ function lsAdjSave(){
   var h = document.getElementById('adjH').value, a = document.getElementById('adjA').value.replace(/,/g, '').trim();
   if (!h) { alert('Choose a payroll header.'); return; } if (!(parseFloat(a) > 0)) { alert('Enter the amount.'); return; }
   document.getElementById('adjS').disabled = true;
+  var sk = document.getElementById('adjK').value;
+  if (sk) {                                              /* salary sheet row */
+    var p = sk.split('|');
+    return lsAdjPost({action: 'sheet_save', src: p[1], kind: p[2], idx: p[3], header_id: h === 'keep' ? 0 : h, amount: a})
+      .then(lsAdjDone).catch(function(){ alert('Could not save (network / session).'); }).then(function(){ var b = document.getElementById('adjS'); if (b) b.disabled = false; });
+  }
   lsAdjPost({action: 'adj_save', id: document.getElementById('adjId').value, header_id: h, amount: a, note: document.getElementById('adjN').value})
     .then(lsAdjDone).catch(function(){ alert('Could not save (network / session).'); }).then(function(){ var b = document.getElementById('adjS'); if (b) b.disabled = false; });
 }
-function lsAdjDel(id){ if (!confirm('Remove this item?')) return; lsAdjPost({action: 'adj_delete', id: id}).then(lsAdjDone).catch(function(){ alert('Could not remove.'); }); }
+function lsAdjDel(k){
+  k = String(k);
+  if (k.charAt(0) === 's') { if (!confirm('Remove this row from the saved salary sheet?')) return; var p = k.split('|'); lsAdjPost({action: 'sheet_delete', src: p[1], kind: p[2], idx: p[3]}).then(lsAdjDone).catch(function(){ alert('Could not remove.'); }); return; }
+  if (!confirm('Remove this item?')) return; lsAdjPost({action: 'adj_delete', id: k.replace(/^a/, '')}).then(lsAdjDone).catch(function(){ alert('Could not remove.'); });
+}
 /* Select2 on the Payroll Month select */
 if (window.jQuery && jQuery.fn.select2) jQuery('select[name=period_id]').select2({width: '200px', minimumResultsForSearch: 8});
 /* back on the page after a save: open the same employee again */
