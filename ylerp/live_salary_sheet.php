@@ -517,6 +517,8 @@ tbody tr.r:hover td{background:#fff1a8}
               $tt = $c[0] === 'add_earn' ? $x['add_e'] : ($c[0] === 'add_ded' ? $x['add_d'] : null);
               $ttl = $tt ? implode("\n", array_map(function ($r) use ($num) { return $r['label'] . ': ' . $num($r['amount']); }, $tt)) : (isset($x['from_sheet'][$c[0]]) ? 'From the saved salary sheet of the month' : '');
               if ($isEd) $ttl = 'Edited — live amount ' . $num($x['edited'][$c[0]]);
+              if ($c[0] === 'no_pay' && !($period && strtolower((string)$period['status']) === 'closed')) {   /* No Pay: click to edit in the table too */
+                  echo '<td class="' . $cls . ' edc" data-f="no_pay" data-row="' . ($i - 1) . '" data-v="' . (float)$v . '" title="' . $h(($ttl !== '' ? $ttl . "\n" : '') . 'Click to edit No Pay') . '">' . $num($v) . '</td>'; continue; }
               echo '<td class="' . $cls . '"' . ($ttl !== '' ? ' title="' . $h($ttl) . '"' : '') . '>' . ($c[3] === 1 ? ($v + 0) : $num($v)) . '</td>';
               if ($c[0] === 'ded') echo '<td class="n net' . ($x['net'] < 0 ? ' neg' : '') . '">' . $num($x['net']) . '</td>';
           } ?>
@@ -649,7 +651,11 @@ function lsAdjPost(data){
   fd.append('period_id', LS_PID); fd.append('employee_id', LS_CUR.eid);
   return fetch(location.pathname + location.search, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); });
 }
-function lsAdjDone(j){ if (!j.ok) { alert(j.msg || 'Could not save.'); return; } location.hash = 'emp=' + LS_CUR.eid; location.reload(); }   /* the sheet is worked out again */
+var LS_TBL = 0;
+function lsAdjDone(j){
+  if (!j.ok) { alert(j.msg || 'Could not save.'); if (LS_TBL) location.reload(); return; }
+  if (LS_TBL) { try { var sc = document.querySelector('.scroll'); sessionStorage.setItem('lsY', sc ? sc.scrollTop + ',' + sc.scrollLeft : '0,0'); } catch (e) {} location.reload(); return; }   /* edited in the table: reload at the same place */
+  location.hash = 'emp=' + LS_CUR.eid; location.reload(); }   /* the sheet is worked out again */
 function lsAdjSave(){
   var h = document.getElementById('adjH').value, a = document.getElementById('adjA').value.replace(/,/g, '').trim();
   if (!h) { alert('Choose a payroll header.'); return; } if (!(parseFloat(a) > 0)) { alert('Enter the amount.'); return; }
@@ -682,8 +688,10 @@ document.addEventListener('click', function(e){
   var done = false, finish = function(save){
     if (done) return; done = true;
     var v = inp.value.replace(/,/g, '').trim();
-    if (!save || v === '' && !parseFloat(old) || parseFloat(v) === parseFloat(old)) { td.innerHTML = money(old) + ' <i class="fa-solid fa-pen edI"></i>'; return; }
+    var inTbl = td.dataset.row != null;                  /* a cell of the main table (No Pay) */
+    if (!save || v === '' && !parseFloat(old) || parseFloat(v) === parseFloat(old)) { td.innerHTML = money(old) + (inTbl ? '' : ' <i class="fa-solid fa-pen edI"></i>'); return; }
     td.innerHTML = '<span style="color:#8e909a">Saving…</span>';
+    if (inTbl) { LS_CUR = LS_ROWS[+td.dataset.row]; LS_TBL = 1; }
     if (td.dataset.comp) lsIncSave(td.dataset.comp, v === '' ? '0' : v); else lsOvSave(td.dataset.f, v === '' ? '0' : v);
   };
   inp.addEventListener('keydown', function(k){ if (k.key === 'Enter') { k.preventDefault(); finish(true); } else if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); finish(false); } });
@@ -701,6 +709,7 @@ function lsOvSave(f, v){
 /* Select2 on the Payroll Month select */
 if (window.jQuery && jQuery.fn.select2) jQuery('select[name=period_id]').select2({width: '200px', minimumResultsForSearch: 8});
 /* back on the page after a save: open the same employee again */
+window.addEventListener('load', function(){ try { var y = sessionStorage.getItem('lsY'); if (y !== null) { sessionStorage.removeItem('lsY'); var sc = document.querySelector('.scroll'), a = y.split(','); if (sc) { sc.scrollTop = +a[0]; sc.scrollLeft = +a[1]; } } } catch (e) {} });
 window.addEventListener('load', function(){ var m = /#emp=(\d+)/.exec(location.hash); if (!m) return; for (var i = 0; i < LS_ROWS.length; i++) if (String(LS_ROWS[i].eid) === m[1]) { lsShow(i); break; } });
 function lsHide(){ if (window.jQuery && jQuery('#adjH').data('select2')) jQuery('#adjH').select2('close'); document.getElementById('lsM').classList.remove('on'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !document.querySelector('.select2-container--open') && !(document.activeElement && document.activeElement.classList.contains('edIn'))) lsHide(); }, true);   /* capture: checked before Select2 closes its list */   /* Esc in an open Select2 only closes the list */
