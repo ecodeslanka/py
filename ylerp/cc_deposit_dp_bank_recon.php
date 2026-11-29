@@ -509,30 +509,60 @@ function dbr_run($conn, $o) {
     return $R;
 }
 
-/* split amounts, same delivery person (same mobile no) within the tolerance:
-   several deposits that add up to one bank credit, or one deposit paid in by several bank credits → tallied */
+/* split amounts of the same delivery person (same mobile no): a set of deposits that adds up exactly to one bank credit,
+   or a set of bank credits that adds up exactly to one deposit → tallied. Only the units that make the total are used —
+   the rest stay open for another match (or the manual reconcile). Window: the tolerance, at least ±3 days. */
+function dbr_subset($amts, $target, $max = 14) {
+    /* $amts: [id => amount]; the ids of a subset that adds up to $target (fewest units, closest first), else null */
+    $t = (int)round($target * 100); if ($t <= 0) return null;
+    $items = []; foreach ($amts as $id => $a) { $c = (int)round($a * 100); if ($c > 0 && $c <= $t) $items[] = [$id, $c]; }
+    $items = array_slice($items, 0, $max);
+    usort($items, function ($a, $b) { return $b[1] <=> $a[1]; });
+    $n = count($items); $suffix = array_fill(0, $n + 1, 0);
+    for ($x = $n - 1; $x >= 0; $x--) $suffix[$x] = $suffix[$x + 1] + $items[$x][1];
+    if ($suffix[0] < $t) return null;
+    for ($size = 1; $size <= $n; $size++) {                               /* fewest units first */
+        $pick = [];
+        $dfs = function ($start, $left, $need) use (&$dfs, &$pick, $items, $n, $suffix) {
+            if ($need === 0) return $left === 0;
+            for ($x = $start; $x <= $n - $need; $x++) {
+                $c = $items[$x][1]; if ($c > $left) continue;
+                if ($suffix[$x] < $left) return false;
+                $pick[] = $items[$x][0];
+                if ($dfs($x + 1, $left - $c, $need - 1)) return true;
+                array_pop($pick);
+            }
+            return false;
+        };
+        if ($dfs(0, $t, $size)) return $pick;
+    }
+    return null;
+}
 function dbr_combine(&$dunits, &$bunits, $tol, &$R) {
-    foreach ($bunits as $bi => $bu) {                                   /* many deposits → one bank credit */
+    $win = max((int)$tol, 3);
+    foreach ($bunits as $bi => $bu) {                                   /* deposits → one bank credit */
         if ($bu['used']) continue;
-        $idx = []; $sum = 0.0;
-        foreach ($dunits as $di => $du) if (!$du['used'] && $du['key'] === $bu['key'] && abs(dbr_days($bu['date'], $du['date'])) <= $tol) { $idx[] = $di; $sum += $du['amount']; }
-        if (count($idx) < 2 || abs(round($sum - $bu['amount'], 2)) >= 0.005) continue;
+        $cand = [];
+        foreach ($dunits as $di => $du) if (!$du['used'] && $du['key'] === $bu['key'] && abs(dbr_days($bu['date'], $du['date'])) <= $win) $cand[$di] = $du['amount'];
+        uksort($cand, function ($a, $b) use ($dunits, $bu) { return abs(dbr_days($bu['date'], $dunits[$a]['date'])) <=> abs(dbr_days($bu['date'], $dunits[$b]['date'])); });
+        $idx = dbr_subset($cand, $bu['amount']); if (!$idx) continue;
         $g = $dunits[$idx[0]]; $g['parts'] = []; $g['amount'] = 0.0; $dates = [];
         foreach ($idx as $di) { $dunits[$di]['used'] = true; $g['parts'] = array_merge($g['parts'], $dunits[$di]['parts']); $g['amount'] += $dunits[$di]['amount']; $dates[] = $dunits[$di]['date']; }
         $g['amount'] = round($g['amount'], 2); $g['date'] = max($dates);
         $bunits[$bi]['used'] = true;
-        $R['pairs'][] = ['type' => 'matched', 'd' => $g, 'b' => $bunits[$bi], 'days' => dbr_days($bu['date'], $g['date']), 'combined' => 'deposits'];
+        $R['pairs'][] = ['type' => 'matched', 'd' => $g, 'b' => $bunits[$bi], 'days' => dbr_days($bu['date'], $g['date']), 'combined' => count($idx) > 1 ? 'deposits' : ''];
     }
-    foreach ($dunits as $di => $du) {                                   /* one deposit → many bank credits */
+    foreach ($dunits as $di => $du) {                                   /* one deposit → bank credits */
         if ($du['used']) continue;
-        $idx = []; $sum = 0.0;
-        foreach ($bunits as $bi => $bu) if (!$bu['used'] && $bu['key'] === $du['key'] && abs(dbr_days($bu['date'], $du['date'])) <= $tol) { $idx[] = $bi; $sum += $bu['amount']; }
-        if (count($idx) < 2 || abs(round($sum - $du['amount'], 2)) >= 0.005) continue;
+        $cand = [];
+        foreach ($bunits as $bi => $bu) if (!$bu['used'] && $bu['key'] === $du['key'] && abs(dbr_days($bu['date'], $du['date'])) <= $win) $cand[$bi] = $bu['amount'];
+        uksort($cand, function ($a, $b) use ($bunits, $du) { return abs(dbr_days($bunits[$a]['date'], $du['date'])) <=> abs(dbr_days($bunits[$b]['date'], $du['date'])); });
+        $idx = dbr_subset($cand, $du['amount']); if (!$idx) continue;
         $g = $bunits[$idx[0]]; $g['txns'] = []; $g['amount'] = 0.0; $dates = [];
         foreach ($idx as $bi) { $bunits[$bi]['used'] = true; $g['txns'] = array_merge($g['txns'], $bunits[$bi]['txns']); $g['amount'] += $bunits[$bi]['amount']; $dates[] = $bunits[$bi]['date']; }
         $g['amount'] = round($g['amount'], 2); $g['date'] = min($dates);
         $dunits[$di]['used'] = true;
-        $R['pairs'][] = ['type' => 'matched', 'd' => $dunits[$di], 'b' => $g, 'days' => dbr_days($g['date'], $du['date']), 'combined' => 'bank'];
+        $R['pairs'][] = ['type' => 'matched', 'd' => $dunits[$di], 'b' => $g, 'days' => dbr_days($g['date'], $du['date']), 'combined' => count($idx) > 1 ? 'bank' : ''];
     }
 }
 
