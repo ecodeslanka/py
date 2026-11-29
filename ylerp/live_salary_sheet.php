@@ -61,6 +61,30 @@ function ls_adj_ensure($conn) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 /* ── edit / remove an Additional Earnings / Deductions row of the saved salary sheet (the sheet's own JSON is changed) ── */
+/* ── amounts edited in the employee window (Additions): replace the live figure for the month until reset ── */
+const LS_EDIT_FIELDS = ['incentive', 'att_allow', 'meal', 'travel', 'mobile', 'fuel', 'dlink', 'arrears'];
+function ls_ov_ensure($conn) {
+    static $d = false; if ($d) return; $d = true;
+    ls_q($conn, "CREATE TABLE IF NOT EXISTS live_salary_overrides (payroll_period_id INT NOT NULL, employee_id INT NOT NULL, field VARCHAR(30) NOT NULL,
+        amount DECIMAL(12,2) NOT NULL DEFAULT 0, updated_by VARCHAR(100) NULL, updated_at DATETIME NULL,
+        PRIMARY KEY (payroll_period_id, employee_id, field)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ov_save') {
+    header('Content-Type: application/json; charset=utf-8');
+    $out = function ($ok, $msg) { echo json_encode(['ok' => $ok, 'msg' => $msg]); exit; };
+    if (function_exists('rbac_can') && !rbac_can('edit', 'live_salary_sheet')) $out(false, 'Permission blocked for your role.');
+    $pp = null; foreach ($periods as $p) if ((int)$p['id'] === (int)($_POST['period_id'] ?? 0)) $pp = $p;
+    if (!$pp) $out(false, 'Choose a payroll month.');
+    if (strtolower((string)$pp['status']) === 'closed') $out(false, 'This payroll month is closed.');
+    $f = (string)($_POST['field'] ?? ''); if (!in_array($f, LS_EDIT_FIELDS, true)) $out(false, 'This amount cannot be edited.');
+    ls_ov_ensure($conn); $ppid = (int)$pp['id']; $eid = (int)($_POST['employee_id'] ?? 0);
+    $raw = trim(str_replace(',', '', (string)($_POST['amount'] ?? '')));
+    if ($raw === '') { $ok = ls_q($conn, "DELETE FROM live_salary_overrides WHERE payroll_period_id = $ppid AND employee_id = $eid AND field = '$f'"); $out((bool)$ok, 'Back to the live amount.'); }
+    if (!is_numeric($raw) || (float)$raw < 0) $out(false, 'Enter an amount (0 or more).');
+    $by = mysqli_real_escape_string($conn, (string)($_SESSION['username'] ?? $_SESSION['user_name'] ?? $_SESSION['full_name'] ?? 'system'));
+    $ok = ls_q($conn, "REPLACE INTO live_salary_overrides (payroll_period_id, employee_id, field, amount, updated_by, updated_at) VALUES ($ppid, $eid, '$f', " . round((float)$raw, 2) . ", '$by', NOW())");
+    $out((bool)$ok, $ok ? 'Saved.' : 'Could not save: ' . mysqli_error($conn));
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['sheet_save', 'sheet_delete'], true)) {
     header('Content-Type: application/json; charset=utf-8');
     $out = function ($ok, $msg) { echo json_encode(['ok' => $ok, 'msg' => $msg]); exit; };
@@ -217,6 +241,9 @@ if ($period) {
         $q = ls_q($conn, "SELECT * FROM `$tb` WHERE payroll_period_id = $pid AND employee_id IN ($ids)");
         while ($q && ($x = mysqli_fetch_assoc($q))) $sse[$sk_][(int)$x['employee_id']] = $x;
     }
+    ls_ov_ensure($conn);
+    $ovr = []; $q = ls_q($conn, "SELECT employee_id, field, amount FROM live_salary_overrides WHERE payroll_period_id = $pid");
+    while ($q && ($x = mysqli_fetch_assoc($q))) $ovr[(int)$x['employee_id']][$x['field']] = (float)$x['amount'];
     ls_adj_ensure($conn);
     $adj = []; $q = ls_q($conn, "SELECT * FROM live_salary_adjustments WHERE payroll_period_id = $pid ORDER BY id");
     while ($q && ($x = mysqli_fetch_assoc($q))) $adj[(int)$x['employee_id']][] = $x;
@@ -263,6 +290,10 @@ if ($period) {
         /* incentives of the employee's staff category (Incentives Sheet columns; attendance / reimbursements are their own columns here) */
         $incList = $cat === 'OTH' ? [] : isl_incentives($cat, $isl[$eid] ?? [], $e);
         $incent = round(array_sum(array_column($incList, 'amount')), 2);
+        /* amounts edited in the employee window replace the live figure (the live one is kept for the hint) */
+        $edited = [];
+        foreach (['incentive' => 'incent', 'att_allow' => 'att_allow', 'meal' => 'meal', 'travel' => 'travel', 'mobile' => 'mobile', 'fuel' => 'fuelA', 'dlink' => 'dlinkA', 'arrears' => 'arrears'] as $fk => $var)
+            if (isset($ovr[$eid][$fk])) { $edited[$fk] = $$var; $$var = $ovr[$eid][$fk]; }
         $earn = round($basic + $incent + $att_allow + $meal + $travel + $mobile + $fuelA + $dlinkA + $arrears + $addEarn, 2);
 
         $epf8 = round(max(0, $basic - $no_pay) * $epfE / 100, 2);          /* EPF 8% on the basic after no pay */
@@ -285,7 +316,7 @@ if ($period) {
             'initials' => trim((string)($e['name_with_initials'] ?? '')) !== '' ? trim($e['name_with_initials']) : ($e['employee_full_name'] ?? ''), 'det' => $det, 'eid' => (int)$eid,
             'desig' => $e['designation_name'] ?? '', 'status' => $e['status'] ?? '', 'note' => $e['pme_note'] ?? '', 'left' => $e['pme_exit'] ?? null, 'doj' => $e['date_of_join'] ?? '', 'norm' => $norm, 'worked' => $worked, 'leave' => $leave, 'rate' => $rate,
             'basic' => $basic, 'no_pay_days' => $no_pay_days, 'basic_adj' => round($basic - $no_pay, 2),
-            'incentive' => $incent, 'inc_list' => $incList, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'dlink' => $dlinkA, 'arrears' => $arrears, 'earn' => $earn]
+            'incentive' => $incent, 'inc_list' => $incList, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'edited' => $edited, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'dlink' => $dlinkA, 'arrears' => $arrears, 'earn' => $earn]
             + $d + ['ded' => $ded, 'net' => round($earn - $ded, 2), 'epf12' => $epfR_, 'etf3' => $etf, 'bonus' => $bonus, 'gratuity' => $grat, 'insurance' => $ins,
             'benefit' => round($earn + $epfR_ + $etf + $bonus + $grat + $ins, 2)];
     }
@@ -389,6 +420,9 @@ td.nm a{color:var(--ob-navy);text-decoration:none;border-bottom:1px dotted var(-
 .adjF .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:30px;padding-left:8px}
 .adjF .select2-container--default .select2-selection--single .select2-selection__arrow{height:30px}
 #lsM .select2-dropdown{font-size:12.5px} #lsM .select2-search__field{height:28px;font-size:12.5px} #lsM .select2-results__option{padding:5px 8px}
+td.edc{cursor:pointer} td.edc:hover{background:#fff1a8} .edI{font-size:9px;color:#8e909a;margin-left:3px} tr.edr td{background:#fff7ed}
+.edT{display:inline-block;padding:0 5px;border-radius:6px;background:#ffedd5;color:#c2410c;font-size:9.5px;font-weight:bold}
+.edR{margin-left:6px;color:#c2410c;text-decoration:none;font-weight:bold;font-size:13px} .edIn{width:110px;height:24px;font:12px var(--f);text-align:right;border:1px solid var(--ob-line);border-radius:3px;padding:0 5px}
 .mnet{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border:1px solid #d9b300;background:#fff3c4;font-weight:bold;font-size:13px;color:#3a2c00}
 @media (max-width:700px){.mbody{grid-template-columns:1fr}}
 thead th{position:sticky;z-index:2;background:linear-gradient(#3a64a0,var(--ob-navy));color:#fff;border-color:#173a63;font-weight:bold;text-align:center}
@@ -396,7 +430,7 @@ thead tr:first-child th{top:0} thead tr:nth-child(2) th{top:20px}
 th.gA{background:linear-gradient(#4fa36a,#2e7d46)} th.gD{background:linear-gradient(#df8b89,#c0504d 55%,#a33f3c)} th.gS{background:linear-gradient(#ffd966,#f0b400);color:#3a2c00} th.gB{background:linear-gradient(#9b7fd0,#6b4fa8)}
 td.n{text-align:right} td.neg{color:var(--neg)} td.emp{color:#b9bac2;text-align:center;background:#fafafa}
 td.sticky,th.sticky{position:sticky;left:0;z-index:1;background:#fff} thead th.sticky{z-index:3}
-td.b{font-weight:bold} td.sv{color:#7c3aed;font-weight:bold} td.lft{color:var(--neg);font-weight:bold} .mv{display:inline-block;padding:0 4px;border-radius:6px;background:#e9f0f8;border:1px solid var(--ob-line);color:var(--ob-navy);font-size:9.5px} td.net{font-weight:bold;background:#fff8d6} td.tE{background:#e9f7ec;font-weight:bold} td.tD{background:#fdecea;font-weight:bold}
+td.b{font-weight:bold} td.sv{color:#7c3aed;font-weight:bold} td.ed{color:#c2410c;font-weight:bold;background:#fff7ed} td.lft{color:var(--neg);font-weight:bold} .mv{display:inline-block;padding:0 4px;border-radius:6px;background:#e9f0f8;border:1px solid var(--ob-line);color:var(--ob-navy);font-size:9.5px} td.net{font-weight:bold;background:#fff8d6} td.tE{background:#e9f7ec;font-weight:bold} td.tD{background:#fdecea;font-weight:bold}
 tr.grp td{background:var(--ob-pale);color:var(--ob-navy);font-weight:bold;font-size:11px}
 tr.sub td{background:#eef2f7;font-weight:bold} tr.grand td{background:#fff3c4;font-weight:bold;border-top:2px solid #d9b300}
 tbody tr.r:hover td{background:#fff1a8}
@@ -458,9 +492,11 @@ tbody tr.r:hover td{background:#fff1a8}
               if ($c[0] === 'desig' && $x['note'] !== '' && stripos($x['note'], 'moted') !== false) { echo '<td title="' . $h($x['note']) . '">' . $h($v) . ' <span class="mv">' . (stripos($x['note'], 'after this month') !== false ? 'before move' : 'moved') . '</span></td>'; continue; }
               if ($c[0] === 'name') { echo '<td class="b nm" data-full="' . $h($x['name']) . '"><a href="#" onclick="lsShow(' . ($i - 1) . ');return false" title="' . $h($x['name']) . ' — click for full details">' . $h($x['initials']) . '</a></td>'; continue; }
               if ($c[3] === 0) { echo '<td' . ($c[0] === 'name' ? ' class="b"' : '') . '>' . $h($c[0] === 'doj' && $v ? date('Y-m-d', strtotime($v)) : $v) . '</td>'; continue; }
-              $cls = 'n' . (is_numeric($v) && $v < 0 ? ' neg' : '') . ($c[0] === 'earn' ? ' tE' : '') . ($c[0] === 'ded' ? ' tD' : '') . (isset($x['from_sheet'][$c[0]]) || (in_array($c[0], ['add_earn', 'add_ded'], true) && $v != 0) ? ' sv' : '');
+              $isEd = isset($x['edited'][$c[0]]);
+              $cls = 'n' . ($isEd ? ' ed' : '') . (is_numeric($v) && $v < 0 ? ' neg' : '') . ($c[0] === 'earn' ? ' tE' : '') . ($c[0] === 'ded' ? ' tD' : '') . (isset($x['from_sheet'][$c[0]]) || (in_array($c[0], ['add_earn', 'add_ded'], true) && $v != 0) ? ' sv' : '');
               $tt = $c[0] === 'add_earn' ? $x['add_e'] : ($c[0] === 'add_ded' ? $x['add_d'] : null);
               $ttl = $tt ? implode("\n", array_map(function ($r) use ($num) { return $r['label'] . ': ' . $num($r['amount']); }, $tt)) : (isset($x['from_sheet'][$c[0]]) ? 'From the saved salary sheet of the month' : '');
+              if ($isEd) $ttl = 'Edited — live amount ' . $num($x['edited'][$c[0]]);
               echo '<td class="' . $cls . '"' . ($ttl !== '' ? ' title="' . $h($ttl) . '"' : '') . '>' . ($c[3] === 1 ? ($v + 0) : $num($v)) . '</td>';
               if ($c[0] === 'ded') echo '<td class="n net' . ($x['net'] < 0 ? ' neg' : '') . '">' . $num($x['net']) . '</td>';
           } ?>
@@ -505,8 +541,9 @@ tbody tr.r:hover td{background:#fff1a8}
 <script>
 <?php
   $jsCols = array_map(function ($c) { return ['k' => $c[0], 'l' => $c[1], 'g' => $c[2], 't' => $c[3]]; }, $COLS);
-  $jsRows = array_map(function ($x) { $v = []; foreach ($GLOBALS['COLS'] as $c) $v[$c[0]] = $x[$c[0]] ?? null; return ['n' => $x['name'], 'i' => $x['initials'], 'd' => $x['det'], 'v' => $v, 'inc' => array_values($x['inc_list']), 'ae' => $x['add_e'], 'ad' => $x['add_d'], 'eid' => $x['eid'], 'cat' => $x['cat'], 'adj' => $x['adj']]; }, $rows);
+  $jsRows = array_map(function ($x) { $v = []; foreach ($GLOBALS['COLS'] as $c) $v[$c[0]] = $x[$c[0]] ?? null; return ['n' => $x['name'], 'i' => $x['initials'], 'd' => $x['det'], 'v' => $v, 'inc' => array_values($x['inc_list']), 'ae' => $x['add_e'], 'ad' => $x['add_d'], 'eid' => $x['eid'], 'cat' => $x['cat'], 'adj' => $x['adj'], 'ed' => (object)$x['edited']]; }, $rows);
 ?>
+var LS_EDIT = <?= json_encode(LS_EDIT_FIELDS) ?>;
 var LS_PH = <?= json_encode(array_values($PHL), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>, LS_PID = <?= (int)$pid ?>, LS_LOCK = <?= ($period && strtolower((string)$period['status']) === 'closed') ? 'true' : 'false' ?>;
 var LS_COLS = <?= json_encode($jsCols, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>, LS_ROWS = <?= json_encode($jsRows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -520,7 +557,15 @@ function lsShow(i){
   var det = Object.keys(r.d).map(function(k){ return line(k, r.d[k]); });
   var att = ['norm', 'worked', 'leave', 'rate', 'no_pay_days'].map(function(k){ var c = LS_COLS.filter(function(x){ return x.k === k; })[0]; return line(c.l, (r.v[k] == null ? '' : r.v[k]) + (k === 'rate' ? '%' : '')); });
   att.push(line('Basic Salary', r.v.basic)); att.push(line('Basic Adjusted', r.v.basic_adj, 1));
+  /* Additions amounts: click to edit, saved by itself (Enter / leaving the box); ↺ = back to the live amount */
+  var edLine = function(c){
+    var on = r.ed && Object.prototype.hasOwnProperty.call(r.ed, c.k);
+    return '<tr' + (on ? ' class="edr"' : '') + '><td class="k">' + esc(c.l) + (on ? ' <span class="edT" title="Live amount ' + money(r.ed[c.k]) + '">edited</span>' : '') + '</td>' +
+           '<td class="n ' + (LS_LOCK ? '' : 'edc') + '" data-f="' + c.k + '" data-v="' + (parseFloat(r.v[c.k]) || 0) + '"' + (LS_LOCK ? '' : ' title="Click to edit"') + '>' + money(r.v[c.k]) + (LS_LOCK ? '' : ' <i class="fa-solid fa-pen edI"></i>') +
+           (on && !LS_LOCK ? ' <a href="#" class="edR" title="Back to the live amount ' + money(r.ed[c.k]) + '" onclick="lsOvSave(\'' + c.k + '\', \'\');return false">↺</a>' : '') + '</td></tr>';
+  };
   var grp = function(g, skip){ return LS_COLS.filter(function(c){ return c.g === g && c.t === 2; }).map(function(c){
+      if (g === 'A' && LS_EDIT.indexOf(c.k) >= 0) return edLine(c) + (c.k === 'incentive' && r.inc && r.inc.length && !(r.ed && r.ed.incentive !== undefined) ? r.inc.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('') : '');
       var sub = c.k === 'add_earn' ? r.ae : (c.k === 'add_ded' ? r.ad : null);
       if (sub && sub.length) return line(c.l, r.v[c.k]) + sub.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('');
       if (c.k === 'incentive' && r.inc && r.inc.length) return line(c.l, r.v[c.k]) + r.inc.map(function(x){ return '<tr><td class="k" style="padding-left:14px">· ' + esc(x.label) + '</td><td class="n">' + money(x.amount) + '</td></tr>'; }).join('');
@@ -605,12 +650,30 @@ function lsLinkSave(){
   fetch(location.pathname + location.search, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); })
     .then(function(j){ if (!j.ok) { alert(j.msg || 'Could not save.'); return; } location.reload(); }).catch(function(){ alert('Could not save the links.'); });
 }
+/* click an editable amount → box; Enter / leaving the box saves, Esc cancels */
+document.addEventListener('click', function(e){
+  var td = e.target.closest && e.target.closest('td.edc'); if (!td || td.querySelector('input') || e.target.classList.contains('edR')) return;
+  var old = td.dataset.v, inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.className = 'edIn'; inp.value = parseFloat(old) ? old : '';
+  td.innerHTML = ''; td.appendChild(inp); inp.focus(); inp.select();
+  var done = false, finish = function(save){
+    if (done) return; done = true;
+    var v = inp.value.replace(/,/g, '').trim();
+    if (!save || v === '' && !parseFloat(old) || parseFloat(v) === parseFloat(old)) { td.innerHTML = money(old) + ' <i class="fa-solid fa-pen edI"></i>'; return; }
+    td.innerHTML = '<span style="color:#8e909a">Saving…</span>'; lsOvSave(td.dataset.f, v === '' ? '0' : v);
+  };
+  inp.addEventListener('keydown', function(k){ if (k.key === 'Enter') { k.preventDefault(); finish(true); } else if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); finish(false); } });
+  inp.addEventListener('blur', function(){ finish(true); });
+});
+function lsOvSave(f, v){
+  if (v !== '' && !(parseFloat(v) >= 0)) { alert('Enter an amount (0 or more).'); return; }
+  lsAdjPost({action: 'ov_save', field: f, amount: v}).then(lsAdjDone).catch(function(){ alert('Could not save (network / session).'); });
+}
 /* Select2 on the Payroll Month select */
 if (window.jQuery && jQuery.fn.select2) jQuery('select[name=period_id]').select2({width: '200px', minimumResultsForSearch: 8});
 /* back on the page after a save: open the same employee again */
 window.addEventListener('load', function(){ var m = /#emp=(\d+)/.exec(location.hash); if (!m) return; for (var i = 0; i < LS_ROWS.length; i++) if (String(LS_ROWS[i].eid) === m[1]) { lsShow(i); break; } });
 function lsHide(){ if (window.jQuery && jQuery('#adjH').data('select2')) jQuery('#adjH').select2('close'); document.getElementById('lsM').classList.remove('on'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !document.querySelector('.select2-container--open')) lsHide(); }, true);   /* capture: checked before Select2 closes its list */   /* Esc in an open Select2 only closes the list */
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !document.querySelector('.select2-container--open') && !(document.activeElement && document.activeElement.classList.contains('edIn'))) lsHide(); }, true);   /* capture: checked before Select2 closes its list */   /* Esc in an open Select2 only closes the list */
 function lsApply(){
   var cats = [].filter.call(document.querySelectorAll('.lsCat'), function(c){ c.parentElement.classList.toggle('off', !c.checked); return c.checked; }).map(function(c){ return c.value; });
   var q = (document.getElementById('lsQ').value || '').trim().toLowerCase();
