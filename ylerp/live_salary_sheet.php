@@ -266,6 +266,7 @@ $plabel = $period ? $MON[(int)$period['month']] . ' ' . $period['year'] : '';
 ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Salary Sheet<?= $plabel ? ' — ' . $h($plabel) : '' ?></title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
 <style>
 :root{ --ob-navy:#1F497D; --ob-acc:#4F81BD; --ob-pale:#DCE6F1; --ob-line:#0070C0; --ink:#1d1f22; --grid:#c9c9c4; --win:#ecebe4; --neg:#b3261e; --f: Tahoma, Verdana, "Segoe UI", Geneva, sans-serif; }
 html,body{height:100%} *{box-sizing:border-box}
@@ -307,6 +308,25 @@ td.nm a{color:var(--ob-navy);text-decoration:none;border-bottom:1px dotted var(-
 .adjF .btn{height:32px;padding:0 18px;font-size:12.5px}
 .adjT{display:inline-block;padding:1px 7px;border-radius:7px;font-size:11px;font-weight:bold} .adjT.a{background:#e9f7ec;color:#1e6b34} .adjT.d{background:#fdecea;color:#b3261e}
 .btn.sm{height:26px;padding:0 12px;font-size:11.5px} .btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533}
+/* Select2 — compact, page style */
+.select2-container{font:11px var(--f)}
+.select2-container--default .select2-selection--single{height:22px;border:1px solid #8e909a;border-radius:2px;background:#fff}
+.select2-container--default .select2-selection--single .select2-selection__rendered{line-height:20px;padding-left:5px;padding-right:18px;color:var(--ink)}
+.select2-container--default .select2-selection--single .select2-selection__arrow{height:20px;width:16px}
+.select2-container--default.select2-container--focus .select2-selection--single,.select2-container--default.select2-container--open .select2-selection--single{border-color:var(--ob-line)}
+.select2-dropdown{font:11px var(--f);border-color:var(--ob-line);border-radius:2px;z-index:20}
+.select2-search--dropdown{padding:3px} .select2-search--dropdown .select2-search__field{font:11px var(--f);height:22px;padding:1px 4px;border-color:#8e909a}
+.select2-results__option{padding:3px 6px} .select2-results>.select2-results__options{max-height:260px}
+.select2-container--default .select2-results__group{padding:3px 6px;color:var(--ob-navy);background:var(--ob-pale);font-weight:bold}
+.select2-container--default .select2-results__option .select2-results__option{padding-left:14px}
+.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable{background:var(--ob-acc);color:#fff}
+.select2-container--default .select2-results__option--selected{background:#e9f0f8}
+/* the Payroll Header select of the employee window: the larger form size */
+.adjF .select2-container{flex:2 1 300px;font-size:12.5px}
+.adjF .select2-container--default .select2-selection--single{height:32px;border-radius:4px}
+.adjF .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:30px;padding-left:8px}
+.adjF .select2-container--default .select2-selection--single .select2-selection__arrow{height:30px}
+#lsM .select2-dropdown{font-size:12.5px} #lsM .select2-search__field{height:28px;font-size:12.5px} #lsM .select2-results__option{padding:5px 8px}
 .mnet{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border:1px solid #d9b300;background:#fff3c4;font-weight:bold;font-size:13px;color:#3a2c00}
 @media (max-width:700px){.mbody{grid-template-columns:1fr}}
 thead th{position:sticky;z-index:2;background:linear-gradient(#3a64a0,var(--ob-navy));color:#fff;border-color:#173a63;font-weight:bold;text-align:center}
@@ -398,6 +418,8 @@ tbody tr.r:hover td{background:#fff1a8}
     <div class="mbody" id="lsMB"></div>
   </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 <?php
   $jsCols = array_map(function ($c) { return ['k' => $c[0], 'l' => $c[1], 'g' => $c[2], 't' => $c[3]]; }, $COLS);
@@ -427,7 +449,10 @@ function lsShow(i){
     + '<div class="mnet"><span>Net Salary</span><span>' + money(r.v.net) + '</span></div>'
     + card('Employer Benefits', 'gB', grp('B', 'benefit'));
   document.getElementById('lsM').classList.add('on');
-  LS_CUR = r; lsAdjReset();
+  LS_CUR = r;
+  if (window.jQuery && jQuery.fn.select2 && document.getElementById('adjH'))   /* searchable Payroll Header select */
+    jQuery('#adjH').select2({width: 'style', dropdownParent: jQuery('#lsM'), placeholder: '— Payroll Header —'});
+  lsAdjReset();
   try { history.replaceState(null, '', '#emp=' + r.eid); } catch (e) {}
 }
 /* ── adjustments: Payroll Header items of the month (add / edit / remove) ── */
@@ -449,12 +474,13 @@ function lsAdjCard(r){
     (LS_PH.length ? '' : '<div style="padding:0 8px 6px;color:#b45309">No Payroll Headers yet — create them in <a href="payroll_headers.php" target="_blank">Payroll Headers</a>.</div>');
   return '<div class="mcard adj"><h3><i class="fa-solid fa-pen-to-square"></i> Additions / Deductions for this month (Payroll Headers)</h3><table>' + list + '</table>' + form + '</div>';
 }
-function lsAdjReset(){ var f = document.getElementById('adjId'); if (!f) return; f.value = ''; document.getElementById('adjH').value = ''; document.getElementById('adjA').value = ''; document.getElementById('adjN').value = '';
+function lsS2(el){ if (window.jQuery && jQuery(el).data('select2')) jQuery(el).trigger('change.select2'); }   /* keep the Select2 box in step */
+function lsAdjReset(){ var f = document.getElementById('adjId'); if (!f) return; f.value = ''; document.getElementById('adjH').value = ''; lsS2(document.getElementById('adjH')); document.getElementById('adjA').value = ''; document.getElementById('adjN').value = '';
   document.getElementById('adjS').textContent = 'Add'; document.getElementById('adjC').style.display = 'none'; }
 function lsAdjEdit(id){ var a = (LS_CUR.adj || []).filter(function(x){ return x.id === id; })[0]; if (!a) return;
   var sel = document.getElementById('adjH');
   if (a.hid && !sel.querySelector('option[value="' + a.hid + '"]')) { var o = document.createElement('option'); o.value = a.hid; o.textContent = a.name; sel.appendChild(o); }   /* a header not offered any more */
-  document.getElementById('adjId').value = a.id; sel.value = a.hid || ''; document.getElementById('adjA').value = a.amount; document.getElementById('adjN').value = a.note || '';
+  document.getElementById('adjId').value = a.id; sel.value = a.hid || ''; lsS2(sel); document.getElementById('adjA').value = a.amount; document.getElementById('adjN').value = a.note || '';
   document.getElementById('adjS').textContent = 'Update'; document.getElementById('adjC').style.display = ''; document.getElementById('adjA').focus(); }
 function lsAdjPost(data){
   var fd = new FormData(); Object.keys(data).forEach(function(k){ fd.append(k, data[k]); });
@@ -470,10 +496,12 @@ function lsAdjSave(){
     .then(lsAdjDone).catch(function(){ alert('Could not save (network / session).'); }).then(function(){ var b = document.getElementById('adjS'); if (b) b.disabled = false; });
 }
 function lsAdjDel(id){ if (!confirm('Remove this item?')) return; lsAdjPost({action: 'adj_delete', id: id}).then(lsAdjDone).catch(function(){ alert('Could not remove.'); }); }
+/* Select2 on the Payroll Month select */
+if (window.jQuery && jQuery.fn.select2) jQuery('select[name=period_id]').select2({width: '200px', minimumResultsForSearch: 8});
 /* back on the page after a save: open the same employee again */
 window.addEventListener('load', function(){ var m = /#emp=(\d+)/.exec(location.hash); if (!m) return; for (var i = 0; i < LS_ROWS.length; i++) if (String(LS_ROWS[i].eid) === m[1]) { lsShow(i); break; } });
-function lsHide(){ document.getElementById('lsM').classList.remove('on'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape') lsHide(); });
+function lsHide(){ if (window.jQuery && jQuery('#adjH').data('select2')) jQuery('#adjH').select2('close'); document.getElementById('lsM').classList.remove('on'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !document.querySelector('.select2-container--open')) lsHide(); }, true);   /* capture: checked before Select2 closes its list */   /* Esc in an open Select2 only closes the list */
 function lsApply(){
   var cats = [].filter.call(document.querySelectorAll('.lsCat'), function(c){ c.parentElement.classList.toggle('off', !c.checked); return c.checked; }).map(function(c){ return c.value; });
   var q = (document.getElementById('lsQ').value || '').trim().toLowerCase();
