@@ -172,8 +172,9 @@ if (function_exists('ph_ensure')) {
     $q = ls_q($conn, "SELECT header_id, category_code FROM payroll_header_categories"); while ($q && ($x = mysqli_fetch_row($q))) if (isset($PHL[(int)$x[0]])) $PHL[(int)$x[0]]['cats'][] = strtoupper($x[1]);
 }
 
-$rows = []; $warn = [];
-if ($period) {
+/* the salary of every employee for a payroll month, worked out from live data (also used by payroll_reconciliation.php) */
+function ls_compute($conn, $period, &$warn = null) {
+    $rows = []; $warn = []; $pid = (int)$period['id'];
     $from = sprintf('%04d-%02d-01', (int)$period['year'], (int)$period['month']); $to = date('Y-m-t', strtotime($from)); $mdays = (int)date('t', strtotime($from));
     $ec = ls_cols($conn, 'employees');
     $col = function ($c, $alias = 'e') use ($ec) { return isset($ec[$c]) ? "$alias.`$c`" : 'NULL'; };
@@ -342,7 +343,11 @@ if ($period) {
     }
     $order = array_flip(array_keys(LS_CATS));
     usort($rows, function ($a, $b) use ($order) { return ($order[$a['cat']] <=> $order[$b['cat']]) ?: strcasecmp($a['name'], $b['name']); });
+    return $rows;
 }
+if (defined('LS_DATA_ONLY')) return;                      /* included for ls_compute() (payroll_reconciliation.php) */
+$rows = []; $warn = [];
+if ($period) $rows = ls_compute($conn, $period, $warn);
 
 /* column layout: key, label, group (''=info, A=additions, D=deductions, S=summary, B=benefits), number? */
 $COLS = [
