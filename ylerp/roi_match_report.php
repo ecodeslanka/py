@@ -43,7 +43,7 @@ function rm_settings($conn, $year, &$from = null) {
         $rows = []; foreach ($des as $did => $d) if ((int)$d['staff_category_id'] === $cid) $rows[] = ['id' => 'r' . $did, 'label' => $d['designation_name'], 'type' => 'desig', 'd' => [$did], 'phc' => 0, 'hc' => 0];
         if ($rows) $g[] = ['name' => $c['category_name'] ?: $c['category_code'], 'rows' => $rows];
     }
-    return ['turnover' => 0, 'var_turnover' => 0, 'margin' => 0, 'basis' => 'final', 'rng' => ['sd' => 1, 'sm' => 0, 'ed' => 31, 'em' => 0], 'groups' => $g];
+    return ['turnover' => 0, 'margin' => 0, 'basis' => 'final', 'rng' => ['sd' => 1, 'sm' => 0, 'ed' => 31, 'em' => 0], 'groups' => $g];
 }
 /* the secondary invoice dates of a payroll month (settings: from day sd of month+sm, to day ed of month+em; 31 = month end) */
 function rm_range($S, $period) {
@@ -62,7 +62,8 @@ function rm_build($conn, $period, $MON) {
     $S = rm_settings($conn, (int)$period['year'], $sFrom); $I = rm_inputs($conn, (int)$period['id']);
     [$from, $to] = rm_range($S, $period);
     $num = function ($v, $d) { return $v === null || $v === '' ? (float)$d : (float)$v; };
-    $T = ['u' => $num($I['turnover'] ?? null, $S['turnover'] ?? 0), 'a' => rm_turnover($conn, $from, $to, $S['basis'] ?? 'final'), 'v' => $num($I['var_turnover'] ?? null, $S['var_turnover'] ?? 0)];
+    $T = ['u' => $num($I['turnover'] ?? null, $S['turnover'] ?? 0), 'a' => rm_turnover($conn, $from, $to, $S['basis'] ?? 'final')];
+    $T['v'] = round($T['u'] - $T['a'], 2);                 /* variance = Unilever − Actual, as the payroll rows */
     $mg = $num($I['margin'] ?? null, $S['margin'] ?? 0);
     $emps = ls_compute($conn, $period); $used = [];
     $groups = []; $tot = ['uhc' => 0, 'u' => 0, 'ahc' => 0, 'a' => 0];
@@ -92,7 +93,7 @@ function rm_build($conn, $period, $MON) {
     $tot['v'] = round($tot['u'] - $tot['a'], 2); $tot['vhc'] = $tot['ahc'] - $tot['uhc'];
     $un = ['n' => 0, 'a' => 0.0, 'd' => []];
     foreach ($emps as $i => $e) if (!isset($used[$i])) { $un['n']++; $un['a'] += $e['benefit']; $un['d'][$e['desig'] ?: '(no designation)'] = ($un['d'][$e['desig'] ?: '(no designation)'] ?? 0) + 1; }
-    $gp = ['u' => round($T['u'] * $mg / 100, 2), 'a' => round($T['a'] * $mg / 100, 2), 'v' => round($T['v'] * $mg / 100, 2)];
+    $gp = ['u' => round($T['u'] * $mg / 100, 2), 'a' => round($T['a'] * $mg / 100, 2), 'v' => 0.0]; $gp['v'] = round($gp['u'] - $gp['a'], 2);
     return ['period' => ['id' => (int)$period['id'], 'label' => $MON[(int)$period['month']] . ' ' . $period['year']], 'syear' => $sFrom ?: (int)$period['year'],
             'range' => [$from, $to], 'basis' => $S['basis'] ?? 'final', 'turnover' => $T, 'margin' => $mg, 'gp' => $gp, 'groups' => $groups, 'tot' => $tot,
             'roi' => ['u' => round($gp['u'] - $tot['u'], 2), 'a' => round($gp['a'] - $tot['a'], 2), 'v' => round($gp['v'] - $tot['v'], 2)],
@@ -110,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
         $y = (int)($_POST['year'] ?? 0); $d = json_decode((string)($_POST['data'] ?? ''), true);
         if ($y < 2000 || $y > 2100 || !is_array($d)) $out(false, 'Settings could not be read.');
         $n = function ($v) { return round((float)str_replace(',', '', (string)$v), 4); };
-        $c = ['turnover' => $n($d['turnover'] ?? 0), 'var_turnover' => $n($d['var_turnover'] ?? 0), 'margin' => $n($d['margin'] ?? 0), 'basis' => isset(RM_BASIS[$d['basis'] ?? '']) ? $d['basis'] : 'final',
+        $c = ['turnover' => $n($d['turnover'] ?? 0), 'margin' => $n($d['margin'] ?? 0), 'basis' => isset(RM_BASIS[$d['basis'] ?? '']) ? $d['basis'] : 'final',
               'rng' => ['sd' => max(1, min(31, (int)($d['rng']['sd'] ?? 1))), 'sm' => max(-1, min(0, (int)($d['rng']['sm'] ?? 0))), 'ed' => max(1, min(31, (int)($d['rng']['ed'] ?? 31))), 'em' => max(-1, min(1, (int)($d['rng']['em'] ?? 0)))], 'groups' => []];
         foreach ($d['groups'] ?? [] as $g) {
             $gg = ['name' => trim((string)($g['name'] ?? '')) ?: 'Group', 'rows' => []];
@@ -135,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
         $I = rm_inputs($conn, $ppid); $f = (string)($_POST['field'] ?? ''); $raw = trim(str_replace(',', '', (string)($_POST['value'] ?? '')));
         if ($raw !== '' && !is_numeric($raw)) $out(false, 'Enter a number.');
         $v = $raw === '' ? null : round((float)$raw, 4);
-        if (in_array($f, ['turnover', 'var_turnover', 'margin'], true)) { if ($v === null) unset($I[$f]); else $I[$f] = $v; }
+        if (in_array($f, ['turnover', 'margin'], true)) { if ($v === null) unset($I[$f]); else $I[$f] = $v; }
         elseif (preg_match('/^man\.([\w-]+)\.(u|a)$/', $f, $m)) { if ($v === null) unset($I['man'][$m[1]][$m[2]]); else $I['man'][$m[1]][$m[2]] = $v; }
         else $out(false, 'Unknown field.');
         $js = mysqli_real_escape_string($conn, json_encode($I));
@@ -275,7 +276,7 @@ input.in.ok{background:#e9f7ec} input.in.err{background:#fdecea}
       <thead><tr><th style="text-align:left">YELO LOGISTICS — ROI</th><th class="gU">Per Head Cost</th><th class="gU">HC</th><th class="gU">Unilever</th><th class="gA">HC</th><th class="gA">Actual</th><th class="gV">HC</th><th class="gV">Variance</th></tr></thead>
       <tbody>
         <tr class="r"><td><b>Total Turnover</b></td><td></td><td></td><td class="n"><?= $inp('turnover', $T['u']) ?></td><td></td>
-          <td class="n" title="Secondary invoices <?= $h($R['range'][0] . ' – ' . $R['range'][1]) ?>"><?= $num($T['a']) ?></td><td></td><td class="n"><?= $inp('var_turnover', $T['v']) ?></td></tr>
+          <td class="n" title="Secondary invoices <?= $h($R['range'][0] . ' – ' . $R['range'][1]) ?>"><?= $num($T['a']) ?></td><td></td><td class="n<?= $T['v'] < 0 ? ' neg' : '' ?>"><?= $num($T['v']) ?></td></tr>
         <tr class="r"><td><b>Margin</b> <span class="i">(one margin for all three)</span></td><td></td><td></td><td class="n"><?= $inp('margin', $R['margin'], true) ?></td><td></td><td class="n"><?= $num($R['margin']) ?>%</td><td></td><td class="n"><?= $num($R['margin']) ?>%</td></tr>
         <tr class="t"><td>Gross Profit</td><td></td><td></td><td class="n"><?= $num($R['gp']['u']) ?></td><td></td><td class="n"><?= $num($R['gp']['a']) ?></td><td></td><td class="n"><?= $num($R['gp']['v']) ?></td></tr>
         <?php foreach ($R['groups'] as $g): ?>
@@ -316,7 +317,6 @@ input.in.ok{background:#e9f7ec} input.in.err{background:#fdecea}
     <div class="sc"><h3>Turnover, margin and secondary invoices</h3>
       <div class="sf">
         <label>Unilever Total Turnover <input id="sT" class="am" value="<?= $h($SET['turnover'] ?? 0) ?>" style="width:140px;text-align:right"></label>
-        <label>Variance Total Turnover <input id="sV" value="<?= $h($SET['var_turnover'] ?? 0) ?>" style="width:140px;text-align:right"></label>
         <label>Margin % (all three) <input id="sM" value="<?= $h($SET['margin'] ?? 0) ?>" style="width:90px;text-align:right"></label>
         <label>Actual = secondary invoice <select id="sB"><?php foreach (RM_BASIS as $k => $v): ?><option value="<?= $k ?>"<?= ($SET['basis'] ?? 'final') === $k ? ' selected' : '' ?>><?= $h($v) ?></option><?php endforeach; ?></select></label>
         <label>Invoice range of a payroll month
@@ -415,7 +415,7 @@ function rmRowRead(tr){
   return {id: tr.dataset.id, label: rmVal(tr, '.rL'), type: rmVal(tr, '.rT'), d: sel('.rD').map(Number), phc: rmVal(tr, '.rP'), hc: rmVal(tr, '.rH'), amt: rmVal(tr, '.rA'), col: rmVal(tr, '.rC'), cats: sel('.rK')};
 }
 function rmSetSave(){
-  var d = {turnover: rmVal(document, '#sT'), var_turnover: rmVal(document, '#sV'), margin: rmVal(document, '#sM'), basis: rmVal(document, '#sB'),
+  var d = {turnover: rmVal(document, '#sT'), margin: rmVal(document, '#sM'), basis: rmVal(document, '#sB'),
            rng: {sd: rmVal(document, '#sSd'), sm: rmVal(document, '#sSm'), ed: rmVal(document, '#sEd'), em: rmVal(document, '#sEm')}, groups: []};
   document.querySelectorAll('#sG .rg').forEach(function(g){ d.groups.push({name: g.querySelector('.gN').value, rows: [].map.call(g.querySelectorAll('tbody tr'), rmRowRead)}); });
   rmPost({action: 'set_save', year: RM_YEAR, data: JSON.stringify(d)}).then(function(j){ if (!j.ok) { alert(j.msg || 'Could not save.'); return; } location.href = '?period_id=' + RM_PID + '&year=' + RM_YEAR; })
