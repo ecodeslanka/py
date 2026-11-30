@@ -1217,6 +1217,9 @@ if (isset($conn) && $conn) {
         <a href="payroll_reconciliation.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'payroll_reconciliation.php') ? 'active' : ''; ?>">
             <i class="fa-solid fa-scale-balanced"></i><span>Salary Reconciliation</span>
         </a>
+        <a href="roi_match_report.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'roi_match_report.php') ? 'active' : ''; ?>">
+            <i class="fa-solid fa-chart-pie"></i><span>ROI Match</span>
+        </a>
         <a href="cc_acc_incentives.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'cc_acc_incentives.php') ? 'active' : ''; ?>">
             <i class="fa-solid fa-coins"></i><span>Incentives Sheet</span>
         </a>
