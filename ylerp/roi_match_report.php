@@ -172,7 +172,7 @@ $back = (!empty($_SERVER['HTTP_REFERER']) && strpos((string)$_SERVER['HTTP_REFER
 /* an input cell (live, editable month) or the figure */
 $inp = function ($field, $v, $pct = false) use ($edit, $num, $h) {
     if (!$edit) return $pct ? $num($v) . '%' : $num($v);
-    return '<input class="in" data-f="' . $h($field) . '" value="' . $h($v === null ? '' : rtrim(rtrim(number_format((float)$v, $pct ? 4 : 2, '.', ''), '0'), '.')) . '"' . ($pct ? ' style="width:70px"' : '') . '>' . ($pct ? ' %' : '');
+    return '<input class="in" data-f="' . $h($field) . '" value="' . $h($v === null ? '' : number_format((float)$v, 2)) . '"' . ($pct ? ' style="width:48px"' : '') . '>' . ($pct ? '%' : '');   /* 1,234,567.00 */
 };
 ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROI Match<?= $plabel ? ' — ' . $h($plabel) : '' ?></title>
@@ -199,7 +199,8 @@ select,.bar select{font:11px var(--f);height:22px;border:1px solid #8e909a;borde
 .scroll{flex:1;min-height:0;overflow:auto;padding:0 8px 8px}
 .title{background:linear-gradient(#e9f0f8,#DCE6F1 50%,#B8CCE4);border:1px solid var(--ob-line);color:var(--ob-navy);font-weight:bold;font-size:13px;text-align:center;padding:4px;letter-spacing:.06em;margin-top:6px}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:11px;background:#fff}
-#rmT{width:100%;margin-top:6px}
+#rmT{width:auto;margin-top:4px;font-size:10.5px} .rep{display:inline-block;min-width:0;max-width:100%} .rep .title{margin-top:4px;font-size:12px;padding:3px 8px}
+#rmT td{padding:1px 6px;height:17px} #rmT th{padding:2px 6px;font-size:10.5px} #rmT td.n{min-width:84px} #rmT td.c{min-width:30px}
 th,td{border:1px solid var(--grid);padding:2px 6px;height:20px;white-space:nowrap}
 thead th{background:linear-gradient(#3a64a0,var(--ob-navy));color:#fff;border-color:#173a63;text-align:center;position:sticky;top:0;z-index:1}
 th.gU{background:linear-gradient(#5b87c6,#2E5A8E)} th.gA{background:linear-gradient(#4fa36a,#2e7d46)} th.gV{background:linear-gradient(#ffd966,#f0b400);color:#3a2c00}
@@ -207,10 +208,10 @@ td.n{text-align:right} td.c{text-align:center} td.neg{color:var(--neg)} .pos{col
 tr.h1 td{background:var(--ob-pale);color:var(--ob-navy);font-weight:bold;font-size:11.5px}
 tr.t td{font-weight:bold;background:#eef2f7} tr.g td{font-weight:bold;background:#fff3c4;border-top:2px solid #d9b300;font-size:12px}
 tr.r:hover td{background:#fff1a8} td.i{color:#8e909a;font-size:10px}
-input.in{width:120px;height:21px;font:bold 11px var(--f);text-align:right;border:1px solid var(--ob-line);border-radius:2px;padding:0 4px;background:#fffdf0}
+input.in{width:96px;height:16px;font:bold 10.5px var(--f);text-align:right;border:1px solid var(--ob-line);border-radius:2px;padding:0 4px;background:#fffdf0}
 input.in.ok{background:#e9f7ec} input.in.err{background:#fdecea}
 .msg{margin:6px 8px 0;padding:4px 8px;border:1px solid #f1c48a;background:#fff7ed;color:#9a3412}
-.note{color:#55585e;font-size:10.5px;margin-top:6px;line-height:1.5}
+.note{color:#55585e;font-size:10px;margin-top:4px;line-height:1.4;white-space:normal;width:0;min-width:100%}
 /* settings window */
 .mdl{position:fixed;inset:0;background:rgba(30,32,36,.45);display:none;align-items:center;justify-content:center;z-index:8;padding:12px}.mdl.on{display:flex}
 .mbox{width:min(1200px,100%);max-height:94vh;display:flex;flex-direction:column;background:var(--win);border:1px solid #4a4c52;border-radius:7px;box-shadow:0 10px 30px rgba(0,0,0,.4);overflow:hidden}
@@ -268,7 +269,7 @@ input.in.ok{background:#e9f7ec} input.in.err{background:#fdecea}
     <div class="kpi"><div class="k">Payroll Cost Variance (Unilever − Actual)</div><div class="v <?= $tt['v'] < 0 ? 'bad' : 'ok' ?>"><?= $num($tt['v']) ?></div></div>
     <div class="kpi"><div class="k">Head Count — Unilever / Actual</div><div class="v"><?= $hc($tt['uhc']) ?> / <?= $hc($tt['ahc']) ?></div></div>
   </div>
-  <div class="scroll">
+  <div class="scroll"><div class="rep">
     <div class="title">YELO LOGISTICS — PAYROLL COST ANALYSIS — <?= $h(strtoupper($plabel)) ?></div>
     <table id="rmT">
       <thead><tr><th style="text-align:left">YELO LOGISTICS — ROI</th><th class="gU">Per Head Cost</th><th class="gU">HC</th><th class="gU">Unilever</th><th class="gA">HC</th><th class="gA">Actual</th><th class="gV">HC</th><th class="gV">Variance</th></tr></thead>
@@ -299,7 +300,7 @@ input.in.ok{background:#e9f7ec} input.in.err{background:#fdecea}
     </table>
     <div class="note">Unilever = per head cost × HC from the Settings · Actual = the month's employees of the row's designations and their Total Benefit (Live Salary Sheet) · Variance = Unilever − Actual, HC = Actual − Unilever.
       <?php if ($edit): ?>Turnover, margin and the manual amounts are saved as you type (this month only; empty = the Settings value).<?php endif; ?></div>
-  </div>
+  </div></div>
   <?php endif; ?>
 </div>
 
@@ -348,8 +349,10 @@ function rmPost(data){
 }
 /* month inputs: saved as typed (on leaving the box / Enter), then the figures are worked out again */
 document.querySelectorAll('input.in').forEach(function(i){
-  i.dataset.o = i.value;
-  var go = function(){ if (i.value === i.dataset.o) return; var v = i.value.replace(/,/g, '').trim(); if (v !== '' && isNaN(+v)) { i.classList.add('err'); return; }
+  i.dataset.o = i.value.replace(/,/g, '');
+  i.addEventListener('focus', function(){ i.value = i.value.replace(/,/g, ''); i.select(); });   /* typed without the thousands commas */
+  i.addEventListener('blur', function(){ var v = i.value.replace(/,/g, '').trim(); if (v === i.dataset.o && v !== '' && !isNaN(+v)) i.value = (+v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); });
+  var go = function(){ var v = i.value.replace(/,/g, '').trim(); if (v === i.dataset.o) return; if (v !== '' && isNaN(+v)) { i.classList.add('err'); return; }
     rmPost({action: 'in_save', field: i.dataset.f, value: v}).then(function(j){ if (!j.ok) { i.classList.add('err'); alert(j.msg || 'Could not save.'); return; }
       i.classList.add('ok'); try { sessionStorage.setItem('rmY', document.querySelector('.scroll').scrollTop); } catch (e) {} location.reload(); }).catch(function(){ i.classList.add('err'); }); };
   i.addEventListener('change', go); i.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); i.blur(); } });
@@ -369,7 +372,7 @@ function rmDel(){
 function rmExport(){
   var t = document.getElementById('rmT'); if (!t) return;
   var go = function(){
-    var c = t.cloneNode(true); c.querySelectorAll('input.in').forEach(function(i){ i.parentNode.textContent = i.value; });
+    var c = t.cloneNode(true); c.querySelectorAll('input.in').forEach(function(i){ var td = i.parentNode; td.textContent = i.value.replace(/,/g, '') + (td.textContent.indexOf('%') >= 0 ? '%' : ''); });
     var wb = XLSX.utils.table_to_book(c, {sheet: 'ROI Match', raw: false}); XLSX.writeFile(wb, 'ROI_Match_<?= $h(preg_replace('/\W+/', '_', $plabel)) ?>.xlsx');
   };
   if (window.XLSX) return go();
