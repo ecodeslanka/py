@@ -82,6 +82,8 @@ if (!function_exists('pme_employees')) {
         }
         return $o;
     }
+    /* salary / incentive pages: without the employees hidden from salary (employees.exclude_salary, Edit / View Employee) */
+    function pme_salary_only($emps) { return array_filter($emps, function ($e) { return empty($e['exclude_salary']); }); }
     /* SQL condition for reports on employees e: the employees of the month(s) from..to (a leaver is in up to their exit month, not after) */
     function pme_where($conn, $from, $to, $alias = 'e') {
         static $c = []; $k = "$from|$to";

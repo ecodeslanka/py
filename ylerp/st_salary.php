@@ -457,6 +457,8 @@ if (!empty($st_cat_ids))   $where_parts[] = "e.staff_category_id IN (".implode('
 if (!empty($st_desig_ids)) $where_parts[] = "e.designation_id IN (".implode(',', $st_desig_ids).")";
 if (empty($where_parts))   $where_parts[] = "EXISTS (SELECT 1 FROM staff_categories sc2 WHERE sc2.id=e.staff_category_id AND sc2.category_code='ST')";
 $where_sql = "(".implode(' OR ', $where_parts).") AND e.active=1";
+include_once __DIR__ . '/employee_salary_lib.php'; esf_hide_ensure($conn);
+$where_sql .= " AND COALESCE(e.exclude_salary, 0) = 0";   /* hidden from salary (Edit / View Employee) */
 
 $filter_status  = !empty($_GET['filter_status'])  ? mysqli_real_escape_string($conn, $_GET['filter_status'])  : '';
 $filter_company = !empty($_GET['filter_company']) ? intval($_GET['filter_company']) : '';

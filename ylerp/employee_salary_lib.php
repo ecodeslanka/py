@@ -36,6 +36,22 @@ if (!function_exists('esf_fields')) {
     function esf_ensure($conn) {
         static $d = false; if ($d) return; $d = true;
         foreach (array_keys(esf_fields()) as $c) { try { mysqli_query($conn, "ALTER TABLE employees ADD COLUMN IF NOT EXISTS `$c` DECIMAL(12,2) NULL"); } catch (Throwable $e) {} }
+        esf_hide_ensure($conn);
+    }
+    /* employees.exclude_salary = 1: left out of every salary sheet, the Live Salary Sheet and the Incentives Sheet (until shown again) */
+    function esf_hide_ensure($conn) {
+        static $d = false; if ($d) return; $d = true;
+        try { mysqli_query($conn, "ALTER TABLE employees ADD COLUMN IF NOT EXISTS exclude_salary TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
+    }
+    function esf_set_hidden($conn, $eid, $hide, $by = 'System', $from = '') {
+        esf_hide_ensure($conn); $eid = (int)$eid; $hide = $hide ? 1 : 0;
+        $q = mysqli_query($conn, "SELECT exclude_salary FROM employees WHERE id = $eid"); $x = $q ? mysqli_fetch_row($q) : null;
+        if (!$x) return false; if ((int)$x[0] === $hide) return true;
+        if (!mysqli_query($conn, "UPDATE employees SET exclude_salary = $hide WHERE id = $eid")) return false;
+        $d = mysqli_real_escape_string($conn, ($hide ? 'Hidden from salary & incentives' : 'Shown again in salary & incentives') . ($from !== '' ? " ($from)" : ''));
+        $by = mysqli_real_escape_string($conn, (string)$by);
+        try { mysqli_query($conn, "INSERT INTO employee_logs (employee_id, action, description, old_value, new_value, created_by) VALUES ($eid, 'salary_hidden', '$d', '" . (1 - $hide) . "', '$hide', '$by')"); } catch (Throwable $e) {}
+        return true;
     }
     /* '' → NULL, else a number ≥ 0 (commas allowed); false = not a number */
     function esf_val($v) {

@@ -141,6 +141,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_salary_details'
     $open_salary_tab = true;
 }
 
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['toggle_salary_hidden'])) {
+    $hide_ = !empty($_POST['hide']);
+    if (esf_set_hidden($conn, $id, $hide_, esf_user(), 'View Employee')) $success_message = $hide_ ? 'Employee hidden from Salary &amp; Incentives.' : 'Employee shown again in Salary &amp; Incentives.';
+    else $error_message = 'Could not change: ' . htmlspecialchars(mysqli_error($conn));
+    $open_salary_tab = true;
+}
+
 // ── Handle salary increment ──────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_increment'])) {
     $inc_type   = mysqli_real_escape_string($conn, $_POST['increment_type']);
@@ -666,6 +673,19 @@ include 'header.php';
 
 <!-- ═══ TAB 2 — SALARY ═══ -->
 <div class="view-tab-content" id="view-tab-1">
+    <?php $hid_ = !empty($employee['exclude_salary']); ?>
+    <div class="content-card" style="margin-bottom:24px;<?php echo $hid_ ? 'border:2px solid #c0504d;background:#fdf2f2;' : ''; ?>">
+        <form method="POST" style="display:flex;align-items:center;gap:14px;padding:16px 24px;flex-wrap:wrap;">
+            <input type="hidden" name="toggle_salary_hidden" value="1"><input type="hidden" name="hide" value="<?php echo $hid_ ? 0 : 1; ?>">
+            <div style="flex:1;min-width:240px;">
+                <b><i class="fa-solid <?php echo $hid_ ? 'fa-eye-slash' : 'fa-eye'; ?>"></i> <?php echo $hid_ ? 'Hidden from Salary &amp; Incentives' : 'Shown in Salary &amp; Incentives'; ?></b>
+                <div style="font-size:12px;color:#6b7280;margin-top:3px;"><?php echo $hid_ ? 'Left out of the salary sheets, the Live Salary Sheet and the Incentives Sheet.' : 'Hide to leave this employee out of the salary sheets, the Live Salary Sheet and the Incentives Sheet (attendance is not changed).'; ?></div>
+            </div>
+            <button type="submit" class="btn <?php echo $hid_ ? 'btn-primary' : 'btn-danger'; ?>" onclick="return confirm('<?php echo $hid_ ? 'Show this employee again in Salary & Incentives?' : 'Hide this employee from Salary & Incentives?'; ?>')"<?php echo $hid_ ? '' : ' style="background:#c0504d;color:#fff;border-color:#a33f3c;"'; ?>>
+                <i class="fa-solid <?php echo $hid_ ? 'fa-eye' : 'fa-eye-slash'; ?>"></i> <?php echo $hid_ ? 'Show in Salary' : 'Hide from Salary'; ?>
+            </button>
+        </form>
+    </div>
     <div class="content-card salary-summary-card">
         <div class="card-header"><i class="fa-solid fa-chart-pie"></i><h3>Salary Summary</h3></div>
         <div class="salary-summary-body">
@@ -1047,7 +1067,7 @@ include 'header.php';
         <?php if (mysqli_num_rows($logs_result)>0): ?>
         <div class="timeline">
             <?php while ($log = mysqli_fetch_assoc($logs_result)):
-                $icons=['created'=>'fa-plus','updated'=>'fa-pen','status_changed'=>'fa-exchange-alt','document_uploaded'=>'fa-upload','document_deleted'=>'fa-trash','salary_increment'=>'fa-arrow-trend-up','salary_detail'=>'fa-sliders','promoted'=>'fa-arrow-up-right-dots','demoted'=>'fa-arrow-down','resigned'=>'fa-right-from-bracket','terminated'=>'fa-ban'];
+                $icons=['created'=>'fa-plus','updated'=>'fa-pen','status_changed'=>'fa-exchange-alt','document_uploaded'=>'fa-upload','document_deleted'=>'fa-trash','salary_increment'=>'fa-arrow-trend-up','salary_detail'=>'fa-sliders','salary_hidden'=>'fa-eye-slash','promoted'=>'fa-arrow-up-right-dots','demoted'=>'fa-arrow-down','resigned'=>'fa-right-from-bracket','terminated'=>'fa-ban'];
                 $icon = $icons[$log['action']] ?? 'fa-circle';
             ?>
             <div class="timeline-item">

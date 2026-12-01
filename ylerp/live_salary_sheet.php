@@ -185,7 +185,7 @@ function ls_compute($conn, $period, &$warn = null) {
     $scCode = []; $q = ls_q($conn, "SELECT id, category_code FROM staff_categories"); while ($q && ($x = mysqli_fetch_row($q))) $scCode[(int)$x[0]] = $x[1];
     $dCat = []; $q = ls_q($conn, "SELECT id, staff_category_id FROM designations"); while ($q && ($x = mysqli_fetch_row($q))) $dCat[(int)$x[0]] = (int)$x[1];
     $emps = [];
-    foreach (pme_employees($conn, $from, $to) as $eid => $e) {
+    foreach (pme_salary_only(pme_employees($conn, $from, $to)) as $eid => $e) {   /* hidden from salary: left out */
         $cat = '';
         foreach ([$scCode[(int)($e['staff_category_id'] ?? 0)] ?? '', $scCode[$dCat[(int)($e['designation_id'] ?? 0)] ?? 0] ?? ''] as $c) { $c = strtoupper(trim((string)$c)); $c = LS_CAT_ALIAS[$c] ?? $c; if (isset(LS_CATS[$c])) { $cat = $c; break; } }
         if ($cat === '') $cat = 'OTH';                                                   /* every employee of the month is listed */

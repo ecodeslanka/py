@@ -120,7 +120,7 @@ include_once __DIR__ . '/payroll_month_employees_lib.php';
 function ci_employees($conn, $codes, $period) {
     static $all = [];
     $from = sprintf('%04d-%02d-01', (int)$period['year'], (int)$period['month']); $to = date('Y-m-t', strtotime($from));
-    if (!isset($all[$from])) $all[$from] = pme_employees($conn, $from, $to);
+    if (!isset($all[$from])) $all[$from] = pme_salary_only(pme_employees($conn, $from, $to));   /* hidden from salary: left out */
     return pme_filter_categories($conn, $all[$from], $codes);
 }
 /* incentive type to file new entries under (the one allowed for the category), else 0 */

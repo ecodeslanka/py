@@ -176,6 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         /* salary details: the same columns as Bulk Employee Update / View Employee */
         $esfIn = []; foreach (array_keys(esf_fields()) as $c_) if (array_key_exists($c_, $_POST)) $esfIn[$c_] = $_POST[$c_];
         esf_save($conn, $employee_id, $esfIn, esf_user(), 'Edit Employee');
+        if (isset($_POST['exclude_salary_shown'])) esf_set_hidden($conn, $employee_id, !empty($_POST['exclude_salary']), esf_user(), 'Edit Employee');
         // Update dynamic incentives: delete old, insert new
         mysqli_query($conn, "DELETE FROM employee_incentives WHERE employee_id = $employee_id");
         if (!empty($_POST['incentive_type_id']) && is_array($_POST['incentive_type_id'])) {
@@ -515,6 +516,16 @@ include 'header.php';
 
     <!-- ───── TAB 3: Salary ───── -->
     <div class="tab-content" id="tab-2">
+
+        <!-- hide from salary & incentives -->
+        <div class="content-card" style="margin-bottom:24px;<?php echo !empty($employee['exclude_salary']) ? 'border:2px solid #c0504d;background:#fdf2f2;' : ''; ?>">
+            <input type="hidden" name="exclude_salary_shown" value="1">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;">
+                <input type="checkbox" name="exclude_salary" value="1" style="width:18px;height:18px;"<?php echo !empty($employee['exclude_salary']) ? ' checked' : ''; ?>>
+                <span><i class="fa-solid fa-eye-slash"></i> Hide from Salary &amp; Incentives</span>
+            </label>
+            <small class="form-hint" style="display:block;margin-top:6px;">Ticked: this employee is left out of the salary sheets, the Live Salary Sheet and the Incentives Sheet (attendance is not changed). Untick to show again.</small>
+        </div>
 
         <!-- Basic Salary -->
         <div class="content-card">
