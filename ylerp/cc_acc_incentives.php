@@ -331,6 +331,10 @@ tr.emp.apr td{background:#f0faf3} tr.emp.apr td.sticky{background:#e6f5ea}
 input.csel,input.callsel{margin:0 3px 0 0;vertical-align:middle}
 td.tier.edt{cursor:pointer} td.tier.edt:hover{outline:1px dashed var(--ob-line);outline-offset:-2px;background:#fff8d6}
 td.tier input.tin{width:80px;height:18px;font:bold 11px var(--f);text-align:right;border:1px solid var(--ob-line);padding:0 3px}
+/* space between employees */
+tr.emp td{height:30px;padding-top:4px;padding-bottom:4px;vertical-align:middle;border-bottom:2px solid #d6d6cf}
+tr.emp td.in{padding:3px 0} tr.emp td.in input{height:24px}
+tr.rate td{height:24px}
 .btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533}
 </style></head><body>
 <div class="win">
