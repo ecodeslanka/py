@@ -270,7 +270,7 @@ if (isset($_GET['ajax'])) {
                     + floatval($row['daily_incent']) + floatval($row['weekly_incent'])
                     + floatval($row['monthly_incent']) + floatval($row['punctuality_amt'])
                     + floatval($row['meal'])
-                    + floatval($row['insurance']) + floatval($row['epf_er']) + floatval($row['etf_er'])
+                    + floatval($row['epf_er']) + floatval($row['etf_er'])
                     + floatval($row['bonus']) + floatval($row['gratuity']);
 
                 $esc_add_earn = $add_earn !== null ? "'" . mysqli_real_escape_string($conn, json_encode($add_earn)) . "'" : "additional_earnings";
@@ -756,7 +756,7 @@ foreach ($employees as $emp) {
     $provisions  = $bonus + $gratuity;
     $cost_bp     = $epf_er + $etf_er + $meal + $bonus + $basic;
     $total_benefit = $basic + $daily_incent + $weekly_incent + $monthly_incent + $punctuality_amt
-                   + $meal + $insurance + $epf_er + $etf_er + $bonus + $gratuity;
+                   + $meal + $epf_er + $etf_er + $bonus + $gratuity;
 
     $advance_from_entry = isset($advance_period_map[$eid]);
 

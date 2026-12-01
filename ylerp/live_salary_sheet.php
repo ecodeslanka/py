@@ -339,7 +339,7 @@ function ls_compute($conn, $period, &$warn = null) {
             'basic' => $basic, 'no_pay_days' => $no_pay_days, 'basic_adj' => round($basic - $no_pay, 2),
             'incentive' => $incent, 'inc_list' => $incList, 'inc_all' => $incAll, 'add_e' => $addE, 'add_d' => $addD, 'adj' => $adjList, 'add_earn' => $addEarn, 'from_sheet' => $fromSheet, 'edited' => $edited, 'att_allow' => $att_allow, 'meal' => $meal, 'travel' => $travel, 'mobile' => $mobile, 'fuel' => $fuelA, 'dlink' => $dlinkA, 'arrears' => $arrears, 'earn' => $earn]
             + $d + ['ded' => $ded, 'net' => round($earn - $ded, 2), 'epf12' => $epfR_, 'etf3' => $etf, 'bonus' => $bonus, 'gratuity' => $grat, 'insurance' => $ins,
-            'benefit' => round($earn + $epfR_ + $etf + $bonus + $grat + $ins, 2)];
+            'benefit' => round($earn + $epfR_ + $etf + $bonus + $grat, 2)];   /* insurance is not part of the Total Benefit */
     }
     $order = array_flip(array_keys(LS_CATS));
     usort($rows, function ($a, $b) use ($order) { return ($order[$a['cat']] <=> $order[$b['cat']]) ?: strcasecmp($a['name'], $b['name']); });

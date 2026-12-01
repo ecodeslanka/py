@@ -222,7 +222,7 @@ if (isset($_GET['ajax'])) {
                 $new_net = $new_total_earnings - $new_total_ded;
                 $new_cost_bp = floatval($row['epf_er']) + floatval($row['etf_er']) +
                                floatval($row['meal']) + floatval($row['basic']) + floatval($row['bonus']);
-                $new_total_benefit = $new_total_earnings + floatval($row['insurance']) +
+                $new_total_benefit = $new_total_earnings +   /* insurance is not part of the Total Benefit */
                                      floatval($row['epf_er']) + floatval($row['etf_er']) +
                                      floatval($row['bonus']) + floatval($row['gratuity']);
                 $esc_earn = $add_earn !== null ? "'".mysqli_real_escape_string($conn, json_encode($add_earn))."'" : "additional_earnings";
@@ -645,7 +645,7 @@ foreach ($employees as $emp) {
     $gratuity      = $basic > 0 ? round($basic / 24, 2) : 0;
     $cost_bp       = $epf_er + $etf_er + $meal_calc + $bonus + $basic;
     $total_benefit = $basic + $ccfot_amt + $ssv_acc_amt + $punctuality_amt + $att_allow_amt
-                   + $meal_calc + $insurance + $epf_er + $etf_er + $bonus + $gratuity;
+                   + $meal_calc + $epf_er + $etf_er + $bonus + $gratuity;
 
     $rows[$eid] = compact(
         'basic','insurance','welfare_amt','meal_calc','meal_cfg','arrears',

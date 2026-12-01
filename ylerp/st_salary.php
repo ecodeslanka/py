@@ -219,7 +219,7 @@ if (isset($_GET['ajax'])) {
                     + floatval($row['rsqm_amt'])        + floatval($row['punctuality_amt'])
                     + floatval($row['loading_unloading_amt']) + floatval($row['ccfot_amt'])
                     + floatval($row['meal'])
-                    + floatval($row['insurance'])       + floatval($row['epf_er'])
+                    + floatval($row['epf_er'])
                     + floatval($row['etf_er'])          + floatval($row['bonus'])
                     + floatval($row['gratuity']);
 
@@ -686,7 +686,7 @@ foreach ($employees as $emp) {
     $cost_bp       = $epf_er + $etf_er + $meal + $bonus + $basic;
     $total_benefit = $basic + $att_allow + $rsqm_amt + $punctuality_amt
                    + $loading_unloading_amt + $ccfot_amt
-                   + $meal + $insurance + $epf_er + $etf_er + $bonus + $gratuity;
+                   + $meal + $epf_er + $etf_er + $bonus + $gratuity;
 
     $advance_from_entry = isset($advance_period_map[$eid]);
 

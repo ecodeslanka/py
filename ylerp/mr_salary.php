@@ -221,7 +221,7 @@ if (isset($_GET['ajax'])) {
                 $new_cost_bp = floatval($row['epf_er']) + floatval($row['etf_er']) + floatval($row['meal']) +
                                floatval($row['travel']) + floatval($row['mobile']) + floatval($row['basic']) +
                                floatval($row['disc']) + floatval($row['bonus']);
-                $new_total_benefit = $new_total_earnings + floatval($row['insurance']) + floatval($row['epf_er']) +
+                $new_total_benefit = $new_total_earnings + floatval($row['epf_er']) +
                                      floatval($row['etf_er']) + floatval($row['bonus']) + floatval($row['gratuity']);
                 $esc_earn = $add_earn !== null ? "'".mysqli_real_escape_string($conn, json_encode($add_earn))."'" : "additional_earnings";
                 $esc_ded  = $add_ded  !== null ? "'".mysqli_real_escape_string($conn, json_encode($add_ded))."'"  : "additional_deductions";
@@ -720,7 +720,7 @@ foreach ($employees as $emp) {
     $gratuity      = $basic > 0 ? round($basic / 24, 2) : 0;
     $cost_bp       = $epf_er + $etf_er + $meal + $travel + $bonus + $basic;
     $total_benefit = $basic + $plc_amt + $att_inc_amt + $meal + $travel
-                   + $dlink_amount + $insurance + $epf_er + $etf_er + $bonus + $gratuity;
+                   + $dlink_amount + $epf_er + $etf_er + $bonus + $gratuity;
     $provisions    = $bonus + $gratuity;
 
     $rows[$eid] = compact(

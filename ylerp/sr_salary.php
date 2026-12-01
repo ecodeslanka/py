@@ -322,7 +322,7 @@ if (isset($_GET['ajax'])) {
                     + floatval($row['ps_amt']) + floatval($row['eco_amt']) + floatval($row['bp_amt'])
                     + floatval($row['assort_amt']) + floatval($row['other_incentive'])
                     + floatval($row['meal']) + floatval($row['travel'])
-                    + floatval($row['fuel']) + floatval($row['mobile']) + floatval($row['insurance'])
+                    + floatval($row['fuel']) + floatval($row['mobile'])
                     + floatval($row['epf_er']) + floatval($row['etf_er'])
                     + floatval($row['bonus']) + floatval($row['gratuity']);
 
@@ -810,7 +810,7 @@ foreach ($employees as $emp) {
     $cost_bp     = $epf_er + $etf_er + $meal + $travel + $mobile + $fuel + $bonus + $basic + $disc;
     $provisions  = $bonus + $gratuity;
     $total_benefit = $basic + $disc + $ssv + $ps_amt + $eco_amt + $bp_amt + $assort_amt + $other_incentive
-                   + $meal + $travel + $fuel + $mobile + $insurance
+                   + $meal + $travel + $fuel + $mobile   /* insurance is not part of the Total Benefit */
                    + $epf_er + $etf_er + $bonus + $gratuity;
 
     $fuel_from_entry    = isset($fuel_period_map[$eid]);

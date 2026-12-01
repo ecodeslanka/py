@@ -338,7 +338,7 @@ if (isset($_GET['ajax'])) {
                 $gratuity2   = $basic2 > 0 ? round($basic2 / 24, 2) : 0;
                 $cost_bp2    = $epf_er2 + $etf_er2 + $meal_calc2 + $mobile2 + $bonus2 + $basic2;
                 $total_ben2  = $basic2 + $ccfot2 + $credit_mgt2 + $payee_chq2 + $ssv2 + $att_inc2 + $locus2
-                             + $meal_calc2 + $mobile2 + $insurance2 + $epf_er2 + $etf_er2 + $bonus2 + $gratuity2;
+                             + $meal_calc2 + $mobile2 + $epf_er2 + $etf_er2 + $bonus2 + $gratuity2;
 
                 // Preserve the employee's ACTUAL category (CC / ACC / SACC) instead
                 // of hardcoding 'CC' -- otherwise SACC/ACC auto-healed rows would be
@@ -447,7 +447,7 @@ if (isset($_GET['ajax'])) {
                 $new_cost_bp = floatval($row['epf_er']) + floatval($row['etf_er']) +
                                floatval($row['meal']) + floatval($row['mobile']) +
                                floatval($row['basic']) + floatval($row['bonus']);
-                $new_total_benefit = $new_total_earnings + floatval($row['insurance']) +
+                $new_total_benefit = $new_total_earnings +   /* insurance is not part of the Total Benefit */
                                      floatval($row['epf_er']) + floatval($row['etf_er']) +
                                      floatval($row['bonus']) + floatval($row['gratuity']);
                 $esc_earn = $add_earn !== null ? "'".mysqli_real_escape_string($conn, json_encode($add_earn))."'" : "additional_earnings";
@@ -908,7 +908,7 @@ foreach ($employees as $emp) {
     $cost_bp       = $epf_er + $etf_er + $meal_calc + $mobile + $bonus + $basic;
     $total_benefit = $basic + $ccfot_amt + $credit_mgt_amt + $payee_chq_amt
                    + $ssv_cc_amt + $att_inc_amt + $locus_admin_amt + $meal_calc + $mobile
-                   + $insurance + $epf_er + $etf_er + $bonus + $gratuity;
+                   + $epf_er + $etf_er + $bonus + $gratuity;   /* insurance is not part of the Total Benefit */
 
     $rows[$eid] = compact(
         'basic','insurance','welfare_amt','meal_calc','mobile','arrears',
