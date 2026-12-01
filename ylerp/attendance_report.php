@@ -9,7 +9,14 @@ include 'config.php';
  * Adjust the field name / values below if your DB uses different naming
  * (e.g. status = 'inactive', employment_status = 'Resigned', etc.)
  */
-define('ACTIVE_EMP_FILTER', "e.active = 1 AND (e.status IS NULL OR e.status NOT IN ('resigned','terminated'))");
+include_once __DIR__ . '/payroll_month_employees_lib.php';
+/* employees of the months of the date range (a leaver is in up to the month they left, not after); was: active and not resigned / terminated */
+function att_emp_filter($conn, $from = '', $to = '') {
+    $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$from) ? date('Y-m-01', strtotime($from)) : date('Y-m-01');
+    $to   = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$to) ? date('Y-m-t', strtotime($to)) : date('Y-m-t');
+    if ($to < $from) $to = date('Y-m-t', strtotime($from));
+    return pme_where($conn, $from, $to);
+}
 if (isset($_GET['ajax']) && $_GET['ajax'] == '1') {
     ob_clean();
     header('Content-Type: application/json');
@@ -26,7 +33,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == '1') {
 
     $where = ['1=1'];
     // Only include attendance records belonging to active (non-resigned/terminated) employees
-    $where[] = ACTIVE_EMP_FILTER;
+    $where[] = att_emp_filter($conn, $f_date_from ?: '2000-01-01', $f_date_to ?: date('Y-m-d'));
     if ($search)      $where[] = "(e.employee_id LIKE '%$search%' OR e.employee_full_name LIKE '%$search%')";
     if ($f_date_from) $where[] = "a.att_date >= '$f_date_from'";
     if ($f_date_to)   $where[] = "a.att_date <= '$f_date_to'";
@@ -61,7 +68,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == '1') {
         FROM attendance a
         JOIN employees e ON e.id = a.employee_id
         WHERE a.att_date = '$today'
-          AND " . ACTIVE_EMP_FILTER);
+          AND " . att_emp_filter($conn, $today, $today));
     $stats = mysqli_fetch_assoc($stat_res);
 
     echo json_encode(['rows' => $rows, 'total' => $total, 'pages' => $pages, 'page' => $page, 'stats' => $stats]);
@@ -95,7 +102,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'summary') {
         LEFT JOIN designations     d  ON e.designation_id    = d.id
         LEFT JOIN staff_categories sc ON e.staff_category_id = sc.id
         LEFT JOIN attendance a ON a.employee_id = e.id AND a.att_date BETWEEN '$f_date_from' AND '$f_date_to'
-        WHERE " . ACTIVE_EMP_FILTER . "
+        WHERE " . att_emp_filter($conn, $f_date_from, $f_date_to) . "
         GROUP BY e.id
         ORDER BY e.employee_full_name";
 
@@ -118,7 +125,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'summary') {
         LEFT JOIN designations     d  ON e.designation_id    = d.id
         LEFT JOIN staff_categories sc ON e.staff_category_id = sc.id
         LEFT JOIN attendance a ON a.employee_id = e.id AND a.att_date BETWEEN '$f_date_from' AND '$f_date_to'
-        WHERE " . ACTIVE_EMP_FILTER . "
+        WHERE " . att_emp_filter($conn, $f_date_from, $f_date_to) . "
         GROUP BY e.designation_id
         ORDER BY category";
 
@@ -147,7 +154,7 @@ $emp_res = mysqli_query($conn, "
     FROM employees e
     LEFT JOIN designations d    ON e.designation_id    = d.id
     LEFT JOIN staff_categories sc ON e.staff_category_id = sc.id
-    WHERE " . ACTIVE_EMP_FILTER . "
+    WHERE " . att_emp_filter($conn, date('Y-m-01', strtotime('-2 months')), date('Y-m-d')) . "
     ORDER BY e.employee_full_name
 ");
 $employees = [];

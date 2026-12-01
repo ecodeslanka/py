@@ -170,7 +170,8 @@ if (tableExists($conn, 'attendance_records')) {
 }
 
 // ── Pull employees (active only), grouped by staff category ────────────────
-$where = ["(e.status IS NULL OR e.status NOT IN ('Resigned','Terminated'))"];
+include_once __DIR__ . '/payroll_month_employees_lib.php';   /* employees of the month: a leaver is in up to the month they left */
+$where = [pme_where($conn, sprintf('%04d-%02d-01', $year, $month), date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $year, $month))))];   /* was: status not Resigned / Terminated */
 if ($filter_category > 0) $where[] = "e.staff_category_id = $filter_category";
 if ($filter_search !== '') {
     $s = mysqli_real_escape_string($conn, $filter_search);

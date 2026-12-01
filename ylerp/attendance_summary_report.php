@@ -108,7 +108,8 @@ function getApplicableHolidayDates(array $sh_date_map, $emp_id, $staff_category_
 }
 
 // ── BUILD EMPLOYEE WHERE CLAUSE ───────────────────────────────────────────────
-$emp_where = ["e.active = 1"];
+include_once __DIR__ . '/payroll_month_employees_lib.php';   /* employees of the month: a leaver is in up to the month they left */
+$emp_where = [pme_where($conn, $from_date, $to_date)];   /* was: e.active = 1 */
 if ($f_company)  $emp_where[] = "e.company_id = $f_company";
 if ($f_branch)   $emp_where[] = "e.branch_id = $f_branch";
 if ($f_desig)    $emp_where[] = "e.designation_id = $f_desig";

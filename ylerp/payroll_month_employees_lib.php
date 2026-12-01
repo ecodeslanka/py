@@ -82,6 +82,12 @@ if (!function_exists('pme_employees')) {
         }
         return $o;
     }
+    /* SQL condition for reports on employees e: the employees of the month(s) from..to (a leaver is in up to their exit month, not after) */
+    function pme_where($conn, $from, $to, $alias = 'e') {
+        static $c = []; $k = "$from|$to";
+        if (!isset($c[$k])) { $ids = array_map('intval', array_keys(pme_employees($conn, $from, $to))); $c[$k] = $ids ? implode(',', $ids) : '0'; }
+        return "$alias.id IN ({$c[$k]})";
+    }
     /* of those, the members of staff categories (codes): the employee's category, or a designation of that category — as the salary sheets do */
     function pme_filter_categories($conn, $emps, $codes) {
         $in = implode(',', array_map(function ($c) use ($conn) { return "'" . mysqli_real_escape_string($conn, $c) . "'"; }, $codes));
