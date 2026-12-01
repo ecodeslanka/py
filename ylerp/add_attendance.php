@@ -99,6 +99,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax_save'])) {
         echo json_encode(['success' => false, 'message' => 'No employee selected.']);
         exit;
     }
+    /* a resigned / terminated employee: attendance only up to the month they left (and not before the month they joined) */
+    include_once __DIR__ . '/payroll_month_employees_lib.php';
+    $inMonth = function ($d) use ($conn, $employee_id) {
+        static $c = []; $from = substr($d, 0, 7) . '-01';
+        if (!isset($c[$from])) $c[$from] = isset(pme_employees($conn, $from, date('Y-m-t', strtotime($from)))[$employee_id]);
+        return $c[$from];
+    };
+    if (is_array($records)) foreach ($records as $k => $rec) {
+        $d = trim((string)($rec['date'] ?? ''));
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && !$inMonth($d)) { $errors[] = $d . ' (not employed in this month — resigned / not joined yet)'; unset($records[$k]); }
+    }
 
     if (!is_array($records)) {
         echo json_encode(['success' => false, 'message' => 'Invalid records data.']);
@@ -294,18 +305,10 @@ if (isset($_GET['ajax_load'])) {
 }
 
 // ── Employee list ─────────────────────────────────────────────────────────────
-$emp_res = mysqli_query($conn,
-    "SELECT id, employee_id, employee_full_name FROM employees WHERE active = 1 ORDER BY employee_full_name"
-);
-
-if ($emp_res === false) {
-    die('<h3 style="color:red;font-family:sans-serif;padding:20px;">Failed to load employees: ' . htmlspecialchars(mysqli_error($conn)) . '</h3>');
-}
-
-$employees = [];
-while ($e = mysqli_fetch_assoc($emp_res)) {
-    $employees[] = $e;
-}
+/* employees of the months on the Month / Year selects (employee logs): a leaver is listed up to the month they left, a joiner from the month they joined */
+include_once __DIR__ . '/payroll_month_employees_lib.php';
+$employees = array_values(pme_employees($conn, ((int)date('Y') - 2) . '-01-01', ((int)date('Y') + 1) . '-12-31'));
+usort($employees, function ($a, $b) { return strcasecmp((string)$a['employee_full_name'], (string)$b['employee_full_name']); });
 
 if (file_exists(__DIR__ . '/header.php')) {
     include __DIR__ . '/header.php';
@@ -345,12 +348,14 @@ if (file_exists(__DIR__ . '/header.php')) {
 
     <div class="top-selectors">
         <div class="selector-group" style="flex:2;min-width:260px;">
-            <label class="field-label">Employee <span class="req">*</span></label>
+            <label class="field-label">Employee <span class="req">*</span> <span id="empCount" style="font-weight:normal;color:#64748b"></span></label>
             <select id="empSelect" style="width:100%;">
                 <option value="">— Choose Employee —</option>
                 <?php foreach ($employees as $e): ?>
                 <option value="<?php echo intval($e['id']); ?>"
-                        data-code="<?php echo htmlspecialchars($e['employee_id'], ENT_QUOTES); ?>">
+                        data-code="<?php echo htmlspecialchars($e['employee_id'], ENT_QUOTES); ?>"
+                        data-join="<?php echo !empty($e['date_of_join']) ? substr($e['date_of_join'], 0, 7) : ''; ?>"
+                        data-exit="<?php echo !empty($e['pme_exit']) ? substr($e['pme_exit'], 0, 7) : ''; ?>">
                     <?php echo htmlspecialchars($e['employee_id'] . ' — ' . $e['employee_full_name'], ENT_QUOTES); ?>
                 </option>
                 <?php endforeach; ?>
@@ -660,6 +665,7 @@ if (file_exists(__DIR__ . '/header.php')) {
     from { opacity:0;transform:translateX(20px); }
     to   { opacity:1;transform:translateX(0); }
 }
+.select2-results__option[aria-disabled=true]{display:none}   /* employees not in the chosen month */
 </style>
 
 <script>
@@ -675,7 +681,22 @@ $(document).ready(function () {
         allowClear: true,
         width: '100%'
     });
+    empFilter();
+    $('#selMonth, #selYear').on('change', empFilter);
 });
+/* only the employees of the chosen month: a resigned employee up to the month they left, a joiner from the month they joined */
+function empFilter() {
+    const ym = document.getElementById('selYear').value + '-' + String(document.getElementById('selMonth').value).padStart(2, '0');
+    let n = 0;
+    document.querySelectorAll('#empSelect option[value]').forEach(function (o) {
+        if (!o.value) return;
+        const off = (o.dataset.join && o.dataset.join > ym) || (o.dataset.exit && o.dataset.exit < ym);
+        o.disabled = off; if (!off) n++;
+    });
+    const sel = document.querySelector('#empSelect option:checked');
+    if (sel && sel.value && sel.disabled) $('#empSelect').val(null).trigger('change');
+    const lb = document.getElementById('empCount'); if (lb) lb.textContent = '(' + n + ' in this month)';
+}
 
 function escapeHtml(s) {
     return String(s == null ? '' : s)
