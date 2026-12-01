@@ -1223,18 +1223,15 @@ if (isset($conn) && $conn) {
         <a href="cc_acc_incentives.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'cc_acc_incentives.php') ? 'active' : ''; ?>">
             <i class="fa-solid fa-coins"></i><span>Incentives Sheet</span>
         </a>
-        
-          <a href="incentive_types.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'incentive_types.php') ? 'active' : ''; ?>">
-                        <i class="fa-solid fa-folder"></i><span>Incentive</span>
-                    </a>
+
 
         <!-- ===================== SALARY SHEETS NESTED SUBMENU ===================== -->
         <?php
-        $salaryPages = ['sr_salary.php','mr_salary.php','off_salary.php','st_salary.php','cc_salary.php'];
+        $salaryPages = ['sr_salary.php','mr_salary.php','off_salary.php','st_salary.php','cc_salary.php','acc_salary.php','salary_excel_generate.php','salary_reconciliation_yearly.php','salary_reconciliation.php'];
         $isSalaryActive = in_array(basename($_SERVER['PHP_SELF']), $salaryPages);
         ?>
         <div class="submenu-item has-submenu <?php echo $isSalaryActive ? 'active' : ''; ?>"
-             onclick="toggleSubmenu(this)"
+             onclick="toggleSubmenu(this, event)"
              style="justify-content:space-between; cursor:pointer;">
             <span style="display:flex;align-items:center;gap:8px;">
                 <i class="fa-solid fa-file-invoice-dollar"></i>
@@ -2576,21 +2573,25 @@ if (isset($conn) && $conn) {
         }
 
         // ── Submenu ──
-        function toggleSubmenu(element) {
+        function toggleSubmenu(element, ev) {
+            if (ev) ev.stopPropagation();
             const submenu = element.nextElementSibling;
             const toggle  = element.querySelector('.submenu-toggle');
+            if (!submenu) return;
             submenu.classList.toggle('open');
-            toggle.classList.toggle('open');
+            if (toggle) toggle.classList.toggle('open');
         }
         document.addEventListener('DOMContentLoaded', function() {
-            const activeSubmenuItem = document.querySelector('.submenu-item.active');
-            if (activeSubmenuItem) {
-                const submenu  = activeSubmenuItem.closest('.submenu');
-                const menuItem = submenu.previousElementSibling;
-                const toggle   = menuItem.querySelector('.submenu-toggle');
-                submenu.classList.add('open');
-                if (toggle) toggle.classList.add('open');   /* always-open Reports groups have no toggle arrow */
-            }
+            /* open every menu level above the current page (also the nested ones, e.g. HR → Salary Sheets → SR Salary Sheet) */
+            document.querySelectorAll('.submenu-item.active').forEach(function (it) {
+                var sm = it.closest('.submenu');
+                while (sm) {
+                    sm.classList.add('open');
+                    var head = sm.previousElementSibling, tg = head ? head.querySelector('.submenu-toggle') : null;
+                    if (tg) tg.classList.add('open');   /* always-open Reports groups have no toggle arrow */
+                    sm = sm.parentElement ? sm.parentElement.closest('.submenu') : null;
+                }
+            });
         });
 
         // ── Presence heartbeat + online-users panel ──
