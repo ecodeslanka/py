@@ -87,6 +87,17 @@ function computeCode($conn, $emp, $dateStr, $LEAVE_CODE, $attTableRef) {
     // 1. Before joining date -> blank
     if (!empty($emp['date_of_join']) && $dateStr < $emp['date_of_join']) return '';
 
+    // 2. Marked in the attendance table (Manual Entry, imports, devices) -> Present; check-in / check-out not needed
+    static $markMap = [];
+    $mk = substr($dateStr, 0, 7);
+    if (!isset($markMap[$mk])) {
+        $markMap[$mk] = [];
+        $mf = $mk . '-01'; $mt = date('Y-m-t', strtotime($mf));
+        $mr_ = @mysqli_query($conn, "SELECT employee_id, att_date FROM attendance WHERE att_date BETWEEN '$mf' AND '$mt'");
+        while ($mr_ && ($x_ = mysqli_fetch_row($mr_))) $markMap[$mk][(int)$x_[0] . '|' . $x_[1]] = 1;
+    }
+    if (isset($markMap[$mk][(int)$emp['id'] . '|' . $dateStr])) return 'P';
+
     // 3. Fingerprint / biometric attendance present -> Present
     if ($attTableRef) {
         $code = mysqli_real_escape_string($conn, $emp['employee_id']);

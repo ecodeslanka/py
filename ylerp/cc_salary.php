@@ -264,7 +264,7 @@ if (isset($_GET['ajax'])) {
                 }
 
                 $ac2 = mysqli_fetch_assoc(mysqli_query($conn,
-                    "SELECT COUNT(*) AS cnt FROM attendance WHERE employee_id=$eid AND att_date BETWEEN '$ef2_from' AND '$ef2_to'"));
+                    "SELECT COUNT(DISTINCT att_date) AS cnt FROM attendance WHERE employee_id=$eid AND att_date BETWEEN '$ef2_from' AND '$ef2_to'"));
                 $att2_count = intval($ac2['cnt'] ?? 0);
 
                 $lv2 = mysqli_fetch_assoc(mysqli_query($conn,
@@ -604,7 +604,7 @@ if ($active_period) {
         }
     }
     $att_res = mysqli_query($conn,
-        "SELECT employee_id, COUNT(*) AS cnt FROM attendance WHERE att_date BETWEEN '$from_date' AND '$to_date' GROUP BY employee_id");
+        "SELECT employee_id, COUNT(DISTINCT att_date) AS cnt FROM attendance WHERE att_date BETWEEN '$from_date' AND '$to_date' GROUP BY employee_id");
     $att_count_map = [];
     if ($att_res) while ($r=mysqli_fetch_assoc($att_res)) $att_count_map[(int)$r['employee_id']]=(int)$r['cnt'];
     $leave_map = [];

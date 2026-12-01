@@ -456,7 +456,7 @@ if ($active_period) {
             $sh_date_map[$d][] = $sh;
         }
     }
-    $att_res = mysqli_query($conn, "SELECT employee_id, COUNT(*) AS cnt FROM attendance WHERE att_date BETWEEN '$from_date' AND '$to_date' GROUP BY employee_id");
+    $att_res = mysqli_query($conn, "SELECT employee_id, COUNT(DISTINCT att_date) AS cnt FROM attendance WHERE att_date BETWEEN '$from_date' AND '$to_date' GROUP BY employee_id");
     $att_count_map = [];
     if ($att_res) while ($r = mysqli_fetch_assoc($att_res)) $att_count_map[(int)$r['employee_id']] = (int)$r['cnt'];
     $GLOBALS['_off_att_sh_date_map'] = $sh_date_map;
