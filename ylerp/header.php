@@ -1989,6 +1989,9 @@ if (isset($conn) && $conn) {
                     <a href="bo_deposit_bank_recon.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'bo_deposit_bank_recon.php') ? 'active' : ''; ?>">
                         <i class="fa-solid fa-building-columns"></i><span>BO Cash Deposit Reconciliation</span>
                     </a>
+                    <a href="ushop_visa_bank_recon.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'ushop_visa_bank_recon.php') ? 'active' : ''; ?>">
+                        <i class="fa-brands fa-cc-visa"></i><span>U Shop Visa Reconciliation</span>
+                    </a>
                  
                   
                     <a href="cheque_reconciliation.php" class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == 'cheque_reconciliation.php') ? 'active' : ''; ?>">
