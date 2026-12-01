@@ -130,6 +130,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['promote_employee'])) {
     }
 }
 
+// ── Salary details (the same amounts as Bulk Employee Update / Edit Employee; employee_salary_lib.php) ──
+include_once __DIR__ . '/employee_salary_lib.php';
+esf_ensure($conn);
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_salary_details'])) {
+    $esfIn = []; foreach (array_keys(esf_fields()) as $c_) if ($c_ !== 'basic_salary' && array_key_exists($c_, $_POST)) $esfIn[$c_] = $_POST[$c_];
+    $r_ = esf_save($conn, $id, $esfIn, esf_user(), 'View Employee');
+    if ($r_['errors']) $error_message = implode('<br>', array_map('htmlspecialchars', $r_['errors']));
+    else $success_message = $r_['changed'] ? 'Salary details updated (' . $r_['changed'] . ' amount' . ($r_['changed'] > 1 ? 's' : '') . ').' : 'No salary detail was changed.';
+    $open_salary_tab = true;
+}
+
 // ── Handle salary increment ──────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_increment'])) {
     $inc_type   = mysqli_real_escape_string($conn, $_POST['increment_type']);
@@ -769,6 +780,33 @@ include 'header.php';
     </div>
 
     <div class="content-card" style="margin-top:24px;">
+        <div class="card-header"><i class="fa-solid fa-sliders"></i><h3>Salary Details</h3></div>
+        <div style="padding:20px 24px;">
+            <p style="font-size:12px;color:#6b7280;margin:0 0 12px;">The same amounts as Bulk Employee Update and Edit Employee — a change here shows there too (and in the salary sheets). Basic Salary changes with a Salary Increment below.</p>
+            <form method="POST">
+                <input type="hidden" name="update_salary_details" value="1">
+                <?php foreach (esf_groups() as $gk_ => $gl_): ?>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;margin:12px 0 6px;"><?php echo htmlspecialchars($gl_); ?></div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;">
+                    <?php foreach (esf_fields() as $c_ => $f_): if ($f_[1] !== $gk_) continue; $v_ = $employee[$c_] ?? null; ?>
+                    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#374151;">
+                        <?php echo htmlspecialchars($f_[0]); ?>
+                        <?php if ($c_ === 'basic_salary'): ?>
+                        <input type="text" class="form-input" value="<?php echo $v_ !== null && $v_ !== '' ? number_format((float)$v_, 2) : ''; ?>" readonly style="background:#f3f4f6;text-align:right;" title="Use Add Salary Increment">
+                        <?php else: ?>
+                        <input type="number" name="<?php echo $c_; ?>" class="form-input" step="0.01" min="0" placeholder="0.00" style="text-align:right;"
+                               value="<?php echo $v_ !== null && $v_ !== '' ? number_format((float)$v_, 2, '.', '') : ''; ?>">
+                        <?php endif; ?>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+                <?php endforeach; ?>
+                <button type="submit" class="btn btn-primary" style="margin-top:14px;"><i class="fa-solid fa-floppy-disk"></i> Save Salary Details</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="content-card" style="margin-top:24px;">
         <div class="card-header"><i class="fa-solid fa-arrow-trend-up"></i><h3>Add Salary Increment</h3></div>
         <div style="padding:24px;">
             <form method="POST">
@@ -1009,7 +1047,7 @@ include 'header.php';
         <?php if (mysqli_num_rows($logs_result)>0): ?>
         <div class="timeline">
             <?php while ($log = mysqli_fetch_assoc($logs_result)):
-                $icons=['created'=>'fa-plus','updated'=>'fa-pen','status_changed'=>'fa-exchange-alt','document_uploaded'=>'fa-upload','document_deleted'=>'fa-trash','salary_increment'=>'fa-arrow-trend-up','promoted'=>'fa-arrow-up-right-dots','demoted'=>'fa-arrow-down','resigned'=>'fa-right-from-bracket','terminated'=>'fa-ban'];
+                $icons=['created'=>'fa-plus','updated'=>'fa-pen','status_changed'=>'fa-exchange-alt','document_uploaded'=>'fa-upload','document_deleted'=>'fa-trash','salary_increment'=>'fa-arrow-trend-up','salary_detail'=>'fa-sliders','promoted'=>'fa-arrow-up-right-dots','demoted'=>'fa-arrow-down','resigned'=>'fa-right-from-bracket','terminated'=>'fa-ban'];
                 $icon = $icons[$log['action']] ?? 'fa-circle';
             ?>
             <div class="timeline-item">
@@ -1766,6 +1804,7 @@ $(document).ready(function(){
 });
 
 /* ── Tab switching ── */
+<?php if (!empty($open_salary_tab)): ?>document.addEventListener('DOMContentLoaded', function(){ switchViewTab(1); });<?php endif; ?>
 function switchViewTab(i){
     document.querySelectorAll('.view-tab-content').forEach(t=>t.classList.remove('active'));
     document.querySelectorAll('.view-tab-btn').forEach(b=>b.classList.remove('active'));

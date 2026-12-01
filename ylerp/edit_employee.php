@@ -9,6 +9,8 @@ if (!isset($_GET['id'])) {
 $employee_id = intval($_GET['id']);
 
 // Get employee data
+include_once __DIR__ . '/employee_salary_lib.php';
+esf_ensure($conn);
 $employee_sql = "SELECT * FROM employees WHERE id = $employee_id";
 $employee_result = mysqli_query($conn, $employee_sql);
 
@@ -163,9 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         bank_code               = '$bank_code',
         bank_branch_code        = '$bank_branch_code',
         account_number          = '$account_number',
-        basic_salary            = " . ($basic_salary     !== null ? $basic_salary     : "NULL") . ",
-        insurance_amount        = " . ($insurance_amount !== null ? $insurance_amount : "NULL") . ",
-        welfare_amount          = " . ($welfare_amount   !== null ? $welfare_amount   : "NULL") . ",
+        /* basic salary, insurance, welfare and the other salary details: esf_save() below (employee_salary_lib.php, logged) */
         profile_picture         = '$profile_picture',
         application_form        = '$application_form',
         id_copy                 = '$id_copy',
@@ -173,6 +173,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         WHERE id = $employee_id";
 
     if (mysqli_query($conn, $sql)) {
+        /* salary details: the same columns as Bulk Employee Update / View Employee */
+        $esfIn = []; foreach (array_keys(esf_fields()) as $c_) if (array_key_exists($c_, $_POST)) $esfIn[$c_] = $_POST[$c_];
+        esf_save($conn, $employee_id, $esfIn, esf_user(), 'Edit Employee');
         // Update dynamic incentives: delete old, insert new
         mysqli_query($conn, "DELETE FROM employee_incentives WHERE employee_id = $employee_id");
         if (!empty($_POST['incentive_type_id']) && is_array($_POST['incentive_type_id'])) {
@@ -528,6 +531,26 @@ include 'header.php';
                     <small class="form-hint">Monthly basic salary amount (optional)</small>
                 </div>
             </div>
+        </div>
+
+        <!-- Salary details (Bulk Employee Update / View Employee change the same amounts) -->
+        <div class="content-card" style="margin-top:24px;">
+            <h3 class="card-title">Salary Details <span class="optional-label">(as Bulk Employee Update)</span></h3>
+            <?php foreach (esf_groups() as $gk_ => $gl_): ?>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#666;margin:14px 0 8px;"><?php echo htmlspecialchars($gl_); ?></div>
+            <div class="form-row" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;">
+                <?php foreach (esf_fields() as $c_ => $f_): if ($f_[1] !== $gk_ || in_array($c_, ['basic_salary', 'insurance_amount', 'welfare_amount'], true)) continue; ?>
+                <div class="form-group">
+                    <label class="form-label"><?php echo htmlspecialchars($f_[0]); ?></label>
+                    <div class="input-prefix-wrap">
+                        <span class="input-prefix">LKR</span>
+                        <input type="number" name="<?php echo $c_; ?>" class="form-input input-with-prefix" placeholder="0.00" step="0.01" min="0"
+                               value="<?php echo isset($employee[$c_]) && $employee[$c_] !== null && $employee[$c_] !== '' ? htmlspecialchars(number_format((float)$employee[$c_], 2, '.', '')) : ''; ?>">
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endforeach; ?>
         </div>
 
         <!-- Incentives -->

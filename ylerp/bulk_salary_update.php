@@ -1,39 +1,17 @@
 <?php
 include 'config.php';
 
-// ── Handle AJAX bulk save ──────────────────────────────────────
+// ── Handle AJAX bulk save: every salary detail of each employee (employee_salary_lib.php — the same columns Edit / View Employee change) ──
+include_once __DIR__ . '/employee_salary_lib.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bulk_save'])) {
     $updates  = $_POST['employees'] ?? [];
     $updated  = 0;
     $errors   = [];
-
-    foreach ($updates as $emp_id => $fields) {
-        $emp_id = intval($emp_id);
-        $sets   = [];
-
-        $money_cols = [
-            'insurance_amount', 'welfare_amount',
-            'attendance_allowance',
-            'reimbursement_meal', 'reimbursement_traveling', 'reimbursement_other'
-        ];
-
-        foreach ($money_cols as $col) {
-            if (array_key_exists($col, $fields)) {
-                $val = trim($fields[$col]);
-                $sets[] = "$col = " . ($val === '' ? "NULL" : floatval($val));
-            }
-        }
-
-        if (empty($sets)) continue;
-
-        $sql = "UPDATE employees SET " . implode(', ', $sets) . " WHERE id = $emp_id";
-        if (mysqli_query($conn, $sql)) {
-            $updated++;
-        } else {
-            $errors[] = "Employee $emp_id: " . mysqli_error($conn);
-        }
+    foreach ((array)$updates as $emp_id => $fields) {
+        $r = esf_save($conn, (int)$emp_id, (array)$fields, esf_user(), 'Bulk Employee Update');
+        if ($r['changed']) $updated++;
+        foreach ($r['errors'] as $e) $errors[] = "Employee $emp_id: $e";
     }
-
     header('Content-Type: application/json');
     echo json_encode(['success' => true, 'updated' => $updated, 'errors' => $errors]);
     exit;
@@ -54,20 +32,13 @@ if ($filter_staff_cat)   $where[] = "e.staff_category_id = $filter_staff_cat";
 if ($filter_status)      $where[] = "e.status = '$filter_status'";
 $where_sql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-// ── Alter table to add new columns if missing ─────────────────
-$alter_cols = [
-    "ALTER TABLE employees ADD COLUMN IF NOT EXISTS attendance_allowance    DECIMAL(12,2) NULL",
-    "ALTER TABLE employees ADD COLUMN IF NOT EXISTS reimbursement_meal      DECIMAL(12,2) NULL",
-    "ALTER TABLE employees ADD COLUMN IF NOT EXISTS reimbursement_traveling DECIMAL(12,2) NULL",
-    "ALTER TABLE employees ADD COLUMN IF NOT EXISTS reimbursement_other     DECIMAL(12,2) NULL",
-];
-foreach ($alter_cols as $sql) mysqli_query($conn, $sql);
+// ── the salary detail columns (added if missing) ──────────────
+esf_ensure($conn);
+$ESF = esf_fields(); $ESG = esf_groups();
+$esf_sel = implode(', ', array_map(function ($c) { return "e.`$c`"; }, array_keys($ESF)));
 
 // ── Fetch employees ───────────────────────────────────────────
-$sql = "SELECT e.id, e.employee_id, e.employee_full_name, e.status,
-               e.insurance_amount, e.welfare_amount,
-               e.attendance_allowance,
-               e.reimbursement_meal, e.reimbursement_traveling, e.reimbursement_other,
+$sql = "SELECT e.id, e.employee_id, e.employee_full_name, e.status, $esf_sel,
                c.company_code, c.company_name,
                b.branch_name,
                d.designation_name,
@@ -572,75 +543,27 @@ input[type="checkbox"] {
     </div>
     <div class="fill-bar-body">
         <div class="fill-sections">
-
-            <!-- Fixed amounts -->
+            <?php $gcol = ['E' => '', 'R' => 'background:var(--blue);', 'D' => 'background:#c0504d;'];
+            foreach ($ESG as $gk => $gl): ?>
             <div>
-                <div class="fill-section-label">Fixed Amounts</div>
-                <div class="fill-cols">
-                    <?php
-                    $fixed_fills = [
-                        ['col'=>'insurance_amount',   'label'=>'Insurance',   'cls'=>''],
-                        ['col'=>'welfare_amount',      'label'=>'Welfare',     'cls'=>''],
-                    ];
-                    foreach ($fixed_fills as $ff): ?>
+                <div class="fill-section-label"><?php echo htmlspecialchars($gl); ?></div>
+                <div class="fill-cols" style="flex-wrap:wrap;row-gap:8px;">
+                    <?php foreach ($ESF as $col => $f): if ($f[1] !== $gk) continue; ?>
                     <div class="fill-col">
-                        <label><?php echo $ff['label']; ?></label>
+                        <label><?php echo htmlspecialchars($f[0]); ?></label>
                         <div class="fill-col-input-wrap">
                             <span class="fill-prefix">LKR</span>
-                            <input type="number" class="fill-input" id="fill_<?php echo $ff['col']; ?>" placeholder="0.00" step="0.01" min="0">
+                            <input type="number" class="fill-input" id="fill_<?php echo $col; ?>" placeholder="0.00" step="0.01" min="0">
                         </div>
                     </div>
                     <div class="fill-col" style="justify-content:flex-end;">
-                        <button class="fill-apply-btn" onclick="applyCommon('<?php echo $ff['col']; ?>')">Apply to All</button>
-                    </div>
-                    <div style="width:20px;"></div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- Attendance Allowance -->
-            <div>
-                <div class="fill-section-label"><i class="fa-solid fa-calendar-check" style="color:var(--green);font-size:11px;"></i> Attendance Allowance</div>
-                <div class="fill-cols">
-                    <div class="fill-col">
-                        <label>Attendance Allowance</label>
-                        <div class="fill-col-input-wrap">
-                            <span class="fill-prefix">LKR</span>
-                            <input type="number" class="fill-input" id="fill_attendance_allowance" placeholder="0.00" step="0.01" min="0">
-                        </div>
-                    </div>
-                    <div class="fill-col" style="justify-content:flex-end;">
-                        <button class="fill-apply-btn col-green" onclick="applyCommon('attendance_allowance')">Apply to All</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Reimbursements -->
-            <div>
-                <div class="fill-section-label"><i class="fa-solid fa-receipt" style="color:var(--blue);font-size:11px;"></i> Reimbursements</div>
-                <div class="fill-cols">
-                    <?php
-                    $reimb_fills = [
-                        ['col'=>'reimbursement_meal',       'label'=>'Meal'],
-                        ['col'=>'reimbursement_traveling',  'label'=>'Traveling'],
-                        ['col'=>'reimbursement_other',      'label'=>'Other'],
-                    ];
-                    foreach ($reimb_fills as $rf): ?>
-                    <div class="fill-col">
-                        <label><?php echo $rf['label']; ?></label>
-                        <div class="fill-col-input-wrap">
-                            <span class="fill-prefix">LKR</span>
-                            <input type="number" class="fill-input" id="fill_<?php echo $rf['col']; ?>" placeholder="0.00" step="0.01" min="0">
-                        </div>
-                    </div>
-                    <div class="fill-col" style="justify-content:flex-end;">
-                        <button class="fill-apply-btn" style="background:var(--blue);" onclick="applyCommon('<?php echo $rf['col']; ?>')">Apply</button>
+                        <button class="fill-apply-btn" style="<?php echo $gcol[$gk]; ?>" onclick="applyCommon('<?php echo $col; ?>')">Apply</button>
                     </div>
                     <div style="width:10px;"></div>
                     <?php endforeach; ?>
                 </div>
             </div>
-
+            <?php endforeach; ?>
         </div>
     </div>
 </div>
@@ -675,9 +598,10 @@ input[type="checkbox"] {
                 <!-- Group row -->
                 <tr>
                     <th colspan="5" class="col-group-header g-fixed">Employee Info</th>
-                    <th colspan="2" class="col-group-header g-fixed">Fixed Amounts</th>
-                    <th colspan="1" class="col-group-header g-allowance">Allowance</th>
-                    <th colspan="3" class="col-group-header g-reimb">Reimbursements</th>
+                    <?php $gcls = ['E' => 'g-allowance', 'R' => 'g-reimb', 'D' => 'g-fixed'];
+                    foreach ($ESG as $gk => $gl): $n = count(array_filter($ESF, function ($f) use ($gk) { return $f[1] === $gk; })); ?>
+                    <th colspan="<?php echo $n; ?>" class="col-group-header <?php echo $gcls[$gk]; ?>"><?php echo htmlspecialchars($gl); ?></th>
+                    <?php endforeach; ?>
                 </tr>
                 <!-- Column headers -->
                 <tr>
@@ -686,12 +610,7 @@ input[type="checkbox"] {
                     <th>Full Name</th>
                     <th>Designation / Category</th>
                     <th>Status</th>
-                    <th>Insurance</th>
-                    <th>Welfare</th>
-                    <th class="col-group-allowance">Attendance Allowance</th>
-                    <th class="col-group-reimb">Meal</th>
-                    <th class="col-group-reimb">Traveling</th>
-                    <th class="col-group-reimb">Other</th>
+                    <?php foreach ($ESF as $col => $f): ?><th class="<?php echo $f[1] === 'R' ? 'col-group-reimb' : ($f[1] === 'E' ? 'col-group-allowance' : ''); ?>"><?php echo htmlspecialchars($f[0]); ?></th><?php endforeach; ?>
                 </tr>
             </thead>
             <tbody>
@@ -726,54 +645,15 @@ input[type="checkbox"] {
                 </td>
                 <td><span class="status-badge <?php echo $sc; ?>"><?php echo $emp['status']; ?></span></td>
 
-                <!-- Insurance -->
-                <td class="money-cell">
-                    <div class="money-wrap">
+                <?php foreach ($ESF as $col => $f): $cc = $f[1] === 'R' ? ' col-reimb-cell' : ($f[1] === 'E' ? ' col-allow-cell' : ''); $wc = $f[1] === 'R' ? ' col-reimb' : ($f[1] === 'E' ? ' col-allow' : ''); ?>
+                <td class="money-cell<?php echo $cc; ?>">
+                    <div class="money-wrap<?php echo $wc; ?>">
                         <span class="money-sym">LKR</span>
-                        <input type="number" class="money-input" data-col="insurance_amount" data-id="<?php echo $emp['id']; ?>"
-                               value="<?php echo $fv($emp['insurance_amount']); ?>" placeholder="—" step="0.01" min="0">
+                        <input type="number" class="money-input" data-col="<?php echo $col; ?>" data-id="<?php echo $emp['id']; ?>"
+                               value="<?php echo $fv($emp[$col] ?? null); ?>" placeholder="—" step="0.01" min="0">
                     </div>
                 </td>
-                <!-- Welfare -->
-                <td class="money-cell">
-                    <div class="money-wrap">
-                        <span class="money-sym">LKR</span>
-                        <input type="number" class="money-input" data-col="welfare_amount" data-id="<?php echo $emp['id']; ?>"
-                               value="<?php echo $fv($emp['welfare_amount']); ?>" placeholder="—" step="0.01" min="0">
-                    </div>
-                </td>
-                <!-- Attendance Allowance -->
-                <td class="money-cell col-allow-cell">
-                    <div class="money-wrap col-allow">
-                        <span class="money-sym">LKR</span>
-                        <input type="number" class="money-input" data-col="attendance_allowance" data-id="<?php echo $emp['id']; ?>"
-                               value="<?php echo $fv($emp['attendance_allowance']); ?>" placeholder="—" step="0.01" min="0">
-                    </div>
-                </td>
-                <!-- Meal -->
-                <td class="money-cell col-reimb-cell">
-                    <div class="money-wrap col-reimb">
-                        <span class="money-sym">LKR</span>
-                        <input type="number" class="money-input" data-col="reimbursement_meal" data-id="<?php echo $emp['id']; ?>"
-                               value="<?php echo $fv($emp['reimbursement_meal']); ?>" placeholder="—" step="0.01" min="0">
-                    </div>
-                </td>
-                <!-- Traveling -->
-                <td class="money-cell col-reimb-cell">
-                    <div class="money-wrap col-reimb">
-                        <span class="money-sym">LKR</span>
-                        <input type="number" class="money-input" data-col="reimbursement_traveling" data-id="<?php echo $emp['id']; ?>"
-                               value="<?php echo $fv($emp['reimbursement_traveling']); ?>" placeholder="—" step="0.01" min="0">
-                    </div>
-                </td>
-                <!-- Other -->
-                <td class="money-cell col-reimb-cell">
-                    <div class="money-wrap col-reimb">
-                        <span class="money-sym">LKR</span>
-                        <input type="number" class="money-input" data-col="reimbursement_other" data-id="<?php echo $emp['id']; ?>"
-                               value="<?php echo $fv($emp['reimbursement_other']); ?>" placeholder="—" step="0.01" min="0">
-                    </div>
-                </td>
+                <?php endforeach; ?>
             </tr>
             <?php endforeach; ?>
             </tbody>
