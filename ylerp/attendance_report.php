@@ -38,8 +38,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == '1') {
     if ($f_date_from) $where[] = "a.att_date >= '$f_date_from'";
     if ($f_date_to)   $where[] = "a.att_date <= '$f_date_to'";
     if ($f_emp > 0)   $where[] = "a.employee_id = $f_emp";
-    if ($f_status === 'checkedin')  $where[] = "a.check_in IS NOT NULL AND a.check_out IS NULL";
-    if ($f_status === 'checkedout') $where[] = "a.check_in IS NOT NULL AND a.check_out IS NOT NULL";
+    /* a marked day is attendance: no In only / Completed split */
 
     $where_sql = implode(' AND ', $where);
 
@@ -62,9 +61,9 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == '1') {
     // Today's stats also scoped to active employees only
     $stat_res = mysqli_query($conn, "SELECT
         COUNT(*) AS total,
-        SUM(a.check_in IS NOT NULL) AS checked_in,
-        SUM(a.check_out IS NOT NULL) AS checked_out,
-        SUM(a.check_in IS NOT NULL AND a.check_out IS NOT NULL) AS completed
+        COUNT(DISTINCT a.employee_id) AS checked_in,
+        COUNT(*) AS checked_out,
+        COUNT(*) AS completed   /* a marked day is attendance (check-in / check-out not needed) */
         FROM attendance a
         JOIN employees e ON e.id = a.employee_id
         WHERE a.att_date = '$today'
@@ -95,8 +94,8 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'summary') {
         COALESCE(d.designation_name, 'Unassigned')  AS designation,
         COALESCE(sc.category_name,  'Unassigned')   AS staff_category,
         COUNT(DISTINCT a.att_date) AS present_days,
-        SUM(CASE WHEN a.check_in IS NOT NULL AND a.check_out IS NOT NULL THEN 1 ELSE 0 END) AS completed_days,
-        SUM(CASE WHEN a.check_in IS NOT NULL AND a.check_out IS NULL THEN 1 ELSE 0 END) AS incomplete_days,
+        COUNT(DISTINCT a.att_date) AS completed_days,   /* a marked day is attendance (check-in / check-out not needed) */
+        0 AS incomplete_days,
         ROUND(AVG(TIMESTAMPDIFF(MINUTE, a.check_in, a.check_out))/60, 1) AS avg_hours
         FROM employees e
         LEFT JOIN designations     d  ON e.designation_id    = d.id
@@ -195,23 +194,17 @@ include 'header.php';
         <div class="stat-icon" style="background:#ecfdf5;color:#059669;"><i class="fa-solid fa-right-to-bracket"></i></div>
         <div class="stat-body">
             <div class="stat-val" id="s-in">—</div>
-            <div class="stat-lbl">Checked In</div>
-        </div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-icon" style="background:#eff6ff;color:#2563eb;"><i class="fa-solid fa-right-from-bracket"></i></div>
-        <div class="stat-body">
-            <div class="stat-val" id="s-out">—</div>
-            <div class="stat-lbl">Checked Out</div>
+            <div class="stat-lbl">Present Employees</div>
         </div>
     </div>
     <div class="stat-card">
         <div class="stat-icon" style="background:#fefce8;color:#ca8a04;"><i class="fa-solid fa-circle-check"></i></div>
         <div class="stat-body">
             <div class="stat-val" id="s-done">—</div>
-            <div class="stat-lbl">Completed</div>
+            <div class="stat-lbl">Attended (marked)</div>
         </div>
     </div>
+    <span id="s-out" style="display:none"></span>
 </div>
 
 <!-- ── Tab navigation ── -->
@@ -252,12 +245,7 @@ include 'header.php';
 
     <div class="status-toggle">
         <button class="status-btn active" id="btn-all" onclick="setStatus('',this)">All</button>
-        <button class="status-btn" id="btn-in" onclick="setStatus('checkedin',this)">
-            <i class="fa-solid fa-circle" style="font-size:7px;color:#22c55e;"></i> In Only
-        </button>
-        <button class="status-btn" id="btn-out" onclick="setStatus('checkedout',this)">
-            <i class="fa-solid fa-circle" style="font-size:7px;color:#3b82f6;"></i> Completed
-        </button>
+        <!-- a marked day is attendance: no In only / Completed filter -->
     </div>
 
     <button onclick="toggleFilters()" class="btn-filter-toggle" id="filterToggleBtn">
@@ -460,8 +448,6 @@ include 'header.php';
                             <th>Designation</th>
                             <th style="text-align:center;">Present Days</th>
                             <th style="text-align:center;">Absent Days</th>
-                            <th style="text-align:center;">Completed</th>
-                            <th style="text-align:center;">Incomplete</th>
                             <th style="text-align:center;">Avg Hours/Day</th>
                             <th style="text-align:center;">Attendance %</th>
                         </tr>
@@ -1189,7 +1175,7 @@ function loadSummary() {
                 document.getElementById('sumCatLoader').style.display = 'none';
                 document.getElementById('sumEmpLoader').style.display = 'none';
                 document.getElementById('sumCatBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:#ef4444;padding:20px;"><i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;"></i>Server response error. Check browser console.</td></tr>';
-                document.getElementById('sumEmpBody').innerHTML  = '<tr><td colspan="9" style="text-align:center;color:#ef4444;padding:20px;"></td></tr>';
+                document.getElementById('sumEmpBody').innerHTML  = '<tr><td colspan="7" style="text-align:center;color:#ef4444;padding:20px;"></td></tr>';
                 document.getElementById('sumCatWrap').style.display = 'block';
                 document.getElementById('sumEmpWrap').style.display = 'block';
                 return;
@@ -1225,7 +1211,7 @@ function loadSummary() {
             document.getElementById('sumCatLoader').style.display = 'none';
             document.getElementById('sumEmpLoader').style.display = 'none';
             document.getElementById('sumCatBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:#ef4444;padding:20px;">Error loading summary.</td></tr>';
-            document.getElementById('sumEmpBody').innerHTML  = '<tr><td colspan="9" style="text-align:center;color:#ef4444;padding:20px;">Error loading summary.</td></tr>';
+            document.getElementById('sumEmpBody').innerHTML  = '<tr><td colspan="7" style="text-align:center;color:#ef4444;padding:20px;">Error loading summary.</td></tr>';
             document.getElementById('sumCatWrap').style.display = 'block';
             document.getElementById('sumEmpWrap').style.display = 'block';
         });
@@ -1278,8 +1264,6 @@ function filterSummaryTable() {
                         ? `<span class="badge badge-absent">${e.absent_days}</span>`
                         : `<span style="color:#9ca3af;font-size:12px;">0</span>`}
                 </td>
-                <td style="text-align:center;"><span style="font-size:13px;font-weight:600;color:#16a34a;">${e.completed_days}</span></td>
-                <td style="text-align:center;"><span style="font-size:13px;font-weight:600;color:#d97706;">${e.incomplete_days}</span></td>
                 <td style="text-align:center;"><span style="font-size:13px;color:#374151;">${avgH}</span></td>
                 <td style="text-align:center;min-width:130px;">
                     <div class="pct-bar-wrap">
@@ -1511,11 +1495,10 @@ function exportCSV() {
 function exportSummaryCSV() {
     if (!summaryData) { alert('Load the summary first.'); return; }
     const wdays = summaryData.working_days;
-    let csv = 'Employee ID,Employee Name,Designation,Present Days,Absent Days,Working Days,Completed Days,Incomplete Days,Avg Hours/Day,Attendance %\n';
+    let csv = 'Employee ID,Employee Name,Designation,Present Days,Absent Days,Working Days,Avg Hours/Day,Attendance %\n';
     summaryData.employees.forEach(e => {
         csv += [e.emp_code, e.employee_full_name, e.designation,
                 e.present_days, e.absent_days, wdays,
-                e.completed_days, e.incomplete_days,
                 e.avg_hours || 0, e.attendance_pct]
             .map(v => '"'+(v||'').toString().replace(/"/g,'""')+'"').join(',') + '\n';
     });
