@@ -240,6 +240,14 @@ function isl_ensure($conn) {
         UNIQUE KEY uq_period_emp_comp (payroll_period_id, employee_id, comp_key), INDEX idx_period_section (payroll_period_id, section)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
+/* approval of an employee's incentives for a payroll month: approved = locked (Incentives Sheet and Live Salary Sheet) until reversed */
+function isl_appr_ensure($conn) {
+    static $d = false; if ($d) return; $d = true;
+    ci_q($conn, "CREATE TABLE IF NOT EXISTS incentive_sheet_approvals (payroll_period_id INT NOT NULL, employee_id INT NOT NULL, approved_by VARCHAR(100) NULL, approved_at DATETIME NULL,
+        PRIMARY KEY (payroll_period_id, employee_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function isl_approvals($conn, $pid) { isl_appr_ensure($conn); $o = []; $q = ci_q($conn, "SELECT * FROM incentive_sheet_approvals WHERE payroll_period_id = " . (int)$pid); while ($q && ($x = mysqli_fetch_assoc($q))) $o[(int)$x['employee_id']] = $x; return $o; }
+function isl_is_approved($conn, $pid, $eid) { return isset(isl_approvals($conn, $pid)[(int)$eid]); }
 function isl_period_ym($period) { return sprintf('%04d-%02d', (int)$period['year'], (int)$period['month']); }
 function isl_is_old($period) { return isl_period_ym($period) < ISL_CUTOVER; }          /* before the cutover: edits are kept in the new table only */
 /* old label → [comp_key, kind] of a section */
@@ -368,6 +376,7 @@ function isl_incentives($sk, $rows, $e, $all = false) {
 function isl_set_amount($conn, $period, $eid, $sk, $key, $amount, $by, $e = null) {
     $c = isl_comp($sk, $key); if (!$c || in_array($c[3], ['att', 'live'], true)) return 'This incentive cannot be edited here.';
     $pid = (int)$period['id'];
+    if (isl_is_approved($conn, $pid, $eid)) return 'The incentives of this employee are approved for the month — reverse the approval first.';
     /* an amount that is a tier of the designation's Salary Configuration is saved as that % (the Incentives Sheet shows the tier) */
     $pct = null;
     if ($amount !== null && $amount > 0 && $e && in_array($c[3], ['gm', 'act', 'dmg'], true)) {

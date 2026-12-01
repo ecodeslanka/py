@@ -72,6 +72,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'link_
     echo json_encode(['ok' => true, 'msg' => 'Header links saved.']); exit;
 }
 
+/* ── permissions: edit = enter / change incentives and approve; delete = reverse an approval ── */
+$CI_CAN_EDIT = !function_exists('rbac_can') || rbac_can('edit', 'cc_acc_incentives');
+$CI_CAN_REV  = !function_exists('rbac_can') || rbac_can('delete', 'cc_acc_incentives');
+$ci_by = (string)($_SESSION['username'] ?? $_SESSION['user_name'] ?? $_SESSION['full_name'] ?? 'system');
+
+/* ── approve / reverse the incentives of selected employees for the month (AJAX) ── */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['approve', 'reverse'], true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    $rev = $_POST['action'] === 'reverse';
+    if (!($rev ? $CI_CAN_REV : $CI_CAN_EDIT)) { echo json_encode(['ok' => false, 'msg' => 'Permission blocked for your role.']); exit; }
+    if (!$period) { echo json_encode(['ok' => false, 'msg' => 'Choose a payroll month.']); exit; }
+    $ids = array_values(array_filter(array_map('intval', explode(',', (string)($_POST['ids'] ?? '')))));
+    if (!$ids) { echo json_encode(['ok' => false, 'msg' => 'Select the employees first.']); exit; }
+    isl_appr_ensure($conn); $in = implode(',', $ids); $by = mysqli_real_escape_string($conn, $ci_by);
+    if ($rev) { $ok = ci_q($conn, "DELETE FROM incentive_sheet_approvals WHERE payroll_period_id = $pid AND employee_id IN ($in)"); $n = $ok ? mysqli_affected_rows($conn) : 0; }
+    else { $ok = ci_q($conn, "INSERT IGNORE INTO incentive_sheet_approvals (payroll_period_id, employee_id, approved_by, approved_at) VALUES " . implode(',', array_map(function ($i) use ($pid, $by) { return "($pid, $i, '$by', NOW())"; }, $ids))); $n = $ok ? mysqli_affected_rows($conn) : 0; }
+    echo json_encode(['ok' => (bool)$ok, 'msg' => $ok ? ($rev ? "Approval reversed for $n employee(s)." : "$n employee(s) approved.") : 'Could not save: ' . mysqli_error($conn)]); exit;
+}
+
+/* ── an incentive amount clicked and changed on the sheet (AJAX): a tier amount = that %, else a manual amount ── */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'amt_save') {
+    header('Content-Type: application/json; charset=utf-8');
+    $out = function ($ok, $msg, $x = []) { echo json_encode(['ok' => $ok, 'msg' => $msg] + $x); exit; };
+    if (!$CI_CAN_EDIT) $out(false, 'Permission blocked for your role.');
+    if (!$period) $out(false, 'Choose a payroll month.');
+    if (strtolower((string)$period['status']) === 'closed' && !isl_is_old($period)) $out(false, 'This payroll month is closed.');
+    $sk = (string)($_POST['sec'] ?? ''); $eid = (int)($_POST['eid'] ?? 0); $key = (string)($_POST['key'] ?? '');
+    if (!isset($SECTIONS[$sk])) $out(false, 'Unknown section.');
+    $emps = ci_employees($conn, $SECTIONS[$sk][1], $period); if (!isset($emps[$eid])) $out(false, 'This employee is not in the sheet of the month.');
+    $raw = trim(str_replace(',', '', (string)($_POST['amount'] ?? '')));
+    if ($raw !== '' && (!is_numeric($raw) || (float)$raw < 0)) $out(false, 'Enter an amount (0 or more).');
+    $msg = isl_set_amount($conn, $period, $eid, $sk, $key, $raw === '' ? null : round((float)$raw, 2), $ci_by, $emps[$eid]);
+    if ($msg !== '') $out(false, $msg);
+    $r = isl_rows($conn, $pid)[$eid][$key] ?? null;
+    $manual = $r && (int)$r['amount_manual'] === 1 && $r['amount'] !== null;
+    $out(true, 'Saved.', ['pct' => $r && !$manual && $r['pct'] !== null ? (float)$r['pct'] : null, 'amount' => $manual ? (float)$r['amount'] : null]);
+}
+
 /* ── SAVE (AJAX) ── */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save') {
     header('Content-Type: application/json; charset=utf-8');
@@ -83,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
     $n = 0; $err = '';
     $run = function ($sql) use ($conn, &$err) { $ok = ci_q($conn, $sql); if (!$ok && $err === '') $err = mysqli_error($conn) ?: 'database error'; return $ok; };
     $by = (string)($_SESSION['username'] ?? $_SESSION['user_name'] ?? $_SESSION['full_name'] ?? 'system');
+    $apprS = isl_approvals($conn, $pid); $skipped = 0;   /* approved employees are not changed */
     $oldM = isl_is_old($period);                     /* before the cutover: saved in incentive_sheet_entries only (the old rows are left as they were) */
     isl_sync($conn, $period);
     $ctx = ci_ctx($conn, $period, $pid);
@@ -109,6 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
         $comps = []; foreach ($sec[2] as $c) if (!in_array($c[3], ['att', 'live'], true)) $comps[$c[0]] = $c;
         foreach ($data[$sk] as $eid => $vals) {
             $eid = (int)$eid; if (!isset($emps[$eid]) || !is_array($vals)) continue;
+            if (isset($apprS[$eid])) { $skipped++; continue; }
             $e = $emps[$eid]; $cfg = $ctx['cfgs'][(int)($e['designation_id'] ?? 0)] ?? [];
             foreach ($vals as $key => $v) {
                 if (!isset($comps[$key]) || !is_array($v)) continue;
@@ -140,7 +180,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
         }
     }
     if ($err !== '') { echo json_encode(['ok' => false, 'msg' => 'Could not save: ' . $err]); exit; }
-    echo json_encode(['ok' => true, 'msg' => "Saved ($n change" . ($n === 1 ? '' : 's') . ').']); exit;
+    echo json_encode(['ok' => true, 'msg' => "Saved ($n change" . ($n === 1 ? '' : 's') . ')' . ($skipped ? " — $skipped approved employee(s) not changed (reverse the approval first)" : '') . '.']); exit;
 }
 
 /* ── build the sheet ── */
@@ -218,7 +258,8 @@ $nf = function ($v) { return $v === null || $v === '' ? '' : (abs((float)$v) < 0
 $pv = function ($v) { return $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.'); };
 $dv = function ($v) { return $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float)$v, 5, '.', ''), '0'), '.'); };
 $tl = function ($c, $t) { $t = (string)$t; if (strpos($t, '.') !== false) $t = rtrim(rtrim($t, '0'), '.'); return ($c[3] === 'dmg' ? '≤' : '') . $t . '%'; };
-$dis = $closed ? ' disabled' : '';
+$dis = $closed || !$CI_CAN_EDIT ? ' disabled' : '';
+$APPR = $period ? isl_approvals($conn, $pid) : [];
 ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Incentives Sheet<?= $plabel ? ' — ' . $h($plabel) : '' ?></title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -285,12 +326,20 @@ tr.grand td{background:#fff3c4;font-weight:bold;border-top:2px solid #d9b300;tex
 .toast{position:fixed;right:18px;bottom:18px;padding:8px 14px;border-radius:6px;color:#fff;font-weight:bold;display:none;z-index:9;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))} body{padding:4px}}
 @media print{body{background:#fff;padding:0}.win{border:0;box-shadow:none;height:auto}.bar,.tb .btn,.kpis,.note{display:none}.scroll{overflow:visible;border:0}thead th{position:static} td.in input{width:40px}}
+tr.emp.apr td{background:#f0faf3} tr.emp.apr td.sticky{background:#e6f5ea}
+.aprT{display:inline-block;padding:0 5px;border-radius:6px;background:#e9f7ec;border:1px solid #9fd4ae;color:#1e6b34;font-size:9.5px;font-weight:bold}
+input.csel,input.callsel{margin:0 3px 0 0;vertical-align:middle}
+td.tier.edt{cursor:pointer} td.tier.edt:hover{outline:1px dashed var(--ob-line);outline-offset:-2px;background:#fff8d6}
+td.tier input.tin{width:80px;height:18px;font:bold 11px var(--f);text-align:right;border:1px solid var(--ob-line);padding:0 3px}
+.btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533}
 </style></head><body>
 <div class="win">
   <div class="tb">
     <a href="<?= $h($back) ?>" class="btn" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
     <h1><i class="fa-solid fa-coins"></i> Incentives Sheet<?= $plabel ? ' — ' . $h($plabel) : '' ?></h1>
     <span class="dirty" id="ciDirty"><i class="fa-solid fa-circle-exclamation"></i> Unsaved changes</span>
+    <?php if ($period && $CI_CAN_EDIT): ?><button class="btn" onclick="ciApprove('approve')" title="Approve the incentives of the selected employees — locked until reversed"><i class="fa-solid fa-circle-check"></i> Approve selected</button><?php endif; ?>
+    <?php if ($period && $CI_CAN_REV): ?><button class="btn del" onclick="ciApprove('reverse')" title="Reverse the approval of the selected employees"><i class="fa-solid fa-rotate-left"></i> Reverse selected</button><?php endif; ?>
     <button class="btn pri" id="ciSave" onclick="ciSave()"<?= (!$period || $closed) ? ' disabled' : '' ?>><i class="fa-solid fa-floppy-disk"></i> Save</button>
     <button class="btn" onclick="ciLinks()" title="Link the columns to Payroll Headers"><i class="fa-solid fa-link"></i> Link Headers</button>
     <button class="btn" onclick="ciExport()"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
@@ -330,7 +379,7 @@ tr.grand td{background:#fff3c4;font-weight:bold;border-top:2px solid #d9b300;tex
   <div class="scroll sec" data-sec="<?= $sk ?>"<?= $first ? '' : ' style="display:none"' ?>>
     <table id="ciTbl_<?= $sk ?>" data-sa="<?= $s['sa'] ? 1 : 0 ?>">
       <thead>
-        <tr><th rowspan="2" class="sticky">Name</th><th rowspan="2">Designation</th><th rowspan="2">Code</th>
+        <tr><th rowspan="2" class="sticky"><input type="checkbox" class="callsel" title="Select all" onclick="ciSelAll(this)"> Name</th><th rowspan="2">Designation</th><th rowspan="2">Code</th>
           <?php foreach ($s['comps'] as $i => $c): $g = $c[3] === 'live' ? 'gR' : 'g' . ($i % 2);
             if ($i === $firstLive) echo '<th rowspan="2" class="gT">Incentive Total</th>';
             $span = ci_is_pct($c) ? count($c[2]) + ($c[3] === 'gm' ? 2 : 1) : 1; ?><th colspan="<?= $span ?>" class="<?= $g ?>"><?= $ci_head($sk, $c[0], $c[1]) ?></th><?php endforeach; if ($firstLive === $nComp) echo '<th rowspan="2" class="gT">Incentive Total</th>'; ?>
@@ -351,17 +400,18 @@ tr.grand td{background:#fff3c4;font-weight:bold;border-top:2px solid #d9b300;tex
             <td class="lbl"><?= count($c[2]) === 1 && (string)$own[0] !== (string)array_keys($c[2])[0] ? 'at ' . $h($tl($c, $own[0])) : 'rate' ?></td><?php if ($c[3] === 'gm'): ?><td class="lbl"></td><?php endif; foreach ($c[2] as $t => $f): ?><td class="n"><?= $nf($cfg[$f] ?? null) ?></td><?php endforeach; endforeach; if ($firstLive === $nComp) echo '<td></td>'; ?>
           <?php if ($mealCol !== null): ?><td class="n" title="<?= $s['meal'] === 'flat' ? 'Meal reimbursement (fixed)' : 'Meal reimbursement × attendance rate' ?>"><?= $nf($cfg['meal_reimbursement'] ?? null) ?></td><?php endif; ?><td></td><td></td><td></td><td></td><td></td></tr>
         <?php foreach ($g['emps'] as $e): ?>
-        <tr class="emp" data-id="<?= $e['id'] ?>" data-s="<?= $h(mb_strtolower($e['name'] . ' ' . $e['code'] . ' ' . $g['name'])) ?>" data-rate="<?= $e['rate'] ?>" data-meal="<?= $e['meal_cfg'] ?>" data-mealmode="<?= $s['meal'] ?>" data-mealfix="<?= $e['meal_fixed'] === null ? '' : $e['meal_fixed'] ?>" data-basic="<?= $e['basic_adj'] ?>">
-          <td class="sticky b"<?= $e['note'] !== '' ? ' title="' . $h($e['note']) . '"' : '' ?>><?= $h($e['name']) ?><?php if ($e['left']): ?> <span class="lft">left <?= $h(date('d M', strtotime($e['left']))) ?></span><?php elseif ($e['note'] !== ''): ?> <span class="mv"><?= stripos($e['note'], 'after this month') !== false ? 'before move' : 'moved' ?></span><?php endif; ?></td><td><?= $h($g['name']) ?></td><td><?= $h($e['code']) ?></td>
+        <?php $apr = $APPR[$e['id']] ?? null; $rdis = $dis ?: ($apr ? ' disabled' : ''); ?>
+        <tr class="emp<?= $apr ? ' apr' : '' ?>" data-id="<?= $e['id'] ?>" data-s="<?= $h(mb_strtolower($e['name'] . ' ' . $e['code'] . ' ' . $g['name'])) ?>" data-rate="<?= $e['rate'] ?>" data-meal="<?= $e['meal_cfg'] ?>" data-mealmode="<?= $s['meal'] ?>" data-mealfix="<?= $e['meal_fixed'] === null ? '' : $e['meal_fixed'] ?>" data-basic="<?= $e['basic_adj'] ?>">
+          <td class="sticky b"<?= $e['note'] !== '' ? ' title="' . $h($e['note']) . '"' : '' ?>><input type="checkbox" class="csel" title="Select"> <?= $h($e['name']) ?><?php if ($apr): ?> <span class="aprT" title="Approved by <?= $h($apr['approved_by']) ?> on <?= $h(date('d M Y H:i', strtotime($apr['approved_at']))) ?>"><i class="fa-solid fa-circle-check"></i> Approved</span><?php endif; ?><?php if ($e['left']): ?> <span class="lft">left <?= $h(date('d M', strtotime($e['left']))) ?></span><?php elseif ($e['note'] !== ''): ?> <span class="mv"><?= stripos($e['note'], 'after this month') !== false ? 'before move' : 'moved' ?></span><?php endif; ?></td><td><?= $h($g['name']) ?></td><td><?= $h($e['code']) ?></td>
           <?php foreach ($s['comps'] as $i => $c): $v = $e['v'][$c[0]]; $mc = $plan[$i]['money'];
             if ($i === $firstLive) echo '<td class="tot itot"></td>';
             if ($c[3] === 'live') { echo '<td class="lv' . ($v['saved'] ? ' sv' : '') . '" data-col="' . $mc[0] . '" data-kind="r" data-v="' . $v['live'] . '" title="' . ($v['saved'] ? 'Saved in Incentive Entry' : 'Live') . '">' . $nf($v['live']) . '</td>'; continue; }
-            if ($c[3] === 'amt') { echo '<td class="in amt" data-col="' . $mc[0] . '" data-kind="i"><input class="iamt" data-k="' . $c[0] . '" data-m="amt" data-fb="' . $v['fb'] . '" value="' . $h($v['amt'] === null ? '' : $pv($v['amt'])) . '" placeholder="' . $h($v['fb'] > 0 ? $nf($v['fb']) : '') . '" title="' . ($v['fb'] > 0 ? 'Empty = ' . $nf($v['fb']) . ' from the employee profile' : '') . '" inputmode="decimal"' . $dis . '></td>'; continue; }
+            if ($c[3] === 'amt') { echo '<td class="in amt" data-col="' . $mc[0] . '" data-kind="i"><input class="iamt" data-k="' . $c[0] . '" data-m="amt" data-fb="' . $v['fb'] . '" value="' . $h($v['amt'] === null ? '' : $pv($v['amt'])) . '" placeholder="' . $h($v['fb'] > 0 ? $nf($v['fb']) : '') . '" title="' . ($v['fb'] > 0 ? 'Empty = ' . $nf($v['fb']) . ' from the employee profile' : '') . '" inputmode="decimal"' . $rdis . '></td>'; continue; }
             $tiers = $v['tiers']; $k = 0; ?>
             <?php if ($c[3] === 'att'): ?><td class="live" title="Live: <?= $e['days'] ?> of <?= $e['norm'] ?> days"><?= $pv($e['rate']) ?>%</td>
-            <?php else: ?><td class="in"><input class="ia" data-k="<?= $c[0] ?>" data-m="<?= $c[3] ?>" value="<?= $h($c[3] === 'dmg' ? $dv($v['act']) : $pv($v['act'])) ?>" inputmode="decimal"<?= $dis ?>></td><?php endif; ?>
-            <?php if ($c[3] === 'gm'): ?><td class="in gm"><input class="ig" data-k="<?= $c[0] ?>" value="<?= $h($pv($v['gm'])) ?>" inputmode="decimal"<?= $dis ?>></td><?php endif; ?>
-            <?php foreach ($c[2] as $t => $f): $tt = count($c[2]) === 1 ? $tiers[0] : $t; ?><td class="tier" data-k="<?= $c[0] ?>" data-m="<?= $c[3] ?>" data-t="<?= $tt ?>" data-r="<?= (float)($cfg[$f] ?? 0) ?>" data-col="<?= $mc[$k++] ?>" data-kind="i"<?= $v['fixed'] !== null ? ' data-fixed="' . $v['fixed'] . '"' : '' ?>></td><?php endforeach; ?>
+            <?php else: ?><td class="in"><input class="ia" data-k="<?= $c[0] ?>" data-m="<?= $c[3] ?>" value="<?= $h($c[3] === 'dmg' ? $dv($v['act']) : $pv($v['act'])) ?>" inputmode="decimal"<?= $rdis ?>></td><?php endif; ?>
+            <?php if ($c[3] === 'gm'): ?><td class="in gm"><input class="ig" data-k="<?= $c[0] ?>" value="<?= $h($pv($v['gm'])) ?>" inputmode="decimal"<?= $rdis ?>></td><?php endif; ?>
+            <?php foreach ($c[2] as $t => $f): $tt = count($c[2]) === 1 ? $tiers[0] : $t; ?><td class="tier<?= $c[3] !== 'att' && !$rdis ? ' edt' : '' ?>" data-k="<?= $c[0] ?>" data-m="<?= $c[3] ?>" data-t="<?= $tt ?>" data-r="<?= (float)($cfg[$f] ?? 0) ?>" data-col="<?= $mc[$k++] ?>" data-kind="i"<?= $v['fixed'] !== null ? ' data-fixed="' . $v['fixed'] . '"' : '' ?>></td><?php endforeach; ?>
           <?php endforeach; if ($firstLive === $nComp) echo '<td class="tot itot"></td>'; ?>
           <?php if ($mealCol !== null): ?><td class="live meal" data-col="<?= $mealCol ?>" data-kind="r"></td><?php endif; ?><td class="tot"></td><td class="c"><?= $e['days'] ?> / <?= $e['norm'] ?></td><td class="c"><?= $pv($e['npd']) ?></td><td class="n"><?= $nf($e['basic_adj']) ?></td><td class="tot gross"></td>
         </tr>
@@ -432,7 +482,7 @@ function ciRow(tr){
     tds.forEach(function(td){ td.classList.remove('hit', 'fx'); td.textContent = ''; td.dataset.v = 0; });
     var fixed = tds[0].dataset.fixed ? parseFloat(tds[0].dataset.fixed) : 0;
     if (fixed > 0 && a && (a.dataset.d || (g && g.dataset.d))) fixed = 0;   /* a % typed here replaces that amount (every tab) */
-    if (fixed > 0) { tds[0].classList.add('hit', 'fx'); tds[0].textContent = fmt(fixed); tds[0].dataset.v = fixed; tds[0].title = 'Amount entered in Incentive Entry'; inc += fixed; return; }
+    if (fixed > 0) { tds[0].classList.add('hit', 'fx'); tds[0].textContent = fmt(fixed); tds[0].dataset.v = fixed; tds[0].title = 'Amount entered (click to change)'; inc += fixed; return; }
     if (p !== null && mode === 'dmg') { for (var x = 0; x < tds.length; x++) { if (p <= parseFloat(tds[x].dataset.t) + 1e-9 && (parseFloat(tds[x].dataset.r) || 0) > 0) { hit = tds[x]; break; } } }   /* lower damage is better */
     else if (p !== null) tds.forEach(function(td){ var t = parseFloat(td.dataset.t), r = parseFloat(td.dataset.r) || 0; if (p >= t - 1e-9 && r > 0) hit = td; });
     if (hit) { hit.classList.add('hit'); hit.textContent = fmt(parseFloat(hit.dataset.r)); hit.dataset.v = hit.dataset.r; inc += parseFloat(hit.dataset.r); }
@@ -534,6 +584,47 @@ function ciExport(){
   var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = go; s.onerror = function(){ alert('Could not load the Excel library (internet needed).'); }; document.head.appendChild(s);
 }
 document.querySelectorAll('tr.emp').forEach(ciRow); ciTotals();
+/* select employees (the shown tab) */
+function ciSelAll(cb){ var sec = cb.closest('.sec'); sec.querySelectorAll('tr.emp').forEach(function(tr){ if (tr.style.display !== 'none') tr.querySelector('input.csel').checked = cb.checked; }); }
+/* approve / reverse the selected employees of the shown tab */
+function ciApprove(act){
+  var sec = document.querySelector('.sec:not([style*="none"])'); if (!sec) return;
+  var ids = [].filter.call(sec.querySelectorAll('tr.emp'), function(tr){ return tr.style.display !== 'none' && tr.querySelector('input.csel').checked; }).map(function(tr){ return tr.dataset.id; });
+  if (!ids.length) { toast('Select the employees first (tick the box before the name).', false); return; }
+  if (ciDirty) { toast('Save the changes first.', false); return; }
+  if (!confirm(act === 'approve' ? 'Approve the incentives of ' + ids.length + ' employee(s)? They cannot be changed until the approval is reversed.' : 'Reverse the approval of ' + ids.length + ' employee(s)?')) return;
+  var fd = new FormData(); fd.append('action', act); fd.append('period_id', CI_PERIOD); fd.append('ids', ids.join(','));
+  fetch(location.pathname + location.search, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); })
+    .then(function(j){ toast(j.msg, j.ok); if (j.ok) { try { sessionStorage.setItem('ciTab', sec.dataset.sec); } catch (e) {} setTimeout(function(){ location.reload(); }, 600); } })
+    .catch(function(){ toast('Could not save (network / session).', false); });
+}
+try { var t_ = sessionStorage.getItem('ciTab'); if (t_) { sessionStorage.removeItem('ciTab'); if (document.querySelector('.sec[data-sec="' + t_ + '"]')) ciTab(t_); } } catch (e) {}
+/* click an incentive amount → type the amount (a tier amount = that %, another amount = a manual amount; empty = clear); Enter / leaving saves, Esc cancels */
+document.addEventListener('click', function(e){
+  var td = e.target.closest && e.target.closest('td.tier.edt'); if (!td || td.querySelector('input')) return;
+  var tr = td.closest('tr'), k = td.dataset.k, tds = [].slice.call(tr.querySelectorAll('td.tier[data-k="' + k + '"]'));
+  var cur = 0; tds.forEach(function(x){ cur += parseFloat(x.dataset.v) || 0; });
+  var old = td.innerHTML, inp = document.createElement('input'); inp.className = 'tin'; inp.inputMode = 'decimal'; inp.value = cur ? cur : '';
+  td.innerHTML = ''; td.appendChild(inp); inp.focus(); inp.select();
+  var done = false, fin = function(save){
+    if (done) return; done = true;
+    var v = inp.value.replace(/,/g, '').trim();
+    if (!save || (v === '' && !cur) || parseFloat(v) === cur) { td.innerHTML = old; return; }
+    if (v !== '' && !(parseFloat(v) >= 0)) { toast('Enter an amount (0 or more).', false); td.innerHTML = old; return; }
+    td.innerHTML = '…';
+    var fd = new FormData(); fd.append('action', 'amt_save'); fd.append('period_id', CI_PERIOD); fd.append('sec', tr.closest('.sec').dataset.sec); fd.append('eid', tr.dataset.id); fd.append('key', k); fd.append('amount', v);
+    fetch(location.pathname + location.search, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) { toast(j.msg || 'Could not save.', false); td.innerHTML = old; return; }
+        var a = tr.querySelector('input.ia[data-k="' + k + '"]'), g = tr.querySelector('input.ig[data-k="' + k + '"]');
+        if (a) { a.value = j.pct === null ? '' : String(j.pct); delete a.dataset.d; } if (g) { g.value = ''; delete g.dataset.d; }
+        if (j.amount !== null && j.amount !== undefined) tds[0].dataset.fixed = j.amount; else delete tds[0].dataset.fixed;
+        ciRow(tr); ciTotals(); toast(v === '' ? 'Amount cleared.' : 'Amount saved.', true);
+      }).catch(function(){ toast('Could not save (network / session).', false); td.innerHTML = old; });
+  };
+  inp.addEventListener('keydown', function(k_){ if (k_.key === 'Enter') { k_.preventDefault(); fin(true); } else if (k_.key === 'Escape') { k_.preventDefault(); fin(false); } });
+  inp.addEventListener('blur', function(){ fin(true); });
+});
 /* Select2 on the select boxes (plain selects stay when the library cannot load) */
 if (window.jQuery && jQuery.fn.select2) {
   jQuery('select[name=period_id]').select2({width: '190px', minimumResultsForSearch: 8});
