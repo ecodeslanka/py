@@ -156,7 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($k === 'db_pass' && $val === '' && empty($_POST['db_pass_clear'])) continue;     /* empty = keep the saved password */
             usv_q($conn, "REPLACE INTO usv_settings (k, v) VALUES ('" . usv_e($conn, $k) . "', '" . usv_e($conn, $val) . "')");
         }
-        header('Location: ?' . http_build_query(array_intersect_key($_GET, ['tab' => 1, 'from' => 1, 'to' => 1]) + ['msg' => 'Settings saved.'])); exit;
+        header('Location: ?' . http_build_query(['tab' => 'settings', 'msg' => 'Settings saved.'])); exit;
     }
     if ($act === 'sync' && $CAN_EDIT) {
         [$L, $P, $how] = usv_src($conn, $S);
@@ -211,7 +211,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (isset($_GET['msg'])) $msg = (string)$_GET['msg'];
 
 /* ── page data ── */
-$tab = in_array($_GET['tab'] ?? '', ['run', 'open', 'saved'], true) ? $_GET['tab'] : 'run';
+$tab = in_array($_GET['tab'] ?? '', ['run', 'open', 'saved', 'settings'], true) ? $_GET['tab'] : 'run';
 $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-01');
 $to   = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-t');
 if ($to < $from) $to = $from;
@@ -234,152 +234,243 @@ $num = function ($v) { return abs((float)$v) < 0.005 ? '-' : ((float)$v < 0 ? '(
 $dt = function ($d) { return $d ? date('d M Y', strtotime($d)) : ''; };
 $qs = function ($x) use ($tab, $from, $to) { return '?' . http_build_query($x + ['tab' => $tab, 'from' => $from, 'to' => $to]); };
 $srcHow = defined('USHOP_DB_NAME') && defined('USHOP_DB_USER') ? 'config.php login (USHOP_DB_*)' : (trim($S['db_user']) !== '' ? 'Settings login' : 'this connection, database `' . $S['ushop_db'] . '`');
-?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>U Shop Visa Reconciliation</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+include 'header.php';
+?>
 <style>
-:root{ --ob-navy:#1F497D; --ob-acc:#4F81BD; --ob-pale:#DCE6F1; --ob-line:#0070C0; --ink:#1d1f22; --grid:#c9c9c4; --win:#ecebe4; --neg:#b3261e; --ok:#1e6b34; --f: Tahoma, Verdana, "Segoe UI", Geneva, sans-serif; }
-html,body{height:100%} *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(160deg,#8a8d93,#6f7278);font:11px/1.3 var(--f);color:var(--ink);padding:8px 10px}
-.win{height:100%;display:flex;flex-direction:column;background:var(--win);border:1px solid #4a4c52;border-radius:7px 7px 3px 3px;box-shadow:0 6px 22px rgba(0,0,0,.35);overflow:hidden}
-.tb{flex:none;display:flex;align-items:center;gap:8px;padding:5px 8px;background:linear-gradient(#e9f0f8,#DCE6F1 45%,#B8CCE4);border-bottom:2px solid var(--ob-line)}
-.tb h1{margin:0;font-size:13px;color:var(--ob-navy);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btn{font:bold 11px var(--f);height:24px;padding:0 11px;border:1px solid #385d8a;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:#fff;text-decoration:none;
-  background:linear-gradient(#86a9db,var(--ob-acc) 55%,#3d6cad);box-shadow:0 2px 3px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.4);text-shadow:0 -1px 0 rgba(0,0,0,.25)}
-.btn:hover{background:linear-gradient(#9dbbe6,#5f8fcb 55%,#4877b8)} .btn.pri{background:linear-gradient(#5b87c6,#2E5A8E 55%,var(--ob-navy));border-color:#16365e}
-.btn.del{background:linear-gradient(#e8908e,#c0504d 55%,#a33f3c);border-color:#8f3533} .btn.sm{height:20px;padding:0 7px;font-size:10px} .btn:disabled{opacity:.5;cursor:default}
-.bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 8px;background:#f6f5f0;border-bottom:1px solid #a7a9ad}
-.bar label{font-weight:bold;color:#55585e} .sp{flex:1}
-.bar input,.bar select,.mf input,.mf select{font:11px var(--f);height:22px;border:1px solid #8e909a;border-radius:2px;padding:0 4px;background:#fff}
-.tabs{display:flex;gap:3px} .tab{padding:3px 10px;border:1px solid var(--ob-line);border-radius:10px;background:#fff;color:var(--ob-navy);font-weight:bold;text-decoration:none} .tab.on{background:var(--ob-navy);color:#fff}
-.kpis{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:6px 8px}
-.kpi{border:1px solid #a7a9ad;background:#f6f5f0;padding:4px 8px} .kpi .k{font-weight:bold;color:#55585e;font-size:10px;text-transform:uppercase}
-.kpi .v{font-size:15px;font-weight:bold;font-variant-numeric:tabular-nums;color:var(--ob-navy);margin-top:1px}
-.scroll{flex:1;min-height:0;overflow:auto;padding:0 8px 8px}
-h2{margin:8px 0 4px;font-size:12px;color:#fff;background:linear-gradient(#3a64a0,var(--ob-navy));padding:3px 8px;display:flex;align-items:center;gap:8px}
-h2.g{background:linear-gradient(#4fa36a,#2e7d46)} h2.r{background:linear-gradient(#df8b89,#c0504d 55%,#a33f3c)} h2 .sp{flex:1}
-table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:10.5px;background:#fff;width:auto}
-th,td{border:1px solid var(--grid);padding:1px 6px;height:18px;white-space:nowrap;vertical-align:top}
-thead th{background:#eef2f7;color:var(--ob-navy);text-align:center;position:sticky;top:0;z-index:1}
-td.n{text-align:right} td.c{text-align:center} td.neg{color:var(--neg)} td.okc{color:var(--ok);font-weight:bold} td.i{color:#8e909a}
-tr.sub td{background:#fafaf7;color:#55585e} tr.grp td{border-top:2px solid #b8cce4}
-tr:hover td{background:#fff8d6}
-.msg{margin:6px 8px 0;padding:4px 8px;border:1px solid #9fd4ae;background:#e9f7ec;color:var(--ok);font-weight:bold} .msg.err{border-color:#f1aeb5;background:#fdecea;color:var(--neg)}
-.note{color:#55585e;font-size:10px;margin:6px 0;max-width:1000px;line-height:1.45}
-.mdl{position:fixed;inset:0;background:rgba(30,32,36,.45);display:none;align-items:center;justify-content:center;z-index:8;padding:12px}.mdl.on{display:flex}
-.mbox{width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--win);border:1px solid #4a4c52;border-radius:7px;box-shadow:0 10px 30px rgba(0,0,0,.4);overflow:hidden}
-.mbody{overflow:auto;padding:8px} .mf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 14px;padding:8px} .mf label{display:flex;flex-direction:column;gap:2px;font-weight:bold;color:#55585e}
-.tally{padding:5px 8px;font-weight:bold} .tally.ok{color:var(--ok)} .tally.bad{color:var(--neg)}
-@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))} body{padding:4px}}
-</style></head><body>
-<div class="win">
-  <div class="tb">
-    <a href="<?= $h(!empty($_SERVER['HTTP_REFERER']) && strpos($_SERVER['HTTP_REFERER'], 'ushop_visa_bank_recon') === false ? $_SERVER['HTTP_REFERER'] : 'bank_statements.php') ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> Back</a>
-    <h1><i class="fa-brands fa-cc-visa"></i> U Shop Visa Reconciliation</h1>
-    <?php if ($CAN_EDIT): ?><form method="post" action="<?= $h($qs([])) ?>" style="margin:0"><input type="hidden" name="action" value="sync"><button class="btn" title="Copy the U Shop VISA settlement rows into this database"><i class="fa-solid fa-cloud-arrow-down"></i> Get U Shop data</button></form><?php endif; ?>
-    <button class="btn" onclick="document.getElementById('mS').classList.add('on')"><i class="fa-solid fa-gear"></i> Settings</button>
-  </div>
-  <form class="bar" method="get">
-    <div class="tabs"><?php foreach (['run' => 'Reconcile', 'open' => 'Not reconciled', 'saved' => 'Saved'] as $k => $l): ?><a class="tab<?= $tab === $k ? ' on' : '' ?>" href="?<?= $h(http_build_query(['tab' => $k, 'from' => $from, 'to' => $to])) ?>"><?= $l ?></a><?php endforeach; ?></div>
-    <input type="hidden" name="tab" value="<?= $h($tab) ?>">
-    <label>Transaction date</label><input type="date" name="from" value="<?= $h($from) ?>"> – <input type="date" name="to" value="<?= $h($to) ?>">
-    <button class="btn" type="submit"><i class="fa-solid fa-rotate"></i> Load</button>
-    <span class="sp"></span>
-    <span style="color:#55585e">U Shop data: <b><?= (int)$last[1] ?></b> rows, <?= (int)$last[2] ?> open · received <?= $last[0] ? $h(date('d M Y H:i', strtotime($last[0]))) : 'never' ?> · bank text "<?= $h($S['prefix']) ?>" · ±<?= $h($TOL) ?> · <?= $DAYS ?> day(s) · <?= $BASIS === 'net' ? 'net (after commission)' : 'gross amount' ?></span>
-  </form>
-  <?php if ($msg !== ''): ?><div class="msg"><?= $h($msg) ?></div><?php endif; ?>
-  <?php if ($err !== ''): ?><div class="msg err"><?= $h($err) ?></div><?php endif; ?>
-  <div class="kpis">
-    <div class="kpi"><div class="k">Open settlement rows</div><div class="v"><?= count($ROWS) ?></div></div>
-    <div class="kpi"><div class="k">Open rows total (<?= $BASIS ?>)</div><div class="v"><?= $num(array_sum(array_map(function ($r) use ($BASIS) { return (float)$r[$BASIS]; }, $ROWS))) ?></div></div>
-    <div class="kpi"><div class="k">Open EDC bank credits</div><div class="v"><?= count($CRED) ?></div></div>
-    <div class="kpi"><div class="k">Open credits total</div><div class="v"><?= $num(array_sum(array_column($CRED, 'credit'))) ?></div></div>
-    <div class="kpi"><div class="k"><?= $tab === 'saved' ? 'Saved matches' : 'Found now' ?></div><div class="v" style="color:var(--ok)"><?= $tab === 'saved' ? count($SAVED) : count($PAIRS) ?></div></div>
-  </div>
-  <div class="scroll">
-  <?php if ($tab === 'run'): ?>
-    <h2 class="g"><i class="fa-solid fa-link"></i> Tallied — <?= count($PAIRS) ?><span class="sp"></span><?php if ($CAN_EDIT && $PAIRS): ?><label style="font-weight:normal"><input type="checkbox" id="allP" checked onclick="document.querySelectorAll('.pk').forEach(function(c){c.checked=this.checked}.bind(this))"> all</label><button class="btn pri sm" onclick="usvSaveAuto()"><i class="fa-solid fa-floppy-disk"></i> Save ticked</button><?php endif; ?></h2>
-    <?php if (!$PAIRS): ?><div class="note">Nothing tallied automatically for this range<?= !$ROWS ? ' — no open U Shop settlement rows (use Get U Shop data)' : '' ?>.</div><?php else: ?>
-    <table><thead><tr><th></th><th>Bank date</th><th>Bank description</th><th>Credit</th><th>MID</th><th>Settlement days</th><th>Rows</th><th>Settlement total</th><th>Difference</th><th>How</th></tr></thead><tbody>
-    <?php foreach ($PAIRS as $i => $p): $c = $CRED[$p['cid']]; $ids = []; $tot = 0; $n = 0; $days = [];
-        foreach ($p['units'] as $k) { $ids = array_merge($ids, $UNITS[$k]['ids']); $tot += $UNITS[$k]['total']; $n += $UNITS[$k]['n']; $days[] = date('d M', strtotime($UNITS[$k]['date'])); } $df = round((float)$c['credit'] - $tot, 2); ?>
-      <tr><td class="c"><input type="checkbox" class="pk" data-cid="<?= (int)$p['cid'] ?>" data-rows="<?= $h(implode(',', $ids)) ?>" checked<?= $CAN_EDIT ? '' : ' disabled' ?>></td>
-        <td><?= $h($dt($c['transaction_date'])) ?></td><td><?= $h($c['description']) ?></td><td class="n"><?= $num($c['credit']) ?></td><td><?= $h($UNITS[$p['units'][0]]['mid']) ?></td>
-        <td><?= $h(implode(', ', $days)) ?></td><td class="c"><?= $n ?></td><td class="n"><?= $num($tot) ?></td><td class="n <?= abs($df) < 0.005 ? 'okc' : 'neg' ?>"><?= $num($df) ?></td><td class="i"><?= $h($p['how']) ?></td></tr>
-    <?php endforeach; ?></tbody></table><?php endif; ?>
+.dbr { font-family: 'Inter', system-ui, sans-serif; font-size: 13px; color: #111; padding: 22px 26px 70px; }
+.dbr *, .dbr *::before, .dbr *::after { box-sizing: border-box; }
+.dbr [hidden] { display: none !important; }
+.dbr h1 { margin: 0; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.dbr h1 i { color: #0f766e; }
+.dbr .sub { margin: 4px 0 16px; color: #666; }
+.dbr h2 { font-size: 15px; margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; }
+.dbr h2 .count { background: #f3f4f6; color: #444; border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+.dbr .btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.dbr .btn-dark { background: #0f766e; color: #fff; } .dbr .btn-dark:hover { background: #115e59; }
+.dbr .btn-light { background: #fff; color: #333; border-color: #e5e5e5; } .dbr .btn-light:hover { background: #f5f5f5; }
+.dbr .btn-danger { background: #fff; color: #b91c1c; border-color: #fecaca; } .dbr .btn-danger:hover { background: #fef2f2; }
+.dbr .btn-sm { height: 30px; padding: 0 11px; font-size: 12.5px; }
+.dbr .btn:disabled { opacity: .4; cursor: not-allowed; }
+.dbr .tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e5e5; margin-bottom: 16px; flex-wrap: wrap; }
+.dbr .tabs a { padding: 10px 14px; color: #555; text-decoration: none; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 7px; align-items: center; }
+.dbr .tabs a.on { color: #111; border-bottom-color: #0f766e; }
+.dbr .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; }
+.dbr label.f { display: block; font-size: 12px; font-weight: 600; color: #444; margin-bottom: 5px; }
+.dbr input[type=date], .dbr input[type=text], .dbr input[type=number], .dbr input[type=password], .dbr input[type=search], .dbr select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #ddd; border-radius: 8px; font: inherit; background: #fff; }
+.dbr .alert { padding: 11px 14px; border-radius: 10px; margin: 14px 0; }
+.dbr .alert.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.dbr .alert.info { background: #f0fdfa; color: #134e4a; border: 1px solid #99f6e4; }
+.dbr .alert.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.dbr .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 18px 0 6px; }
+.dbr .stat { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 13px 15px; }
+.dbr .stat .lbl { color: #666; font-size: 12px; }
+.dbr .stat .val { font-size: 19px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.dbr .stat .cnt { color: #777; font-size: 12px; margin-top: 2px; }
+.dbr .stat.g .val { color: #15803d; } .dbr .stat.r .val { color: #b91c1c; }
+.dbr .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; overflow-x: auto; }
+.dbr table { width: 100%; border-collapse: collapse; }
+.dbr th { white-space: nowrap; padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #555; background: #fafafa; border-bottom: 1px solid #e5e5e5; }
+.dbr td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+.dbr tbody tr:last-child td { border-bottom: 0; }
+.dbr tr.sub td { background: #fafafa; padding-top: 5px; padding-bottom: 5px; font-size: 12px; color: #555; }
+.dbr .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dbr .muted { color: #777; font-size: 12px; }
+.dbr .desc { color: #444; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; display: block; }
+.dbr .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.dbr .b-ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.dbr .b-man { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+.dbr .b-auto { background: #f5f5f5; color: #555; border: 1px solid #e5e5e5; }
+.dbr .diff-pos { color: #15803d; font-weight: 700; } .dbr .diff-neg { color: #b91c1c; font-weight: 700; }
+.dbr .savebar { position: sticky; bottom: 0; z-index: 5; margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 12px 14px; box-shadow: 0 -6px 20px rgba(0,0,0,.06); }
+.dbr .savebar .grow { flex: 1 1 240px; }
+.dbr .empty { padding: 26px 16px; text-align: center; color: #666; }
+.dbr .setbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f0fdfa; border: 1px solid #99f6e4; color: #134e4a; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.dbr .setbar .pill { background: #fff; border: 1px solid #99f6e4; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.dbr .setbar .setlink { margin-left: auto; color: #0f766e; font-weight: 600; text-decoration: none; }
+.dbr .setcard { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 18px; max-width: 860px; margin-bottom: 14px; }
+.dbr .setcard h3 { margin: 0 0 4px; font-size: 16px; }
+.dbr .setgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.dbr .setgrid .wide { grid-column: 1 / -1; }
+.dbr .modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.5); }
+.dbr .modal[hidden] { display: none; }
+.dbr .dialog { width: 100%; max-width: 1040px; max-height: 92vh; display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.dbr .dhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e5e5e5; }
+.dbr .dhead h3 { margin: 0; font-size: 16px; }
+.dbr .xbtn { border: 0; background: none; font-size: 18px; cursor: pointer; color: #555; width: 34px; height: 34px; border-radius: 8px; }
+.dbr .xbtn:hover { background: #f3f4f6; }
+.dbr .dbody { padding: 14px 18px; overflow: auto; flex: 1; }
+.dbr .mr-dep { display: flex; flex-wrap: wrap; gap: 8px 22px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.dbr .mr-dep div { display: flex; flex-direction: column; }
+.dbr .mr-dep b { font-size: 14px; }
+.dbr .mr-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+.dbr .mr-filter .grow { flex: 1 1 200px; }
+.dbr .chk { display: flex; gap: 7px; align-items: center; font-weight: 500; cursor: pointer; height: 36px; }
+.dbr .chk input { width: 16px; height: 16px; accent-color: #0f766e; }
+.dbr .mr-list { max-height: 46vh; overflow: auto; }
+.dbr .mr-list th { position: sticky; top: 0; z-index: 1; }
+.dbr .mr-list tr { cursor: pointer; }
+.dbr .mr-list tr.pick td { background: #f0fdfa; }
+.dbr .dfoot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 18px; border-top: 1px solid #e5e5e5; background: #fafafa; border-radius: 0 0 14px 14px; }
+.dbr .tally { display: flex; gap: 18px; margin-right: auto; }
+.dbr .tally div { display: flex; flex-direction: column; }
+.dbr .tally b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.dbr .tally .ok { color: #15803d; } .dbr .tally .bad { color: #b91c1c; }
+@media (max-width: 760px) { .dbr .setgrid { grid-template-columns: 1fr; } }
+</style>
 
-    <?php $leftC = array_diff_key($CRED, $pairedC); ?>
-    <h2 class="r"><i class="fa-solid fa-building-columns"></i> Bank EDC credits not tallied — <?= count($leftC) ?><span class="sp"></span><span style="font-weight:normal">click Reconcile to pick the settlement rows</span></h2>
-    <?php if ($leftC): ?><table><thead><tr><th>Bank date</th><th>Description</th><th>Credit</th><th>MID read</th><th>Account</th><th></th></tr></thead><tbody>
-      <?php foreach ($leftC as $cid => $c): ?><tr><td><?= $h($dt($c['transaction_date'])) ?></td><td><?= $h($c['description']) ?></td><td class="n"><?= $num($c['credit']) ?></td><td><?= $h($c['mid'] ?: '—') ?></td><td class="i"><?= $h($c['account_number']) ?></td>
-        <td><?php if ($CAN_EDIT): ?><button class="btn sm" onclick="usvManual(<?= (int)$cid ?>)"><i class="fa-solid fa-hand-pointer"></i> Reconcile</button><?php endif; ?></td></tr><?php endforeach; ?>
-    </tbody></table><?php else: ?><div class="note">None.</div><?php endif; ?>
+<div class="dbr">
+    <h1><i class="fa-brands fa-cc-visa"></i> U Shop VISA ↔ Bank Reconciliation</h1>
+    <p class="sub">Match the U Shop BOC EDC card settlements to the bank statement credits (<code><?= $h($S['prefix']) ?>…</code>) by MID, date and amount.</p>
 
-    <?php $leftU = array_diff_key($UNITS, $pairedU); ?>
-    <h2 class="r"><i class="fa-brands fa-cc-visa"></i> U Shop settlements not tallied — <?= count($leftU) ?> day(s)</h2>
-    <?php if ($leftU): ?><table><thead><tr><th>MID</th><th>Location</th><th>Transaction date</th><th>Rows</th><th>Total (<?= $BASIS ?>)</th><th>Expected bank date</th></tr></thead><tbody>
-      <?php foreach ($leftU as $u): ?><tr><td><?= $h($u['mid']) ?></td><td><?= $h($u['location']) ?></td><td><?= $h($dt($u['date'])) ?></td><td class="c"><?= $u['n'] ?></td><td class="n"><?= $num($u['total']) ?></td><td class="i"><?= $h($dt($u['date'])) ?> – <?= $h($dt(date('Y-m-d', strtotime($u['date'] . " +$DAYS days")))) ?></td></tr><?php endforeach; ?>
-    </tbody></table><?php else: ?><div class="note">None.</div><?php endif; ?>
+    <div class="tabs">
+        <?php foreach (['run' => ['fa-wand-magic-sparkles', 'Reconcile'], 'open' => ['fa-hourglass-half', 'Not reconciled'], 'saved' => ['fa-layer-group', 'Saved'], 'settings' => ['fa-gear', 'Settings']] as $k => $t): ?>
+        <a href="?<?= $h(http_build_query(['tab' => $k, 'from' => $from, 'to' => $to])) ?>" class="<?= $tab === $k ? 'on' : '' ?>"><i class="fa-solid <?= $t[0] ?>"></i> <?= $t[1] ?></a>
+        <?php endforeach; ?>
+    </div>
+
+    <?php if ($msg !== ''): ?><div class="alert ok"><?= $h($msg) ?></div><?php endif; ?>
+    <?php if ($err !== ''): ?><div class="alert err"><?= $h($err) ?>
+        <?php if (stripos($err, 'denied') !== false || stripos($err, 'could not reach') !== false): ?><br>This login cannot read the U Shop database. Add the U Shop database login to <code>config.php</code>
+        (<code>USHOP_DB_HOST</code>, <code>USHOP_DB_USER</code>, <code>USHOP_DB_PASS</code>, <code>USHOP_DB_NAME</code>) or enter it in <a href="?tab=settings"><b>Settings</b></a>.<?php endif; ?></div><?php endif; ?>
+
+<?php if ($tab === 'settings'): /* ═══════════ SETTINGS ═══════════ */ ?>
+    <form method="post" action="?tab=settings">
+        <input type="hidden" name="action" value="settings">
+        <div class="setcard">
+            <h3>Matching</h3>
+            <div class="muted">How a bank credit is matched with the U Shop settlements.</div>
+            <div class="setgrid">
+                <div><label class="f">Bank description text</label><input type="text" name="prefix" value="<?= $h($S['prefix']) ?>"></div>
+                <div><label class="f">Bank account</label><select name="account_id"><option value="0">All accounts</option><?php foreach ($ACCS as $a): ?><option value="<?= (int)$a['account_id'] ?>"<?= (int)$S['account_id'] === (int)$a['account_id'] ? ' selected' : '' ?>><?= $h(trim($a['bank_type'] . ' ' . $a['account_number'])) ?></option><?php endforeach; ?></select></div>
+                <div><label class="f">Days after the transaction date</label><input type="number" name="days" min="0" max="15" value="<?= $DAYS ?>"></div>
+                <div><label class="f">Amount tolerance (Rs)</label><input type="number" name="tol" min="0" step="0.01" value="<?= $h($TOL) ?>"></div>
+                <div class="wide"><label class="f">Compare the bank credit with</label><select name="basis"><option value="net"<?= $BASIS === 'net' ? ' selected' : '' ?>>Net of the settlement (amount − commission)</option><option value="amount"<?= $BASIS === 'amount' ? ' selected' : '' ?>>Gross amount of the settlement</option></select></div>
+            </div>
+        </div>
+        <div class="setcard">
+            <h3>U Shop database</h3>
+            <div class="muted">Used by <b>Get U Shop data</b>. <?php if (defined('USHOP_DB_NAME') && defined('USHOP_DB_USER')): ?>The login in <code>config.php</code> (USHOP_DB_*) is used — the fields below are not needed.<?php else: ?>Leave the user empty only when this login can read the U Shop database. Better: put <code>USHOP_DB_HOST</code>, <code>USHOP_DB_USER</code>, <code>USHOP_DB_PASS</code>, <code>USHOP_DB_NAME</code> in <code>config.php</code>.<?php endif; ?></div>
+            <div class="setgrid">
+                <div><label class="f">Database name</label><input type="text" name="ushop_db" value="<?= $h($S['ushop_db']) ?>"></div>
+                <div><label class="f">Host</label><input type="text" name="db_host" value="<?= $h($S['db_host']) ?>" placeholder="localhost"></div>
+                <div><label class="f">User</label><input type="text" name="db_user" value="<?= $h($S['db_user']) ?>" autocomplete="off" placeholder="empty = this connection"></div>
+                <div><label class="f">Password</label><input type="password" name="db_pass" value="" autocomplete="new-password" placeholder="<?= $S['db_pass'] !== '' ? 'saved — leave empty to keep it' : '' ?>"></div>
+            </div>
+        </div>
+        <?php if ($CAN_EDIT): ?><button class="btn btn-dark"><i class="fa-solid fa-floppy-disk"></i> Save settings</button><?php endif; ?>
+    </form>
+
+<?php else: ?>
+    <div class="setbar">
+        <span class="pill">Bank text: <?= $h($S['prefix']) ?></span><span class="pill">± Rs <?= $h($TOL) ?></span><span class="pill"><?= $DAYS ?> day(s) after</span><span class="pill"><?= $BASIS === 'net' ? 'Net (after commission)' : 'Gross amount' ?></span>
+        <span class="pill">U Shop rows: <?= (int)$last[1] ?> · <?= (int)$last[2] ?> open · received <?= $last[0] ? $h(date('d M Y H:i', strtotime($last[0]))) : 'never' ?></span>
+        <a class="setlink" href="?tab=settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    </div>
+    <form class="filters" method="get">
+        <input type="hidden" name="tab" value="<?= $h($tab) ?>">
+        <div><label class="f" for="from">Transaction date from</label><input type="date" id="from" name="from" value="<?= $h($from) ?>"></div>
+        <div><label class="f" for="to">Transaction date to</label><input type="date" id="to" name="to" value="<?= $h($to) ?>"></div>
+        <div><button class="btn btn-dark" type="submit" style="width:100%;justify-content:center;"><i class="fa-solid fa-magnifying-glass"></i> Show</button></div>
+        <?php if ($CAN_EDIT): ?><div><button class="btn btn-light" type="submit" form="syncF" style="width:100%;justify-content:center;" title="Copy the U Shop VISA settlement rows into this database"><i class="fa-solid fa-cloud-arrow-down"></i> Get U Shop data</button></div><?php endif; ?>
+    </form>
+    <form id="syncF" method="post" action="<?= $h($qs([])) ?>"><input type="hidden" name="action" value="sync"></form>
+
+    <div class="stats">
+        <div class="stat r"><div class="lbl">Open settlement rows</div><div class="val"><?= count($ROWS) ?></div><div class="cnt"><?= count($UNITS) ?> MID-day(s)</div></div>
+        <div class="stat r"><div class="lbl">Open rows total</div><div class="val"><?= $num(array_sum(array_map(function ($r) use ($BASIS) { return (float)$r[$BASIS]; }, $ROWS))) ?></div><div class="cnt"><?= $BASIS === 'net' ? 'net' : 'gross' ?> LKR</div></div>
+        <div class="stat"><div class="lbl">Open EDC bank credits</div><div class="val"><?= count($CRED) ?></div><div class="cnt">up to <?= $h($dt($bankTo)) ?></div></div>
+        <div class="stat"><div class="lbl">Open credits total</div><div class="val"><?= $num(array_sum(array_column($CRED, 'credit'))) ?></div><div class="cnt">LKR</div></div>
+        <div class="stat g"><div class="lbl"><?= $tab === 'saved' ? 'Saved matches' : 'Tallied now' ?></div><div class="val"><?= $tab === 'saved' ? count($SAVED) : count($PAIRS) ?></div><div class="cnt"><?= $tab === 'saved' ? 'in this range' : 'ready to save' ?></div></div>
+    </div>
+
+  <?php if ($tab === 'run'): $leftC = array_diff_key($CRED, $pairedC); $leftU = array_diff_key($UNITS, $pairedU); ?>
+    <h2><i class="fa-solid fa-link" style="color:#15803d"></i> Tallied <span class="count"><?= count($PAIRS) ?></span></h2>
+    <?php if (!$PAIRS): ?><div class="card"><div class="empty">Nothing tallied automatically for this range<?= !$ROWS ? ' — no open U Shop settlement rows (click <b>Get U Shop data</b>)' : '' ?>.</div></div>
+    <?php else: ?><div class="card"><table>
+        <thead><tr><th><input type="checkbox" id="allP" checked onclick="document.querySelectorAll('.pk').forEach(function(c){ c.checked = this.checked; }.bind(this)); usvCount();"></th><th>Bank date</th><th>Bank description</th><th class="num">Credit</th><th>MID</th><th>Settlement day(s)</th><th class="num">Rows</th><th class="num">Settlement total</th><th>Status</th></tr></thead>
+        <tbody><?php foreach ($PAIRS as $p): $c = $CRED[$p['cid']]; $ids = []; $tot = 0; $n = 0; $days = [];
+            foreach ($p['units'] as $k) { $ids = array_merge($ids, $UNITS[$k]['ids']); $tot += $UNITS[$k]['total']; $n += $UNITS[$k]['n']; $days[] = date('d M', strtotime($UNITS[$k]['date'])); } $df = round((float)$c['credit'] - $tot, 2); ?>
+            <tr><td><input type="checkbox" class="pk" data-cid="<?= (int)$p['cid'] ?>" data-rows="<?= $h(implode(',', $ids)) ?>" checked onchange="usvCount()"<?= $CAN_EDIT ? '' : ' disabled' ?>></td>
+                <td><?= $h($dt($c['transaction_date'])) ?></td><td><span class="desc"><?= $h($c['description']) ?></span></td><td class="num"><?= $num($c['credit']) ?></td><td><?= $h($UNITS[$p['units'][0]]['mid']) ?><div class="muted"><?= $h($UNITS[$p['units'][0]]['location']) ?></div></td>
+                <td><?= $h(implode(', ', $days)) ?><div class="muted"><?= $h($p['how']) ?></div></td><td class="num"><?= $n ?></td><td class="num"><?= $num($tot) ?></td>
+                <td><?= abs($df) < 0.005 ? '<span class="badge b-ok">Tallied</span>' : '<span class="' . ($df > 0 ? 'diff-pos' : 'diff-neg') . '">' . ($df > 0 ? '+' : '') . $num($df) . '</span>' ?></td></tr>
+        <?php endforeach; ?></tbody></table></div><?php endif; ?>
+
+    <h2><i class="fa-solid fa-building-columns" style="color:#b91c1c"></i> Bank EDC credits not tallied <span class="count"><?= count($leftC) ?></span></h2>
+    <?php if (!$leftC): ?><div class="card"><div class="empty">None.</div></div>
+    <?php else: ?><div class="card"><table>
+        <thead><tr><th>Bank date</th><th>Description</th><th class="num">Credit</th><th>MID read</th><th>Account</th><th style="text-align:right;">Action</th></tr></thead>
+        <tbody><?php foreach ($leftC as $cid => $c): ?><tr><td><?= $h($dt($c['transaction_date'])) ?></td><td><span class="desc"><?= $h($c['description']) ?></span></td><td class="num"><?= $num($c['credit']) ?></td><td><?= $h($c['mid'] ?: '—') ?></td><td class="muted"><?= $h($c['account_number']) ?></td>
+            <td style="text-align:right;"><?php if ($CAN_EDIT): ?><button type="button" class="btn btn-light btn-sm" onclick="usvManual(<?= (int)$cid ?>)"><i class="fa-solid fa-hand-pointer"></i> Reconcile</button><?php endif; ?></td></tr><?php endforeach; ?></tbody>
+    </table></div><?php endif; ?>
+
+    <h2><i class="fa-brands fa-cc-visa" style="color:#b91c1c"></i> U Shop settlements not tallied <span class="count"><?= count($leftU) ?></span></h2>
+    <?php if (!$leftU): ?><div class="card"><div class="empty">None.</div></div>
+    <?php else: ?><div class="card"><table>
+        <thead><tr><th>MID</th><th>Location</th><th>Transaction date</th><th class="num">Rows</th><th class="num">Total (<?= $BASIS ?>)</th><th>Bank credit expected</th></tr></thead>
+        <tbody><?php foreach ($leftU as $u): ?><tr><td><?= $h($u['mid']) ?></td><td><?= $h($u['location']) ?></td><td><?= $h($dt($u['date'])) ?></td><td class="num"><?= $u['n'] ?></td><td class="num"><?= $num($u['total']) ?></td>
+            <td class="muted"><?= $h($dt($u['date'])) ?> – <?= $h($dt(date('Y-m-d', strtotime($u['date'] . " +$DAYS days")))) ?></td></tr><?php endforeach; ?></tbody>
+    </table></div><?php endif; ?>
+
+    <?php if ($PAIRS && $CAN_EDIT): ?><div class="savebar"><div class="grow"><b id="usvSel"><?= count($PAIRS) ?></b> tallied match(es) ticked</div><button type="button" class="btn btn-dark" onclick="usvSaveAuto()"><i class="fa-solid fa-floppy-disk"></i> Save ticked</button></div><?php endif; ?>
 
   <?php elseif ($tab === 'open'): ?>
-    <h2 class="r"><i class="fa-brands fa-cc-visa"></i> U Shop settlement rows not reconciled — <?= count($ROWS) ?></h2>
-    <?php if ($ROWS): ?><table><thead><tr><th>Transaction date</th><th>MID</th><th>Location</th><th>Card</th><th>Terminal</th><th>Auth code</th><th>Invoice</th><th>Customer</th><th>Amount</th><th>Comm.</th><th>Net</th></tr></thead><tbody>
-      <?php foreach ($ROWS as $r): ?><tr><td><?= $h($dt($r['trx_date'])) ?></td><td><?= $h($r['mid']) ?></td><td><?= $h($r['location']) ?></td><td><?= $h($r['card_number']) ?></td><td><?= $h($r['terminal']) ?></td><td><?= $h($r['auth_code']) ?></td>
-        <td><?= $h($r['invoice_no']) ?></td><td><?= $h($r['customer']) ?></td><td class="n"><?= $num($r['amount']) ?></td><td class="n"><?= $num($r['comm']) ?></td><td class="n"><?= $num($r['net']) ?></td></tr><?php endforeach; ?>
-    </tbody></table><?php else: ?><div class="note">None in this range.</div><?php endif; ?>
-    <h2 class="r"><i class="fa-solid fa-building-columns"></i> EDC bank credits not reconciled — <?= count($CRED) ?></h2>
-    <?php if ($CRED): ?><table><thead><tr><th>Bank date</th><th>Description</th><th>Credit</th><th>MID read</th><th>Account</th><th></th></tr></thead><tbody>
-      <?php foreach ($CRED as $cid => $c): ?><tr><td><?= $h($dt($c['transaction_date'])) ?></td><td><?= $h($c['description']) ?></td><td class="n"><?= $num($c['credit']) ?></td><td><?= $h($c['mid'] ?: '—') ?></td><td class="i"><?= $h($c['account_number']) ?></td>
-        <td><?php if ($CAN_EDIT): ?><button class="btn sm" onclick="usvManual(<?= (int)$cid ?>)"><i class="fa-solid fa-hand-pointer"></i> Reconcile</button><?php endif; ?></td></tr><?php endforeach; ?>
-    </tbody></table><?php else: ?><div class="note">None in this range.</div><?php endif; ?>
+    <h2><i class="fa-brands fa-cc-visa" style="color:#b91c1c"></i> U Shop settlement rows not reconciled <span class="count"><?= count($ROWS) ?></span></h2>
+    <?php if (!$ROWS): ?><div class="card"><div class="empty">None in this range.</div></div>
+    <?php else: ?><div class="card"><table>
+        <thead><tr><th>Transaction date</th><th>MID</th><th>Location</th><th>Card</th><th>Terminal</th><th>Auth code</th><th>Invoice</th><th>Customer</th><th class="num">Amount</th><th class="num">Comm.</th><th class="num">Net</th></tr></thead>
+        <tbody><?php foreach ($ROWS as $r): ?><tr><td><?= $h($dt($r['trx_date'])) ?></td><td><?= $h($r['mid']) ?></td><td><?= $h($r['location']) ?></td><td><?= $h($r['card_number']) ?></td><td><?= $h($r['terminal']) ?></td><td><?= $h($r['auth_code']) ?></td>
+            <td><?= $h($r['invoice_no']) ?></td><td><?= $h($r['customer']) ?></td><td class="num"><?= $num($r['amount']) ?></td><td class="num"><?= $num($r['comm']) ?></td><td class="num"><?= $num($r['net']) ?></td></tr><?php endforeach; ?></tbody>
+    </table></div><?php endif; ?>
+    <h2><i class="fa-solid fa-building-columns" style="color:#b91c1c"></i> EDC bank credits not reconciled <span class="count"><?= count($CRED) ?></span></h2>
+    <?php if (!$CRED): ?><div class="card"><div class="empty">None in this range.</div></div>
+    <?php else: ?><div class="card"><table>
+        <thead><tr><th>Bank date</th><th>Description</th><th class="num">Credit</th><th>MID read</th><th>Account</th><th style="text-align:right;">Action</th></tr></thead>
+        <tbody><?php foreach ($CRED as $cid => $c): ?><tr><td><?= $h($dt($c['transaction_date'])) ?></td><td><span class="desc"><?= $h($c['description']) ?></span></td><td class="num"><?= $num($c['credit']) ?></td><td><?= $h($c['mid'] ?: '—') ?></td><td class="muted"><?= $h($c['account_number']) ?></td>
+            <td style="text-align:right;"><?php if ($CAN_EDIT): ?><button type="button" class="btn btn-light btn-sm" onclick="usvManual(<?= (int)$cid ?>)"><i class="fa-solid fa-hand-pointer"></i> Reconcile</button><?php endif; ?></td></tr><?php endforeach; ?></tbody>
+    </table></div><?php endif; ?>
 
   <?php else: ?>
-    <h2 class="g"><i class="fa-solid fa-list-check"></i> Saved matches — <?= count($SAVED) ?> (bank date <?= $h($dt($from)) ?> – <?= $h($dt($bankTo)) ?>)</h2>
-    <?php if ($SAVED): ?><table><thead><tr><th>Bank date</th><th>Bank description</th><th>Credit</th><th>MID</th><th>Rows</th><th>Settlement total</th><th>Difference</th><th>How</th><th>Remark</th><th>By</th><th></th></tr></thead><tbody>
-      <?php foreach ($SAVED as $id => $m): ?>
-        <tr class="grp"><td><?= $h($dt($m['bank_date'])) ?></td><td><?= $h($m['description']) ?></td><td class="n"><?= $num($m['bank_amount']) ?></td><td><?= $h($m['mid']) ?></td><td class="c"><?= count($m['rows']) ?></td><td class="n"><?= $num($m['rows_total']) ?></td>
-          <td class="n <?= abs((float)$m['diff']) < 0.005 ? 'okc' : 'neg' ?>"><?= $num($m['diff']) ?></td><td class="i"><?= $h($m['method']) ?></td><td><?= $h($m['remark']) ?></td><td class="i"><?= $h($m['created_by']) ?> · <?= $h(date('d M H:i', strtotime($m['created_at']))) ?></td>
-          <td><?php if ($CAN_DEL): ?><button class="btn del sm" onclick="usvDel(<?= (int)$id ?>)"><i class="fa-solid fa-trash"></i> Delete</button><?php endif; ?></td></tr>
-        <?php foreach ($m['rows'] as $r): ?><tr class="sub"><td></td><td><?= $h($dt($r['trx_date'])) ?> · card <?= $h($r['card_number']) ?> · auth <?= $h($r['auth_code']) ?><?= $r['invoice_no'] ? ' · ' . $h($r['invoice_no']) : '' ?></td><td></td><td></td><td></td><td class="n"><?= $num($r[$BASIS]) ?></td><td colspan="5"></td></tr><?php endforeach; ?>
-      <?php endforeach; ?>
-    </tbody></table><?php else: ?><div class="note">No saved matches in this range.</div><?php endif; ?>
+    <h2><i class="fa-solid fa-layer-group" style="color:#0f766e"></i> Saved matches <span class="count"><?= count($SAVED) ?></span> <span class="muted">bank date <?= $h($dt($from)) ?> – <?= $h($dt($bankTo)) ?></span></h2>
+    <?php if (!$SAVED): ?><div class="card"><div class="empty">No saved matches in this range.</div></div>
+    <?php else: ?><div class="card"><table>
+        <thead><tr><th>Bank date</th><th>Bank description</th><th class="num">Credit</th><th>MID</th><th class="num">Rows</th><th class="num">Settlement total</th><th>Status</th><th>Saved</th><th style="text-align:right;">Action</th></tr></thead>
+        <tbody><?php foreach ($SAVED as $id => $m): ?>
+            <tr><td><?= $h($dt($m['bank_date'])) ?></td><td><span class="desc"><?= $h($m['description']) ?></span><?= $m['remark'] !== '' && $m['remark'] !== null ? '<div class="muted">' . $h($m['remark']) . '</div>' : '' ?></td><td class="num"><?= $num($m['bank_amount']) ?></td><td><?= $h($m['mid']) ?></td>
+                <td class="num"><?= count($m['rows']) ?></td><td class="num"><?= $num($m['rows_total']) ?></td>
+                <td><?= abs((float)$m['diff']) < 0.005 ? '<span class="badge b-ok">Tallied</span>' : '<span class="' . ((float)$m['diff'] > 0 ? 'diff-pos' : 'diff-neg') . '">' . ((float)$m['diff'] > 0 ? '+' : '') . $num($m['diff']) . '</span>' ?> <span class="badge <?= $m['method'] === 'manual' ? 'b-man' : 'b-auto' ?>"><?= $h($m['method']) ?></span></td>
+                <td class="muted"><?= $h($m['created_by']) ?><br><?= $h(date('d M Y H:i', strtotime($m['created_at']))) ?></td>
+                <td style="text-align:right;"><?php if ($CAN_DEL): ?><button type="button" class="btn btn-danger btn-sm" onclick="usvDel(<?= (int)$id ?>)"><i class="fa-solid fa-trash"></i> Delete</button><?php endif; ?></td></tr>
+            <?php foreach ($m['rows'] as $r): ?><tr class="sub"><td></td><td colspan="4"><?= $h($dt($r['trx_date'])) ?> · card <?= $h($r['card_number']) ?> · auth <?= $h($r['auth_code']) ?><?= $r['invoice_no'] ? ' · ' . $h($r['invoice_no']) : '' ?><?= $r['customer'] ? ' · ' . $h($r['customer']) : '' ?></td><td class="num"><?= $num($r[$BASIS]) ?></td><td colspan="3"></td></tr><?php endforeach; ?>
+        <?php endforeach; ?></tbody>
+    </table></div><?php endif; ?>
   <?php endif; ?>
-    <div class="note">A bank credit is matched when its description has "<?= $h($S['prefix']) ?>" and the MID of the U Shop settlement, its date is on the transaction date or up to <?= $DAYS ?> day(s) after it,
-      and its amount equals the <?= $BASIS === 'net' ? 'net (amount − commission)' : 'gross amount' ?> of the settlement rows of that MID and day — or of several days together — within Rs <?= $h($TOL) ?>.
-      U Shop data source: <?= $h($srcHow) ?>.</div>
-  </div>
+<?php endif; ?>
+
+    <!-- manual reconcile -->
+    <div class="modal" id="mM" hidden>
+        <div class="dialog">
+            <div class="dhead"><h3><i class="fa-solid fa-hand-pointer"></i> Reconcile bank credit</h3><button type="button" class="xbtn" onclick="usvClose()" aria-label="Close">×</button></div>
+            <div class="dbody">
+                <div class="mr-dep" id="mMinfo"></div>
+                <div class="mr-filter">
+                    <div><label class="f">Show</label><select id="mMf" onchange="usvRows()"><option value="mid">Same MID</option><option value="all">All MIDs</option></select></div>
+                    <label class="chk"><input type="checkbox" id="mMd" checked onchange="usvRows()"> Near the bank date only</label>
+                    <div class="grow"><label class="f">Remark</label><input type="text" id="mMr" placeholder="optional (e.g. commission / bank charge)"></div>
+                </div>
+                <div class="card mr-list"><table>
+                    <thead><tr><th></th><th>Transaction date</th><th>MID</th><th>Location</th><th>Card</th><th>Auth</th><th>Invoice</th><th class="num"><?= $BASIS === 'net' ? 'Net' : 'Amount' ?></th></tr></thead>
+                    <tbody id="mMrows"></tbody>
+                </table></div>
+            </div>
+            <div class="dfoot">
+                <div class="tally"><div><span class="muted">Bank credit</span><b id="tB">0.00</b></div><div><span class="muted">Ticked rows</span><b id="tR">0.00</b></div><div><span class="muted">Difference</span><b id="tD">0.00</b></div></div>
+                <button type="button" class="btn btn-light" onclick="usvClose()">Cancel</button>
+                <button type="button" class="btn btn-dark" onclick="usvSaveManual()"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+            </div>
+        </div>
+    </div>
 </div>
-
-<!-- manual reconcile -->
-<div class="mdl" id="mM"><div class="mbox">
-  <div class="tb"><h1 id="mMt">Reconcile bank credit</h1><button class="btn" onclick="usvClose()"><i class="fa-solid fa-xmark"></i></button></div>
-  <div class="bar"><label>Show</label><select id="mMf" onchange="usvRows()"><option value="mid">same MID</option><option value="all">all MIDs</option></select>
-    <label><input type="checkbox" id="mMd" checked onchange="usvRows()"> near the bank date only</label><span class="sp"></span><span class="tally" id="mMtally"></span></div>
-  <div class="mbody"><table style="width:100%"><thead><tr><th></th><th>Transaction date</th><th>MID</th><th>Location</th><th>Card</th><th>Auth</th><th>Invoice</th><th><?= $h($BASIS) ?></th></tr></thead><tbody id="mMrows"></tbody></table></div>
-  <div class="bar" style="border-top:1px solid #a7a9ad;border-bottom:0"><label>Remark</label><input id="mMr" style="flex:1" placeholder="optional (e.g. commission difference)"><button class="btn" onclick="usvClose()">Cancel</button><button class="btn pri" onclick="usvSaveManual()"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
-</div></div>
-
-<!-- settings -->
-<div class="mdl" id="mS"><div class="mbox" style="width:min(760px,100%)">
-  <div class="tb"><h1><i class="fa-solid fa-gear"></i> Settings</h1><button class="btn" onclick="document.getElementById('mS').classList.remove('on')"><i class="fa-solid fa-xmark"></i></button></div>
-  <form method="post" action="<?= $h($qs([])) ?>"><input type="hidden" name="action" value="settings">
-    <div class="mf">
-      <label>Bank description text <input name="prefix" value="<?= $h($S['prefix']) ?>"></label>
-      <label>Days after the transaction date <input name="days" type="number" min="0" max="15" value="<?= $DAYS ?>"></label>
-      <label>Amount tolerance (Rs) <input name="tol" type="number" min="0" step="0.01" value="<?= $h($TOL) ?>"></label>
-      <label>Compare with <select name="basis"><option value="net"<?= $BASIS === 'net' ? ' selected' : '' ?>>Net (amount − commission)</option><option value="amount"<?= $BASIS === 'amount' ? ' selected' : '' ?>>Gross amount</option></select></label>
-      <label>Bank account <select name="account_id"><option value="0">All accounts</option><?php foreach ($ACCS as $a): ?><option value="<?= (int)$a['account_id'] ?>"<?= (int)$S['account_id'] === (int)$a['account_id'] ? ' selected' : '' ?>><?= $h(trim($a['bank_type'] . ' ' . $a['account_number'])) ?></option><?php endforeach; ?></select></label>
-    </div>
-    <div class="mf" style="border-top:1px solid #c9c9c4">
-      <label>U Shop database name <input name="ushop_db" value="<?= $h($S['ushop_db']) ?>"></label>
-      <label>U Shop DB host <input name="db_host" value="<?= $h($S['db_host']) ?>" placeholder="localhost"></label>
-      <label>U Shop DB user <input name="db_user" value="<?= $h($S['db_user']) ?>" placeholder="empty = this connection" autocomplete="off"></label>
-      <label>U Shop DB password <input name="db_pass" type="password" value="" placeholder="<?= $S['db_pass'] !== '' ? 'saved — empty keeps it' : '' ?>" autocomplete="new-password"></label>
-    </div>
-    <div class="note" style="padding:0 8px">Leave the user empty when this login can read the U Shop database (same server). Or set USHOP_DB_HOST / USHOP_DB_USER / USHOP_DB_PASS / USHOP_DB_NAME in config.php (used first).</div>
-    <div class="bar" style="border-top:1px solid #a7a9ad;border-bottom:0"><span class="sp"></span><button type="button" class="btn" onclick="document.getElementById('mS').classList.remove('on')">Cancel</button><?php if ($CAN_EDIT): ?><button class="btn pri"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button><?php endif; ?></div>
-  </form>
-</div></div>
 
 <script>
 var USV_CRED = <?= json_encode(array_map(function ($c) { return ['d' => $c['transaction_date'], 'desc' => $c['description'], 'a' => (float)$c['credit'], 'mid' => $c['mid']]; }, $CRED), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
@@ -391,6 +482,7 @@ function dig(s){ return String(s || '').replace(/\D+/g, ''); }
 function midEq(a, b){ a = dig(a); b = dig(b); if (!a || !b) return false; return a === b || a.slice(-b.length) === b || b.slice(-a.length) === a; }
 function post(data){ var fd = new FormData(); Object.keys(data).forEach(function(k){ fd.append(k, data[k]); }); return fetch(location.href, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); }); }
 function done(j){ alert(j.msg || (j.ok ? 'Saved.' : 'Could not save.')); if (j.ok) location.reload(); }
+function usvCount(){ var e = document.getElementById('usvSel'); if (e) e.textContent = document.querySelectorAll('.pk:checked').length; }
 function usvSaveAuto(){
   var items = [].filter.call(document.querySelectorAll('.pk'), function(c){ return c.checked; }).map(function(c){ return {cid: +c.dataset.cid, rows: c.dataset.rows.split(',').map(Number), m: 'auto'}; });
   if (!items.length) { alert('Tick the matches to save.'); return; }
@@ -398,9 +490,9 @@ function usvSaveAuto(){
 }
 function usvManual(cid){
   USV_CID = cid; var c = USV_CRED[cid];
-  document.getElementById('mMt').textContent = 'Reconcile ' + c.d + ' · Rs ' + fmt(c.a) + ' · ' + c.desc;
+  document.getElementById('mMinfo').innerHTML = '<div><span class="muted">Bank date</span><b>' + esc(c.d) + '</b></div><div><span class="muted">Credit</span><b>' + fmt(c.a) + '</b></div><div><span class="muted">MID read</span><b>' + esc(c.mid || '—') + '</b></div><div><span class="muted">Description</span><b style="font-size:12px">' + esc(c.desc) + '</b></div>';
   document.getElementById('mMf').value = c.mid ? 'mid' : 'all'; document.getElementById('mMr').value = '';
-  usvRows(); document.getElementById('mM').classList.add('on');
+  usvRows(); document.getElementById('mM').hidden = false;
 }
 function usvRows(){
   var c = USV_CRED[USV_CID], f = document.getElementById('mMf').value, near = document.getElementById('mMd').checked, cd = new Date(c.d + 'T00:00:00');
@@ -410,15 +502,16 @@ function usvRows(){
     return true;
   });
   document.getElementById('mMrows').innerHTML = list.length ? list.map(function(r){
-    return '<tr><td class="c"><input type="checkbox" class="mk" value="' + r.id + '" data-v="' + r.v + '" onchange="usvTally()"></td><td>' + esc(r.d) + '</td><td>' + esc(r.mid) + '</td><td>' + esc(r.loc) + '</td><td>' + esc(r.card) + '</td><td>' + esc(r.auth) + '</td><td>' + esc(r.inv) + '</td><td class="n">' + fmt(r.v) + '</td></tr>';
-  }).join('') : '<tr><td colspan="8" class="i" style="text-align:center;padding:10px">No open settlement rows — change the filter.</td></tr>';
+    return '<tr onclick="if(event.target.tagName!==\'INPUT\'){var k=this.querySelector(\'.mk\');k.checked=!k.checked;usvTally();}"><td><input type="checkbox" class="mk" value="' + r.id + '" data-v="' + r.v + '" onchange="usvTally()"></td><td>' + esc(r.d) + '</td><td>' + esc(r.mid) + '</td><td>' + esc(r.loc) + '</td><td>' + esc(r.card) + '</td><td>' + esc(r.auth) + '</td><td>' + esc(r.inv) + '</td><td class="num">' + fmt(r.v) + '</td></tr>';
+  }).join('') : '<tr><td colspan="8"><div class="empty">No open settlement rows — change the filter.</div></td></tr>';
   usvTally();
 }
 function usvTally(){
-  var c = USV_CRED[USV_CID], s = 0, n = 0; document.querySelectorAll('.mk:checked').forEach(function(k){ s += +k.dataset.v; n++; });
-  var d = Math.round((c.a - s) * 100) / 100, t = document.getElementById('mMtally');
-  t.className = 'tally ' + (n && Math.abs(d) <= USV_TOL + 0.0001 ? 'ok' : 'bad');
-  t.textContent = n + ' row(s) Rs ' + fmt(s) + ' · bank Rs ' + fmt(c.a) + ' · difference Rs ' + fmt(d);
+  var c = USV_CRED[USV_CID], s = 0, n = 0;
+  document.querySelectorAll('.mk').forEach(function(k){ k.closest('tr').classList.toggle('pick', k.checked); if (k.checked) { s += +k.dataset.v; n++; } });
+  var d = Math.round((c.a - s) * 100) / 100;
+  document.getElementById('tB').textContent = fmt(c.a); document.getElementById('tR').textContent = fmt(s) + ' (' + n + ')';
+  var td = document.getElementById('tD'); td.textContent = fmt(d); td.className = n && Math.abs(d) <= USV_TOL + 0.0001 ? 'ok' : 'bad';
 }
 function usvSaveManual(){
   var rows = [].map.call(document.querySelectorAll('.mk:checked'), function(k){ return +k.value; });
@@ -428,8 +521,8 @@ function usvSaveManual(){
   if (Math.abs(d) > USV_TOL + 0.0001 && !confirm('The amounts differ by Rs ' + fmt(d) + '. Save anyway?')) return;
   post({action: 'save', items: JSON.stringify([{cid: USV_CID, rows: rows, m: 'manual', remark: rm}])}).then(done).catch(function(){ alert('Could not save (network / session).'); });
 }
-function usvClose(){ document.getElementById('mM').classList.remove('on'); }
+function usvClose(){ document.getElementById('mM').hidden = true; }
 function usvDel(id){ if (!confirm('Delete this match? The settlement rows and the bank line become open again.')) return; post({action: 'delete', id: id}).then(done).catch(function(){ alert('Could not delete (network / session).'); }); }
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { usvClose(); document.getElementById('mS').classList.remove('on'); } });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') usvClose(); });
 </script>
-</body></html>
+<?php include 'footer.php'; ?>
