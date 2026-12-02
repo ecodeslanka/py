@@ -1,0 +1,10 @@
+<%- include('../partials/portal-top') %>
+<div style="max-width:980px">
+  <div style="position:relative;padding-top:56.25%;border-radius:20px;overflow:hidden;background:#000;box-shadow:var(--shadow)">
+    <iframe src="https://www.youtube-nocookie.com/embed/<%= yt %>?rel=0&modestbranding=1" title="<%= m.title %>" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  </div>
+  <h2 class="mt"><%= m.title %></h2>
+  <p class="muted"><%= h.monthLabel(m.month) %> · <%= st.class_name %></p>
+  <a href="/portal/class/<%= m.month %>" class="btn ghost"><i data-lucide="arrow-left"></i>Back to <%= h.monthLabel(m.month) %></a>
+</div>
+<%- include('../partials/portal-bottom') %>

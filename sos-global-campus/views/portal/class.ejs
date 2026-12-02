@@ -1,0 +1,20 @@
+<%- include('../partials/portal-top') %>
+<section class="hero mb">
+  <img class="petal" src="/img/mark-white.png" alt="">
+  <div class="kicker"><%= st.class_type %> class<%= st.branch_name ? ' · ' + st.branch_name : '' %></div>
+  <h2 style="font-size:1.6rem;margin:4px 0"><%= st.class_name %></h2>
+  <div class="row small" style="opacity:.9;gap:14px"><% if (st.schedule) { %><span><i data-lucide="clock" style="width:14px;height:14px;vertical-align:-2px"></i> <%= st.schedule %></span><% } %><span>Joined <%= st.class_joined ? h.fmtDate(st.class_joined) : h.monthLabel(st.class_start) %></span><span>LKR <%= h.money(st.monthly_fee) %>/month</span></div>
+</section>
+<% if (!led.courseOk) { const ef = led.items.find(i => !i.past && (i.type === 'admission' || i.type === 'course') && i.status === 'unpaid'); %><a class="lock mb" href="/portal/payments"><div class="ic"><i data-lucide="lock"></i></div><div class="grow"><b>Pay the <%= ef ? ef.label.toLowerCase() : 'entry fee' %> to unlock your class</b><div class="small soft">LKR <%= h.money(ef ? ef.amount : 0) %> one-time fee</div></div><i data-lucide="chevron-right"></i></a>
+<% } else { const g = led.items.find(i => i.grace && !i.past); if (g) { %><a class="lock mb" href="/portal/payments" style="background:linear-gradient(135deg,var(--warn-bg),#fff);border-color:#EED9B5"><div class="ic" style="background:var(--warn)"><i data-lucide="clock"></i></div><div class="grow"><b><%= g.label %> is open until <%= h.fmtDate(g.dueDate) %></b><div class="small soft">Pay before the due date to keep your class unlocked.</div></div><span class="btn clay sm">Pay</span></a><% } } %>
+<h3>Months</h3>
+<div class="months">
+<% months.forEach(m => { const open = led.access.has(m.month);
+     const tag = m.status === 'paid' ? ['paid','Paid'] : m.status === 'waived' ? ['waived','Cleared'] : m.status === 'pending' ? ['pending','Approval pending'] : m.grace ? ['warn','Pay by ' + h.fmtDate(m.dueDate).slice(0,6)] : ['overdue','Locked · unpaid']; %>
+  <a href="/portal/class/<%= m.month %>" class="mtile <%= open ? '' : 'locked' %> <%= m.month === h.currentMonth() ? 'cur' : '' %>">
+    <div class="row between"><span class="m"><%= h.monthLabel(m.month, true) %></span><i data-lucide="<%= open ? 'unlock' : 'lock' %>" style="color:<%= open ? 'var(--ok)' : 'var(--muted)' %>"></i></div>
+    <span class="badge <%= tag[0] %>" style="text-transform:none"><%= tag[1] %></span>
+  </a>
+<% }) %>
+</div>
+<%- include('../partials/portal-bottom') %>

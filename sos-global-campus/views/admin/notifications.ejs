@@ -1,0 +1,48 @@
+<%- include('../partials/admin-top') %>
+<div class="grid g-side">
+  <form class="card pad-lg" method="post" action="/admin/notifications/send" enctype="multipart/form-data">
+    <h3>New notification</h3>
+    <p class="small muted">Shows inside the student portal, pops up live, and is sent as a push notification to <b><%= subs %></b> student device(s) with notifications enabled.</p>
+    <div class="field"><label>Send to</label>
+      <select name="audience" id="aud">
+        <% if (!user.branch_id) { %><option value="all">All students</option><option value="online">All online students</option><option value="physical">All physical students</option><% } %>
+        <option value="branch" <%= pre.audience==='branch'?'selected':'' %>>One branch</option>
+        <option value="class" <%= pre.audience==='class'?'selected':'' %>>One class</option>
+        <option value="student" <%= pre.audience==='student'?'selected':'' %>>One student</option>
+        <option value="staff">Staff (admin users)</option>
+      </select></div>
+    <div class="field aud-opt" data-aud="branch"><label>Branch</label><select name="branch_id"><% branches.filter(b => !user.branch_id || b.id===user.branch_id).forEach(b => { %><option value="<%= b.id %>"><%= b.name %> (<%= b.code %>)</option><% }) %></select></div>
+    <div class="field aud-opt" data-aud="class"><label>Class</label><select name="class_id"><% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(pre.class_id)===String(c.id)?'selected':'' %>><%= c.name %> (<%= c.class_type %>)</option><% }) %></select></div>
+    <div class="field aud-opt" data-aud="student"><label>Student ID</label><input type="text" name="student_code" value="<%= pre.student_code||'' %>" placeholder="AV001" style="text-transform:uppercase"></div>
+    <div class="field"><label>Title *</label><input type="text" name="title" required maxlength="120" placeholder="e.g. Class cancelled this Saturday"></div>
+    <div class="field"><label>Message</label><textarea name="body" rows="4" placeholder="Write your message…"></textarea></div>
+    <div class="field"><label>Image / banner <span class="muted">(optional, shown as banner on student home)</span></label><input type="file" name="image" accept="image/*" data-img-preview="#bp"><div id="bp" class="preview hidden"></div></div>
+    <div class="field"><label>Link (optional)</label><input type="text" name="link" placeholder="/portal/payments or https://…"></div>
+    <div class="card flat" style="background:var(--surface-2);padding:12px 14px;margin-bottom:14px">
+      <b class="small">Also send via</b>
+      <label class="check"><input type="checkbox" name="ch_sms" value="1">SMS (Dialog) <span class="muted small">— charges apply per SMS</span></label>
+      <label class="check"><input type="checkbox" name="ch_wa" value="1">WhatsApp <span class="muted small">— sent one by one with a gap (daily limit <%= S.wa_daily_limit || 50 %>), starting with "Hi &lt;name&gt;"</span></label>
+    </div>
+    <button class="btn lg block"><i data-lucide="send"></i>Send notification</button>
+  </form>
+  <div class="stack">
+    <div class="card"><div class="card-h"><h3>Sent</h3></div>
+      <div class="notes">
+      <% rows.forEach(n => { %>
+        <div class="n">
+          <span class="ic"><i data-lucide="<%= n.audience==='all'?'globe':n.audience==='branch'?'map-pin':n.audience==='class'?'book-open':n.audience==='student'?'user':n.audience==='staff'?'shield':'users' %>"></i></span>
+          <div class="b"><div class="row between"><b><%= n.title %></b><form method="post" action="/admin/notifications/<%= n.id %>/delete" data-confirm="Delete?"><button class="btn ghost sm" style="height:28px;padding:0 8px"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form></div>
+            <div class="small muted"><span class="badge"><%= n.audience %><%= n.target_name ? ': ' + n.target_name : '' %></span> · <%= h.timeAgo(n.created_at) %> · <%= n.read_count %> read<%= n.sender ? ' · by ' + n.sender : '' %></div>
+            <% if (n.body) { %><div class="small soft mt-s"><%= n.body.slice(0,160) %></div><% } %>
+            <% if (n.image) { %><div class="img"><img src="<%= n.image %>" alt=""></div><% } %></div>
+        </div>
+      <% }) %>
+      <% if (!rows.length) { %><div class="empty">Nothing sent yet</div><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const aud=document.getElementById('aud');function syncAud(){document.querySelectorAll('.aud-opt').forEach(e=>e.classList.toggle('hidden',e.dataset.aud!==aud.value))}aud.onchange=syncAud;syncAud();
+</script>
+<%- include('../partials/admin-bottom') %>

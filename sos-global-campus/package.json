@@ -1,0 +1,30 @@
+{
+  "name": "sos-global-campus",
+  "version": "1.9.0",
+  "description": "SOS Global Campus - Student, Class, Payment & Notification Management System",
+  "main": "app.js",
+  "private": true,
+  "scripts": {
+    "start": "node app.js",
+    "postinstall": "node scripts/copy-vendor.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-mysql-session": "^3.0.3",
+    "express-session": "^1.19.0",
+    "html5-qrcode": "^2.3.8",
+    "lucide": "^1.84.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.26.0",
+    "nodemailer": "^6.10.1",
+    "qrcode": "^1.5.4",
+    "web-push": "^3.6.7"
+  }
+}

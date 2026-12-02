@@ -1,0 +1,17 @@
+<%- include('../partials/portal-top') %>
+<% const pct = g.max ? Math.round(g.score / g.max * 100) : 0; const passed = e.pass_pct != null ? pct >= Number(e.pass_pct) : null; %>
+<section class="hero mb"><img class="petal" src="/img/mark-white.png" alt="">
+  <div class="row between" style="align-items:flex-start;gap:16px">
+    <div><div class="kicker"><%= e.category || 'Practice test' %></div><h2 style="margin:4px 0;font-size:1.5rem"><%= e.title %></h2>
+      <div style="opacity:.85" class="small">Submitted <%= h.fmtDateTime(a.submitted_at) %></div></div>
+    <div style="text-align:right"><div style="font-family:var(--font-head);font-size:2.4rem;font-weight:700;line-height:1"><%= pct %>%</div><div style="opacity:.85"><%= g.score %> / <%= g.max %> marks</div></div>
+  </div>
+  <div class="row mt" style="gap:8px">
+    <% if (g.needsMarking) { %><span class="badge" style="background:rgba(255,255,255,.2);color:#fff">Writing is waiting for your teacher</span><% } else if (passed != null) { %><span class="badge" style="background:<%= passed ? 'var(--ok)' : 'var(--clay)' %>;color:#fff"><%= passed ? 'Passed 🎉' : 'Below the pass mark (' + Number(e.pass_pct) + '%)' %></span><% } %>
+    <a class="btn white sm" href="/portal/practice"><i data-lucide="list"></i>All tests</a>
+    <% if (canRetry) { %><form method="post" action="/portal/practice/<%= e.id %>/start" data-confirm="Start a new attempt?"><button class="btn clay sm"><i data-lucide="rotate-ccw"></i>Try again</button></form><% } %>
+  </div>
+</section>
+<% if (!showKey) { %><div class="card flat mb" style="background:var(--surface-2)"><div class="small soft"><i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px"></i> <%= e.show_answers === 'after_close' ? 'Correct answers will be shown after the test closes' + (e.closes_at ? ' (' + h.fmtDateTime(e.closes_at) + ')' : '') + '.' : 'Correct answers are not shown for this test.' %></div></div><% } %>
+<%- include('../practice/review', { e, g, answers: a.answers, showKey, marking: false, P, a }) %>
+<%- include('../partials/portal-bottom') %>

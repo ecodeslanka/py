@@ -1,0 +1,13 @@
+<%- include('partials/head') %>
+<body>
+<div style="min-height:100vh;display:grid;place-items:center;padding:24px">
+  <div class="card pad-lg" style="max-width:460px;text-align:center">
+    <div class="empty" style="padding:10px"><div class="ic"><i data-lucide="compass"></i></div></div>
+    <h2><%= title %></h2>
+    <p class="soft"><%= message %></p>
+    <p class="muted small">Error code: SOS-<%= typeof code !== 'undefined' ? code : 'ERR' %></p>
+    <a class="btn" href="/"><i data-lucide="home"></i>Go home</a>
+  </div>
+</div>
+<script src="/vendor/lucide.min.js"></script><script>lucide.createIcons()</script>
+</body></html>

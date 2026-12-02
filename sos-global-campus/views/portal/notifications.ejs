@@ -1,0 +1,22 @@
+<%- include('../partials/portal-top') %>
+<div data-mark-read style="max-width:780px">
+  <div class="card flat hidden mb" data-push-card style="background:var(--teal-50);border-color:var(--teal-100)">
+    <div class="row"><i data-lucide="bell-ring" style="color:var(--teal)"></i><div class="grow"><b>Get push notifications</b><div class="small soft">On iPhone: Share → Add to Home Screen, then open the app and tap Enable.</div></div><button class="btn sm" data-enable-push>Enable</button></div>
+  </div>
+  <% if (!items.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="bell-off"></i></div>No notifications yet</div></div><% } %>
+  <div class="notes">
+  <% items.forEach(n => { %>
+    <div class="n <%= n.is_read ? '' : 'unread' %> <%= focus === n.id ? 'focus' : '' %>" id="n<%= n.id %>">
+      <span class="ic"><i data-lucide="<%= n.category==='payment'?'receipt':n.category==='class'?'book-open':n.category==='welcome'?'party-popper':'megaphone' %>"></i></span>
+      <div class="b">
+        <div class="row between"><b><%= n.title %></b><small class="muted"><%= h.timeAgo(n.created_at) %></small></div>
+        <% if (n.body) { %><div class="soft" style="white-space:pre-line"><%= n.body %></div><% } %>
+        <% if (n.image) { %><div class="img"><img src="<%= n.image %>" alt=""></div><% } %>
+        <% if (n.link) { %><a class="btn soft sm mt-s" href="<%= n.link %>">Open <i data-lucide="arrow-right"></i></a><% } %>
+      </div>
+    </div>
+  <% }) %>
+  </div>
+</div>
+<% if (focus) { %><script>document.getElementById('n<%= focus %>')?.scrollIntoView({behavior:'smooth',block:'center'})</script><% } %>
+<%- include('../partials/portal-bottom') %>

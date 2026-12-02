@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install · SOS Global Campus</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css"><link rel="icon" href="/img/favicon.png"></head>
+<body>
+<div class="auth">
+  <aside class="art">
+    <img class="petal" src="/img/mark-white.png" alt="">
+    <img class="logo" src="/img/logo-white.png" alt="SOS Global Campus">
+    <div><h1>Let's set up your campus system</h1><p>Connect your Hostinger MySQL database and create the first administrator. This takes about a minute.</p></div>
+    <div></div>
+  </aside>
+  <section class="panel"><div class="box wide">
+    <div class="mlogo"><img src="/img/logo-white.png" alt=""><p>Installation</p></div>
+    <div class="card pad-lg">
+    <% if (done) { %>
+      <div class="empty"><div class="ic"><i data-lucide="party-popper"></i></div><h2><%= typeof justDone !== 'undefined' ? 'Installation complete!' : 'Already installed' %></h2>
+      <p>Sign in with the administrator account, then open <b>Settings</b> to add your logo, SMS (Dialog), WhatsApp, Zoom and PayHere details.</p>
+      <a class="btn lg" href="/login"><i data-lucide="log-in"></i>Go to login</a></div>
+    <% } else { %>
+      <h2>Install</h2>
+      <% if (error) { %><div class="flash error"><i data-lucide="alert-circle"></i><div><%= error %></div></div><% } %>
+      <form method="post">
+        <% if (!envDb) { %>
+        <h4 class="mt-s">1 · MySQL database <span class="muted small">(hPanel → Databases → MySQL)</span></h4>
+        <div class="grid g2" style="gap:12px">
+          <div class="field"><label>DB host</label><input type="text" name="db_host" value="<%= v.db_host||'localhost' %>" required></div>
+          <div class="field"><label>Port</label><input type="number" name="db_port" value="<%= v.db_port||3306 %>"></div>
+          <div class="field"><label>Database name</label><input type="text" name="db_name" value="<%= v.db_name||'' %>" placeholder="u123456789_sos" required></div>
+          <div class="field"><label>Database user</label><input type="text" name="db_user" value="<%= v.db_user||'' %>" placeholder="u123456789_admin" required></div>
+        </div>
+        <div class="field"><label>Database password</label><input type="password" name="db_pass" required></div>
+        <% } else { %><div class="flash info"><i data-lucide="database"></i><div>Database details were found in environment variables.</div></div><% } %>
+        <h4 class="mt">2 · Website</h4>
+        <div class="grid g2" style="gap:12px">
+          <div class="field"><label>Institute name</label><input type="text" name="institute_name" value="<%= v.institute_name||'SOS Global Campus' %>"></div>
+          <div class="field"><label>Public URL</label><input type="url" name="app_url" value="<%= v.app_url||'' %>" placeholder="https://portal.sosglobalcampus.com"></div>
+        </div>
+        <h4 class="mt">3 · Administrator</h4>
+        <div class="grid g2" style="gap:12px">
+          <div class="field"><label>Full name</label><input type="text" name="admin_name" value="<%= v.admin_name||'' %>" required></div>
+          <div class="field"><label>Username</label><input type="text" name="admin_user" value="<%= v.admin_user||'admin' %>" required></div>
+        </div>
+        <div class="field"><label>Password (min 6)</label><input type="password" name="admin_pass" minlength="6" required></div>
+        <label class="check"><input type="checkbox" name="demo" value="1" <%= v.demo ? 'checked' : '' %>>Add sample branches (Kegalle KG, Avissawella AV, Galle GL) and sample classes</label>
+        <button class="btn lg block mt"><i data-lucide="rocket"></i>Install now</button>
+      </form>
+    <% } %>
+    </div>
+  </div></section>
+</div>
+<script src="/vendor/lucide.min.js"></script><script>lucide.createIcons()</script>
+</body></html>

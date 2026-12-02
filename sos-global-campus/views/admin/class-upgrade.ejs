@@ -1,0 +1,64 @@
+<%- include('../partials/admin-top') %>
+<form method="post" action="/admin/classes/<%= c.id %>/upgrade" class="grid g-side" data-confirm="Upgrade the selected students?">
+  <div class="stack">
+    <div class="card pad-lg">
+      <div class="row between"><div><div class="small muted"><a href="/admin/classes/<%= c.id %>">← <%= c.name %></a></div><h3 style="margin:4px 0 0">Upgrade students to a new class</h3></div>
+        <span class="badge <%= c.class_type %>"><%= c.class_type %><%= c.branch_name ? ' · ' + c.branch_name : '' %></span></div>
+      <p class="small muted">From the start date the students are in the new class and pay its fee. Their months in <b><%= c.name %></b> stay in their fee history.</p>
+      <div class="grid g2" style="gap:12px">
+        <div class="field"><label>New class *</label>
+          <select name="to_class" id="toClass" required><option value="">Select class</option>
+          <% targets.forEach(t => { %><option value="<%= t.id %>" data-fee="<%= h.money(t.monthly_fee) %>" data-adm="<%= t.admission_enabled ? h.money(t.admission_fee) : '' %>" data-course="<%= Number(t.course_fee) ? h.money(t.course_fee) : '' %>" <%= to===t.id?'selected':'' %>><%= t.name %> · LKR <%= h.money(t.monthly_fee) %>/mo</option><% }) %></select>
+          <div class="hint">Same <%= c.class_type %> classes<%= c.branch_name ? ' in ' + c.branch_name : '' %>. Need a new one? <a href="/admin/classes/new" target="_blank">Create class</a>, then reload.</div></div>
+        <div class="field"><label>New class starts on *</label><input type="date" name="effective" value="<%= nextFirst %>" required>
+          <div class="hint">New fee from this month. Today or earlier = now; a future date is applied automatically on that day.</div></div>
+      </div>
+      <div id="feeInfo" class="card flat hidden" style="background:var(--teal-50);border-color:var(--teal-100);padding:12px 14px;margin-bottom:14px"></div>
+      <div class="field"><label>Unpaid fees in <%= c.name %></label>
+        <label class="check"><input type="radio" name="dues" value="carry" checked><span><b>Keep them</b> — student still owes them (shown as “<%= c.name %> · month”, collected first)</span></label>
+        <label class="check"><input type="radio" name="dues" value="clear"><span><b>Clear them</b> — mark old unpaid fees as cleared (no payment)</span></label>
+      </div>
+      <label class="check"><input type="checkbox" name="transfer" value="1" checked><span>Fees already paid for the new period (e.g. a month paid in advance) count for the new class</span></label>
+      <label class="check" id="admRow"><input type="checkbox" name="charge_admission" value="1"><span>Charge the new class's admission / course fee <span class="small muted" id="admTxt"></span></span></label>
+      <label class="check"><input type="checkbox" name="notify" value="1" checked><span>Notify students</span></label>
+      <label class="check"><input type="checkbox" name="deactivate" value="1"><span>Make <%= c.name %> inactive when every student has moved</span></label>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Students (<%= students.length %>)</h3><label class="check" style="padding:0"><input type="checkbox" data-checkall=".uck" checked>Select all</label></div>
+      <div class="table-wrap cards"><table class="t"><thead><tr><th></th><th>Student</th><th>In class since</th><th class="num">Outstanding</th><th>Note</th></tr></thead><tbody>
+      <% students.forEach(s => { %><tr>
+        <td class="lead" style="width:30px"><input type="checkbox" class="uck" name="student_ids" value="<%= s.id %>" checked style="width:18px;height:18px;accent-color:var(--teal)"></td>
+        <td data-label="Student"><a href="/admin/students/<%= s.id %>"><b><%= s.name %></b></a> <span class="small muted mono"><%= s.student_id %></span></td>
+        <td data-label="Since"><%= s.class_joined ? h.fmtDate(s.class_joined) : h.monthLabel(s.class_start) %></td>
+        <td data-label="Outstanding" class="num"><% if (s.due) { %><span class="badge bad">LKR <%= h.money(s.due) %> (<%= s.dueCount %>)</span><% } else { %><span class="badge ok">clear</span><% } %></td>
+        <td data-label="Note" class="small"><%= s.sched ? 'Already scheduled → ' + s.sched.to_name + ' on ' + h.fmtDate(s.sched.effective_date) + ' (will be replaced)' : '' %></td>
+      </tr><% }) %></tbody></table></div>
+      <% if (!students.length) { %><div class="empty">No active students in this class</div><% } %>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3>How fees change</h3>
+      <ol class="small soft" style="padding-left:18px;margin:0;line-height:1.7">
+        <li>Months <b>before</b> the start date stay with <%= c.name %> at LKR <%= h.money(c.monthly_fee) %>.</li>
+        <li>From the start month the student pays the <b>new class fee</b>.</li>
+        <li>Old unpaid fees are kept (or cleared) — they show in the cashier scan and student portal with the old class name and are collected first.</li>
+        <li>Attendance, receipts and exam marks stay in the history.</li>
+      </ol>
+    </div>
+    <button class="btn lg block clay" <%= !targets.length || !students.length ? 'disabled' : '' %>><i data-lucide="arrow-up-circle"></i>Upgrade selected students</button>
+    <% if (!targets.length) { %><p class="small muted">No other active <%= c.class_type %> class<%= c.branch_name ? ' in ' + c.branch_name : '' %> yet — <a href="/admin/classes/new">create the new class</a> first.</p><% } %>
+  </div>
+</form>
+<script>
+(function(){
+  const sel = document.getElementById('toClass'), info = document.getElementById('feeInfo'), adm = document.getElementById('admRow'), admTxt = document.getElementById('admTxt');
+  function upd(){ const o = sel.selectedOptions[0]; if (!o || !o.value){ info.classList.add('hidden'); adm.classList.add('hidden'); return; }
+    info.classList.remove('hidden');
+    info.innerHTML = '<b>' + o.textContent.split(' · ')[0] + '</b> — new monthly fee <b>LKR ' + o.dataset.fee + '</b> (was LKR <%= h.money(c.monthly_fee) %>)' + (o.dataset.adm ? ' · admission LKR ' + o.dataset.adm : '') + (o.dataset.course ? ' · course fee LKR ' + o.dataset.course : '');
+    const extra = [o.dataset.adm && 'admission LKR ' + o.dataset.adm, o.dataset.course && 'course LKR ' + o.dataset.course].filter(Boolean);
+    adm.classList.toggle('hidden', !extra.length); admTxt.textContent = extra.length ? '(' + extra.join(', ') + ')' : ''; }
+  sel.addEventListener('change', upd); upd();
+})();
+</script>
+<%- include('../partials/admin-bottom') %>

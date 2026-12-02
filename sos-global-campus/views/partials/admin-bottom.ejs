@@ -1,0 +1,12 @@
+    </main>
+  </div>
+</div>
+<nav class="tabbar">
+  <a href="/admin" class="<%= (typeof active!=='undefined' && active==='dashboard') ? 'on' : '' %>"><span class="pill"><i data-lucide="layout-dashboard"></i></span>Home</a>
+  <a href="/admin/students" class="<%= (typeof active!=='undefined' && active==='students') ? 'on' : '' %>"><span class="pill"><i data-lucide="users"></i></span>Students</a>
+  <a href="/cashier" class="fab"><span class="pill"><i data-lucide="scan-line"></i></span>Scan</a>
+  <a href="/admin/payments" class="<%= (typeof active!=='undefined' && active==='payments') ? 'on' : '' %>"><span class="pill"><i data-lucide="wallet"></i></span>Payments<span class="dot hidden" data-pending></span></a>
+  <button data-drawer><span class="pill"><i data-lucide="layout-grid"></i></span>More</button>
+</nav>
+<%- include('scripts') %>
+</body></html>

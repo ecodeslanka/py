@@ -1,0 +1,150 @@
+<%- include('../partials/head') %>
+<body class="xm">
+<header class="xm-top">
+  <a href="<%= preview ? '/admin/practice/' + e.id : '/portal/practice' %>" class="iconbtn" style="color:#fff;background:rgba(255,255,255,.14);border-color:transparent" onclick="return confirm('<%= preview ? 'Close the preview?' : 'Leave the test? Your answers are saved and the timer keeps running.' %>')"><i data-lucide="x"></i></a>
+  <div class="t"><b><%= e.title %></b><small class="desk-only"><%= preview ? 'PREVIEW — answers are not saved' : (S.institute_name + ' · ' + (student ? student.student_id : '')) %></small><small class="mob-only"><%= preview ? 'Preview' : (student ? student.student_id : '') %></small></div>
+  <span class="xm-save" id="saveState"></span>
+  <% if (deadline) { %><span class="xm-timer" id="timer"><i data-lucide="timer" style="width:18px;height:18px"></i><span>--:--</span></span><% } %>
+  <button class="btn clay" id="submitBtn"><i data-lucide="send"></i><span class="desk-only">Submit</span></button>
+</header>
+<% if (e.sections.length > 1) { %>
+<nav class="xm-tabs" id="tabs"><% e.sections.forEach((s, i) => { %><button type="button" data-tab="<%= i %>" class="<%= i===0?'on':'' %>"><%= s.title.split(/\s[–-]\s/)[0] %><span class="c">Q<%= s.questions.length ? s.questions[0].no + '–' + s.questions[s.questions.length-1].no : '' %></span></button><% }) %></nav>
+<% } %>
+<main class="xm-body">
+  <% if (e.description) { %><div class="card flat mb" style="background:var(--teal-50);border-color:var(--teal-100)"><div class="small" style="white-space:pre-line"><%= e.description %></div></div><% } %>
+  <form id="xf" onsubmit="return false" autocomplete="off">
+  <% e.sections.forEach((s, si) => { const off = s.questions.length ? s.questions[0].no - 1 : 0; const listen = s.audio || s.transcript; const hasSrc = s.passage || s.image || s.image_prompt || listen; %>
+  <section class="xm-part <%= si===0?'on':'' %>" data-part="<%= si %>">
+    <div class="mb"><h2 style="margin:0 0 4px;font-size:1.35rem"><%= s.title %></h2><% if (s.instructions) { %><div class="soft" style="white-space:pre-line"><%= s.instructions %></div><% } %></div>
+    <div class="<%= hasSrc ? 'xm-split' : '' %>">
+      <% if (hasSrc) { %><div class="card src">
+        <% if (listen) { %><div class="player" data-sec="<%= s.id %>" data-src="<%= s.audio || '' %>" data-limit="<%= s.play_limit == null ? 2 : s.play_limit %>">
+          <button type="button" class="btn clay pl-btn"><i data-lucide="play"></i><span>Play recording</span></button>
+          <div class="pl-bar"><div></div></div>
+          <div class="small muted pl-info"><%= s.audio ? '' : 'Read aloud by your device\'s voice.' %></div>
+        </div><% } %>
+        <% if (s.image) { %><img src="<%= s.image %>" alt="Picture" style="max-width:100%;border-radius:12px;margin-bottom:10px;background:#fff"><% } else if (s.image_prompt) { %><p class="picnote">🖼 Picture: <%= s.image_prompt %></p><% } %>
+        <% if (s.passage) { %><div class="passage"><%- h.richText(s.passage, off) %></div><% } %>
+      </div><% } %>
+      <div>
+      <% if (s.choices.length) { %><div class="card flat mb-s" style="padding:12px 14px"><div class="small muted mb-s">Choose from:</div><% s.choices.forEach((c, i) => { %><div class="small" style="padding:2px 0"><b style="color:var(--teal-800)"><%= String.fromCharCode(65+i) %></b>&nbsp; <%= c %></div><% }) %></div><% } %>
+      <% s.questions.forEach(q => { const v = answers[q.id]; %>
+        <div class="xm-q <%= v != null && String(v) !== '' ? 'done' : '' %>" id="q<%= q.no %>" data-q="<%= q.id %>" data-no="<%= q.no %>">
+          <div class="qh"><span class="qn"><%= q.no %></span><div class="qp"><%- q.prompt && !/^\s*\d{1,3}\s*$/.test(q.prompt) ? h.richText(q.image ? q.prompt.replace(/\[picture:[^\]]*\]\s*/i, '') : q.prompt, off).replace(/^<p>|<\/p>$/g, '') : '<span class="muted">Gap ' + (q.prompt ? q.prompt.trim() : q.no) + ' in the text</span>' %></div><span class="small muted" style="margin-left:auto;flex:none"><%= q.points %> mark<%= q.points==1?'':'s' %></span></div>
+          <% if (q.image) { %><img class="xm-qimg" src="<%= q.image %>" alt="Picture for question <%= q.no %>"><% } else if (q.image_prompt) { %><p class="picnote">🖼 Picture: <%= q.image_prompt %></p><% } %>
+          <% if (q.hasOptPics) { %>
+            <div class="xm-picopts"><% q.choices.forEach((c, i) => { %><label class="xm-picopt"><input type="radio" name="a<%= q.id %>" value="<%= i %>" <%= v != null && String(v) === String(i) ? 'checked' : '' %>><span class="l"><%= String.fromCharCode(65+i) %></span><img src="<%= q.optImgs[i] %>" alt="Option <%= String.fromCharCode(65+i) %>" loading="lazy"></label><% }) %></div>
+          <% } else if (q.qtype === 'mcq' || q.qtype === 'tf') { %>
+            <% q.choices.forEach((c, i) => { %><label class="xm-opt"><input type="radio" name="a<%= q.id %>" value="<%= i %>" <%= v != null && String(v) === String(i) ? 'checked' : '' %>><span class="l"><%= String.fromCharCode(65+i) %></span><span><%= c %></span></label><% }) %>
+          <% } else if (q.qtype === 'match') { %>
+            <select name="a<%= q.id %>" style="max-width:420px"><option value="">— choose —</option><% q.choices.forEach((c, i) => { %><option value="<%= i %>" <%= v != null && String(v) === String(i) ? 'selected' : '' %>><%= String.fromCharCode(65+i) %> — <%= c %></option><% }) %></select>
+          <% } else if (q.qtype === 'gap') { %>
+            <input type="text" name="a<%= q.id %>" value="<%= v || '' %>" placeholder="Type your answer" style="max-width:420px" autocapitalize="off" spellcheck="false">
+          <% } else if (q.qtype === 'writing') { const mw = (q.opts && q.opts.min_words) || 0; %>
+            <textarea name="a<%= q.id %>" rows="12" placeholder="Write your answer here…" data-minw="<%= mw %>"><%= v || '' %></textarea>
+            <div class="small muted mt-s"><span class="wc">0</span> words<%= mw ? ' · at least ' + mw : '' %></div>
+          <% } %>
+        </div>
+      <% }) %>
+      <% if (!s.questions.length) { %><div class="empty small">No questions in this part</div><% } %>
+      <div class="row between mt">
+        <% if (si > 0) { %><button type="button" class="btn ghost" data-go="<%= si-1 %>"><i data-lucide="chevron-left"></i>Previous part</button><% } else { %><span></span><% } %>
+        <% if (si < e.sections.length - 1) { %><button type="button" class="btn" data-go="<%= si+1 %>">Next part<i data-lucide="chevron-right"></i></button><% } else { %><button type="button" class="btn clay" onclick="document.getElementById('submitBtn').click()"><i data-lucide="send"></i>Finish & submit</button><% } %>
+      </div>
+      </div>
+    </div>
+  </section>
+  <% }) %>
+  </form>
+</main>
+<nav class="xm-nav">
+  <div class="grid-n" id="qnav"><% e.questions.forEach(q => { const v = answers[q.id]; %><a href="#q<%= q.no %>" data-nav="<%= q.id %>" class="<%= v != null && String(v) !== '' ? 'done' : '' %>"><%= q.no %></a><% }) %></div>
+  <span class="small muted" id="cnt"></span>
+</nav>
+<form method="post" id="sendForm" action="<%= preview ? '/admin/practice/' + e.id + '/preview' : '/portal/practice/attempt/' + attempt.id + '/submit' %>" style="display:none"><input type="hidden" name="answers" id="answersField"><input type="hidden" name="auto" id="autoField"></form>
+<script src="/vendor/lucide.min.js"></script>
+<script>window.SCRIPTS = <%- JSON.stringify(Object.fromEntries(e.sections.filter(s => s.transcript && !s.audio).map(s => { let t = []; try { t = JSON.parse(s.transcript); } catch {} return [s.id, t]; }))).replace(/</g, '\\u003c') %>;</script>
+<script>
+(function(){
+  if (window.lucide) lucide.createIcons();
+  // ---- listening player: limited plays, no rewinding (like the real exam) ----
+  const KEY = 'sosplay-<%= preview ? "p" + e.id : attempt.id %>-';
+  document.querySelectorAll('.player').forEach(pl => {
+    const sid = pl.dataset.sec, limit = Number(pl.dataset.limit) || 0, src = pl.dataset.src;
+    const btn = pl.querySelector('.pl-btn'), bar = pl.querySelector('.pl-bar div'), info = pl.querySelector('.pl-info');
+    let plays = Number(localStorage.getItem(KEY + sid) || 0), playing = false, audio = null;
+    const left = () => limit ? Math.max(0, limit - plays) : Infinity;
+    const label = () => { const l = left(); btn.querySelector('span').textContent = playing ? 'Playing…' : l === 0 ? 'No plays left' : (plays ? 'Play again' : 'Play recording') + (limit ? ` (${l} left)` : '');
+      btn.disabled = playing || l === 0; };
+    const done = () => { playing = false; plays++; try { localStorage.setItem(KEY + sid, plays); } catch (e) {} bar.style.width = '100%'; label(); };
+    btn.onclick = () => {
+      if (playing || left() === 0) return; playing = true; label(); bar.style.width = '0%';
+      if (src) {
+        audio = audio || new Audio(src);
+        audio.currentTime = 0; audio.play().catch(() => { playing = false; label(); alert('Tap again to play the audio.'); });
+        audio.ontimeupdate = () => { if (audio.duration) bar.style.width = (audio.currentTime / audio.duration * 100) + '%'; };
+        audio.onended = done;
+      } else {
+        const turns = (window.SCRIPTS || {})[sid] || []; if (!('speechSynthesis' in window) || !turns.length) { playing = false; label(); info.textContent = 'This device cannot read aloud. Ask your teacher.'; return; }
+        const vs = speechSynthesis.getVoices().filter(v => /^en(-|_)/i.test(v.lang));
+        const pick = (name) => { const g = vs.filter(v => /GB|UK/i.test(v.lang)); const pool = g.length > 1 ? g : vs; if (!pool.length) return null;
+          const fem = /woman|girl|mother|mrs|ms|miss|she|female/i.test(name), nar = /narrat|announcer|presenter/i.test(name);
+          const f = pool.find(v => /female|samantha|kate|serena|susan|hazel|libby|sonia|zira|google uk english female/i.test(v.name)); const m = pool.find(v => /male|daniel|george|arthur|ryan|david|google uk english male/i.test(v.name) && !/female/i.test(v.name));
+          return nar ? pool[0] : fem ? (f || pool[0]) : (m || pool[pool.length - 1]); };
+        speechSynthesis.cancel(); let i = 0;
+        const next = () => { if (i >= turns.length) return done(); const t = turns[i++]; const u = new SpeechSynthesisUtterance(t.text); const v = pick(t.speaker); if (v) u.voice = v; u.lang = v ? v.lang : 'en-GB'; u.rate = 0.95;
+          u.onend = () => { bar.style.width = (i / turns.length * 100) + '%'; setTimeout(next, 350); }; u.onerror = u.onend; speechSynthesis.speak(u); };
+        next();
+      }
+    };
+    label();
+  });
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  const QIDS = <%- JSON.stringify(e.questions.map(q => ({ id: q.id, no: q.no, part: e.sections.findIndex(s => s.id === q.section_id) }))) %>;
+  const PREVIEW = <%= preview ? 'true' : 'false' %>;
+  const SAVE_URL = PREVIEW ? null : '/portal/practice/attempt/<%= attempt ? attempt.id : 0 %>/save';
+  const form = document.getElementById('xf');
+  let deadline = <%= deadline ? deadline : 'null' %>; const skew = Date.now() - <%= Date.now() %>;
+  function answers(){ const a = {}; QIDS.forEach(q => { const els = form.elements['a' + q.id]; if (!els) return;
+    let v = ''; if (els instanceof RadioNodeList) { v = els.value; } else v = els.value; if (v !== '' && v != null) a[q.id] = v; }); return a; }
+  function refresh(){ const a = answers(); let n = 0;
+    QIDS.forEach(q => { const has = a[q.id] != null && String(a[q.id]).trim() !== ''; if (has) n++;
+      const box = document.querySelector('[data-q="' + q.id + '"]'); if (box) box.classList.toggle('done', has);
+      const nav = document.querySelector('[data-nav="' + q.id + '"]'); if (nav) nav.classList.toggle('done', has); });
+    document.getElementById('cnt').textContent = n + ' / ' + QIDS.length + ' answered'; return { a, n }; }
+  // parts
+  function show(i){ document.querySelectorAll('.xm-part').forEach(p => p.classList.toggle('on', Number(p.dataset.part) === Number(i)));
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', Number(b.dataset.tab) === Number(i))); window.scrollTo({ top: 0 }); }
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+  document.querySelectorAll('#qnav a').forEach(a => a.addEventListener('click', ev => { const q = QIDS.find(x => String(x.id) === a.dataset.nav); if (q) { show(q.part); setTimeout(() => document.getElementById('q' + q.no).scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); } ev.preventDefault(); }));
+  // word count
+  const wc = (t) => (String(t).trim().match(/\S+/g) || []).length;
+  form.querySelectorAll('textarea').forEach(t => { const c = t.parentElement.querySelector('.wc'); const u = () => { if (c) c.textContent = wc(t.value); }; t.addEventListener('input', u); u(); });
+  // autosave
+  const st = document.getElementById('saveState'); let timer = null, dirty = false, saving = false;
+  async function save(){ if (PREVIEW || saving) return; saving = true; dirty = false; st.textContent = 'Saving…';
+    try { const r = await fetch(SAVE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ answers: answers() }) });
+      const j = await r.json(); if (j.closed) { location.href = j.redirect; return; } st.textContent = j.ok ? 'Saved ✓' : (j.error || 'Not saved'); }
+    catch (e) { st.textContent = 'Offline — will retry'; dirty = true; }
+    saving = false; if (dirty) queue(); }
+  function queue(){ dirty = true; clearTimeout(timer); timer = setTimeout(save, 900); }
+  form.addEventListener('input', () => { refresh(); queue(); }); form.addEventListener('change', () => { refresh(); queue(); });
+  setInterval(() => { if (dirty) save(); }, 15000);
+  // submit
+  let sent = false;
+  function send(auto){ if (sent) return; sent = true; window.onbeforeunload = null; document.getElementById('answersField').value = JSON.stringify(answers()); document.getElementById('autoField').value = auto ? '1' : ''; document.getElementById('sendForm').submit(); }
+  document.getElementById('submitBtn').onclick = () => { const { n } = refresh(); const left = QIDS.length - n;
+    if (confirm((left ? left + ' question(s) not answered. ' : 'All questions answered. ') + 'Submit your test now? You cannot change answers after submitting.')) send(false); };
+  // timer
+  if (deadline) { const el = document.querySelector('#timer span'), box = document.getElementById('timer');
+    const tick = () => { const ms = deadline - (Date.now() - skew); if (ms <= 0) { el.textContent = '00:00'; send(true); return; }
+      const s = Math.floor(ms / 1000), hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+      el.textContent = (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
+      box.classList.toggle('low', ms < 60000); };
+    tick(); setInterval(tick, 1000); }
+  window.onbeforeunload = () => { if (!PREVIEW && dirty) { save(); return 'Your latest answers are still saving.'; } };
+  refresh();
+})();
+</script>
+</body></html>

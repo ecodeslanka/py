@@ -1,0 +1,44 @@
+<%- include('../partials/admin-top') %>
+<form method="post" action="/admin/students/save" enctype="multipart/form-data" class="grid g-side">
+  <input type="hidden" name="id" value="<%= s.id || '' %>">
+  <div class="card pad-lg">
+    <h3><%= s.id ? 'Edit ' + s.student_id : 'New student' %></h3>
+    <div class="field"><label>Full name *</label><input type="text" name="name" value="<%= s.name || '' %>" required></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Mobile * (SMS)</label><input type="tel" id="mob" name="mobile" value="<%= s.mobile ? '0'+s.mobile : '' %>" data-digits="10" required></div>
+      <div class="field"><label>WhatsApp</label><div class="with-btn"><input type="tel" id="wa" name="whatsapp" value="<%= s.whatsapp ? '0'+s.whatsapp : '' %>" data-digits="10"><button type="button" class="btn soft sm" data-copy-from="#mob" data-copy-to="#wa">Same</button></div></div>
+    </div>
+    <div class="field"><label>Email</label><input type="email" name="email" value="<%= s.email || '' %>"></div>
+    <div class="field"><label>Class type</label><div class="seg">
+      <input type="radio" name="class_type" id="t1" value="physical" <%= s.class_type !== 'online' ? 'checked' : '' %>><label for="t1"><i data-lucide="school"></i>Physical</label>
+      <input type="radio" name="class_type" id="t2" value="online" <%= s.class_type === 'online' ? 'checked' : '' %>><label for="t2"><i data-lucide="monitor-play"></i>Online</label></div></div>
+    <div class="field" data-show-type="physical"><label>Branch</label><select name="branch_id"><option value="">Select branch</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= s.branch_id===b.id?'selected':'' %>><%= b.name %> (<%= b.code %>)</option><% }) %></select>
+      <% if (!s.id) { %><div class="hint">Student ID will be generated from the branch code (e.g. AV001).</div><% } %></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Class</label><select name="class_id" data-class-filter><option value="">— No class —</option><% classes.forEach(c => { %><option value="<%= c.id %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>" <%= s.class_id===c.id?'selected':'' %>><%= c.name %> · LKR <%= h.money(c.monthly_fee) %></option><% }) %></select></div>
+      <div class="field"><label>Joined class on</label><input type="date" name="class_joined" value="<%= s.class_joined ? String(s.class_joined).slice(0,10) : h.todayLK() %>"><div class="hint">Fees start from this month</div></div>
+    </div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Parent name</label><input type="text" name="parent_name" value="<%= s.parent_name || '' %>"></div>
+      <div class="field"><label>Parent mobile</label><div class="with-btn"><input type="tel" id="pm" name="parent_mobile" value="<%= s.parent_mobile ? '0'+s.parent_mobile : '' %>" data-digits="10"><button type="button" class="btn soft sm" data-copy-from="#mob" data-copy-to="#pm">Same</button></div></div>
+    </div>
+    <input type="hidden" name="shareable_field" value="1">
+    <label class="check card flat" style="background:var(--warn-bg);border-color:#EED9B5;padding:10px 12px;margin-bottom:14px"><input type="checkbox" name="shareable" value="1" <%= s.shareable ? 'checked' : '' %>><span><b>Shareable income</b><br><span class="small soft">Payments from this student are counted in the Shareable income report.</span></span></label>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label><%= s.id ? 'Set new PIN (optional)' : 'Login PIN (leave empty = random, sent by SMS)' %></label><input type="text" name="pin" data-digits="6" inputmode="numeric" placeholder="6 digits"></div>
+      <% if (s.id) { %><div class="field"><label>Status</label><select name="status"><option value="active">Active</option><option value="inactive" <%= s.status==='inactive'?'selected':'' %>>Inactive</option></select></div><% } %>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3>Photo <span class="muted small">(optional)</span></h3>
+      <div id="pv" class="preview" style="margin-bottom:10px"><% if (s.photo) { %><img src="<%= s.photo %>"><% } %></div>
+      <div class="field"><label>Image quality</label><select id="pq"><option value="low">Low (smallest file)</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
+      <div class="field"><input type="file" name="photo" accept="image/*" capture="user" data-compress="medium" data-quality-select="#pq" data-preview="#pv"><div class="hint">Compressed in the browser before upload.</div></div>
+      <% if (s.photo) { %><label class="check"><input type="checkbox" name="remove_photo" value="1">Remove photo</label><% } %>
+    </div>
+    <button class="btn lg block"><i data-lucide="save"></i>Save student</button>
+    <a href="<%= s.id ? '/admin/students/' + s.id : '/admin/students' %>" class="btn ghost block">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/admin-bottom') %>

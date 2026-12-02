@@ -1,0 +1,41 @@
+<%- include('head') %>
+<%
+  const t = typeof tab !== 'undefined' ? tab : '';
+  const items = [['', 'Home', 'home'], ['class', 'My Class', 'graduation-cap'], ['payments', 'Payments', 'wallet'], ['practice', 'Practice tests', 'file-check-2'], ['exams', 'Exam results', 'clipboard-list'], ['notifications', 'Notifications', 'bell'], ['attendance', 'Attendance', 'calendar-check'], ['profile', 'Profile', 'user-round']];
+  const on = (k) => (k === '' ? (t === 'home' || t === '') : t === k);
+%>
+<body data-live="student" data-onboard="<%= onboard ? 1 : 0 %>" data-who="student">
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="<%= S.logo %>" alt="<%= S.institute_name %>">
+      <div class="who"><i data-lucide="id-card" style="width:14px;height:14px"></i><%= student.student_id %> · <%= student.class_type === 'online' ? 'Online' : (student.branch_name || 'Physical') %></div>
+    </div>
+    <nav class="nav">
+      <div class="sec">Student portal</div>
+      <% items.forEach(([k, l, i]) => { %>
+        <a href="/portal<%= k ? '/' + k : '' %>" class="<%= on(k) ? 'on' : '' %>"><i data-lucide="<%= i %>"></i><%= l %><% if (k === 'notifications') { %><span class="count hidden" data-unread></span><% } %></a>
+      <% }) %>
+      <a href="/card/<%= student.card_token %>" target="_blank"><i data-lucide="qr-code"></i>My ID card</a>
+      <div class="sec">Help</div>
+      <a href="tel:<%= S.support_mobile %>"><i data-lucide="phone"></i><%= S.support_mobile %></a>
+      <a href="/logout"><i data-lucide="log-out"></i>Logout</a>
+    </nav>
+    <div class="foot"><%= S.tagline %></div>
+  </aside>
+  <div class="drawer-backdrop"></div>
+  <div class="main">
+    <header class="appbar">
+      <% if (t === 'home' || t === '') { %><div class="mark"><img src="/img/mark-white.png" alt=""></div><% } else { %><button class="iconbtn" onclick="history.length>1?history.back():location.href='/portal'" aria-label="Back"><i data-lucide="chevron-left"></i></button><% } %>
+      <div class="t"><b><%= title %></b><small><%= student.student_id %> · <%= student.name.split(' ')[0] %></small></div>
+      <a class="iconbtn" href="/portal/notifications" aria-label="Notifications"><i data-lucide="bell"></i><span class="dot hidden" data-unread></span></a>
+      <button class="iconbtn" data-drawer aria-label="Menu"><i data-lucide="menu"></i></button>
+    </header>
+    <header class="topbar">
+      <div class="title"><div class="crumb"><%= S.institute_name %> · Student portal</div><h1><%= title %></h1></div>
+      <button class="btn soft sm hidden" data-install><i data-lucide="download"></i>Install app</button>
+      <a class="iconbtn" href="/portal/notifications" title="Notifications"><i data-lucide="bell"></i><span class="dot hidden" data-unread></span></a>
+      <a href="/portal/profile" class="avatar"><% if (student.photo) { %><img src="<%= student.photo %>" alt=""><% } else { %><%= h.initials(student.name) %><% } %></a>
+    </header>
+    <main class="content">
+      <%- include('flash') %>

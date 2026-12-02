@@ -1,0 +1,50 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb">
+  <div class="pill-tabs">
+    <% [['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['all','All']].forEach(([k,l]) => { %><a href="?status=<%= k %>" class="<%= f.status===k?'on':'' %>"><%= l %><%= k==='pending' && counts.pending ? ' (' + counts.pending + ')' : '' %></a><% }) %>
+  </div>
+  <form class="row"><input type="hidden" name="status" value="<%= f.status %>">
+    <input type="search" name="q" value="<%= f.q||'' %>" placeholder="ID, name, receipt" style="width:160px">
+    <select name="mon" style="width:120px" title="Paid in month"><option value="">Any month</option><% h.MONTHS.forEach((m, i) => { %><option value="<%= i+1 %>" <%= String(f.mon)===String(i+1)?'selected':'' %>><%= m.slice(0,3) %></option><% }) %></select>
+    <select name="year" style="width:100px" title="Paid in year"><option value="">Any year</option><% years.forEach(y => { %><option <%= f.year===y?'selected':'' %>><%= y %></option><% }) %></select>
+    <input type="month" name="month" value="<%= f.month||'' %>" style="width:150px" title="Fee for month">
+    <select name="ptype" style="width:130px"><option value="">All fees</option><% [['monthly','Monthly'],['admission','Admission'],['course','Course']].forEach(([k,l]) => { %><option value="<%= k %>" <%= f.ptype===k?'selected':'' %>><%= l %></option><% }) %></select>
+    <select name="method" style="width:120px"><option value="">Any method</option><% ['slip','cash','online','waived'].forEach(m => { %><option <%= f.method===m?'selected':'' %>><%= m %></option><% }) %></select>
+    <select name="shareable" style="width:140px"><option value="">Shareable: all</option><option value="1" <%= f.shareable==='1'?'selected':'' %>>Shareable</option><option value="0" <%= f.shareable==='0'?'selected':'' %>>Not shareable</option></select>
+    <% if (!user.branch_id) { %><select name="branch" style="width:140px"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= String(f.branch)===String(b.id)?'selected':'' %>><%= b.name %></option><% }) %></select><% } %>
+    <button class="btn ghost"><i data-lucide="filter"></i></button>
+  </form>
+</div>
+<form method="post" action="/admin/payments/bulk-approve" id="bulk" data-confirm="Approve selected payments?"></form>
+<% if (f.status === 'pending' && rows.length && perms.includes('payments.approve')) { %>
+<div class="row mb-s"><label class="check"><input type="checkbox" data-checkall=".pck">Select all</label><button class="btn ok sm" form="bulk"><i data-lucide="check-check"></i>Approve selected</button></div>
+<% } %>
+<div class="table-wrap cards"><table class="t"><thead><tr><th></th><th>Student</th><th>Item</th><th>Method</th><th class="num">Amount</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>
+<% rows.forEach(p => { %><tr>
+  <td class="lead" style="width:30px"><% if (p.status==='pending') { %><input type="checkbox" class="pck" name="ids" value="<%= p.id %>" form="bulk" style="width:18px;height:18px;accent-color:var(--teal)"><% } %>
+    <a class="who mob-only" href="/admin/students/<%= p.student_id %>" style="color:inherit;display:inline-flex"><b><%= p.name %></b>&nbsp;<span class="muted small"><%= p.sid %></span></a></td>
+  <td data-label="Student" class="desk-only"><a class="who" href="/admin/students/<%= p.student_id %>" style="color:inherit"><span class="avatar sm"><% if (p.photo) { %><img src="<%= p.photo %>"><% } else { %><%= h.initials(p.name) %><% } %></span><span><b><%= p.name %></b><span class="small muted"><%= p.sid %> · <%= p.branch_name || 'Online' %><% if (p.shareable) { %> · <span style="color:var(--warn);font-weight:600">Shareable</span><% } %></span></span></a></td>
+  <td data-label="Item"><b><%= h.payLabel(p) %></b><div class="small muted"><%= p.class_name %></div></td>
+  <td data-label="Method" style="text-transform:capitalize"><%= p.method %></td>
+  <td data-label="Amount" class="num"><b><%= h.money(p.amount) %></b></td>
+  <td data-label="Status"><span class="badge <%= p.status %>"><%= p.status %></span><% if (p.reject_reason) { %><div class="small muted"><%= p.reject_reason %></div><% } %></td>
+  <td data-label="Date"><%= h.fmtDateTime(p.created_at) %></td>
+  <td class="acts"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap">
+    <% if (p.slip_path) { %><a class="btn ghost sm" href="<%= p.slip_path %>" target="_blank" title="View slip"><i data-lucide="image"></i>Slip</a><% } %>
+    <% if (p.status==='pending' && perms.includes('payments.approve')) { %>
+      <form method="post" action="/admin/payments/<%= p.id %>/approve"><button class="btn ok sm"><i data-lucide="check"></i>Approve</button></form>
+      <button class="btn danger sm" data-open="#rj" data-fill='<%= JSON.stringify({pid:String(p.id)}) %>' onclick="document.getElementById('rjf').action='/admin/payments/<%= p.id %>/reject'"><i data-lucide="x"></i></button>
+    <% } %>
+    <% if (p.status==='approved' && p.receipt_no && p.method!=='waived') { %><a class="btn soft sm" href="/receipt/<%= p.receipt_no %>" target="_blank"><i data-lucide="receipt"></i><%= p.receipt_no %></a><% } %>
+    <% if (perms.includes('payments.delete') || (p.status!=='approved' && perms.includes('payments.approve'))) { %><form method="post" action="/admin/payments/<%= p.id %>/delete" data-confirm="Delete this <%= h.payLabel(p) %> payment of <%= p.name %><%= p.receipt_no ? ' (receipt ' + p.receipt_no + ')' : '' %>? This cannot be undone."><button class="btn ghost sm" title="Delete" style="color:var(--bad)"><i data-lucide="trash-2"></i></button></form><% } %>
+  </div></td>
+</tr><% }) %>
+</tbody></table></div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="wallet"></i></div><%= f.status==='pending' ? 'No payments waiting for approval 🎉' : 'No payments found' %></div></div><% } else { %>
+<div class="row between mt"><span class="muted small"><%= rows.length %> record(s)<%= shareTotal ? ' · shareable LKR ' + h.money(shareTotal) : '' %></span><b>Total LKR <%= h.money(total) %></b></div><% } %>
+<dialog class="modal" id="rj"><form method="post" id="rjf">
+  <div class="mh"><h3>Reject payment</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb"><input type="hidden" name="pid"><div class="field"><label>Reason (sent to student)</label><input type="text" name="reason" value="Slip not clear / amount not received" required></div></div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn danger"><i data-lucide="x"></i>Reject</button></div>
+</form></dialog>
+<%- include('../partials/admin-bottom') %>

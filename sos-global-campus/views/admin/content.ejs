@@ -1,0 +1,101 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb">
+  <div><a href="/admin/classes/<%= c.id %>" class="small"><i data-lucide="arrow-left" style="width:14px;height:14px;vertical-align:-2px"></i> <%= c.name %></a><h2 style="margin:4px 0 0"><%= h.monthLabel(ym) %></h2></div>
+  <form class="row"><select name="month" onchange="this.form.submit()" style="width:auto"><% months.forEach(m => { %><option value="<%= m %>" <%= m===ym?'selected':'' %>><%= h.monthLabel(m) %></option><% }) %></select></form>
+</div>
+<% if (!zoomReady) { %><div class="flash info"><i data-lucide="info"></i><div>Add your Zoom API keys in <a href="/admin/settings?tab=zoom">Settings → Zoom</a> to create meetings automatically. You can still paste links manually.</div></div><% } %>
+
+<div class="tabs" id="ctabs">
+  <a href="#t-month" class="on" onclick="showT(event,'t-month')"><i data-lucide="link"></i>Monthly Zoom link</a>
+  <a href="#t-sessions" onclick="showT(event,'t-sessions')"><i data-lucide="calendar-plus"></i>Sessions (<%= sessions.length %>)</a>
+  <a href="#t-docs" onclick="showT(event,'t-docs')"><i data-lucide="file-up"></i>Documents (<%= docs.length %>)</a>
+  <a href="#t-recs" onclick="showT(event,'t-recs')"><i data-lucide="play-circle"></i>Recordings (<%= recs.length %>)</a>
+</div>
+
+<section id="t-month" class="tpane">
+  <form method="post" action="/admin/classes/<%= c.id %>/content/month" class="card pad-lg" style="max-width:760px">
+    <input type="hidden" name="month" value="<%= ym %>">
+    <h3>One common link for <%= h.monthLabel(ym) %></h3>
+    <p class="small muted">Students who paid for <%= h.monthLabel(ym) %> see a <b>Join</b> button. Joining marks attendance automatically.</p>
+    <div class="field"><label>Zoom link</label><input type="url" name="zoom_link" value="<%= cm && cm.zoom_link || '' %>" placeholder="https://us06web.zoom.us/j/..."></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Passcode</label><input type="text" name="zoom_passcode" value="<%= cm && cm.zoom_passcode || '' %>"></div>
+    <div class="field"><label>Notes for students</label><input type="text" name="notes" value="<%= cm && cm.notes || '' %>" placeholder="Every Saturday 7 PM"></div></div>
+    <% if (zoomReady) { %><label class="check"><input type="checkbox" name="create_zoom" value="1">Create a new Zoom meeting automatically (recurring, no fixed time)</label><% } %>
+    <label class="check"><input type="checkbox" name="notify" value="1" checked>Notify class students</label>
+    <button class="btn mt-s"><i data-lucide="save"></i>Save link</button>
+  </form>
+</section>
+
+<section id="t-sessions" class="tpane hidden">
+  <div class="row between mb"><h3 style="margin:0">Sessions</h3><button class="btn" data-open="#sm" data-reset><i data-lucide="plus"></i>New session</button></div>
+  <% if (!sessions.length) { %><div class="card"><div class="empty">No sessions for this month</div></div><% } %>
+  <% sessions.forEach(s => { const d = s.session_at ? new Date(s.session_at.replace(' ','T')) : null; %>
+    <div class="session">
+      <div class="date"><b><%= d ? d.getDate() : '•' %></b><small><%= d ? d.toLocaleString('en',{month:'short'}) : 'TBA' %></small></div>
+      <div class="b"><b><%= s.title %></b><div class="small muted"><%= d ? d.toLocaleString('en',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '' %> · <%= s.joined %> joined<%= s.zoom_meeting_id ? ' · Zoom ' + s.zoom_meeting_id : '' %></div>
+        <% if (s.zoom_link) { %><a class="small" href="<%= s.zoom_link %>" target="_blank"><%= s.zoom_link.slice(0,60) %>…</a><% } %></div>
+      <button class="btn soft sm" data-open="#sm" data-fill='<%= JSON.stringify({sid:s.id,title:s.title,description:s.description,session_at:s.session_at?s.session_at.slice(0,16).replace(" ","T"):"",duration_min:s.duration_min,zoom_link:s.zoom_link,zoom_passcode:s.zoom_passcode}) %>'><i data-lucide="pencil"></i></button>
+      <form method="post" action="/admin/classes/<%= c.id %>/content/session/<%= s.id %>/delete" data-confirm="Delete session?"><input type="hidden" name="month" value="<%= ym %>"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form>
+    </div>
+  <% }) %>
+</section>
+
+<section id="t-docs" class="tpane hidden">
+  <div class="grid g-side">
+    <div class="card"><h3>Documents</h3>
+      <% if (!docs.length) { %><div class="empty">No documents</div><% } %>
+      <div class="list"><% docs.forEach(d => { %><div class="li"><span class="ic"><i data-lucide="file-text"></i></span><span class="b"><b><%= d.title %></b><span><%= d.source %> · <%= h.fmtDate(d.created_at) %></span></span>
+        <a class="btn ghost sm" href="<%= d.file_path || d.url %>" target="_blank"><i data-lucide="external-link"></i></a>
+        <form method="post" action="/admin/classes/<%= c.id %>/content/material/<%= d.id %>/delete" data-confirm="Remove?"><input type="hidden" name="month" value="<%= ym %>"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form></div><% }) %></div>
+    </div>
+    <form class="card" method="post" action="/admin/classes/<%= c.id %>/content/material" enctype="multipart/form-data">
+      <h3>Upload document</h3><input type="hidden" name="month" value="<%= ym %>"><input type="hidden" name="kind" value="document">
+      <div class="field"><label>Title *</label><input type="text" name="title" required placeholder="Unit 3 worksheet"></div>
+      <div class="field"><label>File (PDF, Word, image…)</label><input type="file" name="file"></div>
+      <div class="field"><label>…or link (Google Drive etc.)</label><input type="url" name="url"></div>
+      <label class="check"><input type="checkbox" name="notify" value="1" checked>Notify class</label>
+      <button class="btn block"><i data-lucide="upload"></i>Upload</button>
+    </form>
+  </div>
+</section>
+
+<section id="t-recs" class="tpane hidden">
+  <div class="grid g-side">
+    <div class="card"><h3>Recordings</h3>
+      <% if (!recs.length) { %><div class="empty">No recordings</div><% } %>
+      <div class="grid g2" style="gap:12px">
+      <% recs.forEach(r => { const yt = youtubeId(r.url); %><div>
+        <a class="thumb" href="<%= r.url %>" target="_blank"><% if (yt) { %><img src="https://i.ytimg.com/vi/<%= yt %>/hqdefault.jpg"><% } %><span class="play"><i data-lucide="play"></i></span></a>
+        <div class="row between mt-s"><div><b><%= r.title %></b><div class="small muted"><%= r.source %></div></div>
+        <form method="post" action="/admin/classes/<%= c.id %>/content/material/<%= r.id %>/delete" data-confirm="Remove?"><input type="hidden" name="month" value="<%= ym %>"><input type="hidden" name="tab" value="t-recs"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form></div></div><% }) %>
+      </div>
+    </div>
+    <form class="card" method="post" action="/admin/classes/<%= c.id %>/content/material" enctype="multipart/form-data">
+      <h3>Add recording</h3><input type="hidden" name="month" value="<%= ym %>"><input type="hidden" name="kind" value="recording">
+      <div class="field"><label>Title *</label><input type="text" name="title" required placeholder="Lesson 4 – Past tense"></div>
+      <div class="field"><label>Type</label><select name="source"><option value="youtube">YouTube (unlisted)</option><option value="zoom">Zoom cloud recording</option><option value="link">Other link</option></select></div>
+      <div class="field"><label>Link *</label><input type="url" name="url" required placeholder="https://youtu.be/…"></div>
+      <label class="check"><input type="checkbox" name="notify" value="1" checked>Notify class</label>
+      <button class="btn block"><i data-lucide="plus"></i>Add recording</button>
+    </form>
+  </div>
+</section>
+
+<dialog class="modal" id="sm"><form method="post" action="/admin/classes/<%= c.id %>/content/session">
+  <div class="mh"><h3>Session</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb"><input type="hidden" name="month" value="<%= ym %>"><input type="hidden" name="sid">
+    <div class="field"><label>Session name *</label><input type="text" name="title" required></div>
+    <div class="field"><label>Description</label><textarea name="description" rows="2"></textarea></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Date & time</label><input type="datetime-local" name="session_at"></div><div class="field"><label>Duration (min)</label><input type="number" name="duration_min" value="60"></div></div>
+    <div class="field"><label>Zoom link (paste)</label><input type="url" name="zoom_link"></div>
+    <div class="field"><label>Passcode</label><input type="text" name="zoom_passcode"></div>
+    <% if (zoomReady) { %><label class="check"><input type="checkbox" name="create_zoom" value="1">Create Zoom meeting automatically</label><% } %>
+    <label class="check"><input type="checkbox" name="notify" value="1" checked>Notify class students</label>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save session</button></div>
+</form></dialog>
+<script>
+function showT(e,id){ if(e) e.preventDefault(); document.querySelectorAll('.tpane').forEach(p=>p.classList.toggle('hidden',p.id!==id)); document.querySelectorAll('#ctabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id)); history.replaceState(null,'','#'+id); }
+if (location.hash && document.querySelector(location.hash+'.tpane')) showT(null, location.hash.slice(1));
+</script>
+<%- include('../partials/admin-bottom') %>

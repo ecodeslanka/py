@@ -1,0 +1,58 @@
+<%- include('../partials/admin-top') %>
+<section class="hero mb">
+  <img class="petal" src="/img/mark-white.png" alt="">
+  <div class="row between">
+    <div><div class="kicker"><%= h.monthLabel(cur) %></div><h2 style="font-size:1.6rem;margin:4px 0">Good day, <%= user.name.split(' ')[0] %></h2>
+    <div style="opacity:.85">LKR <%= h.money(coll.amt) %> collected this month · <%= pend.n %> payment(s) waiting for approval</div></div>
+    <div class="row">
+      <% if (perms.includes('payments.approve')) { %><a href="/admin/payments?status=pending" class="btn white"><i data-lucide="check-check"></i>Approve payments</a><% } %>
+      <% if (perms.includes('notifications.send')) { %><a href="/admin/notifications" class="btn clay"><i data-lucide="megaphone"></i>Send notice</a><% } %>
+    </div>
+  </div>
+</section>
+<div class="grid g4 mb">
+  <a href="/admin/students" class="card stat" style="color:inherit"><div class="ic"><i data-lucide="users"></i></div><div class="v"><%= stu.total || 0 %></div><div class="l"><%= stu.physical || 0 %> physical · <%= stu.online || 0 %> online</div></a>
+  <a href="/admin/payments?status=pending" class="card stat" style="color:inherit"><div class="ic warn"><i data-lucide="hourglass"></i></div><div class="v"><%= pend.n %></div><div class="l">Pending · LKR <%= h.money(pend.amt) %></div></a>
+  <a href="/admin/reports?type=pending" class="card stat" style="color:inherit"><div class="ic clay"><i data-lucide="alert-triangle"></i></div><div class="v"><%= unpaid.n %></div><div class="l">Not paid for <%= h.monthLabel(cur, true) %></div></a>
+  <a href="/admin/attendance" class="card stat" style="color:inherit"><div class="ic sage"><i data-lucide="calendar-check"></i></div><div class="v"><%= att.n %></div><div class="l">Attendance today</div></a>
+</div>
+<div class="grid g-side">
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Collections · last 6 months</h3><span class="badge">LKR</span></div>
+      <% const mx = Math.max(1, ...chart.map(c => c.amt)); %>
+      <div class="bars"><% chart.forEach(c => { %><div class="bar <%= c.m === cur ? 'cur' : '' %>"><em><%= c.amt >= 1000 ? (c.amt/1000).toFixed(c.amt>=100000?0:1)+'k' : c.amt %></em><i style="height:<%= Math.round(c.amt / mx * 100) %>%"></i><small><%= h.monthLabel(c.m, true).split(' ')[0] %></small></div><% }) %></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Recent payments</h3><a class="small" href="/admin/payments?status=all">View all</a></div>
+      <div class="list">
+      <% if (!recentPays.length) { %><div class="empty">No payments yet</div><% } %>
+      <% recentPays.forEach(p => { %>
+        <div class="li"><span class="ic"><i data-lucide="<%= p.method==='cash'?'banknote':p.method==='online'?'credit-card':p.method==='waived'?'badge-check':'file-image' %>"></i></span>
+          <span class="b"><b><%= p.sid %> · <%= p.name %></b><span><%= h.payLabel(p) %> · <%= p.method %> · <%= h.timeAgo(p.created_at) %></span></span>
+          <div style="text-align:right"><b>LKR <%= h.money(p.amount) %></b><br><span class="badge <%= p.status %>"><%= p.status %></span></div></div>
+      <% }) %>
+      </div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Students by branch</h3></div>
+      <% const tot = byBranch.reduce((a,b)=>a+b.n,0) || 1; byBranch.forEach(b => { %>
+        <div class="mb-s"><div class="row between small"><b><%= b.name %></b><span class="muted"><%= b.n %></span></div><div class="progress"><i style="width:<%= Math.round(b.n/tot*100) %>%"></i></div></div>
+      <% }) %>
+      <% if (!byBranch.length) { %><div class="empty">No students yet</div><% } %>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>New students</h3><a class="small" href="/admin/students">All</a></div>
+      <div class="list">
+      <% recentStu.forEach(s => { %>
+        <a class="li" href="/admin/students/<%= s.id %>" style="color:inherit"><span class="avatar sm"><% if (s.photo) { %><img src="<%= s.photo %>"><% } else { %><%= h.initials(s.name) %><% } %></span><span class="b"><b><%= s.name %></b><span><%= s.student_id %> · <%= s.branch_name || 'Online' %> · <%= h.timeAgo(s.created_at) %></span></span></a>
+      <% }) %>
+      </div>
+      <% if (Number(stu.noclass)) { %><a class="btn soft sm block mt-s" href="/admin/students?noclass=1"><%= stu.noclass %> student(s) without a class</a><% } %>
+    </div>
+    <div class="card flat hidden" data-push-card><div class="row"><i data-lucide="bell-ring" style="color:var(--teal)"></i><div class="grow"><b>Get instant alerts</b><div class="small soft">New slips & registrations as push notifications.</div></div><button class="btn sm" data-enable-push>Enable</button></div></div>
+  </div>
+</div>
+<%- include('../partials/admin-bottom') %>

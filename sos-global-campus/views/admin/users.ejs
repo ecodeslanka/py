@@ -1,0 +1,50 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb"><h3 style="margin:0">Staff users</h3><button class="btn" data-open="#um" data-reset><i data-lucide="user-plus"></i>New user</button></div>
+<div class="table-wrap cards mb"><table class="t"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Branch</th><th>Status</th><th></th></tr></thead><tbody>
+<% users.filter(u => u.active || !u.username.includes('_del')).forEach(u => { %><tr>
+  <td class="lead"><div class="who"><span class="avatar sm"><%= h.initials(u.name) %></span><b><%= u.name %></b></div></td>
+  <td data-label="Username" class="mono"><%= u.username %></td><td data-label="Role"><span class="badge"><%= u.role_name %></span></td><td data-label="Branch"><%= u.branch_name || 'All branches' %></td>
+  <td data-label="Status"><span class="badge <%= u.active?'ok':'gray' %>"><%= u.active?'active':'disabled' %></span></td>
+  <td class="acts"><button class="btn soft sm" data-open="#um" data-fill='<%= JSON.stringify({id:u.id,name:u.name,username:u.username,role_id:String(u.role_id),branch_id:String(u.branch_id||""),mobile:u.mobile,email:u.email,active:String(u.active),password:""}) %>'><i data-lucide="pencil"></i></button>
+  <% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Remove <%= u.name %>?" style="display:inline"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form><% } %></td>
+</tr><% }) %></tbody></table></div>
+
+<div class="row between mb" id="roles"><h3 style="margin:0">Roles & permissions</h3><button class="btn" data-open="#rm" data-reset><i data-lucide="shield-plus"></i>New role</button></div>
+<div class="grid g3">
+<% roles.forEach(r => { %>
+  <div class="card">
+    <div class="row between"><h3 style="margin:0"><%= r.name %></h3><span class="badge gray"><%= r.users %> user(s)</span></div>
+    <div class="row mt-s" style="gap:4px"><% r.perms.forEach(p => { %><span class="badge" style="font-weight:600;text-transform:none"><%= p %></span><% }) %></div>
+    <% if (!r.is_system) { %><div class="row mt">
+      <button class="btn soft sm" data-open="#rm" data-fill='<%= JSON.stringify({id:r.id,name:r.name,perms:r.perms}) %>'><i data-lucide="pencil"></i>Edit</button>
+      <form method="post" action="/admin/roles/<%= r.id %>/delete" data-confirm="Delete role?"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form></div>
+    <% } else { %><div class="small muted mt-s">Protected system role (all permissions)</div><% } %>
+  </div>
+<% }) %>
+</div>
+
+<dialog class="modal" id="um"><form method="post" action="/admin/users/save">
+  <div class="mh"><h3>Staff user</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb"><input type="hidden" name="id">
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Full name *</label><input type="text" name="name" required></div><div class="field"><label>Username *</label><input type="text" name="username" required autocomplete="off"></div></div>
+    <div class="field"><label>Password <span class="muted">(leave empty to keep)</span></label><input type="password" name="password" autocomplete="new-password" minlength="6"></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Role</label><select name="role_id"><% roles.forEach(r => { %><option value="<%= r.id %>"><%= r.name %></option><% }) %></select></div>
+      <div class="field"><label>Branch access</label><select name="branch_id"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> only</option><% }) %></select></div>
+    </div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile</label><input type="tel" name="mobile"></div><div class="field"><label>Email</label><input type="email" name="email"></div></div>
+    <div class="field"><label>Status</label><select name="active"><option value="1">Active</option><option value="0">Disabled</option></select></div>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save</button></div>
+</form></dialog>
+
+<dialog class="modal" id="rm"><form method="post" action="/admin/roles/save">
+  <div class="mh"><h3>Role</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb"><input type="hidden" name="id">
+    <div class="field"><label>Role name *</label><input type="text" name="name" required></div>
+    <label class="l">Permissions</label>
+    <% Object.entries(PERMISSIONS).forEach(([k, l]) => { %><label class="check"><input type="checkbox" name="perms" value="<%= k %>"><span><b class="small mono"><%= k %></b><br><span class="small muted"><%= l %></span></span></label><% }) %>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save role</button></div>
+</form></dialog>
+<%- include('../partials/admin-bottom') %>

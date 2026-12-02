@@ -1,0 +1,96 @@
+<%- include('../partials/portal-top') %>
+<div class="grid g-side">
+  <div class="stack">
+    <section class="hero">
+      <img class="petal" src="/img/mark-white.png" alt="">
+      <div class="row" style="align-items:flex-start;gap:16px">
+        <div class="grow">
+          <div class="kicker">Hello,</div>
+          <h2 style="font-size:1.7rem;margin:2px 0 6px"><%= st.name.split(' ')[0] %> 👋</h2>
+          <div class="row" style="gap:6px"><span class="badge white" style="background:rgba(255,255,255,.2);color:#fff"><%= st.student_id %></span><span class="badge" style="background:rgba(255,255,255,.2);color:#fff"><%= st.class_type %></span><% if (st.branch_name) { %><span class="badge" style="background:rgba(255,255,255,.2);color:#fff"><%= st.branch_name %></span><% } %></div>
+        </div>
+        <a href="/card/<%= st.card_token %>" target="_blank" style="background:#fff;padding:6px;border-radius:14px;flex:none" title="My ID card"><img src="<%= qr %>" alt="QR" style="width:78px;height:78px"></a>
+      </div>
+      <div class="grid g2 mt" style="gap:10px">
+        <div class="glass"><small style="opacity:.8">My class</small><div style="font-weight:700"><%= st.class_name || 'Not selected' %></div></div>
+        <div class="glass"><small style="opacity:.8"><%= h.monthLabel(cur) %></small><div style="font-weight:700">
+          <% if (!st.class_id) { %>—<% } else if (curItem && (curItem.status==='paid'||curItem.status==='waived')) { %>✔ Paid · <%= attCount %> class<%= attCount == 1 ? '' : 'es' %> attended<% } else if (curItem && curItem.status==='pending') { %>⏳ Payment pending approval<% } else if (curItem && curItem.grace) { %>Open · pay by <%= h.fmtDate(curItem.dueDate) %><% } else { %>🔒 Locked · fee overdue<% } %>
+        </div></div>
+      </div>
+    </section>
+
+    <% if (!st.class_id) { %>
+      <a href="/portal/class" class="lock"><div class="ic"><i data-lucide="graduation-cap"></i></div><div class="grow"><b>Choose your class</b><div class="small soft">Select your <%= st.class_type %> class to start.</div></div><i data-lucide="chevron-right"></i></a>
+    <% } else if (led.payable) { %>
+      <a href="/portal/payments" class="lock"><div class="ic"><i data-lucide="<%= led.payable.type==='admission' ? 'ticket' : 'wallet' %>"></i></div><div class="grow"><b><%= led.payable.type==='admission' ? 'Admission fee pending · ' + st.class_name : led.payable.label %> — LKR <%= h.money(led.payable.amount) %></b><div class="small soft"><%= led.payable.overdue ? 'Overdue · class locked. ' : 'Pay by ' + h.fmtDate(led.payable.dueDate) + ' to keep your class open. ' %>Pay online, upload a slip or pay at the desk.</div></div><span class="btn clay sm">Pay</span></a>
+    <% } %>
+
+    <% if (practiceNew.length) { const t = practiceNew[0]; %>
+      <a href="<%= t.open ? '/portal/practice/attempt/' + t.open.id : '/portal/practice' %>" class="lock" style="background:linear-gradient(135deg,var(--teal-50),#fff);border-color:var(--teal-100)"><div class="ic" style="background:var(--teal)"><i data-lucide="file-check-2"></i></div><div class="grow"><b><%= t.open ? 'Continue: ' + t.title : (practiceNew.length > 1 ? practiceNew.length + ' practice tests for you' : 'New practice test: ' + t.title) %></b><div class="small soft"><%= t.time_limit ? t.time_limit + ' minutes · ' : '' %><%= t.closes_at ? 'open until ' + h.fmtDateTime(t.closes_at) : 'take it any time' %></div></div><span class="btn sm"><%= t.open ? 'Continue' : 'Start' %></span></a>
+    <% } %>
+    <div class="card flat hidden" data-push-card style="background:var(--teal-50);border-color:var(--teal-100)">
+      <div class="row"><div class="avatar" style="background:var(--teal);color:#fff"><i data-lucide="bell-ring"></i></div><div class="grow"><b>Turn on notifications</b><div class="small soft">Get class links, payment approvals and news instantly.</div></div><button class="btn sm" data-enable-push>Enable</button></div>
+    </div>
+
+    <div class="qa">
+      <a href="/portal/class"><span class="ic"><i data-lucide="video"></i></span>Join class</a>
+      <a href="/portal/payments"><span class="ic"><i data-lucide="credit-card"></i></span>Pay fees</a>
+      <a href="/portal/class<%= st.class_id ? '/' + cur : '' %>"><span class="ic"><i data-lucide="play-circle"></i></span>Recordings</a>
+      <a href="/card/<%= st.card_token %>" target="_blank"><span class="ic"><i data-lucide="id-card"></i></span>ID card</a>
+    </div>
+
+    <% if (banners.length) { %>
+    <div class="carousel">
+      <% banners.forEach(b => { %>
+        <a class="banner" href="<%= b.link || '/portal/notifications?id=' + b.id %>"><img src="<%= b.image %>" alt=""><div class="cap"><b><%= b.title %></b><small><%= (b.body||'').slice(0,80) %></small></div></a>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <% if (sessions.length) { %>
+    <div class="card">
+      <div class="card-h"><h3>Upcoming sessions</h3><a href="/portal/class/<%= cur %>" class="small">View month</a></div>
+      <% sessions.forEach(s => { const d = s.session_at ? new Date(s.session_at.replace(' ','T')) : null; %>
+        <div class="session">
+          <div class="date"><b><%= d ? d.getDate() : '•' %></b><small><%= d ? d.toLocaleString('en',{month:'short'}) : 'TBA' %></small></div>
+          <div class="b"><b><%= s.title %></b><div class="small muted"><%= d ? d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'}) : '' %></div></div>
+          <% if (led.access.has(cur)) { %><a class="btn sm" href="/portal/join/session/<%= s.id %>"><i data-lucide="video"></i>Join</a><% } else { %><span class="badge pending">Locked</span><% } %>
+        </div>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Notifications</h3><a href="/portal/notifications" class="small">See all</a></div>
+      <% if (!notes.length) { %><div class="empty"><div class="ic"><i data-lucide="bell"></i></div>No notifications yet</div><% } %>
+      <div class="list">
+      <% notes.slice(0,6).forEach(n => { %>
+        <a class="li" href="/portal/notifications?id=<%= n.id %>" style="color:inherit">
+          <% if (n.image) { %><img src="<%= n.image %>" style="width:40px;height:40px;border-radius:12px;object-fit:cover" alt=""><% } else { %><span class="ic"><i data-lucide="<%= n.category==='payment'?'receipt':n.category==='class'?'book-open':'megaphone' %>"></i></span><% } %>
+          <span class="b"><b><%= n.title %></b><span><%= h.timeAgo(n.created_at) %></span></span>
+          <% if (!n.is_read) { %><span class="badge" style="background:var(--clay);color:#fff">new</span><% } %>
+        </a>
+      <% }) %>
+      </div>
+    </div>
+    <% if (latestExam) { const pct = latestExam.marks != null ? Math.round(latestExam.marks / latestExam.max_marks * 1000) / 10 : null; %>
+    <a class="card" href="/portal/exams" style="color:inherit;display:block">
+      <div class="card-h"><h3>Latest exam result</h3><span class="small">All results →</span></div>
+      <div class="row between"><div><b><%= latestExam.name %></b><div class="small muted"><%= latestExam.exam_date ? h.fmtDate(latestExam.exam_date) : '' %></div></div>
+      <div style="text-align:right"><% if (latestExam.absent) { %><span class="badge gray">Absent</span><% } else if (pct != null) { %><b style="font-size:1.3rem;color:var(--teal-800)"><%= Number(latestExam.marks) %></b><span class="muted">/<%= Number(latestExam.max_marks) %></span><div><span class="badge <%= h.grade(pct)==='F'?'bad':'ok' %>"><%= h.grade(pct) %> · <%= pct %>%</span></div><% } %></div></div>
+    </a>
+    <% } %>
+    <% if (st.class_id) { %>
+    <div class="card">
+      <h3>Fee summary</h3>
+      <div class="row between"><span class="soft">Outstanding</span><b style="font-size:1.2rem;color:<%= led.outstanding ? 'var(--bad)' : 'var(--ok)' %>">LKR <%= h.money(led.outstanding) %></b></div>
+      <div class="row between mt-s"><span class="soft">Monthly fee</span><b>LKR <%= h.money(st.monthly_fee) %></b></div>
+      <div class="row between mt-s"><span class="soft">Due day</span><b><%= st.due_day %> of each month</b></div>
+      <a href="/portal/payments" class="btn soft block mt"><i data-lucide="history"></i>Payment history</a>
+    </div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/portal-bottom') %>

@@ -1,0 +1,21 @@
+<%- include('../partials/admin-top') %>
+<form method="post" action="/admin/exams/save" class="card pad-lg" style="max-width:760px">
+  <input type="hidden" name="id" value="<%= e.id || '' %>">
+  <div class="field"><label>Exam name *</label><input type="text" name="name" value="<%= e.name || '' %>" required placeholder="e.g. Term 1 Test – Paper I"></div>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Class *</label><select name="class_id" required><option value="">Select class</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= e.class_id===c.id?'selected':'' %>><%= c.name %></option><% }) %></select></div>
+    <div class="field"><label>Exam date</label><input type="date" name="exam_date" value="<%= e.exam_date ? String(e.exam_date).slice(0,10) : '' %>"></div>
+  </div>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Maximum marks *</label><input type="number" step="0.01" min="1" name="max_marks" value="<%= Number(e.max_marks) || 100 %>" required></div>
+    <div class="field"><label>Pass marks</label><input type="number" step="0.01" min="0" name="pass_marks" value="<%= e.pass_marks != null ? Number(e.pass_marks) : '' %>" placeholder="optional"><div class="hint">Grades: A 75%+ · B 65%+ · C 55%+ · S 35%+ · F below 35%</div></div>
+  </div>
+  <div class="field"><label>Details / syllabus / venue</label><textarea name="description" placeholder="Shown to students with their results"><%= e.description || '' %></textarea></div>
+  <div class="row"><button class="btn"><i data-lucide="save"></i><%= e.id ? 'Save exam' : 'Create & enter marks' %></button><a class="btn ghost" href="<%= e.id ? '/admin/exams/' + e.id : '/admin/exams' %>">Cancel</a></div>
+</form>
+<% if (e.id) { %>
+<form method="post" action="/admin/exams/<%= e.id %>/delete" class="card mt" style="max-width:760px" data-confirm="Delete this exam and all its marks? This cannot be undone.">
+  <div class="row between"><div><h4 style="margin:0;color:var(--bad)">Delete exam</h4><div class="small muted">Removes the exam and every student's marks.</div></div><button class="btn danger"><i data-lucide="trash-2"></i>Delete</button></div>
+</form>
+<% } %>
+<%- include('../partials/admin-bottom') %>

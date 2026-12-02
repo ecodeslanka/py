@@ -1,0 +1,24 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb">
+  <form class="row">
+    <input type="search" name="q" value="<%= f.q || '' %>" placeholder="Exam name" style="width:180px">
+    <select name="class" style="width:220px"><option value="">All classes</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(f.class)===String(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select>
+    <select name="state" style="width:140px"><option value="">Any status</option><option value="draft" <%= f.state==='draft'?'selected':'' %>>Not published</option><option value="published" <%= f.state==='published'?'selected':'' %>>Published</option></select>
+    <button class="btn ghost"><i data-lucide="filter"></i></button>
+  </form>
+  <a class="btn clay" href="/admin/exams/new<%= f.class ? '?class=' + f.class : '' %>"><i data-lucide="plus"></i>New exam</a>
+</div>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Exam</th><th>Class</th><th>Date</th><th class="num">Out of</th><th>Marks entered</th><th class="num">Average</th><th>Students see</th><th></th></tr></thead><tbody>
+<% rows.forEach(e => { %><tr>
+  <td class="lead"><a href="/admin/exams/<%= e.id %>" style="color:inherit"><b><%= e.name %></b></a><% if (e.description) { %><div class="small muted"><%= e.description.slice(0, 70) %></div><% } %></td>
+  <td data-label="Class"><%= e.class_name %><div class="small muted"><%= e.branch_name || 'Online' %></div></td>
+  <td data-label="Date"><%= e.exam_date ? h.fmtDate(e.exam_date) : '—' %></td>
+  <td data-label="Out of" class="num"><%= Number(e.max_marks) %></td>
+  <td data-label="Entered"><%= e.entered %> / <%= Math.max(e.class_size, e.entered) %></td>
+  <td data-label="Average" class="num"><%= e.avg_marks != null ? (Math.round(e.avg_marks * 10) / 10) : '—' %></td>
+  <td data-label="Status"><span class="badge <%= e.published ? 'ok' : 'gray' %>"><%= e.published ? 'published' : 'hidden' %></span></td>
+  <td class="acts"><a class="btn soft sm" href="/admin/exams/<%= e.id %>"><i data-lucide="pencil-line"></i>Marks</a></td>
+</tr><% }) %>
+</tbody></table></div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="clipboard-list"></i></div>No exams yet. Create one, enter the marks, then publish so students can see their results.</div></div><% } %>
+<%- include('../partials/admin-bottom') %>

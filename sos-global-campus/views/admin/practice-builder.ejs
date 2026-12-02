@@ -1,0 +1,177 @@
+<%- include('../partials/admin-top') %>
+<section class="hero mb"><img class="petal" src="/img/mark-white.png" alt="">
+  <div class="row between" style="align-items:flex-start"><div>
+    <div class="kicker"><a href="/admin/practice" style="color:inherit">Practice tests</a><%= e.category ? ' · ' + e.category : '' %></div>
+    <h2 style="margin:4px 0;font-size:1.6rem"><%= e.title %></h2>
+    <div style="opacity:.88"><%= e.questions.length %> questions · <%= e.maxScore %> marks · <%= e.time_limit ? e.time_limit + ' min' : 'no time limit' %> · <%= e.max_attempts ? e.max_attempts + ' attempt(s)' : 'unlimited attempts' %><%= e.pass_pct != null ? ' · pass ' + Number(e.pass_pct) + '%' : '' %></div>
+    <div class="small" style="opacity:.8;margin-top:4px">For: <%= e.audience === 'all' ? 'all students' : e.audience === 'online' ? 'all online students' : e.audience === 'physical' ? 'all physical students' : (classNames.join(', ') || 'no class chosen') %><%= e.require_paid ? ' · fee must be paid' : '' %><%= e.opens_at ? ' · opens ' + h.fmtDateTime(e.opens_at) : '' %><%= e.closes_at ? ' · closes ' + h.fmtDateTime(e.closes_at) : '' %></div>
+  </div>
+  <div class="row" style="gap:8px">
+    <form method="post" action="/admin/practice/<%= e.id %>/publish" class="row" style="gap:6px" data-confirm="<%= e.published ? 'Hide this test from students?' : 'Publish this test to students?' %>">
+      <% if (!e.published) { %><label class="check" style="color:#fff;font-size:.85rem"><input type="checkbox" name="notify" value="1" checked>Notify</label><% } %>
+      <button class="btn <%= e.published ? 'white' : 'clay' %>"><i data-lucide="<%= e.published ? 'eye-off' : 'send' %>"></i><%= e.published ? 'Unpublish' : 'Publish' %></button>
+    </form>
+    <a class="btn white" href="/admin/practice/<%= e.id %>/preview" target="_blank"><i data-lucide="play"></i>Preview</a>
+    <a class="btn white" href="/admin/practice/<%= e.id %>/print" target="_blank" title="Print paper"><i data-lucide="printer"></i></a>
+    <a class="btn white" href="/admin/practice/<%= e.id %>/print?key=1" target="_blank" title="Answer key & scripts"><i data-lucide="key-round"></i></a>
+    <a class="btn white" href="/admin/practice/<%= e.id %>/results"><i data-lucide="bar-chart-3"></i>Results<%= attempts ? ' (' + attempts + ')' : '' %></a>
+    <form method="post" action="/admin/practice/<%= e.id %>/pictures" data-confirm="Draw <%= missingPics %> missing picture(s) with AI?"><button class="btn white" title="Create all missing pictures with AI" <%= missingPics ? '' : 'disabled' %>><i data-lucide="images"></i><%= missingPics ? missingPics : '' %></button></form>
+    <a class="btn white" href="/admin/practice/<%= e.id %>/edit" title="Settings"><i data-lucide="settings-2"></i></a>
+    <form method="post" action="/admin/practice/<%= e.id %>/duplicate"><button class="btn white" title="Duplicate"><i data-lucide="copy"></i></button></form>
+  </div></div>
+</section>
+<% if (attempts && e.published) { %><div class="flash" style="background:var(--warn-bg);color:var(--warn)"><i data-lucide="alert-triangle"></i><div>Students have already taken this test. Changing answers changes how <b>new</b> attempts are marked; old scores are kept until an attempt is re-marked.</div></div><% } %>
+
+<% const aiBusy = e.sections.some(s => ['pending','working','audio'].includes(s.ai_status)); if (aiBusy || e.sections.some(s => s.ai_status === 'failed')) { %>
+<div class="flash" style="background:var(--teal-50);color:var(--teal-800)"><i data-lucide="sparkles"></i><div><%= aiBusy ? 'AI is still writing parts of this test.' : 'Some parts could not be made.' %> <a href="/admin/practice/ai/progress?ids=<%= e.id %>"><b>See progress</b></a></div></div>
+<% } %>
+<% e.sections.forEach((s, si) => { const off = s.questions.length ? s.questions[0].no - 1 : 0; let turns = null; try { turns = s.transcript ? JSON.parse(s.transcript) : null; } catch {} %>
+<div class="card mb" id="s<%= s.id %>">
+  <div class="card-h" style="align-items:flex-start">
+    <div><h3 style="margin:0"><%= s.title %> <% if (s.ai_spec) { %><span class="ai-badge">✨ AI</span><% } %> <% if (s.ai_status && s.ai_status !== 'done') { %><span class="badge <%= s.ai_status==='failed'?'bad':'warn' %>"><%= s.ai_status %></span><% } %></h3><div class="small muted"><%= s.questions.length %> question(s)<%= s.questions.length ? ' · Q' + s.questions[0].no + '–' + s.questions[s.questions.length-1].no : '' %><%= s.ai_error ? ' · ' + s.ai_error : '' %></div></div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <form method="post" action="/admin/practice/sections/<%= s.id %>/move"><input type="hidden" name="dir" value="up"><button class="btn ghost sm" <%= si===0?'disabled':'' %> title="Move up"><i data-lucide="arrow-up"></i></button></form>
+      <form method="post" action="/admin/practice/sections/<%= s.id %>/move"><input type="hidden" name="dir" value="down"><button class="btn ghost sm" <%= si===e.sections.length-1?'disabled':'' %> title="Move down"><i data-lucide="arrow-down"></i></button></form>
+      <% if (s.ai_spec) { %><form method="post" action="/admin/practice/sections/<%= s.id %>/regenerate" data-confirm="Write this part again with AI? Its questions will be replaced."><button class="btn ghost sm" title="Write again with AI"><i data-lucide="sparkles"></i></button></form><% } %>
+      <% if (s.ai_spec && turns) { %><form method="post" action="/admin/practice/sections/<%= s.id %>/regenerate" data-confirm="Record the audio again?"><input type="hidden" name="audio_only" value="1"><button class="btn ghost sm" title="Record audio again"><i data-lucide="audio-lines"></i></button></form><% } %>
+      <button class="btn soft sm" data-open="#sd" data-fill='<%= JSON.stringify({id:String(s.id),title:s.title,instructions:s.instructions||"",passage:s.passage||"",options:s.options||"",audio:s.audio||"",image:s.image||"",transcript:turns?turns.map(t=>t.speaker+": "+t.text).join("\n"):"",play_limit:String(s.play_limit==null?2:s.play_limit)}) %>'><i data-lucide="pencil"></i>Part</button>
+      <form method="post" action="/admin/practice/sections/<%= s.id %>/delete" data-confirm="Delete this part and its <%= s.questions.length %> question(s)?"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form>
+    </div>
+  </div>
+  <% if (s.instructions) { %><p class="small soft" style="margin-top:0"><i><%= s.instructions %></i></p><% } %>
+  <div class="row" style="gap:6px;margin-bottom:8px">
+    <% if (s.audio) { %><audio controls preload="none" src="<%= s.audio %>" style="height:36px;max-width:100%"></audio><% } %>
+    <button type="button" class="picslot <%= s.image ? 'has' : '' %>" data-pic='<%= JSON.stringify({kind:"section",id:s.id,title:"Picture for " + s.title,prompt:s.image_prompt||"",image:s.image||""}) %>' title="Part picture"><% if (s.image) { %><img src="<%= s.image %>" alt=""><% } else { %><i data-lucide="image-plus"></i><span><%= s.image_prompt ? 'Picture to draw' : 'Add picture' %></span><% } %></button>
+  </div>
+  <% if (s.passage) { %><details class="mb-s"><summary class="small" style="cursor:pointer;color:var(--teal)">Text / passage (<%= s.passage.split(/\s+/).length %> words)</summary><div class="passage small" style="max-height:260px;overflow:auto"><%- h.richText(s.passage, off) %></div></details><% } %>
+  <% if (turns) { %><details class="mb-s"><summary class="small" style="cursor:pointer;color:var(--teal)">🎧 Recording script (<%= turns.length %> turns<%= s.audio ? '' : ' — no audio file, the browser voice reads it' %>)</summary><div class="transcript"><% turns.forEach(t => { %><div><b><%= t.speaker %>:</b> <%= t.text %></div><% }) %></div></details><% } %>
+  <% if (s.choices.length) { %><div class="small mb-s"><b>Shared list:</b> <% s.choices.forEach((c, i) => { %><span class="chip" style="margin:2px"><b><%= String.fromCharCode(65 + i) %></b>&nbsp;<%= c %></span><% }) %></div><% } %>
+  <div class="list">
+  <% s.questions.forEach((q, qi) => { %>
+    <div class="li" style="align-items:flex-start">
+      <span class="ic" style="font-weight:700"><%= q.no %></span>
+      <span class="b"><b style="font-weight:600"><%- q.prompt && !/^\s*\d{1,3}\s*$/.test(q.prompt) ? h.richText(q.prompt.slice(0, 300), off).replace(/^<p>|<\/p>$/g, '') : '<span class="muted">Gap ' + (q.prompt ? q.prompt.trim() : q.no) + ' in the text</span>' %></b>
+        <span><span class="badge gray" style="text-transform:none"><%= TYPES[q.qtype] %></span> · <%= q.points %> mark<%= q.points == 1 ? '' : 's' %><% if (q.qtype !== 'writing') { %> · ✔ <b style="color:var(--ok)"><%= q.answerText || '—' %></b><% } else { %> · min <%= (q.opts && q.opts.min_words) || 0 %> words<% } %></span>
+        <% if (q.qtype === 'mcq' || q.qtype === 'tf') { %><span class="small muted"><%= q.choices.map((c, i) => String.fromCharCode(65+i) + ') ' + c).join('   ') %></span><% } %>
+        <span class="row" style="gap:6px;margin-top:6px">
+          <button type="button" class="picslot sm <%= q.image ? 'has' : '' %>" data-pic='<%= JSON.stringify({kind:"question",id:q.id,title:"Picture for question " + q.no,prompt:q.image_prompt||"",image:q.image||""}) %>' title="Question picture"><% if (q.image) { %><img src="<%= q.image %>" alt=""><% } else { %><i data-lucide="image-plus"></i><span><%= q.image_prompt ? 'to draw' : 'Q pic' %></span><% } %></button>
+          <% if (q.qtype === 'mcq') { q.choices.forEach((c, i) => { const im = q.optImgs[i]; %>
+          <button type="button" class="picslot sm <%= im ? 'has' : '' %>" data-pic='<%= JSON.stringify({kind:"option",id:q.id,opt:i,title:"Picture option " + String.fromCharCode(65+i) + " · question " + q.no,prompt:(q.optPrompts||[])[i]||c,image:im||""}) %>' title="Picture for option <%= String.fromCharCode(65+i) %>"><% if (im) { %><img src="<%= im %>" alt=""><% } else { %><b><%= String.fromCharCode(65+i) %></b><% } %></button>
+          <% }) } %>
+        </span></span>
+      <div class="row" style="gap:4px;flex-wrap:nowrap">
+        <form method="post" action="/admin/practice/questions/<%= q.id %>/move"><input type="hidden" name="dir" value="up"><button class="btn ghost sm" <%= qi===0?'disabled':'' %>><i data-lucide="chevron-up"></i></button></form>
+        <form method="post" action="/admin/practice/questions/<%= q.id %>/move"><input type="hidden" name="dir" value="down"><button class="btn ghost sm" <%= qi===s.questions.length-1?'disabled':'' %>><i data-lucide="chevron-down"></i></button></form>
+        <button class="btn soft sm" data-open="#qd" data-fill='<%= JSON.stringify(q.fill) %>'><i data-lucide="pencil"></i></button>
+        <form method="post" action="/admin/practice/questions/<%= q.id %>/delete" data-confirm="Delete question <%= q.no %>?"><button class="btn ghost sm" style="color:var(--bad)"><i data-lucide="trash-2"></i></button></form>
+      </div>
+    </div>
+  <% }) %>
+  </div>
+  <div class="row mt-s" style="gap:8px">
+    <button class="btn sm" data-open="#qd" data-fill='<%= JSON.stringify({id:"",section_id:String(s.id),qtype: s.choices.length ? "match" : "mcq",prompt:"",points:"1",explanation:"",options_text:"",tf_style:"tf",tf_answer:"0",accepted:"",match_answer:"",min_words:""}) %>'><i data-lucide="plus"></i>Add question</button>
+    <button class="btn ghost sm" data-open="#bd" data-fill='<%= JSON.stringify({sid:String(s.id)}) %>' onclick="document.getElementById('bdf').action='/admin/practice/sections/<%= s.id %>/bulk'"><i data-lucide="clipboard-paste"></i>Paste many</button>
+  </div>
+</div>
+<% }) %>
+<div id="end"></div>
+<% if (!e.sections.length) { %><div class="card mb"><div class="empty"><div class="ic"><i data-lucide="layers"></i></div><b>Add the first part</b><p>A part is a block of the test — e.g. "Part 1 – Multiple-choice cloze" with its instructions, a reading text or listening audio, and its questions.</p></div></div><% } %>
+<button class="btn clay" data-open="#sd" data-fill='{"id":"","title":"Part <%= e.sections.length + 1 %> – ","instructions":"","passage":"","options":"","audio":"","image":""}'><i data-lucide="plus"></i>Add part</button>
+
+<dialog class="modal" id="sd"><form method="post" action="/admin/practice/<%= e.id %>/sections/save" enctype="multipart/form-data">
+  <div class="mh"><h3>Part</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb">
+    <input type="hidden" name="id">
+    <div class="field"><label>Title *</label><input type="text" name="title" required placeholder="Part 1 – Reading"></div>
+    <div class="field"><label>Instructions</label><textarea name="instructions" rows="2" placeholder="Read the text and choose the best answer (A, B, C or D)."></textarea></div>
+    <div class="field"><label>Reading text / passage <span class="muted">(optional)</span></label><textarea name="passage" rows="7" placeholder="Paste the text. Mark gaps like (1) ____ or [1]. Use **bold** and a blank line for a new paragraph."></textarea></div>
+    <div class="field"><label>Shared answer list for matching <span class="muted">(optional, one per line → A, B, C …)</span></label><textarea name="options" rows="4" placeholder="A surprising discovery&#10;Planning ahead&#10;Saving money"></textarea></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Listening audio</label><input type="file" name="audio_file" accept="audio/*"><input type="text" name="audio" placeholder="…or paste an audio link (mp3)" class="mt-s"></div>
+      <div class="field"><label>Picture</label><input type="file" name="image_file" accept="image/*"><input type="text" name="image" placeholder="…or paste an image link" class="mt-s"></div>
+    </div>
+    <div class="hint">Clear a link box to remove the audio / picture.</div>
+    <div class="field mt-s"><label>Listening script <span class="muted">(optional — one line per turn: “Speaker: words”. Used by the browser voice when there is no audio file)</span></label><textarea name="transcript" rows="5" placeholder="Narrator: Part 1. You will hear…&#10;Woman: Hi, can I help you?&#10;Man: Yes, I'd like…"></textarea></div>
+    <div class="field"><label>How many times students can play the recording</label><select name="play_limit"><option value="1">Once</option><option value="2">Twice (like the exam)</option><option value="3">3 times</option><option value="0">Unlimited</option></select></div>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save part</button></div>
+</form></dialog>
+
+<dialog class="modal" id="qd"><form method="post" action="/admin/practice/<%= e.id %>/questions/save">
+  <div class="mh"><h3>Question</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb">
+    <input type="hidden" name="id">
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Part</label><select name="section_id"><% e.sections.forEach(s => { %><option value="<%= s.id %>"><%= s.title %></option><% }) %></select></div>
+      <div class="field"><label>Type</label><select name="qtype" id="qtype"><% Object.entries(TYPES).forEach(([k,l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select></div>
+    </div>
+    <div class="field"><label>Question / sentence</label><textarea name="prompt" rows="3" placeholder="e.g. She ____ to school every day.   (For gaps in the passage just write the gap number, e.g. 3)"></textarea></div>
+    <div class="field qt qt-mcq"><label>Options — one per line, put <b>*</b> before the correct one</label><textarea name="options_text" rows="5" placeholder="go&#10;*goes&#10;going&#10;gone"></textarea></div>
+    <div class="grid g2 qt qt-tf" style="gap:12px">
+      <div class="field"><label>Answer style</label><select name="tf_style"><option value="tf">True / False / Not given</option><option value="yn">Yes / No / Not given</option><option value="tf2">True / False</option></select></div>
+      <div class="field"><label>Correct answer</label><select name="tf_answer"><option value="0">True / Yes</option><option value="1">False / No</option><option value="2">Not given</option></select></div>
+    </div>
+    <div class="field qt qt-gap"><label>Accepted answers — separate with <b>|</b></label><input type="text" name="accepted" placeholder="admission | admittance"><div class="hint">Not case-sensitive; extra spaces and a final full stop are ignored.</div></div>
+    <div class="field qt qt-match"><label>Correct letter from the part's shared list</label><input type="text" name="match_answer" maxlength="1" placeholder="C" style="width:90px;text-transform:uppercase"></div>
+    <div class="field qt qt-writing"><label>Minimum words <span class="muted">(shown to the student)</span></label><input type="number" name="min_words" min="0" placeholder="140"><div class="hint">Writing is marked by a teacher in Results.</div></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Marks</label><input type="number" name="points" step="0.5" min="0" value="1"></div>
+      <div class="field"><label>Explanation <span class="muted">(shown after submitting)</span></label><input type="text" name="explanation" placeholder="optional"></div>
+    </div>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save question</button></div>
+</form></dialog>
+
+<dialog class="modal" id="bd"><form method="post" id="bdf">
+  <div class="mh"><h3>Paste many questions</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb">
+    <input type="hidden" name="sid">
+    <textarea name="text" rows="12" style="font-family:ui-monospace,Menlo,monospace;font-size:.85rem" placeholder="1. She ____ to school every day.&#10;a) go&#10;*b) goes&#10;c) going&#10;explanation: third person singular&#10;&#10;2. The opposite of 'hot' is ____.&#10;answer: cold&#10;&#10;3. The library opened in 2015.&#10;TF: false&#10;&#10;4. Paragraph B&#10;match: C&#10;&#10;5. Write an email to a friend about your holiday.&#10;writing: 100&#10;points: 10"><%= bulk ? bulk.text : '' %></textarea>
+    <div class="small soft mt-s" style="line-height:1.6">Leave a <b>blank line</b> between questions. Options <span class="mono">a) b) c)</span> with <b>*</b> on the correct one · <span class="mono">answer: word | other</span> for typed gaps · <span class="mono">TF: true/false/not given</span> or <span class="mono">YN: yes/no/not given</span> · <span class="mono">match: C</span> (part's shared list) · <span class="mono">writing: 120</span> (min words) · optional <span class="mono">points: 2</span>, <span class="mono">explanation: …</span></div>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="plus"></i>Add questions</button></div>
+</form></dialog>
+<dialog class="modal" id="pd"><div>
+  <div class="mh"><h3 id="pdTitle">Picture</h3><button type="button" class="iconbtn" data-close onclick="this.closest('dialog').close()"><i data-lucide="x"></i></button></div>
+  <div class="mb">
+    <div id="pdPrev" class="pd-prev"></div>
+    <div class="field"><label>Describe the picture <span class="muted">(used by AI)</span></label><textarea id="pdPrompt" rows="3" placeholder="e.g. a boy with a red kite in a park, a girl reading under a tree, two dogs playing"></textarea>
+      <div class="hint">Tip: say who/what, colours and where things are. Pictures never contain words.</div></div>
+    <div class="row" style="gap:8px"><button type="button" class="btn clay" id="pdAi" <%= S.ai_enabled === '1' && S.gemini_api_key ? '' : 'disabled title="Turn on AI in Settings"' %>><i data-lucide="sparkles"></i>Create with AI</button>
+      <span class="small muted">or</span>
+      <label class="btn soft" style="cursor:pointer"><i data-lucide="upload"></i>Upload image<input type="file" id="pdFile" accept="image/*" hidden></label>
+      <button type="button" class="btn ghost" id="pdDel" style="color:var(--bad)"><i data-lucide="trash-2"></i>Remove</button></div>
+    <div id="pdMsg" class="small mt-s"></div>
+  </div></div></dialog>
+<script>
+(function(){
+  const d = document.getElementById('pd'); let cur = null;
+  const msg = (t, bad) => { const m = document.getElementById('pdMsg'); m.textContent = t; m.style.color = bad ? 'var(--bad)' : 'var(--text-soft)'; };
+  const prev = (u) => { document.getElementById('pdPrev').innerHTML = u ? '<img src="' + u + '?t=' + Date.now() + '" alt="">' : '<div class="empty small">No picture yet</div>'; };
+  document.querySelectorAll('[data-pic]').forEach(b => b.addEventListener('click', () => {
+    cur = JSON.parse(b.dataset.pic); document.getElementById('pdTitle').textContent = cur.title; document.getElementById('pdPrompt').value = cur.prompt || '';
+    prev(cur.image); msg(''); document.getElementById('pdDel').style.display = cur.image ? '' : 'none'; d.showModal(); }));
+  async function send(action, file){
+    const fd = new FormData(); fd.append('kind', cur.kind); fd.append('id', cur.id); if (cur.opt != null) fd.append('opt', cur.opt);
+    fd.append('action', action); fd.append('prompt', document.getElementById('pdPrompt').value); if (file) fd.append('file', file);
+    d.querySelectorAll('button').forEach(x => x.disabled = true); msg(action === 'ai' ? 'Drawing… this takes about 10–30 seconds' : 'Saving…');
+    try { const j = await (await fetch('/admin/practice/picture', { method: 'POST', body: fd, headers: { Accept: 'application/json' } })).json();
+      if (!j.ok) { msg(j.error, true); return; } prev(j.url); msg(action === 'remove' ? 'Removed' : 'Saved ✓ — reloading…'); setTimeout(() => location.reload(), 700);
+    } catch (e) { msg('Failed: ' + e.message, true); } finally { d.querySelectorAll('button').forEach(x => x.disabled = false); }
+  }
+  document.getElementById('pdAi').onclick = () => send('ai');
+  document.getElementById('pdFile').onchange = (ev) => { const f = ev.target.files[0]; if (f) send('upload', f); ev.target.value = ''; };
+  document.getElementById('pdDel').onclick = () => { if (confirm('Remove this picture?')) send('remove'); };
+})();
+</script>
+<script>
+(function(){
+  const sel = document.getElementById('qtype');
+  const upd = () => document.querySelectorAll('#qd .qt').forEach(el => el.classList.toggle('hidden', !el.classList.contains('qt-' + sel.value)));
+  sel.addEventListener('change', upd);
+  document.querySelectorAll('[data-open="#qd"]').forEach(b => b.addEventListener('click', () => setTimeout(upd, 0)));
+  upd();
+  <% if (bulk) { %>document.getElementById('bdf').action = '/admin/practice/sections/<%= bulk.sid %>/bulk'; setTimeout(() => document.getElementById('bd').showModal(), 300);<% } %>
+})();
+</script>
+<%- include('../partials/admin-bottom') %>

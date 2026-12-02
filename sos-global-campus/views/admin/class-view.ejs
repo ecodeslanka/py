@@ -1,0 +1,42 @@
+<%- include('../partials/admin-top') %>
+<section class="hero mb"><img class="petal" src="/img/mark-white.png" alt="">
+  <div class="row between"><div><div class="kicker"><%= c.class_type %> · <%= c.branch_name || 'Online' %></div><h2 style="margin:4px 0;font-size:1.6rem"><%= c.name %></h2>
+  <div style="opacity:.85">LKR <%= h.money(c.monthly_fee) %>/month · due <%= c.due_day %>th<%= Number(c.course_fee) ? ' · course fee LKR ' + h.money(c.course_fee) : '' %><%= c.admission_enabled ? ' · admission LKR ' + h.money(c.admission_fee) : '' %> · <%= students.length %> students</div></div>
+  <div class="row"><% if (perms.includes('content.manage')) { %><a class="btn white" href="/admin/classes/<%= c.id %>/content"><i data-lucide="video"></i>Zoom, docs & recordings</a><% } %>
+  <% if (perms.includes('notifications.send')) { %><a class="btn clay" href="/admin/notifications?audience=class&class_id=<%= c.id %>"><i data-lucide="megaphone"></i>Notify class</a><% } %>
+  <% if (perms.includes('classes.manage')) { %><a class="btn white" href="/admin/classes/<%= c.id %>/edit"><i data-lucide="pencil"></i></a><% } %></div></div>
+</section>
+<div class="row between mb"><h3 style="margin:0">Students · <%= h.monthLabel(cur) %> status</h3><% if (perms.includes('classes.manage')) { %><div class="row" style="gap:8px"><% if (students.length) { %><a class="btn clay" href="/admin/classes/<%= c.id %>/upgrade"><i data-lucide="arrow-up-circle"></i>Upgrade class</a><% } %><button class="btn" data-open="#am"><i data-lucide="user-plus"></i>Assign students</button></div><% } %></div>
+<% if (scheduled.length) { %><div class="card mb" style="background:var(--warn-bg);border-color:#EED9B5">
+  <div class="card-h"><h3 style="color:var(--warn)">Scheduled upgrades (<%= scheduled.length %>)</h3><% if (perms.includes('classes.manage')) { %><form method="post" action="/admin/upgrades/run"><button class="btn ghost sm">Apply due now</button></form><% } %></div>
+  <div class="list"><% scheduled.forEach(u => { %><div class="li"><span class="b"><b><%= u.sid %> · <%= u.name %></b><span>→ <%= u.to_name %> on <%= h.fmtDate(u.effective_date) %></span></span><% if (perms.includes('classes.manage')) { %><form method="post" action="/admin/upgrades/<%= u.id %>/cancel" data-confirm="Cancel this upgrade?"><button class="btn ghost sm">Cancel</button></form><% } %></div><% }) %></div>
+</div><% } %>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>Mobile</th><th>Joined</th><th><%= h.monthLabel(cur, true) %></th><th></th></tr></thead><tbody>
+<% students.forEach(s => { %><tr>
+  <td class="lead"><a href="/admin/students/<%= s.id %>" class="who" style="color:inherit"><span class="avatar sm"><% if (s.photo) { %><img src="<%= s.photo %>"><% } else { %><%= h.initials(s.name) %><% } %></span><span><b><%= s.name %></b><span class="small muted"><%= s.student_id %></span></span></a></td>
+  <td data-label="Mobile">0<%= s.mobile %></td><td data-label="Joined"><%= s.class_joined ? h.fmtDate(s.class_joined) : h.monthLabel(s.class_start, true) %></td>
+  <td data-label="Status"><span class="badge <%= s.cur_status === 'approved' ? 'paid' : s.cur_status || 'unpaid' %>"><%= s.cur_status === 'approved' ? 'paid' : s.cur_status || 'unpaid' %></span></td>
+  <td class="acts"><% if (perms.includes('classes.manage')) { %><form method="post" action="/admin/classes/<%= c.id %>/unassign/<%= s.id %>" data-confirm="Remove <%= s.name %> from this class?"><button class="btn ghost sm"><i data-lucide="user-minus"></i></button></form><% } %></td>
+</tr><% }) %>
+</tbody></table></div>
+<% if (!students.length) { %><div class="card"><div class="empty">No students in this class yet</div></div><% } %>
+<% if (former.length) { %>
+<div class="card mt"><div class="card-h"><h3>Former students</h3><span class="badge gray"><%= former.length %></span></div>
+  <div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>In this class</th><th>Moved to</th></tr></thead><tbody>
+  <% former.forEach(x => { %><tr><td class="lead"><a href="/admin/students/<%= x.student_id %>"><b><%= x.name %></b></a> <span class="small muted"><%= x.sid %></span></td><td data-label="Period"><%= h.monthLabel(x.start_month, true) %> – <%= h.monthLabel(x.end_month, true) %></td><td data-label="Moved to"><%= x.to_name || '—' %></td></tr><% }) %>
+  </tbody></table></div></div>
+<% } %>
+<dialog class="modal" id="am"><form method="post" action="/admin/classes/<%= c.id %>/assign">
+  <div class="mh"><h3>Assign students</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb">
+    <p class="small muted">Showing <%= c.class_type %> students<%= c.branch_name ? ' of ' + c.branch_name : '' %> who don't have a class yet.</p>
+    <div class="field"><label>Joined on (fees start this month)</label><input type="date" name="joined" value="<%= h.todayLK() %>"></div>
+    <input type="search" placeholder="Filter…" oninput="document.querySelectorAll('#cands label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')" class="mb-s">
+    <div id="cands" style="max-height:300px;overflow:auto">
+      <% candidates.forEach(s => { %><label class="check"><input type="checkbox" name="student_ids" value="<%= s.id %>"><b><%= s.student_id %></b> <%= s.name %></label><% }) %>
+      <% if (!candidates.length) { %><div class="empty">No unassigned students</div><% } %>
+    </div>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="check"></i>Assign</button></div>
+</form></dialog>
+<%- include('../partials/admin-bottom') %>

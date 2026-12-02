@@ -1,0 +1,38 @@
+<%# params: e, g, answers, showKey, marking (admin inputs), P %>
+<% e.sections.forEach(s => { const off = s.questions.length ? s.questions[0].no - 1 : 0; let turns = null; try { turns = s.transcript ? JSON.parse(s.transcript) : null; } catch {} const sp = s.questions.reduce((a, q) => a + g.per[q.id].points, 0), sm = s.questions.reduce((a, q) => a + q.points, 0); %>
+<div class="card mb">
+  <div class="card-h"><h3 style="margin:0"><%= s.title %></h3><span class="badge <%= sm && sp / sm >= .6 ? 'ok' : 'gray' %>"><%= Math.round(sp * 100) / 100 %> / <%= sm %></span></div>
+  <% if (s.passage && showKey) { %><details class="mb-s"><summary class="small" style="cursor:pointer;color:var(--teal)">Show the text</summary><div class="passage small"><%- h.richText(s.passage, off) %></div></details><% } %>
+  <% if (turns && showKey) { %><details class="mb-s"><summary class="small" style="cursor:pointer;color:var(--teal)">🎧 Show the recording script</summary><div class="transcript"><% turns.forEach(t => { %><div><b><%= t.speaker %>:</b> <%= t.text %></div><% }) %></div><% if (s.audio) { %><audio controls src="<%= s.audio %>" style="width:100%;margin-top:8px"></audio><% } %></details><% } %>
+  <% s.questions.forEach(q => { const r = g.per[q.id]; const v = answers[q.id]; %>
+  <div class="rv-q <%= q.qtype === 'writing' ? (r.marked ? 'ok' : 'wait') : (r.correct ? 'ok' : 'bad') %>">
+    <div class="row between" style="gap:8px;align-items:flex-start;flex-wrap:nowrap">
+      <div><b><%= q.no %>.</b> <span style="white-space:pre-line"><%- q.prompt && !/^\s*\d{1,3}\s*$/.test(q.prompt) ? h.richText(q.prompt, off).replace(/^<p>|<\/p>$/g, '') : 'Gap ' + (q.prompt ? q.prompt.trim() : q.no) %></span></div>
+      <span class="badge <%= q.qtype === 'writing' ? (r.marked ? 'ok' : 'warn') : r.correct ? 'ok' : 'bad' %>" style="flex:none"><%= q.qtype === 'writing' && !r.marked ? (v ? 'awaiting teacher' : 'not answered') : (Math.round(r.points * 100) / 100) + ' / ' + q.points %></span>
+    </div>
+    <% if (q.image) { %><img src="<%= q.image %>" alt="" style="max-height:120px;border-radius:10px;border:1px solid var(--line);margin-top:8px"><% } %>
+    <% if (q.hasOptPics) { %><div class="row mt-s" style="gap:6px"><% q.choices.forEach((c, i) => { const isAns = showKey && i === q.ans, isMine = v != null && String(v) === String(i); %>
+      <div style="position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:3px solid <%= isAns ? 'var(--ok)' : isMine ? 'var(--bad)' : 'var(--line)' %>;background:#fff"><img src="<%= q.optImgs[i] %>" style="width:100%;height:100%;object-fit:contain"><b style="position:absolute;left:3px;top:1px;font-size:.75rem"><%= String.fromCharCode(65+i) %></b></div><% }) %></div><% } %>
+    <dl class="rv-a">
+      <% if (q.qtype === 'writing') { %>
+        <dt>Your answer</dt><dd><%= v ? v : '— not answered —' %><% if (v) { %><div class="small muted"><%= (String(v).trim().match(/\S+/g) || []).length %> words</div><% } %></dd>
+      <% } else { %>
+        <dt><%= marking ? 'Answer' : 'Your answer' %></dt><dd style="color:<%= r.correct ? 'var(--ok)' : 'var(--bad)' %>;font-weight:600"><%= P.givenText(q, v) || '— not answered —' %></dd>
+        <% if (showKey && !r.correct) { %><dt>Correct</dt><dd style="color:var(--ok);font-weight:600"><%= P.answerText(q) %></dd><% } %>
+      <% } %>
+      <% if (showKey && q.explanation) { %><dt>Why</dt><dd class="soft"><%= q.explanation %></dd><% } %>
+      <% const mk = (a && a.marks && a.marks[q.id]) || {}; if (r.feedback && !marking) { %><dt><%= mk.ai ? 'AI feedback' : 'Teacher' %></dt><dd><%= r.feedback %><% if (mk.ai) { %><div class="small muted mt-s">Marked by AI — your teacher may change it.</div><% } %></dd><% } %>
+      <% if (marking && mk.ai) { %><dt>AI</dt><dd><span class="ai-badge">✨ marked by AI</span> — check and change if needed</dd><% } %>
+      <% if (showKey && q.qtype === 'writing' && q.opts && q.opts.model_answer) { %><dt>Model</dt><dd><details><summary class="small" style="cursor:pointer;color:var(--teal)">Show a model answer</summary><div class="small" style="white-space:pre-line;margin-top:6px"><%= q.opts.model_answer %></div></details></dd><% } %>
+    </dl>
+    <% if (marking) { %>
+      <div class="row mt-s" style="gap:8px">
+        <label class="small muted" style="display:flex;align-items:center;gap:6px">Marks <input type="number" name="pts_<%= q.id %>" step="0.5" min="0" max="<%= q.points %>" value="<%= q.qtype === 'writing' ? (a.marks && a.marks[q.id] && a.marks[q.id].points != null ? a.marks[q.id].points : '') : (a.marks && a.marks[q.id] && a.marks[q.id].points != null ? a.marks[q.id].points : '') %>" placeholder="<%= q.qtype === 'writing' ? '0–' + q.points : 'auto ' + r.points %>" style="width:90px;height:36px"> / <%= q.points %></label>
+        <% if (q.qtype === 'writing') { %><textarea name="fb_<%= q.id %>" rows="<%= Math.min(12, Math.max(3, String(a.marks && a.marks[q.id] && a.marks[q.id].feedback || '').split('\n').length + 1)) %>" placeholder="Feedback for the student" style="flex-basis:100%"><%= a.marks && a.marks[q.id] && a.marks[q.id].feedback || '' %></textarea><% } else { %>
+        <input type="text" name="fb_<%= q.id %>" value="<%= a.marks && a.marks[q.id] && a.marks[q.id].feedback || '' %>" placeholder="Comment (optional)" style="flex:1;min-width:200px;height:36px"><% } %>
+      </div>
+    <% } %>
+  </div>
+  <% }) %>
+</div>
+<% }) %>

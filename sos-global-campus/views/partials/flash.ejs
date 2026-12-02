@@ -1,0 +1,3 @@
+<% if (typeof flash !== 'undefined' && flash) { %>
+<div class="flash <%= flash.type %>"><i data-lucide="<%= flash.type === 'error' ? 'alert-circle' : 'check-circle-2' %>"></i><div><%= flash.msg %></div></div>
+<% } %>

@@ -1,0 +1,29 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb">
+  <form class="row">
+    <input type="search" name="q" value="<%= f.q || '' %>" placeholder="Test name or level" style="width:190px">
+    <select name="class" style="width:210px"><option value="">Any class</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(f.class)===String(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select>
+    <select name="state" style="width:140px"><option value="">Any status</option><option value="published" <%= f.state==='published'?'selected':'' %>>Published</option><option value="draft" <%= f.state==='draft'?'selected':'' %>>Draft</option></select>
+    <button class="btn ghost"><i data-lucide="filter"></i></button>
+  </form>
+  <div class="row" style="gap:8px">
+    <form method="post" action="/admin/practice/sample"><button class="btn ghost"><i data-lucide="file-plus-2"></i>Add sample test</button></form>
+    <a class="btn" href="/admin/practice/ai" style="background:linear-gradient(135deg,var(--teal),var(--teal-800))"><i data-lucide="sparkles"></i>Create with AI</a>
+    <a class="btn clay" href="/admin/practice/new"><i data-lucide="plus"></i>New practice test</a>
+  </div>
+</div>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Test</th><th>Assigned to</th><th>Questions</th><th>Time</th><th>Window</th><th class="num">Attempts</th><th class="num">Avg</th><th>Status</th><th></th></tr></thead><tbody>
+<% rows.forEach(e => { %><tr>
+  <td class="lead"><a href="/admin/practice/<%= e.id %>" style="color:inherit"><b><%= e.title %></b></a><% if (e.ai_level) { %> <span class="ai-badge">✨ AI</span><% } %><% if (e.category) { %><div class="small muted"><%= e.category %></div><% } %></td>
+  <td data-label="Assigned" class="small"><%= e.audience === 'all' ? 'All students' : e.audience === 'online' ? 'All online students' : e.audience === 'physical' ? 'All physical students' : (e.class_names || '—') %></td>
+  <td data-label="Questions"><%= e.qn %> · <%= Number(e.pts) %> marks</td>
+  <td data-label="Time"><%= e.time_limit ? e.time_limit + ' min' : 'No limit' %></td>
+  <td data-label="Window" class="small"><%= e.opens_at ? h.fmtDateTime(e.opens_at) : 'Now' %><br><%= e.closes_at ? '→ ' + h.fmtDateTime(e.closes_at) : '→ no end' %></td>
+  <td data-label="Attempts" class="num"><%= e.attempts %><% if (e.to_mark) { %><br><span class="badge warn"><%= e.to_mark %> to mark</span><% } %></td>
+  <td data-label="Average" class="num"><%= e.avg_pct != null ? Math.round(e.avg_pct) + '%' : '—' %></td>
+  <td data-label="Status"><span class="badge <%= e.published ? 'ok' : 'gray' %>"><%= e.published ? 'published' : 'draft' %></span></td>
+  <td class="acts"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap"><a class="btn soft sm" href="/admin/practice/<%= e.id %>"><i data-lucide="pencil-ruler"></i>Edit</a><a class="btn ghost sm" href="/admin/practice/<%= e.id %>/results"><i data-lucide="bar-chart-3"></i></a></div></td>
+</tr><% }) %>
+</tbody></table></div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="file-check-2"></i></div><b>No practice tests yet</b><p>Create a test with parts (reading, use of English, listening, writing), assign it to classes or all students, and students take it online with a timer and instant marking. Try <b>Add sample test</b> to see every question type.</p></div></div><% } %>
+<%- include('../partials/admin-bottom') %>

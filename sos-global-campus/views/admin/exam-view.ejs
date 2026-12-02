@@ -1,0 +1,48 @@
+<%- include('../partials/admin-top') %>
+<section class="hero mb"><img class="petal" src="/img/mark-white.png" alt="">
+  <div class="row between"><div><div class="kicker"><a href="/admin/exams" style="color:inherit">Exams</a> · <%= e.class_name %></div><h2 style="margin:4px 0;font-size:1.6rem"><%= e.name %></h2>
+  <div style="opacity:.85"><%= e.exam_date ? h.fmtDate(e.exam_date) + ' · ' : '' %>Out of <%= Number(e.max_marks) %><%= e.pass_marks != null ? ' · pass ' + Number(e.pass_marks) : '' %></div>
+  <% if (e.description) { %><div class="small" style="opacity:.8;margin-top:6px;max-width:640px;white-space:pre-line"><%= e.description %></div><% } %></div>
+  <div class="row">
+    <form method="post" action="/admin/exams/<%= e.id %>/publish" class="row" style="gap:6px" data-confirm="<%= e.published ? 'Hide these results from students?' : 'Publish results so students can see their marks?' %>">
+      <% if (!e.published) { %><label class="check" style="color:#fff;font-size:.85rem"><input type="checkbox" name="notify" value="1" checked>Notify class</label><% } %>
+      <button class="btn <%= e.published ? 'white' : 'clay' %>"><i data-lucide="<%= e.published ? 'eye-off' : 'send' %>"></i><%= e.published ? 'Hide results' : 'Publish results' %></button>
+    </form>
+    <a class="btn white" href="?csv=1"><i data-lucide="download"></i></a>
+    <a class="btn white" href="/admin/exams/<%= e.id %>/edit"><i data-lucide="pencil"></i></a>
+  </div></div>
+</section>
+<div class="grid g4 mb">
+  <div class="card stat"><div class="ic"><i data-lucide="list-checks"></i></div><div class="v"><%= stats.entered %> / <%= stats.total %></div><div class="l">Marks entered<%= stats.absent ? ' · ' + stats.absent + ' absent' : '' %></div></div>
+  <div class="card stat"><div class="ic sage"><i data-lucide="sigma"></i></div><div class="v"><%= stats.avg != null ? stats.avg : '—' %></div><div class="l">Average</div></div>
+  <div class="card stat"><div class="ic clay"><i data-lucide="trophy"></i></div><div class="v"><%= stats.high != null ? stats.high : '—' %></div><div class="l">Highest<%= stats.low != null ? ' · lowest ' + stats.low : '' %></div></div>
+  <div class="card stat"><div class="ic warn"><i data-lucide="badge-check"></i></div><div class="v"><%= stats.passed != null ? stats.passed + ' / ' + stats.sat : stats.grades.map(g => g[0] + ':' + g[1]).join(' ') %></div><div class="l"><%= stats.passed != null ? 'Passed' : 'Grades' %></div></div>
+</div>
+<form method="post" action="/admin/exams/<%= e.id %>/marks" id="mk">
+<div class="row between mb-s">
+  <div class="pill-tabs"><a href="?sort=id" class="<%= sort!=='rank'?'on':'' %>">By ID</a><a href="?sort=rank" class="<%= sort==='rank'?'on':'' %>">By rank</a></div>
+  <div class="row" style="gap:8px"><span class="small muted">Type marks · tick AB for absent · Enter moves down</span><button class="btn"><i data-lucide="save"></i>Save marks</button></div>
+</div>
+<% const list = sort === 'rank' ? rows.slice().sort((a, b) => (a.rank || 9999) - (b.rank || 9999) || a.student_id.localeCompare(b.student_id)) : rows; %>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th style="width:130px">Marks / <%= Number(e.max_marks) %></th><th>AB</th><th class="num">%</th><th>Grade</th><th class="num">Rank</th><th>Remark</th></tr></thead><tbody>
+<% list.forEach(r => { %><tr style="<%= r.class_id !== e.class_id || r.status !== 'active' ? 'opacity:.6' : '' %>">
+  <td class="lead"><a class="who" href="/admin/students/<%= r.id %>" style="color:inherit"><span class="avatar sm"><% if (r.photo) { %><img src="<%= r.photo %>"><% } else { %><%= h.initials(r.name) %><% } %></span><span><b><%= r.name %></b><span class="small muted mono"><%= r.student_id %><%= r.class_id !== e.class_id ? ' · left class' : '' %></span></span></a></td>
+  <td data-label="Marks"><input type="number" step="0.01" min="0" max="<%= Number(e.max_marks) %>" name="m_<%= r.id %>" value="<%= r.marks != null ? r.marks : '' %>" class="mk" style="height:38px;width:110px" <%= r.absent ? 'disabled' : '' %>></td>
+  <td data-label="Absent"><label class="check" style="padding:0"><input type="checkbox" name="ab_<%= r.id %>" value="1" <%= r.absent ? 'checked' : '' %> onchange="const i=this.closest('tr').querySelector('.mk');i.disabled=this.checked;if(this.checked)i.value=''"></label></td>
+  <td data-label="%" class="num"><%= r.pct != null ? r.pct : '' %></td>
+  <td data-label="Grade"><% if (r.grade) { %><span class="badge <%= r.grade==='AB' ? 'gray' : r.grade==='F' || r.passed===false ? 'bad' : r.grade==='A' ? 'ok' : '' %>"><%= r.grade %></span><% } %></td>
+  <td data-label="Rank" class="num"><%= r.rank || '' %></td>
+  <td data-label="Remark"><input type="text" name="rm_<%= r.id %>" value="<%= r.remark || '' %>" placeholder="optional" style="height:38px;min-width:140px"></td>
+</tr><% }) %>
+</tbody></table></div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="users"></i></div>No students in <%= e.class_name %>. Assign students to the class first.</div></div><% } else { %>
+<div class="row mt" style="justify-content:flex-end"><button class="btn lg"><i data-lucide="save"></i>Save marks</button></div><% } %>
+</form>
+<script>
+// Enter key jumps to the next student's marks box instead of submitting
+document.querySelectorAll('#mk .mk').forEach((el, i, all) => el.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return; ev.preventDefault();
+  const next = [...all].slice(i + 1).find(x => !x.disabled); if (next) { next.focus(); next.select(); } else document.getElementById('mk').requestSubmit();
+}));
+</script>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,17 @@
+<%- include('../partials/portal-top') %>
+<div style="max-width:780px">
+<div class="grid g3 mb">
+  <div class="card stat"><div class="ic"><i data-lucide="calendar-check"></i></div><div class="v"><%= rows.filter(r => r.month === h.currentMonth()).length %></div><div class="l">This month</div></div>
+  <div class="card stat"><div class="ic sage"><i data-lucide="video"></i></div><div class="v"><%= rows.filter(r => r.mode==='online').length %></div><div class="l">Online joins</div></div>
+  <div class="card stat"><div class="ic clay"><i data-lucide="scan-line"></i></div><div class="v"><%= rows.filter(r => r.mode!=='online').length %></div><div class="l">At class</div></div>
+</div>
+<div class="card">
+  <% if (!rows.length) { %><div class="empty"><div class="ic"><i data-lucide="calendar"></i></div>No attendance yet</div><% } %>
+  <div class="list">
+  <% rows.forEach(r => { %>
+    <div class="li"><span class="ic"><i data-lucide="<%= r.mode==='online'?'video':'scan-line' %>"></i></span><span class="b"><b><%= h.fmtDate(r.att_date) %></b><span><%= r.class_name %> · <%= r.mode === 'online' ? 'Joined online' : r.mode === 'qr' ? 'QR scan' : 'Marked by office' %></span></span><span class="badge ok">Present</span></div>
+  <% }) %>
+  </div>
+</div>
+</div>
+<%- include('../partials/portal-bottom') %>

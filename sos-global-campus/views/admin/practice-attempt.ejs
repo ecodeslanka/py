@@ -1,0 +1,19 @@
+<%- include('../partials/admin-top') %>
+<% const pct = Number(a.max_score) ? Math.round(g.score / g.max * 100) : 0; %>
+<div class="row between mb"><a href="<%= a.preview ? '/admin/practice/' + e.id : '/admin/practice/' + e.id + '/results' %>" class="small">← <%= a.preview ? e.title : 'Results · ' + e.title %></a>
+  <% if (a.preview) { %><a class="btn soft sm" href="/admin/practice/<%= e.id %>/preview" target="_blank"><i data-lucide="rotate-ccw"></i>Preview again</a><% } %></div>
+<div class="card mb">
+  <div class="row between">
+    <div><% if (st) { %><h3 style="margin:0"><a href="/admin/students/<%= st.id %>"><%= st.name %></a> <span class="small muted mono"><%= st.student_id %></span></h3><div class="small muted"><%= st.class_name || '' %> · started <%= h.fmtDateTime(a.started_at) %> · submitted <%= h.fmtDateTime(a.submitted_at) %></div><% } else { %><h3 style="margin:0">Preview result</h3><div class="small muted">Nothing was saved.</div><% } %></div>
+    <div style="text-align:right"><div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--teal-800)"><%= g.score %> <small class="muted" style="font-size:1rem">/ <%= g.max %></small></div><span class="badge <%= g.needsMarking ? 'warn' : e.pass_pct != null ? (pct >= e.pass_pct ? 'ok' : 'bad') : 'ok' %>"><%= pct %>%<%= g.needsMarking ? ' · writing not marked yet' : '' %></span></div>
+  </div>
+</div>
+<% if (!a.preview && e.questions.some(q => q.qtype === 'writing')) { %><form method="post" action="/admin/practice/attempts/<%= a.id %>/ai-mark" class="row mb" style="justify-content:flex-end" data-confirm="Ask AI to mark the writing again? Teacher marks are kept."><button class="btn soft sm"><i data-lucide="sparkles"></i>Mark writing with AI</button></form><% } %>
+<% if (!a.preview) { %><form method="post" action="/admin/practice/attempts/<%= a.id %>/mark"><% } %>
+<%- include('../practice/review', { e, g, answers: a.answers, showKey: true, marking: !a.preview, P, a }) %>
+<% if (!a.preview) { %>
+<div class="row" style="justify-content:flex-end;position:sticky;bottom:12px"><button class="btn lg clay" style="box-shadow:var(--shadow)"><i data-lucide="save"></i>Save marks & feedback</button></div>
+</form>
+<p class="small muted">Leave a marks box empty to use the automatic mark. For writing, enter the marks and feedback — the student is notified when nothing is left to mark.</p>
+<% } %>
+<%- include('../partials/admin-bottom') %>

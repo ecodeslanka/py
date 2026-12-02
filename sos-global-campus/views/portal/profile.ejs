@@ -1,0 +1,35 @@
+<%- include('../partials/portal-top') %>
+<div class="grid g2" style="max-width:1000px">
+  <div class="card pad-lg" style="text-align:center">
+    <div class="avatar lg" style="margin:0 auto 12px"><% if (st.photo) { %><img src="<%= st.photo %>" alt=""><% } else { %><%= h.initials(st.name) %><% } %></div>
+    <h2 style="margin-bottom:2px"><%= st.name %></h2>
+    <div class="row" style="justify-content:center"><span class="badge"><%= st.student_id %></span><span class="badge <%= st.class_type %>"><%= st.class_type %></span></div>
+    <dl class="kv mt" style="text-align:left">
+      <dt>Mobile</dt><dd>0<%= st.mobile %></dd>
+      <dt>WhatsApp</dt><dd><%= st.whatsapp ? '0' + st.whatsapp : '—' %></dd>
+      <dt>Email</dt><dd><%= st.email || '—' %></dd>
+      <dt>Branch</dt><dd><%= st.branch_name || 'Online' %></dd>
+      <dt>Class</dt><dd><%= st.class_name || '—' %></dd>
+      <dt>Parent</dt><dd><%= st.parent_name || '—' %> <%= st.parent_mobile ? '· 0' + st.parent_mobile : '' %></dd>
+      <dt>Joined</dt><dd><%= h.fmtDate(st.created_at) %></dd>
+    </dl>
+    <div class="row mt" style="justify-content:center">
+      <a class="btn ghost" href="/card/<%= st.card_token %>" target="_blank"><i data-lucide="id-card"></i>ID card</a>
+      <a class="btn ghost" href="/portal/attendance"><i data-lucide="calendar-check"></i>Attendance</a>
+      <button class="btn soft hidden" data-install><i data-lucide="download"></i>Install app</button>
+      <button class="btn soft" data-open-guide><i data-lucide="smartphone"></i>App & notifications</button>
+    </div>
+  </div>
+  <form class="card pad-lg" method="post" action="/portal/profile" enctype="multipart/form-data">
+    <h3>Update details</h3>
+    <div class="field"><label>Profile photo</label><input type="file" name="photo" accept="image/*" data-compress="medium" data-preview="#pv"><div class="hint">Photos are compressed automatically.</div><div id="pv" class="preview"></div></div>
+    <div class="field"><label>WhatsApp number</label><input type="tel" name="whatsapp" value="<%= st.whatsapp ? '0' + st.whatsapp : '' %>" data-digits="10"></div>
+    <div class="field"><label>Email</label><input type="email" name="email" value="<%= st.email || '' %>"></div>
+    <hr><h4>Change PIN</h4>
+    <div class="field"><label>Current PIN</label><input type="password" name="cur_pin" inputmode="numeric" data-digits="6"></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>New PIN</label><input type="password" name="new_pin" inputmode="numeric" data-digits="6"></div><div class="field"><label>Retype</label><input type="password" name="new_pin2" inputmode="numeric" data-digits="6"></div></div>
+    <button class="btn block"><i data-lucide="save"></i>Save</button>
+    <a href="/logout" class="btn danger block mt-s mob-only"><i data-lucide="log-out"></i>Logout</a>
+  </form>
+</div>
+<%- include('../partials/portal-bottom') %>

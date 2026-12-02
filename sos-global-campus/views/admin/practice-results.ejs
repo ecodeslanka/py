@@ -1,0 +1,30 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb"><div><a href="/admin/practice/<%= e.id %>" class="small">← <%= e.title %></a></div>
+  <a class="btn ghost" href="?csv=1"><i data-lucide="download"></i>CSV / Excel</a></div>
+<div class="grid g4 mb">
+  <div class="card stat"><div class="ic"><i data-lucide="users"></i></div><div class="v"><%= stats.students %></div><div class="l"><%= stats.n %> attempt(s)<%= stats.inProgress ? ' · ' + stats.inProgress + ' in progress' : '' %></div></div>
+  <div class="card stat"><div class="ic sage"><i data-lucide="sigma"></i></div><div class="v"><%= stats.avg != null ? stats.avg + '%' : '—' %></div><div class="l">Average<%= stats.high != null ? ' · best ' + stats.high + '%' : '' %></div></div>
+  <div class="card stat"><div class="ic clay"><i data-lucide="badge-check"></i></div><div class="v"><%= stats.passed != null ? stats.passed + ' / ' + stats.n : '—' %></div><div class="l"><%= e.pass_pct != null ? 'Passed (' + Number(e.pass_pct) + '%)' : 'No pass mark set' %></div></div>
+  <div class="card stat"><div class="ic warn"><i data-lucide="pen-line"></i></div><div class="v"><%= stats.toMark %></div><div class="l">Writing to mark</div></div>
+</div>
+<div class="table-wrap cards mb"><table class="t"><thead><tr><th>Student</th><th>Class</th><th>Submitted</th><th>Time taken</th><th class="num">Score</th><th>Status</th><th></th></tr></thead><tbody>
+<% rows.forEach(a => { const pct = Number(a.max_score) ? Math.round(a.score / a.max_score * 100) : null; const mins = a.submitted_at ? Math.round((new Date(String(a.submitted_at).replace(' ','T')) - new Date(String(a.started_at).replace(' ','T'))) / 60000) : null; %><tr>
+  <td class="lead"><a class="who" href="/admin/students/<%= a.student_id %>" style="color:inherit"><span class="avatar sm"><% if (a.photo) { %><img src="<%= a.photo %>"><% } else { %><%= h.initials(a.name) %><% } %></span><span><b><%= a.name %></b><span class="small muted mono"><%= a.sid %></span></span></a></td>
+  <td data-label="Class"><%= a.class_name || '—' %></td>
+  <td data-label="Submitted"><%= a.submitted_at ? h.fmtDateTime(a.submitted_at) : 'started ' + h.fmtDateTime(a.started_at) %></td>
+  <td data-label="Time"><%= mins != null ? mins + ' min' : '—' %></td>
+  <td data-label="Score" class="num"><% if (a.submitted_at) { %><b><%= Number(a.score) %></b> / <%= Number(a.max_score) %> · <b><%= pct %>%</b><% } %></td>
+  <td data-label="Status"><% if (!a.submitted_at) { %><span class="badge gray">in progress</span><% } else if (a.needs_marking) { %><span class="badge warn">needs marking</span><% } else if (e.pass_pct != null) { %><span class="badge <%= pct >= e.pass_pct ? 'ok' : 'bad' %>"><%= pct >= e.pass_pct ? 'pass' : 'below pass' %></span><% } else { %><span class="badge ok">done</span><% } %></td>
+  <td class="acts"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap"><% if (a.submitted_at) { %><a class="btn soft sm" href="/admin/practice/attempts/<%= a.id %>"><i data-lucide="<%= a.needs_marking ? 'pen-line' : 'eye' %>"></i><%= a.needs_marking ? 'Mark' : 'View' %></a><% } %>
+    <form method="post" action="/admin/practice/attempts/<%= a.id %>/delete" data-confirm="Delete this attempt? The student will be able to take the test again."><button class="btn ghost sm" title="Delete attempt (allow retake)"><i data-lucide="rotate-ccw"></i></button></form></div></td>
+</tr><% }) %></tbody></table></div>
+<% if (!rows.length) { %><div class="card mb"><div class="empty"><div class="ic"><i data-lucide="bar-chart-3"></i></div>No attempts yet</div></div><% } %>
+<% if (stats.n) { %>
+<div class="card"><div class="card-h"><h3>Question analysis</h3><span class="small muted">% of attempts answered correctly — low numbers show what to revise</span></div>
+  <div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Question</th><th>Part</th><th class="num">Correct</th></tr></thead><tbody>
+  <% e.questions.filter(q => q.qtype !== 'writing').forEach(q => { const st = qstat[q.id]; const pct = st.n ? Math.round(st.ok / st.n * 100) : 0; %><tr>
+    <td><b><%= q.no %></b></td><td class="small"><%= (q.prompt || 'Gap ' + q.no).slice(0, 90) %></td><td class="small muted"><%= (e.sections.find(s => s.id === q.section_id) || {}).title %></td>
+    <td class="num" style="min-width:150px"><div class="row" style="gap:8px;justify-content:flex-end;flex-wrap:nowrap"><div style="width:80px;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden"><div style="height:100%;width:<%= pct %>%;background:<%= pct < 50 ? 'var(--bad)' : pct < 75 ? 'var(--warn)' : 'var(--ok)' %>"></div></div><b><%= pct %>%</b></div></td>
+  </tr><% }) %></tbody></table></div></div>
+<% } %>
+<%- include('../partials/admin-bottom') %>

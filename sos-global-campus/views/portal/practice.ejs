@@ -1,0 +1,31 @@
+<%- include('../partials/portal-top') %>
+<% if (!exams.length) { %>
+  <div class="card"><div class="empty"><div class="ic"><i data-lucide="file-check-2"></i></div><b>No practice tests yet</b><p>When your teacher adds a practice test for your class it will appear here.</p></div></div>
+<% } %>
+<div class="grid g2">
+<% exams.forEach(e => { const best = e.best; const bp = best && Number(best.max_score) ? Math.round(best.score / best.max_score * 100) : null; %>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="row between" style="align-items:flex-start;gap:10px;flex-wrap:nowrap">
+      <div><% if (e.category) { %><span class="badge" style="text-transform:none"><%= e.category %></span><% } %><h3 style="margin:6px 0 2px"><%= e.title %></h3>
+        <div class="small muted"><%= e.qcount %> questions · <%= e.time_limit ? e.time_limit + ' minutes' : 'no time limit' %><%= e.max_attempts ? ' · ' + e.max_attempts + ' attempt' + (e.max_attempts > 1 ? 's' : '') : '' %></div></div>
+      <% if (bp != null) { %><div style="text-align:right;flex:none"><div style="font-family:var(--font-head);font-size:1.5rem;font-weight:700;color:var(--teal-800)"><%= bp %>%</div><div class="small muted">best</div></div><% } %>
+    </div>
+    <% if (e.description) { %><p class="small soft" style="margin:0;white-space:pre-line"><%= e.description.slice(0, 220) %></p><% } %>
+    <div class="small muted"><%= e.closes_at ? 'Open until ' + h.fmtDateTime(e.closes_at) : '' %><%= e.el.soon ? e.el.why : '' %></div>
+    <div class="row" style="gap:8px;margin-top:auto">
+      <% if (e.open) { %>
+        <a class="btn clay" href="/portal/practice/attempt/<%= e.open.id %>"><i data-lucide="play"></i>Continue test</a>
+      <% } else if (e.el.ok && (e.left == null || e.left > 0)) { %>
+        <form method="post" action="/portal/practice/<%= e.id %>/start" data-confirm="<%= e.time_limit ? 'You have ' + e.time_limit + ' minutes once you start. Start now?' : 'Start the test now?' %>"><button class="btn <%= e.done.length ? 'soft' : 'clay' %>"><i data-lucide="<%= e.done.length ? 'rotate-ccw' : 'play' %>"></i><%= e.done.length ? 'Try again' : 'Start test' %></button></form>
+      <% } else if (e.el.locked) { %>
+        <a class="btn ghost" href="/portal/payments"><i data-lucide="lock"></i><%= e.el.why %></a>
+      <% } else if (!e.el.ok) { %>
+        <span class="badge gray"><%= e.el.closed ? 'Closed' : e.el.why %></span>
+      <% } else { %><span class="badge gray">No attempts left</span><% } %>
+      <% if (e.done.length) { %><a class="btn ghost" href="/portal/practice/attempt/<%= e.done[0].id %>"><i data-lucide="eye"></i>Last result</a><% } %>
+    </div>
+    <% if (e.done.length > 1) { %><div class="small muted">Attempts: <% e.done.slice(0, 6).forEach(a => { %><a href="/portal/practice/attempt/<%= a.id %>" class="chip" style="margin:2px;padding:3px 9px"><%= Number(a.max_score) ? Math.round(a.score / a.max_score * 100) + '%' : '—' %></a><% }) %></div><% } %>
+  </div>
+<% }) %>
+</div>
+<%- include('../partials/portal-bottom') %>

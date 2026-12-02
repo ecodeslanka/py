@@ -1,0 +1,26 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb">
+  <div class="pill-tabs"><a href="/admin/classes" class="<%= !f.type ? 'on' : '' %>">All</a><a href="?type=physical" class="<%= f.type==='physical' ? 'on' : '' %>">Physical</a><a href="?type=online" class="<%= f.type==='online' ? 'on' : '' %>">Online</a></div>
+  <% if (perms.includes('classes.manage')) { %><a class="btn" href="/admin/classes/new"><i data-lucide="plus"></i>New class</a><% } %>
+</div>
+<div class="grid g3">
+<% rows.forEach(c => { %>
+  <div class="card class-card" style="<%= c.active ? '' : 'opacity:.6' %>">
+    <a href="/admin/classes/<%= c.id %>" class="cover"><% if (c.cover) { %><img src="<%= c.cover %>" alt=""><% } else { %><div class="pattern"></div><% } %><span class="tag badge <%= c.class_type %>"><%= c.class_type %></span></a>
+    <div class="bd">
+      <a href="/admin/classes/<%= c.id %>"><h3 style="margin:0"><%= c.name %></h3></a>
+      <div class="small soft"><%= c.branch_name || 'Online' %><%= c.teacher ? ' · ' + c.teacher : '' %><%= c.schedule ? ' · ' + c.schedule : '' %></div>
+      <div class="row" style="gap:6px"><span class="badge">LKR <%= h.money(c.monthly_fee) %>/mo</span><% if (Number(c.course_fee)) { %><span class="badge gray">Course LKR <%= h.money(c.course_fee) %></span><% } %><% if (c.admission_enabled) { %><span class="badge warn">Admission LKR <%= h.money(c.admission_fee) %></span><% } %><span class="badge gray">Due <%= c.due_day %>th</span></div>
+      <div class="small muted"><i data-lucide="users" style="width:14px;height:14px;vertical-align:-2px"></i> <%= c.students %> students</div>
+    </div>
+    <div class="ft">
+      <a class="btn soft sm" href="/admin/classes/<%= c.id %>"><i data-lucide="user-plus"></i>Students</a>
+      <% if (perms.includes('content.manage')) { %><a class="btn soft sm" href="/admin/classes/<%= c.id %>/content"><i data-lucide="video"></i>Content</a><% } %>
+      <% if (perms.includes('classes.manage')) { %><a class="btn ghost sm" href="/admin/classes/<%= c.id %>/edit"><i data-lucide="pencil"></i></a>
+      <form method="post" action="/admin/classes/<%= c.id %>/delete" data-confirm="Delete <%= c.name %>?"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form><% } %>
+    </div>
+  </div>
+<% }) %>
+</div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="book-open"></i></div>No classes yet</div></div><% } %>
+<%- include('../partials/admin-bottom') %>

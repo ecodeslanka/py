@@ -1,0 +1,44 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb">
+  <div><a href="/admin/students" class="small"><i data-lucide="chevron-left" style="width:14px;height:14px;vertical-align:-2px"></i> Students</a>
+    <p class="muted small" style="margin:4px 0 0">Make a link and share it. Students who register through a <b>shareable</b> link are marked <span class="badge warn" style="text-transform:none">Shareable income</span> automatically. The normal <span class="mono">/register</span> page never marks students as shareable.</p></div>
+  <button class="btn clay" data-open="#lm" data-fill='{"id":"","label":"","shareable":"1","class_type":"","branch_id":"","class_id":"","max_uses":"","expires_on":""}'><i data-lucide="link-2"></i>New link</button>
+</div>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Link</th><th>Marks as</th><th>Preset</th><th>Used</th><th>Status</th><th></th></tr></thead><tbody>
+<% rows.forEach(l => { const u = base + '/r/' + l.token; const expired = l.expires_on && String(l.expires_on).slice(0,10) < h.todayLK(); const full = l.max_uses && l.uses >= l.max_uses; %><tr style="<%= l.active ? '' : 'opacity:.6' %>">
+  <td class="lead"><b><%= l.label %></b><div class="row" style="gap:6px;margin-top:4px;flex-wrap:nowrap"><input type="text" readonly value="<%= u %>" class="mono small" style="height:32px;min-width:0;flex:1;max-width:320px" onclick="this.select()">
+    <button type="button" class="btn soft sm" onclick="navigator.clipboard.writeText('<%= u %>').then(()=>{this.innerHTML='Copied';setTimeout(()=>{this.innerHTML='Copy'},1500)})">Copy</button>
+    <a class="btn ghost sm" href="https://wa.me/?text=<%= encodeURIComponent('Register for ' + S.institute_name + ': ' + u) %>" target="_blank" title="Share on WhatsApp"><i data-lucide="share-2"></i></a></div>
+    <div class="small muted mt-s">By <%= l.staff || '—' %> · <%= h.fmtDate(l.created_at) %></div></td>
+  <td data-label="Marks as"><% if (l.shareable) { %><span class="badge warn" style="text-transform:none">Shareable income</span><% } else { %><span class="badge gray">Normal</span><% } %></td>
+  <td data-label="Preset" class="small"><%= l.class_name || (l.branch_name ? l.branch_name : (l.class_type === 'online' ? 'Online' : 'Any')) %><%= l.class_name && l.branch_name ? ' · ' + l.branch_name : '' %></td>
+  <td data-label="Used"><a href="/admin/students?link=<%= l.id %>&status=all"><b><%= l.students %></b> student(s)</a><div class="small muted"><%= l.max_uses ? l.uses + ' / ' + l.max_uses : 'no limit' %><%= l.expires_on ? ' · until ' + h.fmtDate(l.expires_on) : '' %></div></td>
+  <td data-label="Status"><span class="badge <%= !l.active || expired || full ? 'gray' : 'ok' %>"><%= !l.active ? 'off' : expired ? 'expired' : full ? 'limit reached' : 'active' %></span></td>
+  <td class="acts"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap">
+    <button class="btn ghost sm" data-open="#lm" data-fill='<%= JSON.stringify({id:String(l.id),label:l.label,shareable:l.shareable?"1":"",class_type:l.class_type||"",branch_id:l.branch_id?String(l.branch_id):"",class_id:l.class_id?String(l.class_id):"",max_uses:l.max_uses?String(l.max_uses):"",expires_on:l.expires_on?String(l.expires_on).slice(0,10):""}) %>'><i data-lucide="pencil"></i></button>
+    <form method="post" action="/admin/reg-links/<%= l.id %>/toggle"><button class="btn soft sm"><%= l.active ? 'Turn off' : 'Turn on' %></button></form>
+    <form method="post" action="/admin/reg-links/<%= l.id %>/delete" data-confirm="Delete this link?"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form>
+  </div></td>
+</tr><% }) %>
+</tbody></table></div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="link-2"></i></div>No registration links yet. Create one to start taking shareable registrations.</div></div><% } %>
+
+<dialog class="modal" id="lm"><form method="post" action="/admin/reg-links/save">
+  <div class="mh"><h3>Registration link</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb">
+    <input type="hidden" name="id">
+    <div class="field"><label>Link name *</label><input type="text" name="label" required placeholder="e.g. Partner school – Kegalle"></div>
+    <label class="check card flat" style="background:var(--warn-bg);border-color:#EED9B5;padding:10px 12px;margin-bottom:14px"><input type="checkbox" name="shareable" value="1"><span><b>Mark as shareable income</b><br><span class="small soft">Every student who registers with this link is tagged as shareable income.</span></span></label>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Class type</label><select name="class_type"><option value="">Student chooses</option><option value="physical">Physical</option><option value="online">Online</option></select></div>
+      <div class="field"><label>Branch</label><select name="branch_id"><option value="">Student chooses</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %></select></div>
+    </div>
+    <div class="field"><label>Join a class automatically (optional)</label><select name="class_id"><option value="">— No class (student chooses later) —</option><% classes.forEach(c => { %><option value="<%= c.id %>"><%= c.name %> (<%= c.class_type %>)</option><% }) %></select><div class="hint">Choosing a class also fixes the type and branch.</div></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Max registrations</label><input type="number" min="1" name="max_uses" placeholder="No limit"></div>
+      <div class="field"><label>Valid until</label><input type="date" name="expires_on"></div>
+    </div>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save link</button></div>
+</form></dialog>
+<%- include('../partials/admin-bottom') %>

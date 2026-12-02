@@ -1,0 +1,97 @@
+<%- include('../partials/admin-top') %>
+<div class="grid g2">
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Scan student QR</h3><button class="btn soft sm" id="camBtn"><i data-lucide="camera"></i>Start camera</button></div>
+      <div class="scanner"><div id="reader"></div><div class="frame"></div></div>
+      <form id="manual" class="input-group mt" data-no-lock="1">
+        <input type="text" id="sid" placeholder="Or type Student ID (e.g. AV001)" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()">
+        <button class="btn"><i data-lucide="search"></i></button>
+      </form>
+      <label class="check mt-s"><input type="checkbox" id="autoMark" checked>Mark attendance automatically after each scan</label>
+    </div>
+    <div class="grid g2">
+      <div class="card stat"><div class="ic"><i data-lucide="calendar-check"></i></div><div class="v" id="todayCount"><%= today.length %></div><div class="l">QR attendance today</div></div>
+      <div class="card stat"><div class="ic clay"><i data-lucide="banknote"></i></div><div class="v">LKR <%= h.money(cash.total) %></div><div class="l"><%= cash.n %> cash payments today</div></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div id="result" class="card"><div class="empty"><div class="ic"><i data-lucide="scan-line"></i></div><b>Ready to scan</b><p>Point the camera at the QR on the student's ID card.</p></div></div>
+    <div class="card">
+      <div class="card-h"><h3>Today's attendance</h3></div>
+      <div class="list" id="todayList">
+      <% today.forEach(a => { %><div class="li"><span class="ic"><i data-lucide="user-check"></i></span><span class="b"><b><%= a.sid %> · <%= a.name %></b><span><%= a.class_name %> · <%= h.fmtDateTime(a.created_at).split(', ').pop() %></span></span></div><% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/vendor/html5-qrcode.min.js"></script>
+<script>
+(function(){
+  const R = document.getElementById('result');
+  let busy = false, last = '', lastAt = 0, scanner = null;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  async function post(url, data){ const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)}); return r.json(); }
+  function beep(ok){ try{ const c=new (window.AudioContext||window.webkitAudioContext)(); const o=c.createOscillator(); o.frequency.value= ok?880:220; o.connect(c.destination); o.start(); setTimeout(()=>{o.stop();c.close()},150);}catch(e){} if(navigator.vibrate) navigator.vibrate(ok?80:[60,40,60]); }
+  async function lookup(sid, fromScan){
+    if (!sid) return; busy = true;
+    R.innerHTML = '<div class="empty"><span class="spin"></span> Loading…</div>';
+    const j = await (await fetch('/cashier/lookup?sid='+encodeURIComponent(sid),{headers:{Accept:'application/json'}})).json();
+    if (!j.ok){ beep(false); R.innerHTML = `<div class="flash error"><i data-lucide="alert-circle"></i><div>${esc(j.error)}</div></div>`; SOS.icons(); busy=false; return; }
+    render(j);
+    if (fromScan && document.getElementById('autoMark').checked && j.canMark && !j.attendedToday && j.student.cls) await mark(j.student.sid, true);
+    else beep(true);
+    busy = false;
+  }
+  function render(j){
+    const s = j.student;
+    const due = j.items.filter(i => i.status==='unpaid');
+    R.innerHTML = `<div class="result-card">
+      <div class="row" style="gap:14px"><div class="avatar lg">${s.photo?`<img src="${esc(s.photo)}">`:esc(s.name.split(' ').map(w=>w[0]).slice(0,2).join(''))}</div>
+      <div class="grow"><h2 style="margin:0">${esc(s.name)}</h2><div class="row" style="gap:6px"><span class="badge">${esc(s.sid)}</span><span class="badge ${s.type}">${s.type}</span>${s.branch?`<span class="badge gray">${esc(s.branch)}</span>`:''}</div>
+      <div class="small soft mt-s">${esc(s.cls||'No class assigned')} · ${esc(s.mobile)}${s.parent_mobile?' · Parent '+esc(s.parent_mobile):''}</div></div></div>
+      <div class="grid g2 mt" style="gap:10px">
+        <div class="card flat" style="padding:12px;background:${j.attendedToday?'var(--ok-bg)':'var(--surface-2)'}"><small class="muted">Today</small><div style="font-weight:700">${j.attendedToday?'✔ Present':'Not marked'}</div></div>
+        <div class="card flat" style="padding:12px;background:${j.dueCount?'var(--bad-bg)':'var(--ok-bg)'}"><small class="muted">Outstanding</small><div style="font-weight:700">${j.dueCount? 'LKR '+j.outstanding+' ('+j.dueCount+')' : 'All paid'}</div></div>
+      </div>
+      ${j.admission && j.admission.status==='unpaid'?`<div class="flash error mt-s" style="margin-bottom:0;background:var(--warn-bg);color:var(--warn);border-color:#EED9B5"><i data-lucide="ticket"></i><div><b>Admission fee pending — LKR ${j.admission.amountTxt}</b><br>This student must pay the admission fee for ${esc(s.cls)} first${j.admission.overdue?' (class is locked)':''}.</div></div>`:''}
+      ${j.pastDue?`<div class="flash error mt-s" style="margin-bottom:0"><i data-lucide="history"></i><div><b>Earlier class dues — LKR ${j.pastDue.amountTxt} (${j.pastDue.n})</b><br>Unpaid from ${esc(j.pastDue.classes)} before the class upgrade.</div></div>`:''}
+      ${j.dueCount>1?`<div class="flash error mt-s" style="margin-bottom:0"><i data-lucide="alert-triangle"></i><div>Previous dues unpaid. Collect the oldest first.</div></div>`:''}
+      <div class="ledger mt">${j.items.filter(i=>i.past||i.type!=='monthly').concat(j.items.filter(i=>!i.past&&i.type==='monthly').slice(-6)).reverse().map(i=>`<div class="it ${i.status} ${j.payable&&j.payable.key===i.key?'next':''}" style="padding:10px"><span class="ic" style="width:34px;height:34px"><i data-lucide="${i.status==='paid'||i.status==='waived'?'check':i.status==='pending'?'hourglass':'circle-dollar-sign'}"></i></span><div class="b"><b>${esc(i.label)}</b></div><div style="text-align:right"><div class="amt">${i.amountTxt}</div><span class="badge ${i.overdue?'overdue':i.grace?'warn':i.status}">${i.overdue?'overdue · locked':i.grace?'due '+esc(i.due):i.status}</span></div></div>`).join('')}</div>
+      <div class="row mt">
+        ${j.canMark && s.cls ? `<button class="btn ${j.attendedToday?'ghost':''}" id="markBtn" ${j.attendedToday?'disabled':''}><i data-lucide="user-check"></i>${j.attendedToday?'Marked':'Mark attendance'}</button>`:''}
+        ${j.canCollect && j.payable ? `<button class="btn clay" id="cashBtn"><i data-lucide="banknote"></i>Collect LKR ${j.payable.amountTxt} · ${esc(j.payable.label)}</button>`:''}
+      </div></div>`;
+    SOS.icons();
+    const mb = document.getElementById('markBtn'); if (mb) mb.onclick = () => mark(s.sid);
+    const cb = document.getElementById('cashBtn'); if (cb) cb.onclick = async () => {
+      if (!confirm(`Collect LKR ${j.payable.amountTxt} cash for ${j.payable.label}?`)) return;
+      cb.disabled = true; const r = await post('/cashier/collect',{sid:s.sid,key:j.payable.key});
+      if (!r.ok){ alert(r.error); cb.disabled=false; return; }
+      beep(true); window.open(r.receiptUrl,'_blank'); lookup(s.sid);
+    };
+  }
+  async function mark(sid, auto){
+    const r = await post('/cashier/attend',{sid});
+    beep(r.ok);
+    if (!r.ok) { alert(r.error); return; }
+    if (!r.already){ const c=document.getElementById('todayCount'); c.textContent = Number(c.textContent)+1;
+      const l=document.getElementById('todayList'); const d=document.createElement('div'); d.className='li'; d.innerHTML=`<span class="ic"><i data-lucide="user-check"></i></span><span class="b"><b>${esc(sid)}</b><span>${esc(r.message)}</span></span>`; l.prepend(d); SOS.icons(); }
+    const j = await (await fetch('/cashier/lookup?sid='+encodeURIComponent(sid),{headers:{Accept:'application/json'}})).json(); if (j.ok) render(j);
+  }
+  document.getElementById('manual').onsubmit = e => { e.preventDefault(); lookup(document.getElementById('sid').value.trim().toUpperCase()); };
+  document.getElementById('camBtn').onclick = async () => {
+    if (scanner) { await scanner.stop().catch(()=>{}); scanner=null; document.getElementById('camBtn').innerHTML='<i data-lucide="camera"></i>Start camera'; SOS.icons(); return; }
+    scanner = new Html5Qrcode('reader');
+    try {
+      await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:240}}, txt => {
+        const code = String(txt).trim().split('/').pop().toUpperCase();
+        if (busy || (code===last && Date.now()-lastAt<5000)) return;
+        last = code; lastAt = Date.now(); lookup(code, true);
+      });
+      document.getElementById('camBtn').innerHTML='<i data-lucide="camera-off"></i>Stop camera'; SOS.icons();
+    } catch(e){ alert('Camera not available: '+e); scanner=null; }
+  };
+})();
+</script>
+<%- include('../partials/admin-bottom') %>

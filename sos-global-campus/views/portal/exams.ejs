@@ -1,0 +1,32 @@
+<%- include('../partials/portal-top') %>
+<% if (!exams.length) { %>
+  <div class="card"><div class="empty"><div class="ic"><i data-lucide="clipboard-list"></i></div><b>No results yet</b><p>Your exam marks will appear here when your teacher releases them.</p></div></div>
+<% } %>
+<div class="stack">
+<% exams.forEach(e => { const me = e.me; const s = e.stats; const pct = me && me.pct != null ? me.pct : null; %>
+  <div class="card">
+    <div class="row between" style="align-items:flex-start;gap:14px">
+      <div class="grow"><h3 style="margin:0"><%= e.name %></h3>
+        <div class="small muted"><%= e.class_name %><%= e.exam_date ? ' · ' + h.fmtDate(e.exam_date) : '' %> · out of <%= Number(e.max_marks) %></div></div>
+      <div style="text-align:right">
+        <% if (!me) { %><span class="badge gray">Not entered</span>
+        <% } else if (me.absent) { %><span class="badge gray">Absent</span>
+        <% } else { %><div style="font-family:var(--font-head);font-size:1.8rem;font-weight:700;color:var(--teal-800);line-height:1"><%= me.marks %><small class="muted" style="font-size:.9rem">/<%= Number(e.max_marks) %></small></div>
+          <span class="badge <%= me.grade==='F' || me.passed===false ? 'bad' : 'ok' %>"><%= me.grade %> · <%= pct %>%</span><% } %>
+      </div>
+    </div>
+    <% if (me && !me.absent && me.marks != null) { %>
+    <div style="height:8px;border-radius:99px;background:var(--surface-2);margin:12px 0 10px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, pct) %>%;background:<%= me.grade==='F' ? 'var(--bad)' : 'var(--teal)' %>;border-radius:99px"></div></div>
+    <div class="row" style="gap:8px">
+      <span class="chip"><i data-lucide="trophy" style="width:14px;height:14px"></i>Rank <%= me.rank %> of <%= s.sat %></span>
+      <% if (s.avg != null) { %><span class="chip">Class average <%= s.avg %></span><% } %>
+      <% if (s.high != null) { %><span class="chip">Highest <%= s.high %></span><% } %>
+      <% if (me.passed != null) { %><span class="chip" style="<%= me.passed ? 'color:var(--ok)' : 'color:var(--bad)' %>"><%= me.passed ? 'Passed' : 'Below pass mark' %></span><% } %>
+    </div>
+    <% } %>
+    <% if (me && me.remark) { %><p class="small" style="margin:10px 0 0"><b>Teacher's remark:</b> <%= me.remark %></p><% } %>
+    <% if (e.description) { %><p class="small muted" style="margin:8px 0 0;white-space:pre-line"><%= e.description %></p><% } %>
+  </div>
+<% }) %>
+</div>
+<%- include('../partials/portal-bottom') %>

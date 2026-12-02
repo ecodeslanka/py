@@ -1,0 +1,13 @@
+    </main>
+  </div>
+</div>
+<% const tt = typeof tab !== 'undefined' ? tab : ''; %>
+<nav class="tabbar">
+  <a href="/portal" class="<%= (tt==='home'||tt==='') ? 'on' : '' %>"><span class="pill"><i data-lucide="home"></i></span>Home</a>
+  <a href="/portal/class" class="<%= tt==='class' ? 'on' : '' %>"><span class="pill"><i data-lucide="graduation-cap"></i></span>Class</a>
+  <a href="/portal/payments" class="fab"><span class="pill"><i data-lucide="wallet"></i></span>Pay</a>
+  <a href="/portal/notifications" class="<%= tt==='notifications' ? 'on' : '' %>"><span class="pill"><i data-lucide="bell"></i></span>Alerts<span class="dot hidden" data-unread></span></a>
+  <a href="/portal/profile" class="<%= tt==='profile' ? 'on' : '' %>"><span class="pill"><i data-lucide="user-round"></i></span>Me</a>
+</nav>
+<%- include('scripts') %>
+</body></html>

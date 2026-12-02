@@ -1,0 +1,70 @@
+<%- include('../partials/portal-top') %>
+<div class="row between mb">
+  <div><h2 style="margin:0"><%= h.monthLabel(ym) %></h2><div class="muted small"><%= st.class_name %> · <%= att.length %> class(es) attended</div></div>
+  <a href="/portal/class" class="btn ghost sm desk-only"><i data-lucide="arrow-left"></i>All months</a>
+</div>
+<% if (!item) { %>
+  <div class="lock mb"><div class="ic"><i data-lucide="calendar-x"></i></div><div class="grow"><b>Not available</b><div class="small soft">You joined this class on <%= st.class_joined ? h.fmtDate(st.class_joined) : h.monthLabel(st.class_start) %>. Only months from your join date are shown.</div></div></div>
+<% } else if (!unlocked) { %>
+  <div class="lock mb"><div class="ic"><i data-lucide="lock"></i></div><div class="grow"><b>This month is locked</b>
+    <div class="small soft">The <%= h.monthLabel(ym) %> fee was due on <%= h.fmtDate(item.dueDate) %>. Pay the fee to join classes and watch recordings again.</div></div>
+    <a href="/portal/payments" class="btn clay sm">Pay now</a></div>
+<% } else if (item.grace) { %>
+  <div class="lock mb" style="background:linear-gradient(135deg,var(--warn-bg),#fff);border-color:#EED9B5"><div class="ic" style="background:var(--warn)"><i data-lucide="clock"></i></div><div class="grow"><b>Open until <%= h.fmtDate(item.dueDate) %></b>
+    <div class="small soft">Please pay the <%= h.monthLabel(ym) %> fee before the due date. After that this month will be locked.</div></div>
+    <a href="/portal/payments" class="btn clay sm">Pay now</a></div>
+<% } else if (item.status === 'pending') { %>
+  <div class="flash info"><i data-lucide="hourglass"></i><div>Your payment slip is waiting for approval. You can keep using the class.</div></div>
+<% } %>
+<div class="grid g-side">
+  <div class="stack">
+    <% if (cm && cm.zoom_link) { %>
+    <div class="card" style="background:linear-gradient(135deg,#EEF4F4,#fff)">
+      <div class="row"><div class="avatar" style="background:#2D8CFF;color:#fff"><i data-lucide="video"></i></div>
+      <div class="grow"><b>Monthly class link</b><div class="small muted">Same Zoom link for all classes in <%= h.monthLabel(ym) %><%= unlocked && cm.zoom_passcode ? ' · Passcode ' + cm.zoom_passcode : '' %></div></div>
+      <% if (unlocked) { %><a class="btn" href="/portal/join/month/<%= cm.id %>"><i data-lucide="log-in"></i>Join</a><% } else { %><span class="badge pending"><i data-lucide="lock" style="width:12px;height:12px"></i>Locked</span><% } %></div>
+      <% if (cm.notes) { %><p class="small soft mt-s" style="margin-bottom:0"><%= cm.notes %></p><% } %>
+    </div>
+    <% } %>
+    <div class="card">
+      <div class="card-h"><h3>Sessions</h3><span class="badge"><%= sessions.length %></span></div>
+      <% if (!sessions.length) { %><div class="empty"><div class="ic"><i data-lucide="calendar"></i></div>No sessions scheduled yet</div><% } %>
+      <% sessions.forEach(s => { const d = s.session_at ? new Date(s.session_at.replace(' ','T')) : null; %>
+        <div class="session">
+          <div class="date"><b><%= d ? d.getDate() : '•' %></b><small><%= d ? d.toLocaleString('en',{month:'short'}) : 'TBA' %></small></div>
+          <div class="b"><b><%= s.title %></b><div class="small muted"><%= d ? d.toLocaleString('en',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '' %> <%= s.duration_min ? '· ' + s.duration_min + ' min' : '' %></div>
+            <% if (s.description) { %><div class="small soft"><%= s.description %></div><% } %></div>
+          <% if (unlocked && s.zoom_link) { %><a class="btn sm" href="/portal/join/session/<%= s.id %>"><i data-lucide="video"></i>Join</a><% } else if (!unlocked) { %><i data-lucide="lock" style="color:var(--muted)"></i><% } else { %><span class="badge gray">Link soon</span><% } %>
+        </div>
+      <% }) %>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Recordings</h3><span class="badge"><%= recs.length %></span></div>
+      <% if (!recs.length) { %><div class="empty"><div class="ic"><i data-lucide="play-circle"></i></div>No recordings yet</div><% } %>
+      <div class="grid g2" style="gap:12px">
+      <% recs.forEach(r => { const yt = h.youtubeId(r.url); %>
+        <a href="<%= unlocked ? '/portal/material/' + r.id : '/portal/payments' %>" style="color:inherit">
+          <div class="thumb"><% if (yt) { %><img src="https://i.ytimg.com/vi/<%= yt %>/hqdefault.jpg" alt=""><% } %><span class="play"><i data-lucide="<%= unlocked ? 'play' : 'lock' %>"></i></span></div>
+          <div class="mt-s"><b><%= r.title %></b><div class="small muted"><%= r.source === 'youtube' ? 'YouTube' : r.source === 'zoom' ? 'Zoom recording' : 'Link' %></div></div>
+        </a>
+      <% }) %>
+      </div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Documents</h3><span class="badge"><%= docs.length %></span></div>
+      <% if (!docs.length) { %><div class="empty"><div class="ic"><i data-lucide="file-text"></i></div>No documents yet</div><% } %>
+      <div class="list">
+      <% docs.forEach(d => { %>
+        <a class="li" href="<%= unlocked ? '/portal/material/' + d.id : '/portal/payments' %>" target="<%= unlocked ? '_blank' : '' %>" style="color:inherit">
+          <span class="ic"><i data-lucide="<%= /\.(png|jpe?g|webp)$/i.test(d.file_path||'') ? 'image' : 'file-text' %>"></i></span>
+          <span class="b"><b><%= d.title %></b><span><%= h.fmtDate(d.created_at) %></span></span>
+          <i data-lucide="<%= unlocked ? 'download' : 'lock' %>" style="color:var(--muted)"></i>
+        </a>
+      <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/portal-bottom') %>

@@ -1,0 +1,127 @@
+<%- include('../partials/admin-top') %>
+<div class="tabs">
+  <a href="?type=payments" class="<%= f.type==='payments'?'on':'' %>"><i data-lucide="wallet"></i>Payments</a>
+  <a href="?type=shareable" class="<%= f.type==='shareable'?'on':'' %>"><i data-lucide="hand-coins"></i>Shareable income</a>
+  <a href="?type=pending" class="<%= f.type==='pending'?'on':'' %>"><i data-lucide="alert-triangle"></i>Pending by month</a>
+  <a href="?type=attendance" class="<%= f.type==='attendance'?'on':'' %>"><i data-lucide="calendar-check"></i>Attendance</a>
+  <a href="?type=messages" class="<%= f.type==='messages'?'on':'' %>"><i data-lucide="message-square"></i>SMS / WhatsApp log</a>
+</div>
+<% if (f.type !== 'messages') { const money = f.type==='payments' || f.type==='shareable'; %>
+<form class="card mb" style="padding:14px"><input type="hidden" name="type" value="<%= f.type %>">
+  <div class="row">
+  <% if (money) { %>
+    <select name="mon" style="width:140px" title="Month"><option value="">Any month</option><% h.MONTHS.forEach((m, i) => { %><option value="<%= i+1 %>" <%= String(f.mon)===String(i+1)?'selected':'' %>><%= m %></option><% }) %></select>
+    <select name="year" style="width:110px" title="Year"><option value="">Year</option><% years.forEach(y => { %><option <%= f.year===y?'selected':'' %>><%= y %></option><% }) %></select>
+    <span class="muted small">or</span>
+    <input type="date" name="from" value="<%= f.year ? '' : f.from %>" style="width:150px" title="Paid from"><input type="date" name="to" value="<%= f.year ? '' : f.to %>" style="width:150px" title="Paid to">
+  <% } else { %><input type="month" name="month" value="<%= f.month %>" style="width:170px"><% } %>
+  <% if (f.type!=='attendance' && !user.branch_id) { %><select name="branch" style="width:150px"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= String(f.branch)===String(b.id)?'selected':'' %>><%= b.name %></option><% }) %></select><% } %>
+  <select name="class" style="width:220px" <%= f.type==='attendance'?'required':'' %>><option value=""><%= f.type==='attendance' ? 'Select class' : 'All classes' %></option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(f.class)===String(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select>
+  </div>
+  <div class="row mt-s">
+  <% if (money) { %>
+    <select name="ptype" style="width:150px"><option value="">All fee types</option><% [['monthly','Monthly fees'],['admission','Admission fees'],['course','Course fees']].forEach(([k,l]) => { %><option value="<%= k %>" <%= f.ptype===k?'selected':'' %>><%= l %></option><% }) %></select>
+    <label class="small muted" style="display:flex;align-items:center;gap:6px">Fee for <input type="month" name="fmonth" value="<%= f.fmonth || '' %>" style="width:160px"></label>
+    <select name="method" style="width:130px"><option value="">Any method</option><% ['cash','slip','online'].concat(f.type==='payments'?['waived']:[]).forEach(m => { %><option <%= f.method===m?'selected':'' %>><%= m %></option><% }) %></select>
+  <% } %>
+  <% if (f.type==='payments' || f.type==='pending') { %>
+    <select name="shareable" style="width:160px"><option value="">Shareable: all</option><option value="1" <%= f.shareable==='1'?'selected':'' %>>Shareable income</option><option value="0" <%= f.shareable==='0'?'selected':'' %>>Not shareable</option></select>
+  <% } %>
+  <% if (f.type==='shareable') { %>
+    <label class="small muted" style="display:flex;align-items:center;gap:6px">Share % <input type="number" name="pct" min="0" max="100" step="0.01" value="<%= f.pct %>" placeholder="e.g. 40" style="width:90px"></label>
+  <% } %>
+  <button class="btn"><i data-lucide="filter"></i>Run</button>
+  <button class="btn ghost" name="csv" value="1"><i data-lucide="download"></i>CSV / Excel</button>
+  <button class="btn ghost" type="button" onclick="print()"><i data-lucide="printer"></i></button>
+  </div>
+</form>
+<% } %>
+
+<% if (f.type === 'payments') { %>
+  <p class="small muted" style="margin-top:-6px"><%= f.periodLabel %> · by approval date</p>
+  <div class="grid g4 mb">
+    <div class="card stat"><div class="ic"><i data-lucide="sigma"></i></div><div class="v"><%= h.money(data.total) %></div><div class="l">Total LKR · <%= data.rows.length %> receipts</div></div>
+    <% ['cash','slip','online'].forEach(m => { %><div class="card stat"><div class="ic <%= m==='cash'?'clay':m==='online'?'sage':'' %>"><i data-lucide="<%= m==='cash'?'banknote':m==='online'?'credit-card':'file-image' %>"></i></div><div class="v"><%= h.money(data.byMethod[m]||0) %></div><div class="l" style="text-transform:capitalize"><%= m %></div></div><% }) %>
+  </div>
+  <div class="row mb" style="gap:8px">
+    <span class="chip">Monthly LKR <%= h.money(data.byType.monthly||0) %></span>
+    <span class="chip">Admission LKR <%= h.money(data.byType.admission||0) %></span>
+    <span class="chip">Course LKR <%= h.money(data.byType.course||0) %></span>
+    <a class="chip" href="?<%= new URLSearchParams({...f, type: 'shareable', csv: '', periodLabel: ''}).toString() %>" style="background:var(--warn-bg);color:var(--warn)">Shareable LKR <%= h.money(data.shareTotal) %> →</a>
+  </div>
+  <% if (data.months) { %>
+  <div class="card mb"><div class="card-h"><h3>Month by month · <%= f.year %></h3></div>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Month</th><th class="num">Receipts</th><th class="num">Total LKR</th><th class="num">Shareable LKR</th></tr></thead><tbody>
+  <% data.months.forEach(m => { %><tr style="<%= m.n ? '' : 'opacity:.55' %>"><td><a href="?<%= new URLSearchParams({...f, mon: Number(m.ym.slice(5)), csv: '', periodLabel: '', from: '', to: ''}).toString() %>"><%= m.name %></a></td><td class="num"><%= m.n %></td><td class="num"><b><%= h.money(m.total) %></b></td><td class="num"><%= h.money(m.share) %></td></tr><% }) %>
+  <tr><td><b>Total</b></td><td class="num"><b><%= data.months.reduce((a,m)=>a+m.n,0) %></b></td><td class="num"><b><%= h.money(data.months.reduce((a,m)=>a+m.total,0)) %></b></td><td class="num"><b><%= h.money(data.months.reduce((a,m)=>a+m.share,0)) %></b></td></tr>
+  </tbody></table></div></div>
+  <% } %>
+  <div class="table-wrap cards"><table class="t"><thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Class</th><th>Item</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
+  <% data.rows.forEach(r => { %><tr><td class="lead"><a href="/receipt/<%= r.receipt_no %>" target="_blank" class="mono"><%= r.receipt_no %></a></td><td data-label="Date"><%= h.fmtDateTime(r.approved_at) %></td><td data-label="Student"><%= r.sid %> · <%= r.name %><% if (r.shareable) { %> <span class="badge warn" style="text-transform:none">Shareable</span><% } %></td><td data-label="Class"><%= r.class_name %></td><td data-label="Item"><%= h.payLabel(r) %></td><td data-label="Method"><%= r.method %></td><td data-label="Amount" class="num"><%= h.money(r.amount) %></td></tr><% }) %>
+  </tbody></table></div>
+  <% if (!data.rows.length) { %><div class="card"><div class="empty">No payments in this period</div></div><% } %>
+<% } %>
+
+<% if (f.type === 'shareable') { %>
+  <p class="small muted" style="margin-top:-6px">Approved payments from students marked <b>Shareable income</b> · <%= f.periodLabel %> · by approval date. Cleared (waived) months are not counted.</p>
+  <div class="grid g4 mb">
+    <div class="card stat"><div class="ic clay"><i data-lucide="hand-coins"></i></div><div class="v"><%= h.money(data.total) %></div><div class="l">Shareable income LKR · <%= data.rows.length %> receipts</div></div>
+    <div class="card stat"><div class="ic warn"><i data-lucide="percent"></i></div><div class="v"><%= data.share != null ? h.money(data.share) : '—' %></div><div class="l"><%= data.pct != null ? 'Share at ' + data.pct + '%' : 'Enter a Share % to calculate' %></div></div>
+    <div class="card stat"><div class="ic sage"><i data-lucide="building-2"></i></div><div class="v"><%= data.share != null ? h.money(data.total - data.share) : '—' %></div><div class="l">Institute keeps</div></div>
+    <div class="card stat"><div class="ic"><i data-lucide="users"></i></div><div class="v"><%= data.shareStudents %></div><div class="l"><a href="/admin/students?shareable=1">Active shareable students →</a></div></div>
+  </div>
+  <% if (data.months) { %>
+  <div class="card mb"><div class="card-h"><h3>Month by month · <%= f.year %></h3></div>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Month</th><th class="num">Receipts</th><th class="num">Total LKR</th><th class="num">Shareable LKR</th></tr></thead><tbody>
+  <% data.months.forEach(m => { %><tr style="<%= m.n ? '' : 'opacity:.55' %>"><td><a href="?<%= new URLSearchParams({...f, mon: Number(m.ym.slice(5)), csv: '', periodLabel: '', from: '', to: ''}).toString() %>"><%= m.name %></a></td><td class="num"><%= m.n %></td><td class="num"><b><%= h.money(m.total) %></b></td><td class="num"><%= h.money(m.share) %></td></tr><% }) %>
+  <tr><td><b>Total</b></td><td class="num"><b><%= data.months.reduce((a,m)=>a+m.n,0) %></b></td><td class="num"><b><%= h.money(data.months.reduce((a,m)=>a+m.total,0)) %></b></td><td class="num"><b><%= h.money(data.months.reduce((a,m)=>a+m.share,0)) %></b></td></tr>
+  </tbody></table></div></div>
+  <% } %>
+  <div class="grid g2 mb">
+    <div class="card"><div class="card-h"><h3>By class</h3></div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Class</th><th class="num">Students</th><th class="num">LKR</th><% if (data.pct != null) { %><th class="num">Share</th><% } %></tr></thead><tbody>
+      <% data.byClass.forEach(g => { %><tr><td><%= g.label %></td><td class="num"><%= g.students.size %></td><td class="num"><b><%= h.money(g.total) %></b></td><% if (data.pct != null) { %><td class="num"><%= h.money(g.total * data.pct / 100) %></td><% } %></tr><% }) %>
+      </tbody></table></div><% if (!data.byClass.length) { %><div class="empty">—</div><% } %></div>
+    <div class="card"><div class="card-h"><h3>By fee type</h3></div>
+      <div class="list"><% data.byType.forEach(g => { %><div class="li"><span class="b"><b><%= g.label %></b><span><%= g.n %> receipt(s)</span></span><b>LKR <%= h.money(g.total) %></b></div><% }) %></div>
+      <% if (!data.byType.length) { %><div class="empty">—</div><% } %>
+      <div class="card-h mt"><h3>Top students</h3></div>
+      <div class="list"><% data.byStudent.forEach(g => { %><div class="li"><span class="b"><b><%= g.label %></b><span><%= g.n %> receipt(s)</span></span><b>LKR <%= h.money(g.total) %></b></div><% }) %></div>
+    </div>
+  </div>
+  <div class="table-wrap cards"><table class="t"><thead><tr><th>Receipt</th><th>Paid on</th><th>Student</th><th>Class</th><th>Item</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
+  <% data.rows.forEach(r => { %><tr><td class="lead"><a href="/receipt/<%= r.receipt_no %>" target="_blank" class="mono"><%= r.receipt_no %></a></td><td data-label="Paid on"><%= h.fmtDateTime(r.approved_at) %></td><td data-label="Student"><a href="/admin/students/<%= r.student_id %>"><%= r.sid %> · <%= r.name %></a></td><td data-label="Class"><%= r.class_name %></td><td data-label="Item"><%= h.payLabel(r) %></td><td data-label="Method"><%= r.method %></td><td data-label="Amount" class="num"><%= h.money(r.amount) %></td></tr><% }) %>
+  </tbody></table></div>
+  <% if (!data.rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="hand-coins"></i></div>No shareable income in this period. Mark students as shareable in their profile, or register them through a shareable <a href="/admin/reg-links">registration link</a>.</div></div><% } %>
+<% } %>
+
+<% if (f.type === 'pending') { %>
+  <div class="grid g3 mb">
+    <div class="card stat"><div class="ic clay"><i data-lucide="user-x"></i></div><div class="v"><%= data.rows.length %></div><div class="l">Not paid · <%= h.monthLabel(f.month) %></div></div>
+    <div class="card stat"><div class="ic sage"><i data-lucide="user-check"></i></div><div class="v"><%= data.paidCount %> / <%= data.totalCount %></div><div class="l">Paid</div></div>
+    <div class="card stat"><div class="ic warn"><i data-lucide="coins"></i></div><div class="v"><%= h.money(data.due) %></div><div class="l">Expected LKR</div></div>
+  </div>
+  <% if (perms.includes('notifications.send') && data.rows.length) { %><p class="small muted">Tip: send a reminder to a whole class from <a href="/admin/notifications">Notifications</a>.</p><% } %>
+  <div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>Mobile</th><th>Parent</th><th>Class</th><th class="num">Fee</th><th>Status</th></tr></thead><tbody>
+  <% data.rows.forEach(r => { %><tr><td class="lead"><a href="/admin/students/<%= r.id %>"><b><%= r.name %></b></a> <span class="muted small"><%= r.student_id %></span><% if (r.shareable) { %> <span class="badge warn" style="text-transform:none">Shareable</span><% } %></td><td data-label="Mobile"><a href="tel:0<%= r.mobile %>">0<%= r.mobile %></a></td><td data-label="Parent"><%= r.parent_mobile ? '0'+r.parent_mobile : '—' %></td><td data-label="Class"><%= r.class_name %><% if (r.past) { %> <span class="badge gray" style="text-transform:none">earlier class</span><% } %></td><td data-label="Fee" class="num"><%= h.money(r.monthly_fee) %></td><td data-label="Status"><span class="badge <%= r.pstatus||'unpaid' %>"><%= r.pstatus||'unpaid' %></span></td></tr><% }) %>
+  </tbody></table></div>
+  <% if (!data.rows.length) { %><div class="card"><div class="empty">Everyone has paid 🎉</div></div><% } %>
+<% } %>
+
+<% if (f.type === 'attendance') { %>
+  <% if (!f.class) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="calendar"></i></div>Select a class and month</div></div><% } else { %>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Student</th><% data.dates.forEach(d => { %><th style="text-align:center"><%= d.slice(8) %></th><% }) %><th class="num">Total</th></tr></thead><tbody>
+  <% data.students.forEach(s => { let t = 0; %><tr><td style="white-space:nowrap"><b><%= s.student_id %></b> <%= s.name %></td>
+    <% data.dates.forEach(d => { const m = data.map[s.id+'|'+d]; if (m) t++; %><td style="text-align:center"><%- m ? `<span class="badge ok" title="${m}">${m==='online'?'O':'P'}</span>` : '<span class="muted">·</span>' %></td><% }) %>
+    <td class="num"><b><%= t %></b>/<%= data.dates.length %></td></tr><% }) %>
+  </tbody></table></div>
+  <p class="small muted mt-s">P = present at class (QR/manual) · O = joined online</p>
+  <% } %>
+<% } %>
+
+<% if (f.type === 'messages') { %>
+  <div class="table-wrap cards"><table class="t"><thead><tr><th>Time</th><th>Channel</th><th>To</th><th>Message</th><th>Result</th></tr></thead><tbody>
+  <% data.rows.forEach(r => { %><tr><td class="lead"><%= h.fmtDateTime(r.created_at) %></td><td data-label="Channel"><span class="badge"><%= r.channel %></span></td><td data-label="To" class="small"><%= r.recipient.slice(0,40) %></td><td data-label="Message" class="small"><%= (r.message||'').slice(0,80) %></td><td data-label="Result"><span class="badge <%= r.ok?'ok':'bad' %>" title="<%= r.response %>"><%= r.ok?'sent':'failed' %></span></td></tr><% }) %>
+  </tbody></table></div>
+<% } %>
+<%- include('../partials/admin-bottom') %>

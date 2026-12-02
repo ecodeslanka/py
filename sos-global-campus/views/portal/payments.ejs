@@ -1,0 +1,77 @@
+<%- include('../partials/portal-top') %>
+<% if (!st.class_id) { %>
+  <div class="card"><div class="empty"><div class="ic"><i data-lucide="graduation-cap"></i></div><p>Choose your class first to see your fees.</p><a class="btn" href="/portal/class">Choose class</a></div></div>
+<% } else { %>
+<div class="grid g-side">
+  <div class="stack">
+    <div class="card" style="background:linear-gradient(135deg,var(--teal-800),var(--teal));color:#fff;border:0">
+      <div class="row between"><div><small style="opacity:.8">Outstanding balance</small><div style="font-family:var(--font-head);font-size:2rem;font-weight:700">LKR <%= h.money(led.outstanding) %></div></div>
+      <div style="text-align:right"><small style="opacity:.8"><%= st.class_name %></small><div>LKR <%= h.money(st.monthly_fee) %> / month</div></div></div>
+    </div>
+
+    <% if (led.payable) { const p = led.payable; %>
+    <div class="card" style="border-color:var(--clay)">
+      <div class="card-h"><h3>Pay now</h3><% if (p.overdue) { %><span class="badge overdue">Overdue · class locked</span><% } else if (p.grace) { %><span class="badge warn" style="text-transform:none">Pay by <%= h.fmtDate(p.dueDate) %></span><% } %></div>
+      <div class="row between"><div><b style="font-size:1.1rem"><%= p.label %></b><div class="small muted"><%= p.type==='admission' ? 'One-time admission fee for this class · due ' + h.fmtDate(p.dueDate) : p.type==='course' ? 'One-time course fee · due ' + h.fmtDate(p.dueDate) : 'Due on ' + h.fmtDate(p.dueDate) %></div></div><b style="font-size:1.4rem;color:var(--teal-800)">LKR <%= h.money(p.amount) %></b></div>
+      <p class="small soft mt-s" style="margin-bottom:12px"><i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px"></i> Payments go in order — please settle your oldest due first.</p>
+      <div class="grid g2" style="gap:10px">
+        <% if (S.payhere_enabled === '1') { %>
+        <form method="post" action="/portal/pay/online"><input type="hidden" name="key" value="<%= p.key %>"><button class="btn lg block"><i data-lucide="credit-card"></i>Pay online</button></form>
+        <% } %>
+        <button class="btn lg block <%= S.payhere_enabled === '1' ? 'ghost' : 'clay' %>" data-open="#slipModal"><i data-lucide="upload"></i>Upload bank slip</button>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">Or pay cash at the front desk — show your QR code.</p>
+    </div>
+    <% } else { %>
+      <div class="card"><div class="empty"><div class="ic" style="background:var(--ok-bg);color:var(--ok)"><i data-lucide="check-circle-2"></i></div><b>All paid up!</b><p>Thank you. No payments due right now.</p></div></div>
+    <% } %>
+
+    <div class="card">
+      <div class="card-h"><h3>Fee schedule</h3></div>
+      <div class="ledger">
+      <% led.items.slice().reverse().forEach(i => { %>
+        <div class="it <%= i.status %> <%= led.payable && led.payable.key === i.key ? 'next' : '' %>">
+          <span class="ic"><i data-lucide="<%= i.status==='paid'||i.status==='waived' ? 'check' : i.status==='pending' ? 'hourglass' : 'circle-dollar-sign' %>"></i></span>
+          <div class="b"><b><%= i.label %></b><span class="small muted"><%= i.status==='paid' && i.payment ? 'Receipt ' + i.payment.receipt_no : i.status==='waived' ? 'Cleared by office' : i.status==='pending' ? 'Waiting for approval' : (i.overdue ? 'Overdue since ' + h.fmtDate(i.dueDate) + ' · locked' : 'Pay by ' + h.fmtDate(i.dueDate) + ' · class open') %></span></div>
+          <div style="text-align:right"><div class="amt">LKR <%= h.money(i.amount) %></div><span class="badge <%= i.overdue ? 'overdue' : i.grace ? 'warn' : i.status %>"><%= i.overdue ? 'overdue' : i.grace ? 'due soon' : i.status === 'waived' ? 'cleared' : i.status %></span></div>
+        </div>
+      <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h3>Payment history</h3></div>
+      <% if (!history.length) { %><div class="empty"><div class="ic"><i data-lucide="receipt"></i></div>No payments yet</div><% } %>
+      <div class="list">
+      <% history.forEach(p => { %>
+        <div class="li">
+          <span class="ic" style="<%= p.status==='approved' ? 'background:var(--ok-bg);color:var(--ok)' : p.status==='rejected' ? 'background:var(--bad-bg);color:var(--bad)' : 'background:var(--warn-bg);color:var(--warn)' %>"><i data-lucide="<%= p.method==='online'?'credit-card':p.method==='cash'?'banknote':p.method==='waived'?'badge-check':'file-image' %>"></i></span>
+          <span class="b"><b><%= h.payLabel(p) %> · LKR <%= h.money(p.amount) %></b>
+            <span><%= p.method %> · <%= h.fmtDate(p.created_at) %><%= p.status==='rejected' && p.reject_reason ? ' · ' + p.reject_reason : '' %></span></span>
+          <% if (p.status==='approved' && p.receipt_no && p.method !== 'waived') { %><a class="btn soft sm" href="/receipt/<%= p.receipt_no %>" target="_blank"><i data-lucide="receipt"></i></a><% } else { %><span class="badge <%= p.status %>"><%= p.status %></span><% } %>
+        </div>
+      <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (led.payable) { %>
+<dialog class="modal" id="slipModal">
+  <form method="post" action="/portal/pay/slip" enctype="multipart/form-data">
+    <div class="mh"><h3>Upload bank slip</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+    <div class="mb">
+      <input type="hidden" name="key" value="<%= led.payable.key %>">
+      <div class="card flat" style="background:var(--surface-2);margin-bottom:14px"><div class="row between"><b><%= led.payable.label %></b><b>LKR <%= h.money(led.payable.amount) %></b></div></div>
+      <div class="field"><label>Deposit to</label><pre style="margin:0;white-space:pre-wrap;font-family:inherit;background:var(--teal-50);padding:12px;border-radius:12px;font-size:.9rem"><%= S.bank_details %></pre></div>
+      <div class="field"><label>Slip photo or PDF *</label><input type="file" name="slip" accept="image/*,application/pdf" required data-img-preview="#slipPrev"><div id="slipPrev" class="preview hidden"></div></div>
+      <div class="field"><label>Note (optional)</label><input type="text" name="note" placeholder="Reference no, bank, etc."></div>
+    </div>
+    <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="upload"></i>Submit slip</button></div>
+  </form>
+</dialog>
+<% } %>
+<% } %>
+<%- include('../partials/portal-bottom') %>

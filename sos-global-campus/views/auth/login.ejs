@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<body>
+<div class="auth">
+  <%- include('../partials/auth-art') %>
+  <section class="panel">
+    <div class="box">
+      <%- include('../partials/auth-mlogo') %>
+      <div class="card pad-lg">
+        <h2 style="margin-bottom:4px">Welcome back 👋</h2>
+        <p class="muted">Students, teachers and staff — sign in here.</p>
+        <%- include('../partials/flash') %>
+        <% if (error) { %><div class="flash error"><i data-lucide="alert-circle"></i><div><%= error %></div></div><% } %>
+        <form method="post" action="/login" autocomplete="on">
+          <input type="hidden" name="next" value="<%= next %>">
+          <div class="field"><label>Student ID or username</label>
+            <input type="text" name="username" value="<%= username %>" placeholder="e.g. AV001" autocapitalize="characters" required autofocus></div>
+          <div class="field"><label>PIN / password</label>
+            <div class="with-btn"><input type="password" name="password" id="pw" placeholder="6-digit PIN" required inputmode="text">
+            <button type="button" class="btn soft sm" onclick="const p=document.getElementById('pw');p.type=p.type==='password'?'text':'password'"><i data-lucide="eye"></i></button></div></div>
+          <div class="row between mb"><span></span><a href="/forgot" class="small">Forgot PIN?</a></div>
+          <button class="btn lg block"><i data-lucide="log-in"></i>Sign in</button>
+        </form>
+        <hr>
+        <p class="center" style="text-align:center;margin:0">New student? <a href="/register"><b>Create your account</b></a></p>
+      </div>
+      <p class="muted small" style="text-align:center;margin-top:18px">Need help? Call <a href="tel:<%= S.support_mobile %>"><%= S.support_mobile %></a></p>
+    </div>
+  </section>
+</div>
+<%- include('../partials/scripts') %>
+</body></html>

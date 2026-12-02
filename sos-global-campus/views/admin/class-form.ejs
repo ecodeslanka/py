@@ -1,0 +1,36 @@
+<%- include('../partials/admin-top') %>
+<form method="post" action="/admin/classes/save" enctype="multipart/form-data" class="card pad-lg" style="max-width:820px">
+  <input type="hidden" name="id" value="<%= c.id || '' %>">
+  <div class="field"><label>Class name *</label><input type="text" name="name" value="<%= c.name || '' %>" required placeholder="e.g. Cambridge Movers – Grade 5"></div>
+  <div class="field"><label>Class type</label><div class="seg">
+    <input type="radio" name="class_type" id="t1" value="physical" <%= c.class_type !== 'online' ? 'checked' : '' %>><label for="t1"><i data-lucide="school"></i>Physical</label>
+    <input type="radio" name="class_type" id="t2" value="online" <%= c.class_type === 'online' ? 'checked' : '' %>><label for="t2"><i data-lucide="monitor-play"></i>Online</label></div></div>
+  <div class="field" data-show-type="physical"><label>Branch *</label><select name="branch_id"><option value="">Select branch</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= c.branch_id===b.id?'selected':'' %>><%= b.name %> (<%= b.code %>)</option><% }) %></select></div>
+  <div class="grid g3" style="gap:12px">
+    <div class="field"><label>Monthly class fee (LKR)</label><input type="number" step="0.01" name="monthly_fee" value="<%= c.monthly_fee || '' %>" required></div>
+    <div class="field"><label>Fee due day of month</label><input type="number" min="1" max="28" name="due_day" value="<%= c.due_day || S.default_due_day %>"><div class="hint">Default from Settings: <%= S.default_due_day %></div></div>
+    <div class="field"><label>One-time course fee (LKR)</label><input type="number" step="0.01" name="course_fee" value="<%= c.course_fee || 0 %>"><div class="hint">0 = no course fee</div></div>
+  </div>
+  <div class="card flat mb" style="background:var(--surface-2);padding:14px">
+    <label class="check" style="padding-top:0"><input type="checkbox" name="admission_enabled" value="1" id="admOn" <%= c.admission_enabled ? 'checked' : '' %> onchange="document.getElementById('admBox').classList.toggle('hidden',!this.checked)"><b>Enable admission fee</b></label>
+    <div class="small muted">A one-time admission fee for joining this class. Students must pay it first; it appears in the cashier QR scan and in the student's online payments.</div>
+    <div id="admBox" class="<%= c.admission_enabled ? '' : 'hidden' %> mt-s">
+      <div class="grid g2" style="gap:12px">
+        <div class="field" style="margin:0"><label>Admission fee (LKR)</label><input type="number" step="0.01" min="0" name="admission_fee" value="<%= Number(c.admission_fee) || '' %>" placeholder="e.g. 1000"></div>
+        <% if (c.id) { %><div class="field" style="margin:0"><label>&nbsp;</label><label class="check"><input type="checkbox" name="admission_existing" value="1">Also charge students already in this class</label>
+          <div class="hint"><%= c.admission_enabled ? (exempt ? exempt + ' student(s) who were here before it was enabled are not charged. Tick to charge them too.' : 'All students in this class are charged.') : 'Leave unticked to charge only students who join from now on.' %></div></div><% } %>
+      </div>
+    </div>
+  </div>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Teacher</label><input type="text" name="teacher" value="<%= c.teacher || '' %>"></div>
+    <div class="field"><label>Schedule</label><input type="text" name="schedule" value="<%= c.schedule || '' %>" placeholder="Saturday 8.00 AM"></div>
+  </div>
+  <div class="field"><label>Description</label><textarea name="description"><%= c.description || '' %></textarea></div>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Cover image</label><input type="file" name="cover" accept="image/*" data-img-preview="#cv"><div id="cv" class="preview <%= c.cover ? '' : 'hidden' %>"><% if (c.cover) { %><img src="<%= c.cover %>"><% } %></div></div>
+    <div class="field"><label>Status</label><select name="active"><option value="1" <%= c.active ? 'selected' : '' %>>Active</option><option value="0" <%= c.active === 0 ? 'selected' : '' %>>Inactive</option></select></div>
+  </div>
+  <div class="row"><button class="btn"><i data-lucide="save"></i>Save class</button><a class="btn ghost" href="/admin/classes">Cancel</a></div>
+</form>
+<%- include('../partials/admin-bottom') %>

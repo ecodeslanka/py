@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redirecting to PayHere…</title>
+<style>body{font-family:system-ui;display:grid;place-items:center;min-height:100vh;background:#FCFBF7;color:#2B464B}</style></head>
+<body><form id="f" method="post" action="<%= co.action %>">
+<% for (const [k, v] of Object.entries(co.fields)) { %><input type="hidden" name="<%= k %>" value="<%= v %>"><% } %>
+<p>Redirecting to secure payment… <button>Continue</button></p></form>
+<script>document.getElementById('f').submit()</script></body></html>

@@ -1,0 +1,55 @@
+<%- include('head') %>
+<%
+  const nav = [
+    ['', 'Dashboard', 'layout-dashboard', ['dashboard.view']],
+    ['/cashier', 'Cashier & QR Scan', 'scan-line', ['attendance.mark','payments.collect'], true],
+    ['students', 'Students', 'users', ['students.view']],
+    ['classes', 'Classes', 'book-open', ['classes.manage','content.manage']],
+    ['branches', 'Branches', 'map-pin', ['branches.manage']],
+    ['payments', 'Payments', 'wallet', ['payments.view','payments.approve'], false, true],
+    ['attendance', 'Attendance', 'calendar-check', ['attendance.mark','attendance.manage']],
+    ['exams', 'Exams & marks', 'clipboard-list', ['exams.manage']],
+    ['practice', 'Practice tests', 'file-check-2', ['exams.manage']],
+    ['notifications', 'Notifications', 'megaphone', ['notifications.send']],
+    ['reports', 'Reports', 'bar-chart-3', ['reports.view']],
+    ['users', 'Users & Roles', 'shield-check', ['users.manage']],
+    ['settings', 'Settings', 'settings', ['settings.manage']],
+  ];
+  const act = typeof active !== 'undefined' ? active : '';
+  const isOn = (k) => (k === '' && act === 'dashboard') || k === act || (k === '/cashier' && act === 'cashier');
+%>
+<body data-live="user" data-onboard="<%= onboard ? 1 : 0 %>" data-who="staff">
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="<%= S.logo %>" alt="<%= S.institute_name %>">
+      <div class="who"><i data-lucide="badge-check" style="width:14px;height:14px"></i><%= user.role_name %><%= user.branch_name ? ' · ' + user.branch_name : '' %></div>
+    </div>
+    <nav class="nav">
+      <div class="sec">Menu</div>
+      <% nav.forEach(([k, label, icon, perms, abs, pend]) => { if (!perms.some(p => user.perms.includes(p))) return; %>
+        <a href="<%= abs ? k : '/admin' + (k ? '/' + k : '') %>" class="<%= isOn(k) ? 'on' : '' %>"><i data-lucide="<%= icon %>"></i><%= label %><% if (pend) { %><span class="count hidden" data-pending></span><% } %></a>
+      <% }) %>
+      <div class="sec">Account</div>
+      <a href="/admin/account" class="<%= act === 'account' ? 'on' : '' %>"><i data-lucide="user-round"></i>My account</a>
+      <a href="/logout"><i data-lucide="log-out"></i>Logout</a>
+    </nav>
+    <div class="foot">Signed in as <b style="color:#fff"><%= user.name %></b><br><a href="<%= S.website %>" target="_blank"><%= (S.website||'').replace(/^https?:\/\//,'') %></a></div>
+  </aside>
+  <div class="drawer-backdrop"></div>
+  <div class="main">
+    <header class="appbar">
+      <button class="iconbtn" data-drawer aria-label="Menu"><i data-lucide="menu"></i></button>
+      <div class="t"><b><%= title %></b><small><%= S.institute_name %></small></div>
+      <a class="iconbtn" href="/admin/payments?status=pending" aria-label="Pending"><i data-lucide="bell"></i><span class="dot hidden" data-pending></span></a>
+    </header>
+    <header class="topbar">
+      <div class="title"><div class="crumb"><%= S.institute_name %> · Admin</div><h1><%= title %></h1></div>
+      <% if (user.perms.includes('students.view')) { %>
+      <form class="search" action="/admin/students"><i data-lucide="search"></i><input type="search" name="q" placeholder="Search student ID, name, mobile…"></form>
+      <% } %>
+      <a class="iconbtn" href="/admin/payments?status=pending" title="Pending approvals"><i data-lucide="bell"></i><span class="dot hidden" data-pending></span></a>
+      <a href="/admin/account" class="avatar" title="<%= user.name %>"><%= h.initials(user.name) %></a>
+    </header>
+    <main class="content">
+      <%- include('flash') %>

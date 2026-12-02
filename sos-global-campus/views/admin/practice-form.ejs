@@ -1,0 +1,44 @@
+<%- include('../partials/admin-top') %>
+<% const dtv = (v) => v ? String(v).replace(' ', 'T').slice(0,16) : ''; %>
+<form method="post" action="/admin/practice/save" class="grid g-side">
+  <input type="hidden" name="id" value="<%= e.id || '' %>">
+  <div class="card pad-lg">
+    <h3><%= e.id ? 'Test settings' : 'New practice test' %></h3>
+    <div class="field"><label>Test name *</label><input type="text" name="title" value="<%= e.title || '' %>" required placeholder="e.g. B2 First – Reading & Use of English, Test 1"></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Level / category</label><input type="text" name="category" value="<%= e.category || '' %>" list="cats" placeholder="e.g. B2 First"><datalist id="cats"><option>Starters</option><option>Movers</option><option>Flyers</option><option>A2 Key</option><option>B1 Preliminary</option><option>B2 First</option><option>C1 Advanced</option><option>IELTS</option><option>Grammar</option><option>Vocabulary</option></datalist></div>
+      <div class="field"><label>Time limit (minutes)</label><input type="number" name="time_limit" min="0" max="600" value="<%= e.time_limit || 0 %>"><div class="hint">0 = no time limit. The test submits itself when time is up.</div></div>
+    </div>
+    <div class="field"><label>Instructions / details for students</label><textarea name="description" placeholder="What the test covers, what to prepare, etc."><%= e.description || '' %></textarea></div>
+    <div class="grid g3" style="gap:12px">
+      <div class="field"><label>Attempts allowed</label><input type="number" name="max_attempts" min="0" value="<%= e.max_attempts || 0 %>"><div class="hint">0 = unlimited</div></div>
+      <div class="field"><label>Pass mark (%)</label><input type="number" name="pass_pct" min="0" max="100" step="0.5" value="<%= e.pass_pct != null ? Number(e.pass_pct) : '' %>" placeholder="optional"></div>
+      <div class="field"><label>Show correct answers</label><select name="show_answers"><option value="after_submit" <%= e.show_answers==='after_submit'?'selected':'' %>>Right after submitting</option><option value="after_close" <%= e.show_answers==='after_close'?'selected':'' %>>After the test closes</option><option value="never" <%= e.show_answers==='never'?'selected':'' %>>Never (score only)</option></select></div>
+    </div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Opens</label><input type="datetime-local" name="opens_at" value="<%= dtv(e.opens_at) %>"><div class="hint">Empty = open as soon as it's published</div></div>
+      <div class="field"><label>Closes</label><input type="datetime-local" name="closes_at" value="<%= dtv(e.closes_at) %>"><div class="hint">Empty = no closing date</div></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3>Assign to</h3>
+      <% [['classes','Selected classes'],['all','All students'],['online','All online students'],['physical','All physical students']].forEach(([k,l]) => { %>
+        <label class="check"><input type="radio" name="audience" value="<%= k %>" <%= e.audience===k?'checked':'' %> onchange="document.getElementById('clsBox').classList.toggle('hidden', this.value!=='classes')"><%= l %></label>
+      <% }) %>
+      <div id="clsBox" class="<%= e.audience==='classes' ? '' : 'hidden' %>" style="max-height:260px;overflow:auto;border-top:1px dashed var(--line);margin-top:6px;padding-top:6px">
+        <% classes.forEach(c => { %><label class="check"><input type="checkbox" name="class_ids" value="<%= c.id %>" <%= (e.classIds||[]).includes(c.id)?'checked':'' %>><span><%= c.name %> <span class="small muted"><%= c.branch_name || 'Online' %></span></span></label><% }) %>
+        <% if (!classes.length) { %><div class="small muted">No classes yet</div><% } %>
+      </div>
+      <label class="check mt-s" style="border-top:1px solid var(--line);padding-top:10px"><input type="checkbox" name="require_paid" value="1" <%= e.require_paid ? 'checked' : '' %>><span>Only students whose <b>current month fee</b> is paid / open</span></label>
+    </div>
+    <button class="btn lg block"><i data-lucide="save"></i><%= e.id ? 'Save settings' : 'Create & add questions' %></button>
+    <a class="btn ghost block" href="<%= e.id ? '/admin/practice/' + e.id : '/admin/practice' %>">Cancel</a>
+  </div>
+</form>
+<% if (e.id) { %>
+<form method="post" action="/admin/practice/<%= e.id %>/delete" class="card mt" data-confirm="Delete this test, all its questions and every student's attempts? This cannot be undone.">
+  <div class="row between"><div><h4 style="margin:0;color:var(--bad)">Delete test</h4><div class="small muted">Removes parts, questions and all attempts.</div></div><button class="btn danger"><i data-lucide="trash-2"></i>Delete</button></div>
+</form>
+<% } %>
+<%- include('../partials/admin-bottom') %>

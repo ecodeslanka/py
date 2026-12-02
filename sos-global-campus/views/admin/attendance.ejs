@@ -1,0 +1,28 @@
+<%- include('../partials/admin-top') %>
+<form class="card mb row" style="padding:14px">
+  <select name="class" style="flex:2;min-width:200px"><option value="">Select class to mark attendance</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= classId===c.id?'selected':'' %>><%= c.name %> (<%= c.class_type %>)</option><% }) %></select>
+  <input type="date" name="date" value="<%= date %>" style="flex:1;min-width:150px">
+  <button class="btn"><i data-lucide="search"></i>Load</button>
+  <a class="btn clay" href="/cashier"><i data-lucide="scan-line"></i>QR scanner</a>
+</form>
+<% if (classId) { %>
+<form method="post" action="/admin/attendance/mark" class="card mb">
+  <input type="hidden" name="class_id" value="<%= classId %>"><input type="hidden" name="date" value="<%= date %>">
+  <div class="card-h"><h3>Roster · <%= h.fmtDate(date) %></h3><label class="check"><input type="checkbox" data-checkall=".ack">All present</label></div>
+  <div class="grid g3" style="gap:8px">
+  <% roster.forEach(s => { %>
+    <input type="hidden" name="all" value="<%= s.id %>">
+    <label class="check card flat" style="padding:10px 12px;margin:0"><input type="checkbox" class="ack" name="present" value="<%= s.id %>" <%= s.att_id ? 'checked' : '' %>><span class="avatar sm"><% if (s.photo) { %><img src="<%= s.photo %>"><% } else { %><%= h.initials(s.name) %><% } %></span><span><b><%= s.name %></b><br><small class="muted"><%= s.student_id %><%= s.mode ? ' · ' + s.mode : '' %></small></span></label>
+  <% }) %>
+  </div>
+  <% if (!roster.length) { %><div class="empty">No students in this class</div><% } else { %><button class="btn mt"><i data-lucide="save"></i>Save attendance</button><% } %>
+</form>
+<% } %>
+<div class="card">
+  <div class="card-h"><h3>All attendance · <%= h.fmtDate(date) %></h3><span class="badge"><%= recent.length %></span></div>
+  <div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>Class</th><th>Mode</th><th>Time</th></tr></thead><tbody>
+  <% recent.forEach(a => { %><tr><td class="lead"><b><%= a.name %></b> <span class="muted small"><%= a.sid %></span></td><td data-label="Class"><%= a.class_name %></td><td data-label="Mode"><span class="badge"><%= a.mode %></span></td><td data-label="Time"><%= h.fmtDateTime(a.created_at) %></td></tr><% }) %>
+  </tbody></table></div>
+  <% if (!recent.length) { %><div class="empty">No attendance for this date</div><% } %>
+</div>
+<%- include('../partials/admin-bottom') %>

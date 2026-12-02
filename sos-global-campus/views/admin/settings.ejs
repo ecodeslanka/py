@@ -1,0 +1,233 @@
+<%- include('../partials/admin-top') %>
+<%
+  const sec = (k) => S[k] ? '••••••••' : '';
+  const ck = (k) => S[k] === '1' ? 'checked' : '';
+  const tabs = [['general','General','building-2'],['fees','Fees, IDs & PayHere','wallet'],['sms','SMS (Dialog)','message-square'],['whatsapp','WhatsApp','message-circle'],['email','Email','mail'],['zoom','Zoom API','video'],['ai','AI (Gemini)','sparkles'],['storage','File storage (Cloudflare)','cloud'],['alerts','Alerts & templates','bell-ring']];
+%>
+<div class="tabs"><% tabs.forEach(([k,l,i]) => { %><a href="?tab=<%= k %>" class="<%= tab===k?'on':'' %>"><i data-lucide="<%= i %>"></i><%= l %></a><% }) %></div>
+<div class="grid g-side">
+<form method="post" action="/admin/settings" enctype="multipart/form-data" class="card pad-lg">
+  <input type="hidden" name="tab" value="<%= tab %>">
+
+  <% if (tab === 'general') { %>
+    <h3>Institute details</h3>
+    <div class="row mb" style="gap:16px"><div style="background:var(--teal);padding:12px;border-radius:16px"><img src="<%= S.logo %>" style="height:60px" alt="logo"></div>
+      <div class="grow"><div class="field" style="margin:0"><label>Change logo</label><input type="file" name="logo_file" accept="image/*"></div>
+      <label class="check"><input type="checkbox" name="reset_logo" value="1">Use default SOS Global Campus logo</label></div></div>
+    <div class="field"><label>Institute name</label><input type="text" name="institute_name" value="<%= S.institute_name %>"></div>
+    <div class="field"><label>Tagline</label><input type="text" name="tagline" value="<%= S.tagline %>"></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile</label><input type="text" name="mobile" value="<%= S.mobile %>"></div><div class="field"><label>Support number</label><input type="text" name="support_mobile" value="<%= S.support_mobile %>"></div></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Email</label><input type="email" name="email" value="<%= S.email %>"></div><div class="field"><label>Website</label><input type="url" name="website" value="<%= S.website %>"></div></div>
+    <div class="field"><label>Address</label><input type="text" name="address" value="<%= S.address %>"></div>
+    <div class="field"><label>Portal public URL</label><input type="url" name="app_url" value="<%= S.app_url || '' %>" placeholder="https://portal.sosglobalcampus.com"><div class="hint">Used in SMS links, receipts and PayHere callbacks.</div></div>
+  <% } %>
+
+  <% if (tab === 'fees') { %>
+    <h3>Fees & Student IDs</h3>
+    <div class="grid g3" style="gap:12px">
+      <div class="field"><label>Default fee due day</label><input type="number" name="default_due_day" min="1" max="28" value="<%= S.default_due_day %>"></div>
+      <div class="field"><label>Online student ID prefix</label><input type="text" name="online_prefix" value="<%= S.online_prefix %>" maxlength="5"><div class="hint">e.g. ON → ON001</div></div>
+      <div class="field"><label>ID number digits</label><input type="number" name="id_digits" min="3" max="6" value="<%= S.id_digits %>"></div>
+    </div>
+    <div class="field"><label>Bank details (shown when uploading slips)</label><textarea name="bank_details" rows="4"><%= S.bank_details %></textarea></div>
+    <hr><h3>PayHere online payments</h3>
+    <label class="check"><input type="checkbox" name="payhere_enabled" value="1" <%= ck('payhere_enabled') %>>Enable online card payments (PayHere)</label>
+    <label class="check"><input type="checkbox" name="payhere_sandbox" value="1" <%= ck('payhere_sandbox') %>>Sandbox / test mode</label>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Merchant ID</label><input type="text" name="payhere_merchant_id" value="<%= S.payhere_merchant_id %>"></div><div class="field"><label>Merchant secret</label><input type="password" name="payhere_secret" value="<%= sec('payhere_secret') %>"></div></div>
+    <div class="hint">Notify URL to whitelist in PayHere: <code><%= (S.app_url || baseUrl) %>/payhere/notify</code> · Add your domain in PayHere → Settings → Domains & Credentials.</div>
+  <% } %>
+
+  <% if (tab === 'sms') { %>
+    <h3>Dialog e-SMS</h3>
+    <p class="small muted">Register at e-sms.dialog.lk. Use <b>API mode</b> (username + password, token auto-renews every 12h) or <b>URL mode</b> (esmsqk key from the eSMS portal).</p>
+    <label class="check"><input type="checkbox" name="sms_enabled" value="1" <%= ck('sms_enabled') %>>Enable SMS sending</label>
+    <div class="field"><label>Mode</label><select name="sms_mode"><option value="api" <%= S.sms_mode==='api'?'selected':'' %>>API (POST /api/v1/sms)</option><option value="url" <%= S.sms_mode==='url'?'selected':'' %>>URL (GET with esmsqk key)</option></select></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Username</label><input type="text" name="sms_username" value="<%= S.sms_username %>" placeholder="947xxxxxxxx"></div><div class="field"><label>Password</label><input type="password" name="sms_password" value="<%= sec('sms_password') %>"></div></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Source address / mask (max 11)</label><input type="text" name="sms_mask" value="<%= S.sms_mask %>" maxlength="11" placeholder="SOS Campus"></div><div class="field"><label>URL key (esmsqk)</label><input type="password" name="sms_url_key" value="<%= sec('sms_url_key') %>"></div></div>
+  <% } %>
+
+  <% if (tab === 'whatsapp') { %>
+    <h3>WhatsApp messages & receipts</h3>
+    <label class="check"><input type="checkbox" name="wa_enabled" value="1" <%= ck('wa_enabled') %>>Enable WhatsApp</label>
+    <div class="field"><label>Provider</label><select name="wa_provider" onchange="document.querySelectorAll('[data-wa]').forEach(e=>e.classList.toggle('hidden',e.dataset.wa!==this.value))">
+      <option value="ecodes" <%= S.wa_provider==='ecodes'?'selected':'' %>>ECODES WA API (ecodes.online)</option>
+      <option value="meta" <%= S.wa_provider==='meta'?'selected':'' %>>Meta WhatsApp Cloud API</option>
+      <option value="custom" <%= S.wa_provider==='custom'?'selected':'' %>>Custom HTTP gateway</option></select></div>
+    <div data-wa="ecodes" class="<%= S.wa_provider==='ecodes'?'':'hidden' %>">
+      <div class="field"><label>ECODES API key</label><input type="password" name="wa_ecodes_key" value="<%= sec('wa_ecodes_key') %>" placeholder="Paste your API key"><div class="hint">Get it at ecodes.online → Register. Messages are sent as <code>POST /api/send-message</code> with your key.</div></div>
+      <div class="field"><label>API address</label><input type="url" name="wa_ecodes_base" value="<%= S.wa_ecodes_base || 'https://ecodes.online' %>"></div>
+    </div>
+    <div data-wa="meta" class="<%= S.wa_provider==='meta'?'':'hidden' %>">
+      <div class="field"><label>Phone number ID</label><input type="text" name="wa_phone_id" value="<%= S.wa_phone_id %>"></div>
+      <div class="field"><label>Permanent access token</label><input type="password" name="wa_token" value="<%= sec('wa_token') %>"></div>
+      <div class="hint">Free-form messages are delivered when the student has messaged you within 24h; otherwise use an approved template on Meta.</div>
+    </div>
+    <div data-wa="custom" class="<%= S.wa_provider==='custom'?'':'hidden' %>">
+      <div class="field"><label>Request URL</label><input type="text" name="wa_custom_url" value="<%= S.wa_custom_url %>" placeholder="https://api.provider.lk/send?key=XXX&to={to}&msg={message}"><div class="hint">Placeholders: {to} = 947XXXXXXXX, {to_local} = 07XXXXXXXX, {message} = URL-encoded text</div></div>
+      <div class="grid g2" style="gap:12px"><div class="field"><label>Method</label><select name="wa_custom_method"><option <%= S.wa_custom_method==='GET'?'selected':'' %>>GET</option><option <%= S.wa_custom_method==='POST'?'selected':'' %>>POST</option></select></div>
+      <div class="field"><label>POST JSON body</label><input type="text" name="wa_custom_body" value="<%= S.wa_custom_body %>" placeholder='{"to":"{to}","message":"{message_json}"}'></div></div>
+    </div>
+    <hr><h4>Safe sending (protects your number)</h4>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Gap between messages (seconds)</label><input type="number" name="wa_gap_sec" min="3" max="120" value="<%= S.wa_gap_sec || 10 %>"></div>
+      <div class="field"><label>Max messages per day</label><input type="number" name="wa_daily_limit" min="1" max="2000" value="<%= S.wa_daily_limit || 50 %>"><div class="hint">New number: 30–50 in the first week, then increase step by step.</div></div>
+    </div>
+    <p class="small muted">Messages are sent one at a time from a queue. Receipts and registration messages go first; announcements wait behind them. When the daily limit is reached, the rest are sent the next day.</p>
+  <% } %>
+
+  <% if (tab === 'email') { %>
+    <h3>Email (SMTP)</h3>
+    <label class="check"><input type="checkbox" name="mail_enabled" value="1" <%= ck('mail_enabled') %>>Enable email</label>
+    <div class="grid g3" style="gap:12px"><div class="field"><label>SMTP host</label><input type="text" name="mail_host" value="<%= S.mail_host %>"></div><div class="field"><label>Port</label><input type="number" name="mail_port" value="<%= S.mail_port %>"></div><div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="mail_secure" value="1" <%= ck('mail_secure') %>>SSL</label></div></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Username</label><input type="text" name="mail_user" value="<%= S.mail_user %>" placeholder="noreply@sosglobalcampus.com"></div><div class="field"><label>Password</label><input type="password" name="mail_pass" value="<%= sec('mail_pass') %>"></div></div>
+    <div class="field"><label>From</label><input type="text" name="mail_from" value="<%= S.mail_from %>" placeholder="SOS Global Campus <noreply@sosglobalcampus.com>"></div>
+    <div class="hint">Hostinger email: smtp.hostinger.com · port 465 · SSL on.</div>
+  <% } %>
+
+  <% if (tab === 'zoom') { %>
+    <h3>Zoom API (Server-to-Server OAuth)</h3>
+    <p class="small muted">Zoom Marketplace → Develop → Build App → <b>Server-to-Server OAuth</b>. Add scopes <code>meeting:write:meeting:admin</code> (or meeting:write) and activate the app.</p>
+    <div class="field"><label>Account ID</label><input type="text" name="zoom_account_id" value="<%= S.zoom_account_id %>"></div>
+    <div class="field"><label>Client ID</label><input type="text" name="zoom_client_id" value="<%= S.zoom_client_id %>"></div>
+    <div class="field"><label>Client secret</label><input type="password" name="zoom_client_secret" value="<%= sec('zoom_client_secret') %>"></div>
+  <% } %>
+
+  <% if (tab === 'ai') { %>
+    <h3>AI practice tests (Google Gemini)</h3>
+    <p class="small muted" style="margin-top:0">Gemini writes practice tests in the exam formats, records listening audio and marks writing. Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Google charges for use on paid plans — check your quota and billing there.</p>
+    <label class="check"><input type="checkbox" name="ai_enabled" value="1" <%= ck('ai_enabled') %>><b>Turn on AI features</b></label>
+    <div class="field"><label>Gemini API key</label><input type="password" name="gemini_api_key" value="<%= sec('gemini_api_key') %>" autocomplete="new-password" placeholder="AIza…"></div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Text model (writes tests, marks writing)</label><input type="text" name="gemini_model" value="<%= S.gemini_model %>" list="mText" id="fModel"><datalist id="mText"></datalist><div class="hint">e.g. gemini-flash-latest — use “Load models” to choose from your key</div></div>
+      <div class="field"><label>Speech model (listening audio)</label><input type="text" name="gemini_tts_model" value="<%= S.gemini_tts_model %>" list="mTts" id="fTts"><datalist id="mTts"></datalist><div class="hint">a model with “tts” in its name</div></div>
+    </div>
+    <label class="check"><input type="checkbox" name="ai_tts_enabled" value="1" <%= ck('ai_tts_enabled') %>>Record listening audio with Gemini (MP3). Off = the student's browser reads the script aloud.</label>
+    <div class="grid g3" style="gap:12px">
+      <% [['gemini_voice_a','Voice 1 (e.g. woman)'],['gemini_voice_b','Voice 2 (e.g. man)'],['gemini_voice_narrator','Narrator']].forEach(([k,l]) => { %>
+      <div class="field"><label><%= l %></label><select name="<%= k %>"><% VOICES.forEach(v => { %><option <%= S[k]===v?'selected':'' %>><%= v %></option><% }) %></select></div><% }) %>
+    </div>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Creativity (temperature)</label><input type="number" name="ai_temperature" min="0" max="1.5" step="0.1" value="<%= S.ai_temperature %>"><div class="hint">0.7–1.0 = varied tests; lower = safer, more predictable</div></div>
+      <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="ai_mark_writing" value="1" <%= ck('ai_mark_writing') %>>Mark writing answers with AI (teachers can change the mark)</label></div>
+    </div>
+    <div class="card flat mb" style="background:var(--surface-2);padding:12px 14px">
+      <label class="check" style="padding-top:0"><input type="checkbox" name="ai_images_enabled" value="1" <%= ck('ai_images_enabled') %>><b>Draw pictures with AI</b> (picture tasks, picture options A/B/C)</label>
+      <div class="grid g2" style="gap:12px">
+        <div class="field" style="margin:0"><label>Image model</label><input type="text" name="gemini_image_model" value="<%= S.gemini_image_model %>" list="mImg" id="fImg"><datalist id="mImg"></datalist><div class="hint">e.g. gemini-3.1-flash-image or the cheaper gemini-3.1-flash-lite-image</div></div>
+        <div class="field" style="margin:0"><label>Picture style <span class="muted">(optional)</span></label><input type="text" name="ai_image_style" value="<%= S.ai_image_style %>" placeholder="Empty = cartoon for children, clean illustration for older levels"></div>
+      </div>
+    </div>
+    <div class="field"><label>House style for every AI test <span class="muted">(optional)</span></label><textarea name="ai_extra" rows="2" placeholder="e.g. Use Sri Lankan names and places sometimes. Avoid topics about alcohol or dating."><%= S.ai_extra %></textarea></div>
+  <% } %>
+  <% if (tab === 'storage') { %>
+    <h3>File storage (Cloudflare R2)</h3>
+    <p class="small muted" style="margin-top:0">Choose where uploaded images and files are kept. <b>OFF (default)</b>: saved on this server in the uploads folder. <b>ON</b>: every new upload (student photos, payment slips, banners, class covers, logo, documents, practice-test audio &amp; pictures, AI-made files) is saved to your Cloudflare R2 storage and linked by its Cloudflare URL. Old files stay where they are.</p>
+    <label class="check"><input type="checkbox" name="r2_enabled" value="1" <%= ck('r2_enabled') %>><b>Save all uploads to Cloudflare storage</b></label>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Account ID</label><input type="text" name="r2_account_id" value="<%= S.r2_account_id %>" placeholder="32-character Cloudflare account ID"></div>
+      <div class="field"><label>Bucket name</label><input type="text" name="r2_bucket" value="<%= S.r2_bucket %>" placeholder="sos-uploads"></div>
+      <div class="field"><label>Access Key ID</label><input type="text" name="r2_access_key" value="<%= S.r2_access_key %>" autocomplete="off"></div>
+      <div class="field"><label>Secret Access Key</label><input type="password" name="r2_secret_key" value="<%= sec('r2_secret_key') %>" autocomplete="new-password"></div>
+    </div>
+    <div class="field"><label>Public URL of the bucket</label><input type="url" name="r2_public_url" value="<%= S.r2_public_url %>" placeholder="https://files.yourdomain.com  or  https://pub-xxxx.r2.dev"><div class="hint">Cloudflare → R2 → your bucket → Settings → connect a custom domain or enable the r2.dev public URL. Saved files are linked as this URL + /uploads/…</div></div>
+    <p class="small muted">Create the keys in Cloudflare → R2 → Manage API tokens (permission: Object Read &amp; Write).</p>
+  <% } %>
+  <% if (tab === 'alerts') { %>
+    <h3>Automatic messages</h3>
+    <div class="table-wrap mb"><table class="t"><thead><tr><th>Event</th><th>SMS</th><th>WhatsApp</th><th>Email</th></tr></thead><tbody>
+      <% [['register','Registration (ID + card link)'],['payment','Payment approved (receipt)'],['reject','Payment rejected']].forEach(([k,l]) => { %>
+      <tr><td><%= l %></td><% ['sms','wa','email'].forEach(c => { %><td><input type="checkbox" name="ev_<%= k %>_<%= c %>" value="1" <%= ck('ev_'+k+'_'+c) %> style="width:20px;height:20px;accent-color:var(--teal)"></td><% }) %></tr><% }) %>
+      <tr><td>QR attendance → parent SMS</td><td><input type="checkbox" name="ev_attendance_sms" value="1" <%= ck('ev_attendance_sms') %> style="width:20px;height:20px;accent-color:var(--teal)"></td><td></td><td></td></tr>
+    </tbody></table></div>
+    <p class="small muted">Placeholders: {institute} {name} {student_id} {card_url} {item} {amount} {receipt_no} {receipt_url} {reason} {support} {class} {date} {code}</p>
+    <% [['tpl_register','Registration'],['tpl_payment','Payment approved'],['tpl_reject','Payment rejected'],['tpl_attendance','Attendance'],['tpl_otp','PIN reset code']].forEach(([k,l]) => { %>
+      <div class="field"><label><%= l %></label><textarea name="<%= k %>" rows="2"><%= S[k] %></textarea></div>
+    <% }) %>
+  <% } %>
+  <button class="btn mt"><i data-lucide="save"></i>Save settings</button>
+</form>
+
+<div class="stack">
+  <% if (tab === 'whatsapp') { %>
+  <div class="card">
+    <h3>WhatsApp queue</h3>
+    <% if (waq) { %><div class="grid g3" style="gap:8px;text-align:center">
+      <div class="card flat" style="padding:10px;background:var(--surface-2)"><b style="font-size:1.2rem"><%= waq.today %></b><div class="small muted">sent today</div></div>
+      <div class="card flat" style="padding:10px;background:var(--surface-2)"><b style="font-size:1.2rem"><%= waq.queued %></b><div class="small muted">waiting</div></div>
+      <div class="card flat" style="padding:10px;background:var(--surface-2)"><b style="font-size:1.2rem"><%= waq.failed %></b><div class="small muted">failed</div></div></div><% } %>
+    <% if (S.wa_provider === 'ecodes') { %><form method="post" action="/admin/settings/test/wa_status" class="mt-s"><button class="btn soft block"><i data-lucide="activity"></i>Check ECODES connection & usage</button></form><% } %>
+  </div>
+  <div class="card" style="background:var(--teal-50);border-color:var(--teal-100)">
+    <h3>Keep your WhatsApp number safe</h3>
+    <ul class="small soft" style="padding-left:18px;margin:0;line-height:1.7">
+      <li>Use a separate <b>WhatsApp Business</b> number with your institute name and logo.</li>
+      <li>Message only your own students and parents — never bought or random lists.</li>
+      <li>Start slowly: 30–50 messages a day in the first week.</li>
+      <li>Messages here start with the student's name. Avoid ALL CAPS and "FREE!!!" wording.</li>
+      <li>Ask students to save your number and reply.</li>
+      <li>Open WhatsApp on the main phone at least once a month.</li>
+    </ul>
+  </div>
+  <% } %>
+  <% if (tab === 'storage') { %>
+  <form class="card" method="post" action="/admin/settings/test/storage"><h3>Test</h3><p class="small muted">Save first, then test. Writes and deletes a tiny test file in your bucket.</p><button class="btn soft block"><i data-lucide="cloud-upload"></i>Test Cloudflare connection</button></form>
+  <% } %>
+  <% if (['sms','whatsapp','email','zoom'].includes(tab)) { %>
+  <form class="card" method="post" action="/admin/settings/test/<%= tab %>">
+    <h3>Send a test</h3>
+    <% if (tab !== 'zoom') { %><div class="field"><label><%= tab==='email' ? 'Email address' : 'Mobile number' %></label><input type="text" name="to" required placeholder="<%= tab==='email' ? 'you@example.com' : '07XXXXXXXX' %>"></div><% } else { %><p class="small muted">Creates a test meeting to confirm the keys.</p><% } %>
+    <button class="btn soft block"><i data-lucide="send"></i>Test <%= tab %></button>
+    <p class="small muted mt-s">Save settings first. See results in Reports → SMS / WhatsApp log.</p>
+  </form>
+  <% } %>
+  <% if (tab === 'ai') { %>
+  <div class="card">
+    <h3>Check the connection</h3>
+    <p class="small muted">Save the key first.</p>
+    <div class="stack" style="gap:8px">
+      <button type="button" class="btn soft block" id="aiTest"><i data-lucide="plug-zap"></i>Test text model</button>
+      <button type="button" class="btn soft block" id="aiModels"><i data-lucide="list"></i>Load models from my key</button>
+      <button type="button" class="btn soft block" id="aiVoice"><i data-lucide="audio-lines"></i>Test voices</button>
+      <button type="button" class="btn soft block" id="aiPic"><i data-lucide="image"></i>Test a picture</button>
+    </div>
+    <div id="aiOut" class="small mt-s" style="white-space:pre-line"></div>
+    <audio id="aiAudio" controls class="hidden mt-s" style="width:100%"></audio>
+    <img id="aiImg" class="hidden mt-s" style="width:100%;border-radius:12px;border:1px solid var(--line)" alt="">
+  </div>
+  <div class="card" style="background:var(--teal-50);border-color:var(--teal-100)">
+    <h3>Good to know</h3>
+    <ul class="small soft" style="padding-left:18px;margin:0;line-height:1.7">
+      <li>AI tests are created as <b>drafts</b>. Read them, fix anything, then publish.</li>
+      <li>A full B2 First Reading paper is 7 AI calls; Listening adds 4 audio recordings.</li>
+      <li>If audio fails, the test still works — the browser voice reads the script.</li>
+      <li>Every AI picture is a paid request. A young-learner test can need 20–40 pictures; you can also upload your own.</li>
+      <li>Your key is stored on your server and only used from the server.</li>
+    </ul>
+  </div>
+  <script>
+  (function(){
+    const out = document.getElementById('aiOut');
+    const post = async (u) => { out.textContent = 'Working…'; const r = await fetch(u, { method: 'POST', headers: { Accept: 'application/json' } }); return r.json(); };
+    document.getElementById('aiTest').onclick = async () => { const j = await post('/admin/ai/test'); out.textContent = (j.ok ? '✓ ' : '✗ ') + j.message; };
+    document.getElementById('aiModels').onclick = async () => { const j = await post('/admin/ai/models'); if (!j.ok) { out.textContent = '✗ ' + j.message; return; }
+      const fill = (id, arr) => { document.getElementById(id).innerHTML = arr.map(m => '<option value="' + m.name + '">' + m.label + '</option>').join(''); };
+      fill('mText', j.text); fill('mTts', j.tts); fill('mImg', j.images || []); out.textContent = '✓ ' + j.text.length + ' text, ' + j.tts.length + ' speech and ' + (j.images || []).length + ' image models loaded — click a model box to choose.'; };
+    document.getElementById('aiPic').onclick = async () => { out.textContent = 'Drawing a test picture (10–30 s)…'; const j = await post('/admin/ai/picture-test'); if (!j.ok) { out.textContent = '✗ ' + j.message; return; }
+      const im = document.getElementById('aiImg'); im.src = j.url; im.classList.remove('hidden'); out.textContent = '✓ Pictures working'; };
+    document.getElementById('aiVoice').onclick = async () => { out.textContent = 'Recording a short sample…'; const r = await fetch('/admin/ai/voice', { method: 'POST' });
+      if (!r.ok) { out.textContent = '✗ ' + (await r.text()); return; } const b = await r.blob(); const a = document.getElementById('aiAudio'); a.src = URL.createObjectURL(b); a.classList.remove('hidden'); a.play().catch(() => {}); out.textContent = '✓ Voices working'; };
+  })();
+  </script>
+  <% } %>
+  <% if (tab === 'fees') { %>
+  <form class="card" method="post" action="/admin/classes/apply-due-day" data-confirm="Set this due day on ALL classes?">
+    <h3>Apply due day to all classes</h3>
+    <div class="field"><input type="number" name="due_day" min="1" max="28" value="<%= S.default_due_day %>"></div>
+    <button class="btn soft block"><i data-lucide="calendar-clock"></i>Apply to all classes</button>
+  </form>
+  <% } %>
+  <div class="card"><h3>Push notifications</h3><p class="small muted">Web push keys are generated automatically. Students enable notifications from their portal; on iPhone they first "Add to Home Screen".</p>
+    <div class="small mono" style="word-break:break-all;background:var(--surface-2);padding:10px;border-radius:10px"><%= S.vapid_public ? S.vapid_public.slice(0,40) + '…' : 'Generated on first use' %></div></div>
+</div>
+</div>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5B868D"><title>Offline · SOS Global Campus</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#FCFBF7;color:#1E2B2E;padding:24px;text-align:center}
+.c{max-width:360px}.i{width:84px;height:84px;border-radius:24px;background:#5B868D;display:grid;place-items:center;margin:0 auto 16px}
+.i img{width:52px}h2{font-family:Georgia,serif;color:#2B464B;margin:0 0 8px}p{color:#4D5D60}
+button{margin-top:10px;height:48px;padding:0 24px;border:0;border-radius:14px;background:#5B868D;color:#fff;font-size:1rem;font-weight:600}
+</style></head>
+<body><div class="c"><div class="i"><img src="/img/mark-white.png" alt=""></div>
+<h2>You're offline</h2><p>Check your mobile data or Wi-Fi, then try again.</p>
+<button onclick="location.reload()">Try again</button></div>
+<script>window.addEventListener('online',()=>location.reload())</script></body></html>

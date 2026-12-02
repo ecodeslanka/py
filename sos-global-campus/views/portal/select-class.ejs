@@ -1,0 +1,21 @@
+<%- include('../partials/portal-top') %>
+<div class="mb"><h2 style="margin:0">Choose your class</h2><p class="muted"><%= st.class_type === 'online' ? 'Online classes' : 'Physical classes at ' + st.branch_name %> · You can join one class.</p></div>
+<% if (!classes.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="book-open"></i></div>No classes available yet. Please check again later or call <%= S.support_mobile %>.</div></div><% } %>
+<div class="grid g3">
+<% classes.forEach(c => { %>
+  <form method="post" action="/portal/class/select" class="card class-card" data-confirm="Join <%= c.name %>? You can only join one class.">
+    <input type="hidden" name="class_id" value="<%= c.id %>">
+    <div class="cover"><% if (c.cover) { %><img src="<%= c.cover %>" alt=""><% } else { %><div class="pattern"></div><% } %><span class="tag badge <%= c.class_type %>"><%= c.class_type %></span></div>
+    <div class="bd">
+      <h3 style="margin:0"><%= c.name %></h3>
+      <% if (c.teacher) { %><div class="small soft"><i data-lucide="user" style="width:14px;height:14px;vertical-align:-2px"></i> <%= c.teacher %></div><% } %>
+      <% if (c.schedule) { %><div class="small soft"><i data-lucide="clock" style="width:14px;height:14px;vertical-align:-2px"></i> <%= c.schedule %></div><% } %>
+      <% if (c.description) { %><p class="small muted" style="margin:0"><%= c.description %></p><% } %>
+      <div class="row between mt-s"><span><b style="font-size:1.15rem;color:var(--teal-800)">LKR <%= h.money(c.monthly_fee) %></b><span class="small muted"> /month</span></span>
+      <span class="row" style="gap:4px"><% if (c.admission_enabled && Number(c.admission_fee) > 0) { %><span class="badge warn" style="text-transform:none">+ LKR <%= h.money(c.admission_fee) %> admission</span><% } %><% if (Number(c.course_fee) > 0) { %><span class="badge">+ LKR <%= h.money(c.course_fee) %> course fee</span><% } %></span></div>
+    </div>
+    <div class="ft"><button class="btn block"><i data-lucide="check"></i>Join this class</button></div>
+  </form>
+<% }) %>
+</div>
+<%- include('../partials/portal-bottom') %>

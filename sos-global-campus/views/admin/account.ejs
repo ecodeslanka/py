@@ -1,0 +1,13 @@
+<%- include('../partials/admin-top') %>
+<div class="grid g2" style="max-width:900px">
+  <div class="card pad-lg"><div class="row"><div class="avatar lg"><%= h.initials(user.name) %></div><div><h2 style="margin:0"><%= user.name %></h2><div class="muted"><%= user.username %> · <%= user.role_name %></div><div class="small muted"><%= user.branch_name || 'All branches' %></div></div></div>
+    <div class="card flat hidden mt" data-push-card style="background:var(--teal-50)"><div class="row"><i data-lucide="bell-ring" style="color:var(--teal)"></i><div class="grow"><b>Push alerts on this device</b></div><button class="btn sm" data-enable-push>Enable</button></div></div>
+    <button class="btn soft block mt" data-open-guide><i data-lucide="smartphone"></i>Install app & notifications</button>
+    <a href="/logout" class="btn danger block mt"><i data-lucide="log-out"></i>Logout</a></div>
+  <form class="card pad-lg" method="post" action="/admin/account"><h3>Change password</h3>
+    <div class="field"><label>Current password</label><input type="password" name="current" required></div>
+    <div class="field"><label>New password</label><input type="password" name="password" minlength="6" required></div>
+    <div class="field"><label>Retype</label><input type="password" name="password2" minlength="6" required></div>
+    <button class="btn"><i data-lucide="save"></i>Update</button></form>
+</div>
+<%- include('../partials/admin-bottom') %>

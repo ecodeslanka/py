@@ -1,0 +1,97 @@
+<%- include('../partials/admin-top') %>
+<style>
+.lvl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.lvl{position:relative;cursor:pointer}.lvl input{position:absolute;opacity:0}
+.lvl .box{border:1.5px solid var(--line);border-radius:16px;padding:14px;background:var(--surface);transition:all .15s;height:100%}
+.lvl .box b{display:block;font-family:var(--font-head);font-size:1.05rem}.lvl .box small{color:var(--muted)}
+.lvl .cefr{display:inline-block;margin-top:8px;font-weight:700;font-size:.75rem;padding:3px 8px;border-radius:8px;background:var(--teal-50);color:var(--teal-800)}
+.lvl input:checked + .box{border-color:var(--teal);background:var(--teal-50);box-shadow:var(--ring)}
+.paper{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;background:var(--surface)}
+.paper .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.ai-hero{background:radial-gradient(120% 140% at 0% 0%,#6E99A0 0%,var(--teal) 40%,var(--teal-800) 100%);color:#fff;border-radius:var(--radius-lg);padding:22px 24px;margin-bottom:16px;position:relative;overflow:hidden}
+.ai-hero h2{color:#fff;margin:0 0 4px}.ai-hero .spark{position:absolute;right:-20px;top:-30px;font-size:140px;opacity:.12}
+</style>
+<div class="ai-hero"><div class="spark">✨</div>
+  <h2>Create practice tests with AI</h2>
+  <div style="opacity:.9;max-width:720px">Choose an exam level and the papers you want. Gemini writes original tests in the real exam format — instructions, texts, questions, answer key and explanations, listening scripts with recorded audio, and writing tasks with model answers. Tests are saved as <b>drafts</b> for you to check and publish.</div>
+</div>
+<% if (!ready) { %><div class="flash error"><i data-lucide="key-round"></i><div>AI is not set up yet. Add your Gemini API key and tick “Turn on AI features” in <a href="/admin/settings?tab=ai"><b>Settings → AI (Gemini)</b></a>.</div></div><% } %>
+<form method="post" action="/admin/practice/ai" class="grid g-side" id="aiForm">
+  <div class="stack">
+    <div class="card">
+      <h3>1. Level</h3>
+      <% ['Young Learners','Cambridge English','IELTS'].forEach(g => { %>
+        <div class="small muted mb-s mt-s"><%= g %></div>
+        <div class="lvl-grid"><% levels.filter(l => l.group === g).forEach((l, i) => { %>
+          <label class="lvl"><input type="radio" name="level" value="<%= l.key %>" <%= l.key==='b2first'?'checked':'' %>><div class="box"><b><%= l.name %></b><small><%= l.audience %></small><br><span class="cefr">CEFR <%= l.cefr %></span></div></label>
+        <% }) %></div>
+      <% }) %>
+    </div>
+    <div class="card">
+      <h3>2. Papers & parts</h3>
+      <p class="small muted" style="margin-top:0">Untick parts to practise only some of them (e.g. just Part 4 key word transformations).</p>
+      <div id="papers"></div>
+      <label class="check"><input type="checkbox" name="combine" value="1">Put the chosen papers in <b>one</b> test (otherwise one test per paper, like the real exam)</label>
+    </div>
+    <div class="card">
+      <h3>3. Content</h3>
+      <div class="grid g2" style="gap:12px">
+        <div class="field"><label>Topic / theme <span class="muted">(optional)</span></label><input type="text" name="topic" placeholder="e.g. travel, technology, the environment"><div class="hint">Empty = AI picks different topics for each part</div></div>
+        <div class="field"><label>Difficulty</label><select name="difficulty"><option value="easier">A little easier (practice)</option><option value="exam" selected>Exam level</option><option value="harder">A little harder (challenge)</option></select></div>
+      </div>
+      <div class="field"><label>Extra instructions for the AI <span class="muted">(optional)</span></label><textarea name="extra" rows="2" placeholder="e.g. Focus on phrasal verbs. Use the present perfect a lot. Make the reading about Sri Lanka."></textarea></div>
+      <div class="grid g2" style="gap:12px">
+        <div class="field"><label>How many versions</label><select name="copies"><option value="1">1 test</option><option value="2">2 different tests</option><option value="3">3 different tests</option></select></div>
+        <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="audio" value="1" checked>Record listening audio with Gemini voices</label><label class="check"><input type="checkbox" name="images" value="1" <%= S.ai_images_enabled === '1' ? 'checked' : '' %>>Draw pictures with AI (picture tasks)</label><label class="check"><input type="checkbox" name="timed" value="1" checked>Use the official time limit</label></div>
+      </div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3>4. Assign to</h3>
+      <% [['classes','Selected classes'],['all','All students'],['online','All online students'],['physical','All physical students']].forEach(([k,l], i) => { %>
+        <label class="check"><input type="radio" name="audience" value="<%= k %>" <%= i===0?'checked':'' %> onchange="document.getElementById('clsBox').classList.toggle('hidden', this.value!=='classes')"><%= l %></label>
+      <% }) %>
+      <div id="clsBox" style="max-height:220px;overflow:auto;border-top:1px dashed var(--line);margin-top:6px;padding-top:6px">
+        <% classes.forEach(c => { %><label class="check"><input type="checkbox" name="class_ids" value="<%= c.id %>"><span><%= c.name %> <span class="small muted"><%= c.branch_name || 'Online' %></span></span></label><% }) %>
+      </div>
+      <label class="check mt-s"><input type="checkbox" name="require_paid" value="1">Only students whose current fee is paid</label>
+      <div class="hint">You can change this before publishing.</div>
+    </div>
+    <div class="card" id="summary" style="background:var(--surface-2)"></div>
+    <button class="btn lg block clay" <%= ready ? '' : 'disabled' %>><i data-lucide="sparkles"></i>Create with AI</button>
+    <% if (jobs.length) { %>
+    <div class="card"><h3>Recent AI jobs</h3><div class="list">
+      <% jobs.forEach(j => { %><a class="li" href="/admin/practice/ai/progress?ids=<%= j.exam_id %>" style="color:inherit"><span class="b"><b><%= j.title || 'Deleted test' %></b><span><%= h.fmtDateTime(j.created_at) %><%= j.error ? ' · ' + j.error.slice(0, 60) : '' %></span></span><span class="badge <%= j.status==='done'?'ok':j.status==='failed'?'bad':'warn' %>"><%= j.status %></span></a><% }) %>
+    </div></div>
+    <% } %>
+  </div>
+</form>
+<script>
+(function(){
+  const LEVELS = <%- JSON.stringify(levels) %>;
+  const box = document.getElementById('papers'), sum = document.getElementById('summary');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function render(){
+    const lv = LEVELS.find(l => l.key === document.querySelector('[name=level]:checked').value);
+    box.innerHTML = lv.papers.map(p => `<div class="paper"><label class="check" style="padding:0"><input type="checkbox" name="papers" value="${p.key}" checked data-paper="${p.key}"><b>${esc(p.name)}</b>&nbsp;<span class="small muted">${p.minutes} min · ${p.parts.length} parts · ${p.parts.reduce((a,x)=>a+x.n,0)} questions</span></label>
+      <div class="parts">${p.parts.map(x => `<label class="check small" style="padding:3px 0"><input type="checkbox" name="parts_${p.key}" value="${x.key}" checked data-of="${p.key}">${esc(x.title)} <span class="muted">(${x.n})</span>${x.listening ? ' 🎧' : ''}${x.pics ? ' 🖼' : ''}</label>`).join('')}</div></div>`).join('');
+    box.querySelectorAll('[data-paper]').forEach(c => c.addEventListener('change', () => { box.querySelectorAll(`[data-of="${c.dataset.paper}"]`).forEach(x => x.checked = c.checked); upd(); }));
+    box.querySelectorAll('[data-of]').forEach(c => c.addEventListener('change', upd));
+    upd();
+  }
+  function upd(){
+    const lv = LEVELS.find(l => l.key === document.querySelector('[name=level]:checked').value);
+    let parts = 0, q = 0, listen = 0, pics = 0;
+    lv.papers.forEach(p => p.parts.forEach(x => { const c = box.querySelector(`[data-of="${p.key}"][value="${x.key}"]`); if (c && c.checked) { parts++; q += x.n; if (x.listening) listen++; pics += x.pics || 0; } }));
+    const wantPics = document.querySelector('[name=images]') && document.querySelector('[name=images]').checked;
+    const copies = Number(document.querySelector('[name=copies]').value);
+    sum.innerHTML = `<h3 style="margin:0 0 6px">${esc(lv.name)}</h3><div class="small soft">${parts} part(s) · ${q} questions${listen ? ' · ' + listen + ' listening recording(s)' : ''}${pics && wantPics ? ' · about ' + pics + ' picture(s)' : ''}${copies > 1 ? ' · ×' + copies + ' versions' : ''}</div><div class="small muted mt-s">About ${Math.max(1, Math.round((parts * 25 + listen * 40) * copies / 60))} minute(s) for the AI to finish. You can leave the page.</div>`;
+  }
+  document.querySelectorAll('[name=level]').forEach(r => r.addEventListener('change', render));
+  document.querySelector('[name=copies]').addEventListener('change', upd);
+  const im = document.querySelector('[name=images]'); if (im) im.addEventListener('change', upd);
+  render();
+})();
+</script>
+<%- include('../partials/admin-bottom') %>

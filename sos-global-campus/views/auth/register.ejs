@@ -1,0 +1,58 @@
+<%- include('../partials/head') %>
+<body>
+<div class="auth">
+  <%- include('../partials/auth-art') %>
+  <section class="panel">
+    <div class="box wide">
+      <%- include('../partials/auth-mlogo') %>
+      <div class="card pad-lg">
+        <div class="row between"><h2 style="margin:0">Student registration</h2><a href="/login" class="small">I have an account</a></div>
+        <p class="muted">Your Student ID will be created instantly and sent to your mobile by SMS.</p>
+        <% if (link) { %><div class="card flat mb" style="background:var(--teal-50);border-color:var(--teal-100);padding:12px 14px"><div class="row" style="gap:10px"><i data-lucide="link-2" style="color:var(--teal)"></i><div><b><%= link.label %></b><% if (link.class_name || link.branch_name || link.class_type) { %><div class="small soft"><%= link.class_name ? 'Class: ' + link.class_name : '' %><%= link.class_name && (link.branch_name || link.class_type) ? ' · ' : '' %><%= link.branch_name ? link.branch_name + ' branch' : (link.class_type === 'online' ? 'Online' : '') %></div><% } %></div></div></div><% } %>
+        <% if (error) { %><div class="flash error"><i data-lucide="alert-circle"></i><div><%= error %></div></div><% } %>
+        <form method="post" action="<%= link ? '/r/' + link.token : '/register' %>" autocomplete="off">
+          <div class="field"><label>Student full name *</label><input type="text" name="name" value="<%= v.name||'' %>" required placeholder="e.g. Nethmi Perera"></div>
+          <div class="grid g2" style="gap:12px">
+            <div class="field"><label>Mobile number * <span class="muted">(SMS & payments)</span></label><input type="tel" id="mobile" name="mobile" value="<%= v.mobile||'' %>" placeholder="07X XXX XXXX" data-digits="10" inputmode="numeric" required></div>
+            <div class="field"><label>WhatsApp number</label>
+              <div class="with-btn"><input type="tel" id="wa" name="whatsapp" value="<%= v.whatsapp||'' %>" placeholder="07X XXX XXXX" data-digits="10" inputmode="numeric">
+              <button type="button" class="btn soft sm" data-copy-from="#mobile" data-copy-to="#wa">Same</button></div></div>
+          </div>
+          <% if (link && link.class_type) { %>
+            <input type="hidden" name="class_type" value="<%= link.class_type %>"><% if (link.branch_id) { %><input type="hidden" name="branch_id" value="<%= link.branch_id %>"><% } %>
+            <% if (link.class_type === 'physical' && !link.branch_id) { %>
+            <div class="field"><label>Branch *</label><select name="branch_id" required><option value="">Select your branch</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= String(v.branch_id)===String(b.id)?'selected':'' %>><%= b.name %> (<%= b.code %>)</option><% }) %></select></div>
+            <% } %>
+          <% } else { %>
+          <div class="field"><label>Class type *</label>
+            <div class="seg">
+              <input type="radio" name="class_type" id="ct1" value="physical" <%= v.class_type !== 'online' ? 'checked' : '' %>><label for="ct1"><i data-lucide="school"></i>Physical</label>
+              <input type="radio" name="class_type" id="ct2" value="online" <%= v.class_type === 'online' ? 'checked' : '' %>><label for="ct2"><i data-lucide="monitor-play"></i>Online</label>
+            </div></div>
+          <div class="field" data-show-type="physical"><label>Branch *</label>
+            <select name="branch_id"><option value="">Select your branch</option>
+              <% branches.forEach(b => { %><option value="<%= b.id %>" <%= String(v.branch_id)===String(b.id)?'selected':'' %>><%= b.name %> (<%= b.code %>)</option><% }) %>
+            </select></div>
+          <% } %>
+          <div class="grid g2" style="gap:12px">
+            <div class="field"><label>Login PIN (6 digits) *</label><input type="password" name="pin" inputmode="numeric" data-digits="6" maxlength="6" placeholder="••••••" required></div>
+            <div class="field"><label>Retype PIN *</label><input type="password" name="pin2" inputmode="numeric" data-digits="6" maxlength="6" placeholder="••••••" required></div>
+          </div>
+          <div class="field"><label>Email <span class="muted">(optional)</span></label><input type="email" name="email" value="<%= v.email||'' %>" placeholder="name@email.com"></div>
+          <div class="card flat" style="background:var(--surface-2);padding:14px;margin-bottom:14px">
+            <div class="row mb-s"><i data-lucide="users-round" style="color:var(--teal)"></i><b>Parent / guardian</b></div>
+            <div class="grid g2" style="gap:12px">
+              <div class="field" style="margin:0"><label>Parent name</label><input type="text" name="parent_name" value="<%= v.parent_name||'' %>"></div>
+              <div class="field" style="margin:0"><label>Parent mobile</label>
+                <div class="with-btn"><input type="tel" id="pm" name="parent_mobile" value="<%= v.parent_mobile||'' %>" data-digits="10" inputmode="numeric" placeholder="07X XXX XXXX">
+                <button type="button" class="btn soft sm" data-copy-from="#mobile" data-copy-to="#pm">Same</button></div></div>
+            </div>
+          </div>
+          <button class="btn lg block clay"><i data-lucide="sparkles"></i>Create my account</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/scripts') %>
+</body></html>

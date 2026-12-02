@@ -1,0 +1,46 @@
+<%- include('../partials/admin-top') %>
+<form class="card mb" style="padding:14px" id="sf">
+  <div class="row">
+    <input type="search" name="q" value="<%= f.q || '' %>" placeholder="Search ID, name, mobile" class="grow" style="flex:2;min-width:180px">
+    <select name="type" style="flex:1;min-width:120px"><option value="">All types</option><option value="physical" <%= f.type==='physical'?'selected':'' %>>Physical</option><option value="online" <%= f.type==='online'?'selected':'' %>>Online</option></select>
+    <% if (!user.branch_id) { %><select name="branch" style="flex:1;min-width:120px"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= String(f.branch)===String(b.id)?'selected':'' %>><%= b.name %></option><% }) %></select><% } %>
+    <select name="class" style="flex:1;min-width:140px"><option value="">All classes</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(f.class)===String(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select>
+    <select name="shareable" style="flex:1;min-width:150px"><option value="">Shareable: all</option><option value="1" <%= f.shareable==='1'?'selected':'' %>>Shareable income</option><option value="0" <%= f.shareable==='0'?'selected':'' %>>Not shareable</option></select>
+    <button class="btn"><i data-lucide="filter"></i>Filter</button>
+    <button type="button" class="btn ghost" onclick="document.getElementById('more').classList.toggle('hidden')"><i data-lucide="sliders-horizontal"></i>More</button>
+  </div>
+  <div id="more" class="row mt-s <%= more ? '' : 'hidden' %>" style="padding-top:10px;border-top:1px dashed var(--line)">
+    <select name="fee" style="flex:1;min-width:140px"><option value="">Fee: any</option><option value="paid" <%= f.fee==='paid'?'selected':'' %>>Paid month</option><option value="unpaid" <%= f.fee==='unpaid'?'selected':'' %>>Not paid month</option></select>
+    <input type="month" name="fmonth" value="<%= fm %>" title="Fee month" style="flex:1;min-width:150px">
+    <select name="admission" style="flex:1;min-width:150px"><option value="">Admission: any</option><option value="pending" <%= f.admission==='pending'?'selected':'' %>>Admission pending</option><option value="paid" <%= f.admission==='paid'?'selected':'' %>>Admission paid</option></select>
+    <select name="link" style="flex:1;min-width:160px"><option value="">Any registration</option><option value="any" <%= f.link==='any'?'selected':'' %>>Via any link</option><% links.forEach(l => { %><option value="<%= l.id %>" <%= String(f.link)===String(l.id)?'selected':'' %>>Link: <%= l.label %></option><% }) %></select>
+    <label class="small muted" style="display:flex;align-items:center;gap:6px">Registered <input type="date" name="from" value="<%= f.from || '' %>" style="width:150px"> – <input type="date" name="to" value="<%= f.to || '' %>" style="width:150px"></label>
+    <select name="noclass" style="flex:1;min-width:130px"><option value="">Any class status</option><option value="1" <%= f.noclass==='1'?'selected':'' %>>No class yet</option></select>
+    <select name="photo" style="flex:1;min-width:120px"><option value="">Any photo</option><option value="0" <%= f.photo==='0'?'selected':'' %>>No photo</option></select>
+    <select name="status" style="flex:1;min-width:110px"><option value="">Active</option><option value="inactive" <%= f.status==='inactive'?'selected':'' %>>Inactive</option><option value="all" <%= f.status==='all'?'selected':'' %>>All statuses</option></select>
+    <a href="/admin/students" class="btn ghost sm">Reset</a>
+  </div>
+</form>
+<div class="row between mb-s">
+  <span class="muted small"><%= total %> student(s)<% if (shareCount) { %> · <span class="badge warn" style="text-transform:none"><%= shareCount %> shareable</span><% } %></span>
+  <div class="row" style="gap:6px">
+    <a class="btn ghost sm" href="?<%= new URLSearchParams({...f, csv: 1, page: ''}).toString() %>"><i data-lucide="download"></i>CSV / Excel</a>
+    <% if (perms.includes('students.manage')) { %><a href="/admin/reg-links" class="btn soft sm"><i data-lucide="link-2"></i>Registration links</a><a href="/admin/students/new" class="btn clay sm"><i data-lucide="user-plus"></i>Add student</a><% } %>
+  </div>
+</div>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>Type</th><th>Branch</th><th>Class</th><th>Mobile</th><th>Registered</th><th></th></tr></thead><tbody>
+<% rows.forEach(s => { %><tr>
+  <td class="lead"><a class="who" href="/admin/students/<%= s.id %>" style="color:inherit"><span class="avatar sm"><% if (s.photo) { %><img src="<%= s.photo %>"><% } else { %><%= h.initials(s.name) %><% } %></span><span><b><%= s.name %></b><span class="small muted mono"><%= s.student_id %></span></span></a></td>
+  <td data-label="Type"><span class="badge <%= s.class_type %>"><%= s.class_type %></span><% if (s.shareable) { %> <span class="badge warn" style="text-transform:none" title="<%= s.link_label ? 'Registered via: ' + s.link_label : 'Shareable income' %>">Shareable</span><% } %></td>
+  <td data-label="Branch"><%= s.branch_name || '—' %></td>
+  <td data-label="Class"><%= s.class_name || '—' %></td>
+  <td data-label="Mobile">0<%= s.mobile %></td>
+  <td data-label="Registered"><%= h.fmtDate(s.created_at) %></td>
+  <td class="acts"><a href="/admin/students/<%= s.id %>" class="btn soft sm"><i data-lucide="eye"></i>View</a></td>
+</tr><% }) %>
+</tbody></table></div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="users"></i></div>No students found</div></div><% } %>
+<% if (pages > 1) { const qs = (p) => '?' + new URLSearchParams({...f, page: p}).toString(); %>
+<div class="row mt" style="justify-content:center"><% if (page > 1) { %><a class="btn ghost sm" href="<%= qs(page-1) %>">← Prev</a><% } %><span class="chip">Page <%= page %> / <%= pages %></span><% if (page < pages) { %><a class="btn ghost sm" href="<%= qs(page+1) %>">Next →</a><% } %></div>
+<% } %>
+<%- include('../partials/admin-bottom') %>

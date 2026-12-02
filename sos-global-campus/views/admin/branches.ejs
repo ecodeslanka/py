@@ -1,0 +1,29 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb"><p class="muted" style="margin:0">Branch code is used for Student IDs — e.g. code <b>AV</b> → AV001, AV002…</p><button class="btn" data-open="#bm" data-reset><i data-lucide="plus"></i>New branch</button></div>
+<div class="grid g3">
+<% rows.forEach(b => { %>
+  <div class="card">
+    <div class="row"><div class="avatar" style="background:var(--teal);color:#fff;font-family:var(--font-head)"><%= b.code %></div><div class="grow"><h3 style="margin:0"><%= b.name %></h3><span class="badge <%= b.active ? 'ok' : 'gray' %>"><%= b.active ? 'Active' : 'Inactive' %></span></div></div>
+    <div class="grid g2 mt" style="gap:10px"><div class="card flat" style="padding:10px;background:var(--surface-2)"><b style="font-size:1.2rem"><%= b.students %></b><div class="small muted">students</div></div><div class="card flat" style="padding:10px;background:var(--surface-2)"><b style="font-size:1.2rem"><%= b.classes %></b><div class="small muted">classes</div></div></div>
+    <div class="small soft mt-s"><% if (b.mobile) { %><div><i data-lucide="phone" style="width:14px;height:14px;vertical-align:-2px"></i> <%= b.mobile %></div><% } %><% if (b.address) { %><div><i data-lucide="map-pin" style="width:14px;height:14px;vertical-align:-2px"></i> <%= b.address %></div><% } %></div>
+    <div class="row mt">
+      <button class="btn soft sm" data-open="#bm" data-fill='<%= JSON.stringify({id:b.id,name:b.name,code:b.code,mobile:b.mobile,address:b.address,map_url:b.map_url,active:String(b.active)}) %>'><i data-lucide="pencil"></i>Edit</button>
+      <% if (b.map_url) { %><a class="btn ghost sm" href="<%= b.map_url %>" target="_blank"><i data-lucide="map"></i>Map</a><% } %>
+      <form method="post" action="/admin/branches/<%= b.id %>/delete" data-confirm="Delete branch <%= b.name %>?"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form>
+    </div>
+  </div>
+<% }) %>
+</div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="map-pin"></i></div>Create your first branch</div></div><% } %>
+<dialog class="modal" id="bm"><form method="post" action="/admin/branches/save">
+  <div class="mh"><h3>Branch</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb"><input type="hidden" name="id">
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Branch name *</label><input type="text" name="name" required></div><div class="field"><label>Branch code * (ID prefix)</label><input type="text" name="code" required maxlength="6" style="text-transform:uppercase" placeholder="AV"></div></div>
+    <div class="field"><label>Mobile (optional)</label><input type="tel" name="mobile"></div>
+    <div class="field"><label>Address (optional)</label><input type="text" name="address"></div>
+    <div class="field"><label>Google Maps link (optional)</label><input type="url" name="map_url" placeholder="https://maps.app.goo.gl/…"></div>
+    <div class="field"><label>Status</label><select name="active"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+  </div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save</button></div>
+</form></dialog>
+<%- include('../partials/admin-bottom') %>
