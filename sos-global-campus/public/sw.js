@@ -1,7 +1,7 @@
 /* SOS Global Campus service worker: push notifications + safe caching.
  * v4: only successful responses are cached, old caches are deleted on update,
  * pages are always loaded fresh from the server (never served from cache). */
-const VERSION = 'sosgc-v4';
+const VERSION = 'sosgc-v5';
 const ASSETS = ['/vendor/lucide.min.js', '/img/logo-white.png', '/img/icon-192.png', '/img/mark-white.png', '/offline.html'];
 
 self.addEventListener('install', (e) => {

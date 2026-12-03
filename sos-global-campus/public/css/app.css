@@ -30,12 +30,12 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 .hidden{display:none!important}
 
 /* ---------- Shell ---------- */
-.shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
-.sidebar{position:sticky;top:0;height:100vh;background:linear-gradient(180deg,var(--teal-800),var(--teal-900));color:#CFE0DF;display:flex;flex-direction:column;overflow:hidden;z-index:40}
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.sidebar{position:sticky;top:0;height:100vh;height:100dvh;background:linear-gradient(180deg,var(--teal-800),var(--teal-900));color:#CFE0DF;display:flex;flex-direction:column;overflow:hidden;z-index:40}
 .sidebar .brand{padding:18px 18px 14px;background:var(--teal)}
 .sidebar .brand img{height:54px;width:auto}
 .sidebar .brand .who{margin-top:10px;font-size:.78rem;color:#EAF2F1;opacity:.9;display:flex;align-items:center;gap:6px}
-.nav{padding:12px 10px;overflow-y:auto;flex:1}
+.nav{padding:12px 10px;overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
 .nav .sec{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:#8FAEAD;padding:14px 12px 6px}
 .nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:2px 0;border-radius:12px;color:#D7E5E4;font-weight:500;font-size:.92rem;transition:background .2s var(--ease),color .2s}
 .nav a:hover{background:rgba(255,255,255,.06);color:#fff}
@@ -177,11 +177,11 @@ table.t .who b{display:block;font-weight:600}
 @keyframes slidein{from{opacity:0;transform:translateY(-16px) scale(.98)}to{opacity:1;transform:none}}
 
 /* ---------- Modal ---------- */
-dialog.modal{border:0;padding:0;border-radius:24px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:var(--shadow-lg);background:var(--surface);color:var(--text)}
+dialog.modal{border:0;padding:0;border-radius:24px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overscroll-behavior:contain;box-shadow:var(--shadow-lg);background:var(--surface);color:var(--text)}
 dialog.modal::backdrop{background:rgba(31,52,56,.45);backdrop-filter:blur(3px)}
 dialog.modal .mh{display:flex;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
 dialog.modal .mh h3{margin:0;flex:1}
-dialog.modal .mb{padding:20px 22px;overflow:auto;max-height:calc(100vh - 180px)}
+dialog.modal .mb{padding:20px 22px;overflow:auto;max-height:calc(100vh - 180px);max-height:calc(100dvh - 180px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 dialog.modal .mf{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;background:var(--surface-2)}
 dialog.modal[open]{animation:pop .3s var(--ease)}
 @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
@@ -380,7 +380,7 @@ dialog.modal[open]{animation:pop .3s var(--ease)}
 .split{display:flex;gap:18px;align-items:flex-start}
 @media (max-width:900px){.split{flex-direction:column}}
 .grid>*{min-width:0}
-@media (max-width:900px){ html,body{overflow-x:hidden} .main{overflow-x:clip} }
+@media (max-width:900px){ body{overflow-x:clip} .main{overflow-x:clip} }
 /* ---------- Install / notification guide sheet ---------- */
 .ob-wrap{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .ob-back{position:absolute;inset:0;background:rgba(31,52,56,.45);backdrop-filter:blur(3px);opacity:0;transition:opacity .3s}
@@ -420,7 +420,7 @@ dialog.modal[open]{animation:pop .3s var(--ease)}
 .xm-body{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:18px}
 .xm-part{display:none}.xm-part.on{display:block}
 .xm-split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-.xm-split .src{position:sticky;top:120px;max-height:calc(100vh - 140px);overflow:auto}
+.xm-split .src{position:sticky;top:120px;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow:auto;overscroll-behavior:contain}
 .xm-q{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;scroll-margin-top:130px}
 .xm-q .qh{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
 .xm-q .qn{flex:none;width:30px;height:30px;border-radius:10px;background:var(--teal-50);color:var(--teal-800);display:grid;place-items:center;font-weight:700;font-size:.85rem}
@@ -462,3 +462,12 @@ dialog.modal[open]{animation:pop .3s var(--ease)}
 .xm-picopt:has(input:checked){border-color:var(--teal);box-shadow:var(--ring)}.xm-picopt:has(input:checked) .l{background:var(--teal);color:#fff;border-color:var(--teal)}
 .picnote{font-size:.85rem;color:var(--muted);font-style:italic;margin:0 0 8px}
 @media (max-width:600px){.xm-picopts{grid-template-columns:repeat(3,1fr);gap:8px}.xm-picopt .l{width:24px;height:24px;left:5px;top:5px;font-size:.8rem}}
+
+/* scroll fixes: lock page behind open dialogs/drawer, keep wide content inside its own scroller, smooth touch scroll */
+body:has(dialog[open]),body.drawer{overflow:hidden}
+.table-wrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.tabs,.carousel{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.content,.card,.grid>*{min-width:0}
+img,video,canvas{max-width:100%}
+pre,.mono{overflow-wrap:anywhere}
+html{scroll-padding-top:80px}
