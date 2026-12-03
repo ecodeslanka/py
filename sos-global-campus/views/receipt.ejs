@@ -11,7 +11,7 @@
       <div class="table-wrap mt"><table class="t"><thead><tr><th>Description</th><th class="num">Amount (LKR)</th></tr></thead>
         <tbody><tr><td><%= p.item %></td><td class="num"><%= h.money(p.amount) %></td></tr>
         <tr><td><b>Total</b></td><td class="num"><b><%= h.money(p.amount) %></b></td></tr></tbody></table></div>
-      <dl class="kv mt"><dt>Date</dt><dd><%= h.fmtDateTime(p.approved_at) %></dd><dt>Method</dt><dd style="text-transform:capitalize"><%= p.method %><%= p.gateway_ref ? ' · ' + p.gateway_ref : '' %></dd><dt>Approved by</dt><dd><%= p.staff || 'Online system' %></dd></dl>
+      <dl class="kv mt"><dt>Date</dt><dd><%= h.fmtDateTime(p.approved_at) %></dd><dt>Method</dt><dd><%= h.methodLabel(p.method) %><%= p.gateway_ref ? ' · ' + p.gateway_ref : '' %></dd><dt>Approved by</dt><dd><%= p.staff || 'Online system' %></dd></dl>
       <div class="row between mt" style="align-items:flex-end"><div class="small muted"><%= S.institute_name %><br><%= S.address %><br><%= S.support_mobile %> · <%= S.email %></div><img src="<%= qr %>" style="width:96px" alt="verify"></div>
     </div>
   </div>

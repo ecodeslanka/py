@@ -40,7 +40,7 @@
   </div>
   <% if (s.instructions) { %><p class="small soft" style="margin-top:0"><i><%= s.instructions %></i></p><% } %>
   <div class="row" style="gap:6px;margin-bottom:8px">
-    <% if (s.audio) { %><audio controls preload="none" src="<%= s.audio %>" style="height:36px;max-width:100%"></audio><% } %>
+    <% if (s.audio) { %><audio controls preload="none" src="<%= s.audio %>" style="height:36px;max-width:100%"></audio> <a class="btn ghost sm" href="<%= s.audio %>" target="_blank" title="Open audio file"><i data-lucide="external-link"></i></a><% } %>
     <button type="button" class="picslot <%= s.image ? 'has' : '' %>" data-pic='<%= JSON.stringify({kind:"section",id:s.id,title:"Picture for " + s.title,prompt:s.image_prompt||"",image:s.image||""}) %>' title="Part picture"><% if (s.image) { %><img src="<%= s.image %>" alt=""><% } else { %><i data-lucide="image-plus"></i><span><%= s.image_prompt ? 'Picture to draw' : 'Add picture' %></span><% } %></button>
   </div>
   <% if (s.passage) { %><details class="mb-s"><summary class="small" style="cursor:pointer;color:var(--teal)">Text / passage (<%= s.passage.split(/\s+/).length %> words)</summary><div class="passage small" style="max-height:260px;overflow:auto"><%- h.richText(s.passage, off) %></div></details><% } %>

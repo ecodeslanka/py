@@ -9,7 +9,7 @@
     <select name="year" style="width:100px" title="Paid in year"><option value="">Any year</option><% years.forEach(y => { %><option <%= f.year===y?'selected':'' %>><%= y %></option><% }) %></select>
     <input type="month" name="month" value="<%= f.month||'' %>" style="width:150px" title="Fee for month">
     <select name="ptype" style="width:130px"><option value="">All fees</option><% [['monthly','Monthly'],['admission','Admission'],['course','Course']].forEach(([k,l]) => { %><option value="<%= k %>" <%= f.ptype===k?'selected':'' %>><%= l %></option><% }) %></select>
-    <select name="method" style="width:120px"><option value="">Any method</option><% ['slip','cash','online','waived'].forEach(m => { %><option <%= f.method===m?'selected':'' %>><%= m %></option><% }) %></select>
+    <select name="method" style="width:170px"><option value="">Any payment type</option><% ['slip','cash','online','waived'].forEach(m => { %><option value="<%= m %>" <%= f.method===m?'selected':'' %>><%= h.methodLabel(m) %></option><% }) %></select>
     <select name="shareable" style="width:140px"><option value="">Shareable: all</option><option value="1" <%= f.shareable==='1'?'selected':'' %>>Shareable</option><option value="0" <%= f.shareable==='0'?'selected':'' %>>Not shareable</option></select>
     <% if (!user.branch_id) { %><select name="branch" style="width:140px"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= String(f.branch)===String(b.id)?'selected':'' %>><%= b.name %></option><% }) %></select><% } %>
     <button class="btn ghost"><i data-lucide="filter"></i></button>
@@ -25,12 +25,12 @@
     <a class="who mob-only" href="/admin/students/<%= p.student_id %>" style="color:inherit;display:inline-flex"><b><%= p.name %></b>&nbsp;<span class="muted small"><%= p.sid %></span></a></td>
   <td data-label="Student" class="desk-only"><a class="who" href="/admin/students/<%= p.student_id %>" style="color:inherit"><span class="avatar sm"><% if (p.photo) { %><img src="<%= p.photo %>"><% } else { %><%= h.initials(p.name) %><% } %></span><span><b><%= p.name %></b><span class="small muted"><%= p.sid %> · <%= p.branch_name || 'Online' %><% if (p.shareable) { %> · <span style="color:var(--warn);font-weight:600">Shareable</span><% } %></span></span></a></td>
   <td data-label="Item"><b><%= h.payLabel(p) %></b><div class="small muted"><%= p.class_name %></div></td>
-  <td data-label="Method" style="text-transform:capitalize"><%= p.method %></td>
+  <td data-label="Method" style="text-transform:capitalize"><span class="badge <%= p.method==='cash'?'warn':p.method==='online'?'ok':'gray' %>" style="text-transform:none"><%= h.methodLabel(p.method) %></span></td>
   <td data-label="Amount" class="num"><b><%= h.money(p.amount) %></b></td>
   <td data-label="Status"><span class="badge <%= p.status %>"><%= p.status %></span><% if (p.reject_reason) { %><div class="small muted"><%= p.reject_reason %></div><% } %></td>
   <td data-label="Date"><%= h.fmtDateTime(p.created_at) %></td>
   <td class="acts"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap">
-    <% if (p.slip_path) { %><a class="btn ghost sm" href="<%= p.slip_path %>" target="_blank" title="View slip"><i data-lucide="image"></i>Slip</a><% } %>
+    <% if (p.slip_path) { %><a class="btn ghost sm" href="<%= p.slip_path %>" target="_blank" title="View slip"><i data-lucide="image"></i>View slip</a><% } %>
     <% if (p.status==='pending' && perms.includes('payments.approve')) { %>
       <form method="post" action="/admin/payments/<%= p.id %>/approve"><button class="btn ok sm"><i data-lucide="check"></i>Approve</button></form>
       <button class="btn danger sm" data-open="#rj" data-fill='<%= JSON.stringify({pid:String(p.id)}) %>' onclick="document.getElementById('rjf').action='/admin/payments/<%= p.id %>/reject'"><i data-lucide="x"></i></button>

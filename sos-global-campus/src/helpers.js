@@ -118,6 +118,11 @@ function payLabel(p) {
   if (t === 'course') return 'Course fee';
   return monthLabel(p.month);
 }
+// Payment source label: cash = collected at a branch/cashier, slip = uploaded bank slip, online = PayHere
+const METHOD_LABELS = { cash: 'Branch collection', online: 'Online payment', slip: 'Offline upload', waived: 'Cleared (no payment)' };
+const methodLabel = (m) => METHOD_LABELS[m] || m || '';
+// Absolute URL for a stored file (Cloudflare links are already absolute)
+const absUrl = (u, base) => (!u ? '' : /^https?:\/\//i.test(u) ? u : String(base || '').replace(/\/$/, '') + u);
 // Sri Lankan style grade from a percentage
 function grade(pct) {
   if (pct == null || isNaN(pct)) return '';
@@ -133,5 +138,5 @@ function initials(name) {
 
 module.exports = {
   PERMISSIONS, DEFAULT_ROLES, todayLK, currentMonth, addMonths, monthRange, monthLabel,
-  normalizeMobile, isValidLKMobile, displayMobile, money, token, fmtDate, fmtDateTime, timeAgo, fill, youtubeId, initials, MONTHS, payLabel, grade, richText,
+  normalizeMobile, isValidLKMobile, displayMobile, money, token, fmtDate, fmtDateTime, timeAgo, fill, youtubeId, initials, MONTHS, payLabel, methodLabel, METHOD_LABELS, absUrl, grade, richText,
 };

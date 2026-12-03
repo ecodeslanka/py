@@ -5,7 +5,7 @@ const sms = require('./sms');
 const wa = require('./whatsapp');
 const email = require('./email');
 const push = require('./push');
-const { fill } = require('../helpers');
+const { fill, absUrl } = require('../helpers');
 const config = require('../config');
 
 function baseUrl(s) { return ((s && s.app_url) || config.baseUrl || '').replace(/\/$/, ''); }
@@ -39,7 +39,7 @@ async function broadcast(n, channels = {}) {
   });
   const s = await settings.all();
   const url = n.link || '/portal/notifications?id=' + id;
-  const payload = { title: n.title, body: (n.body || '').slice(0, 180), image: n.image ? baseUrl(s) + n.image : undefined, url, tag: 'n' + id, icon: '/img/icon-192.png' };
+  const payload = { title: n.title, body: (n.body || '').slice(0, 180), image: n.image ? absUrl(n.image, baseUrl(s)) : undefined, url, tag: 'n' + id, icon: '/img/icon-192.png' };
   let pushed = 0, smsRes = null, waCount = 0;
   if (n.audience === 'staff') {
     const users = await db.query('SELECT id FROM users WHERE active=1');
@@ -53,7 +53,7 @@ async function broadcast(n, channels = {}) {
       for (const x of list) {
         // personal greeting (ECODES tip: personal, not copy-paste); queued one-by-one with a gap
         const personal = `Hi ${String(x.name || '').split(' ')[0]},\n${text}\n\n- ${s.institute_name}`;
-        const r = await wa.send(x.whatsapp || x.mobile, personal, { image: n.image ? baseUrl(s) + n.image : null, priority: 5 });
+        const r = await wa.send(x.whatsapp || x.mobile, personal, { image: n.image ? absUrl(n.image, baseUrl(s)) : null, priority: 5 });
         if (r.ok) waCount++;
       }
     }

@@ -29,7 +29,7 @@
       <% if (!recentPays.length) { %><div class="empty">No payments yet</div><% } %>
       <% recentPays.forEach(p => { %>
         <div class="li"><span class="ic"><i data-lucide="<%= p.method==='cash'?'banknote':p.method==='online'?'credit-card':p.method==='waived'?'badge-check':'file-image' %>"></i></span>
-          <span class="b"><b><%= p.sid %> · <%= p.name %></b><span><%= h.payLabel(p) %> · <%= p.method %> · <%= h.timeAgo(p.created_at) %></span></span>
+          <span class="b"><b><%= p.sid %> · <%= p.name %></b><span><%= h.payLabel(p) %> · <%= h.methodLabel(p.method) %> · <%= h.timeAgo(p.created_at) %></span></span>
           <div style="text-align:right"><b>LKR <%= h.money(p.amount) %></b><br><span class="badge <%= p.status %>"><%= p.status %></span></div></div>
       <% }) %>
       </div>

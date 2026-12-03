@@ -22,7 +22,7 @@
   <% if (money) { %>
     <select name="ptype" style="width:150px"><option value="">All fee types</option><% [['monthly','Monthly fees'],['admission','Admission fees'],['course','Course fees']].forEach(([k,l]) => { %><option value="<%= k %>" <%= f.ptype===k?'selected':'' %>><%= l %></option><% }) %></select>
     <label class="small muted" style="display:flex;align-items:center;gap:6px">Fee for <input type="month" name="fmonth" value="<%= f.fmonth || '' %>" style="width:160px"></label>
-    <select name="method" style="width:130px"><option value="">Any method</option><% ['cash','slip','online'].concat(f.type==='payments'?['waived']:[]).forEach(m => { %><option <%= f.method===m?'selected':'' %>><%= m %></option><% }) %></select>
+    <select name="method" style="width:170px"><option value="">Any payment type</option><% ['cash','slip','online'].concat(f.type==='payments'?['waived']:[]).forEach(m => { %><option value="<%= m %>" <%= f.method===m?'selected':'' %>><%= h.methodLabel(m) %></option><% }) %></select>
   <% } %>
   <% if (f.type==='payments' || f.type==='pending') { %>
     <select name="shareable" style="width:160px"><option value="">Shareable: all</option><option value="1" <%= f.shareable==='1'?'selected':'' %>>Shareable income</option><option value="0" <%= f.shareable==='0'?'selected':'' %>>Not shareable</option></select>
@@ -41,7 +41,7 @@
   <p class="small muted" style="margin-top:-6px"><%= f.periodLabel %> · by approval date</p>
   <div class="grid g4 mb">
     <div class="card stat"><div class="ic"><i data-lucide="sigma"></i></div><div class="v"><%= h.money(data.total) %></div><div class="l">Total LKR · <%= data.rows.length %> receipts</div></div>
-    <% ['cash','slip','online'].forEach(m => { %><div class="card stat"><div class="ic <%= m==='cash'?'clay':m==='online'?'sage':'' %>"><i data-lucide="<%= m==='cash'?'banknote':m==='online'?'credit-card':'file-image' %>"></i></div><div class="v"><%= h.money(data.byMethod[m]||0) %></div><div class="l" style="text-transform:capitalize"><%= m %></div></div><% }) %>
+    <% ['cash','slip','online'].forEach(m => { %><div class="card stat"><div class="ic <%= m==='cash'?'clay':m==='online'?'sage':'' %>"><i data-lucide="<%= m==='cash'?'banknote':m==='online'?'credit-card':'file-image' %>"></i></div><div class="v"><%= h.money(data.byMethod[m]||0) %></div><div class="l" ><%= h.methodLabel(m) %></div></div><% }) %>
   </div>
   <div class="row mb" style="gap:8px">
     <span class="chip">Monthly LKR <%= h.money(data.byType.monthly||0) %></span>
@@ -57,7 +57,7 @@
   </tbody></table></div></div>
   <% } %>
   <div class="table-wrap cards"><table class="t"><thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Class</th><th>Item</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
-  <% data.rows.forEach(r => { %><tr><td class="lead"><a href="/receipt/<%= r.receipt_no %>" target="_blank" class="mono"><%= r.receipt_no %></a></td><td data-label="Date"><%= h.fmtDateTime(r.approved_at) %></td><td data-label="Student"><%= r.sid %> · <%= r.name %><% if (r.shareable) { %> <span class="badge warn" style="text-transform:none">Shareable</span><% } %></td><td data-label="Class"><%= r.class_name %></td><td data-label="Item"><%= h.payLabel(r) %></td><td data-label="Method"><%= r.method %></td><td data-label="Amount" class="num"><%= h.money(r.amount) %></td></tr><% }) %>
+  <% data.rows.forEach(r => { %><tr><td class="lead"><a href="/receipt/<%= r.receipt_no %>" target="_blank" class="mono"><%= r.receipt_no %></a></td><td data-label="Date"><%= h.fmtDateTime(r.approved_at) %></td><td data-label="Student"><%= r.sid %> · <%= r.name %><% if (r.shareable) { %> <span class="badge warn" style="text-transform:none">Shareable</span><% } %></td><td data-label="Class"><%= r.class_name %></td><td data-label="Item"><%= h.payLabel(r) %></td><td data-label="Payment type"><%= h.methodLabel(r.method) %></td><td data-label="Amount" class="num"><%= h.money(r.amount) %></td></tr><% }) %>
   </tbody></table></div>
   <% if (!data.rows.length) { %><div class="card"><div class="empty">No payments in this period</div></div><% } %>
 <% } %>
@@ -90,7 +90,7 @@
     </div>
   </div>
   <div class="table-wrap cards"><table class="t"><thead><tr><th>Receipt</th><th>Paid on</th><th>Student</th><th>Class</th><th>Item</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
-  <% data.rows.forEach(r => { %><tr><td class="lead"><a href="/receipt/<%= r.receipt_no %>" target="_blank" class="mono"><%= r.receipt_no %></a></td><td data-label="Paid on"><%= h.fmtDateTime(r.approved_at) %></td><td data-label="Student"><a href="/admin/students/<%= r.student_id %>"><%= r.sid %> · <%= r.name %></a></td><td data-label="Class"><%= r.class_name %></td><td data-label="Item"><%= h.payLabel(r) %></td><td data-label="Method"><%= r.method %></td><td data-label="Amount" class="num"><%= h.money(r.amount) %></td></tr><% }) %>
+  <% data.rows.forEach(r => { %><tr><td class="lead"><a href="/receipt/<%= r.receipt_no %>" target="_blank" class="mono"><%= r.receipt_no %></a></td><td data-label="Paid on"><%= h.fmtDateTime(r.approved_at) %></td><td data-label="Student"><a href="/admin/students/<%= r.student_id %>"><%= r.sid %> · <%= r.name %></a></td><td data-label="Class"><%= r.class_name %></td><td data-label="Item"><%= h.payLabel(r) %></td><td data-label="Payment type"><%= h.methodLabel(r.method) %></td><td data-label="Amount" class="num"><%= h.money(r.amount) %></td></tr><% }) %>
   </tbody></table></div>
   <% if (!data.rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="hand-coins"></i></div>No shareable income in this period. Mark students as shareable in their profile, or register them through a shareable <a href="/admin/reg-links">registration link</a>.</div></div><% } %>
 <% } %>

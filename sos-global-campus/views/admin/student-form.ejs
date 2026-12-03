@@ -34,6 +34,7 @@
     <div class="card">
       <h3>Photo <span class="muted small">(optional)</span></h3>
       <div id="pv" class="preview" style="margin-bottom:10px"><% if (s.photo) { %><img src="<%= s.photo %>"><% } %></div>
+      <% if (s.photo) { %><a class="btn ghost sm" href="<%= s.photo %>" target="_blank"><i data-lucide="external-link"></i>View photo</a><% } %>
       <div class="field"><label>Image quality</label><select id="pq"><option value="low">Low (smallest file)</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
       <div class="field"><input type="file" name="photo" accept="image/*" capture="user" data-compress="medium" data-quality-select="#pq" data-preview="#pv"><div class="hint">Compressed in the browser before upload.</div></div>
       <% if (s.photo) { %><label class="check"><input type="checkbox" name="remove_photo" value="1">Remove photo</label><% } %>

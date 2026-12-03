@@ -1,5 +1,5 @@
 const db = require('../../db');
-const { currentMonth, todayLK, monthLabel, displayMobile, payLabel, MONTHS } = require('../../helpers');
+const { currentMonth, todayLK, monthLabel, displayMobile, payLabel, methodLabel, MONTHS } = require('../../helpers');
 
 function csv(res, name, headers, rows) {
   const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
@@ -52,7 +52,7 @@ module.exports = (router, can) => {
         const { y, m } = period();
         const rows = await incomeRows();
         if (f.csv) return csv(res, `payments_${f.from}_${f.to}`, ['Receipt', 'Date', 'Student ID', 'Name', 'Shareable', 'Class', 'Branch', 'Item', 'Fee type', 'Method', 'Amount', 'Approved by'],
-          rows.map(r => [r.receipt_no, r.approved_at, r.sid, r.name, r.shareable ? 'Yes' : 'No', r.class_name, r.branch_name || 'Online', payLabel(r), r.pay_type, r.method, r.amount, r.staff || 'System']));
+          rows.map(r => [r.receipt_no, r.approved_at, r.sid, r.name, r.shareable ? 'Yes' : 'No', r.class_name, r.branch_name || 'Online', payLabel(r), r.pay_type, methodLabel(r.method), r.amount, r.staff || 'System']));
         const byMethod = {}; for (const r of rows) byMethod[r.method] = (byMethod[r.method] || 0) + Number(r.amount);
         const byType = {}; for (const r of rows) byType[r.pay_type] = (byType[r.pay_type] || 0) + Number(r.amount);
         data = { rows, byMethod, byType, total: rows.reduce((a, r) => a + Number(r.amount), 0), shareTotal: rows.filter(r => r.shareable).reduce((a, r) => a + Number(r.amount), 0), months: y && !m ? byMonth(rows, y) : null };
@@ -72,7 +72,7 @@ module.exports = (router, can) => {
         const [{ n: shareStudents }] = await db.query(`SELECT COUNT(*) n FROM students s WHERE s.shareable=1 AND s.status='active' ${bw}`);
         if (f.csv) {
           const head = ['Receipt', 'Paid on', 'Student ID', 'Name', 'Class', 'Branch', 'Item', 'Method', 'Amount'];
-          const out = rows.map(r => [r.receipt_no, r.approved_at, r.sid, r.name, r.class_name, r.branch_name || 'Online', payLabel(r), r.method, r.amount]);
+          const out = rows.map(r => [r.receipt_no, r.approved_at, r.sid, r.name, r.class_name, r.branch_name || 'Online', payLabel(r), methodLabel(r.method), r.amount]);
           out.push([], ['', '', '', '', '', '', '', 'Total', total.toFixed(2)]);
           if (pct != null) out.push(['', '', '', '', '', '', '', `Share ${pct}%`, (total * pct / 100).toFixed(2)]);
           return csv(res, `shareable_income_${f.from}_${f.to}`, head, out);

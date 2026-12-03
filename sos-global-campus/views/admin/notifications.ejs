@@ -34,7 +34,7 @@
           <div class="b"><div class="row between"><b><%= n.title %></b><form method="post" action="/admin/notifications/<%= n.id %>/delete" data-confirm="Delete?"><button class="btn ghost sm" style="height:28px;padding:0 8px"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form></div>
             <div class="small muted"><span class="badge"><%= n.audience %><%= n.target_name ? ': ' + n.target_name : '' %></span> · <%= h.timeAgo(n.created_at) %> · <%= n.read_count %> read<%= n.sender ? ' · by ' + n.sender : '' %></div>
             <% if (n.body) { %><div class="small soft mt-s"><%= n.body.slice(0,160) %></div><% } %>
-            <% if (n.image) { %><div class="img"><img src="<%= n.image %>" alt=""></div><% } %></div>
+            <% if (n.image) { %><div class="img"><a href="<%= n.image %>" target="_blank" title="View image"><img src="<%= n.image %>" alt=""></a></div><% } %></div>
         </div>
       <% }) %>
       <% if (!rows.length) { %><div class="empty">Nothing sent yet</div><% } %>

@@ -49,7 +49,8 @@
         <div class="li">
           <span class="ic" style="<%= p.status==='approved' ? 'background:var(--ok-bg);color:var(--ok)' : p.status==='rejected' ? 'background:var(--bad-bg);color:var(--bad)' : 'background:var(--warn-bg);color:var(--warn)' %>"><i data-lucide="<%= p.method==='online'?'credit-card':p.method==='cash'?'banknote':p.method==='waived'?'badge-check':'file-image' %>"></i></span>
           <span class="b"><b><%= h.payLabel(p) %> · LKR <%= h.money(p.amount) %></b>
-            <span><%= p.method %> · <%= h.fmtDate(p.created_at) %><%= p.status==='rejected' && p.reject_reason ? ' · ' + p.reject_reason : '' %></span></span>
+            <span><%= h.methodLabel(p.method) %> · <%= h.fmtDate(p.created_at) %><%= p.status==='rejected' && p.reject_reason ? ' · ' + p.reject_reason : '' %></span></span>
+          <% if (p.slip_path) { %><a class="btn ghost sm" href="<%= p.slip_path %>" target="_blank" title="View slip"><i data-lucide="image"></i></a><% } %>
           <% if (p.status==='approved' && p.receipt_no && p.method !== 'waived') { %><a class="btn soft sm" href="/receipt/<%= p.receipt_no %>" target="_blank"><i data-lucide="receipt"></i></a><% } else { %><span class="badge <%= p.status %>"><%= p.status %></span><% } %>
         </div>
       <% }) %>
