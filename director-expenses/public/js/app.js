@@ -290,10 +290,9 @@ async function viewHome() {
     <section class="section">
       <div class="section-head"><h2>Companies</h2><button class="link-btn" id="addCo">${ic('plus', 'sm')}Add</button></div>
       <div class="list" id="coList">${'<div class="skel"></div>'.repeat(3)}</div>
-    </section>
-    <button class="fab" id="fabCo">${ic('plus')}<span>Company</span></button>`);
+    </section>`);
   $('[data-theme-ic]', v).onclick = toggleTheme;
-  $('#addCo').onclick = $('#fabCo').onclick = () => companyForm();
+  $('#addCo').onclick = () => companyForm();
   try {
     S.companies = await api('GET', '/api/companies');
     renderCompanies();
