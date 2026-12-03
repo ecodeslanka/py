@@ -8,7 +8,7 @@ if (!isset($_GET['quiz_id'])) {
 $quiz_id = intval($_GET['quiz_id']);
 $conn = getDBConnection();
 
-$quiz_sql = "SELECT * FROM quizzes WHERE id = ? AND status = 'active'";
+$quiz_sql = "SELECT q.*, (SELECT COUNT(*) FROM questions WHERE quiz_id = q.id) AS total_questions FROM quizzes q WHERE q.id = ? AND q.status = 'active'";
 $stmt = $conn->prepare($quiz_sql);
 $stmt->bind_param("i", $quiz_id);
 $stmt->execute();

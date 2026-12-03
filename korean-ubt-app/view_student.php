@@ -65,7 +65,7 @@ function formatBirthday($birthday) {
     return $birthday;
 }
 
-function formatDate($dateString) {
+function vsFormatDate($dateString) {
     if (!$dateString) return '—';
     $date = new DateTime($dateString);
     return $date->format('F d, Y - h:i A');
@@ -132,7 +132,7 @@ function formatDate($dateString) {
                     <div class="detail-icon">📅</div>
                     <div class="detail-content">
                         <div class="detail-label">Registration Date</div>
-                        <div class="detail-value"><?php echo formatDate($student['created_at']); ?></div>
+                        <div class="detail-value"><?php echo vsFormatDate($student['created_at']); ?></div>
                     </div>
                 </div>
 

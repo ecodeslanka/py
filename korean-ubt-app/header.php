@@ -11,11 +11,12 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Get user data
-$user = [
+// Keep any $user array the page already loaded (e.g. settings.php needs created_at)
+$user = array_merge([
     'name' => isset($_SESSION['user_name']) ? $_SESSION['user_name'] : 'User',
     'username' => isset($_SESSION['username']) ? $_SESSION['username'] : 'user',
     'notifications' => 0
-];
+], (isset($user) && is_array($user)) ? $user : []);
 $user_initials = strtoupper(mb_substr(trim($user['name']) ?: 'U', 0, 1));
 
 $current_page = basename($_SERVER['PHP_SELF'], '.php');

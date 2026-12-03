@@ -13,6 +13,11 @@ Modern, mobile-app style student portal + admin panel (PHP / MySQL).
 - All student pages now take name / contact / colours from the branding settings.
 - Shared theme: `assets/ubt-theme.css`, helpers in `branding.php`.
 
+## Database
+Fresh install: import `database.sql` in phpMyAdmin. It creates all 32 tables plus sample data:
+- Admin: **admin / Admin@123** (change it after first login)
+- Student: test number **LR1001**, birthday **20000115**
+
 ## Install / upgrade
 1. Upload all files to your hosting (replace the old ones).
 2. Copy `config.local.example.php` to `config.local.php` and enter your database details
