@@ -15,7 +15,7 @@
     <div class="field" data-show-type="physical"><label>Branch</label><select name="branch_id"><option value="">Select branch</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= s.branch_id===b.id?'selected':'' %>><%= b.name %> (<%= b.code %>)</option><% }) %></select>
       <% if (!s.id) { %><div class="hint">Student ID will be generated from the branch code (e.g. AV001).</div><% } %></div>
     <div class="grid g2" style="gap:12px">
-      <div class="field"><label>Class</label><select name="class_id" data-class-filter><option value="">— No class —</option><% classes.forEach(c => { %><option value="<%= c.id %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>" <%= s.class_id===c.id?'selected':'' %>><%= c.name %> · LKR <%= h.money(c.monthly_fee) %></option><% }) %></select></div>
+      <div class="field"><label>Class <span class="muted">(optional)</span></label><select name="class_id" data-class-filter><option value="">— No class —</option><% classes.forEach(c => { %><option value="<%= c.id %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>" <%= s.class_id===c.id?'selected':'' %>><%= c.name %> · LKR <%= h.money(c.monthly_fee) %></option><% }) %></select></div>
       <div class="field"><label>Joined class on</label><input type="date" name="class_joined" value="<%= s.class_joined ? String(s.class_joined).slice(0,10) : h.todayLK() %>"><div class="hint">Fees start from this month</div></div>
     </div>
     <div class="grid g2" style="gap:12px">
@@ -24,8 +24,9 @@
     </div>
     <input type="hidden" name="shareable_field" value="1">
     <label class="check card flat" style="background:var(--warn-bg);border-color:#EED9B5;padding:10px 12px;margin-bottom:14px"><input type="checkbox" name="shareable" value="1" <%= s.shareable ? 'checked' : '' %>><span><b>Shareable income</b><br><span class="small soft">Payments from this student are counted in the Shareable income report.</span></span></label>
+    <% if (!s.id) { %><label class="check card flat" style="background:var(--teal-50);border-color:var(--teal-100);padding:10px 12px;margin-bottom:14px"><input type="checkbox" name="inform" value="1" checked><span><b>Inform student by SMS &amp; WhatsApp</b><br><span class="small soft">Sends Student ID, PIN and the login link to the student's mobile / WhatsApp number.</span></span></label><% } %>
     <div class="grid g2" style="gap:12px">
-      <div class="field"><label><%= s.id ? 'Set new PIN (optional)' : 'Login PIN (leave empty = random, sent by SMS)' %></label><input type="text" name="pin" data-digits="6" inputmode="numeric" placeholder="6 digits"></div>
+      <div class="field"><label><%= s.id ? 'Set new PIN (optional)' : 'Login PIN (leave empty = random)' %></label><input type="text" name="pin" data-digits="6" inputmode="numeric" placeholder="6 digits"></div>
       <% if (s.id) { %><div class="field"><label>Status</label><select name="status"><option value="active">Active</option><option value="inactive" <%= s.status==='inactive'?'selected':'' %>>Inactive</option></select></div><% } %>
     </div>
   </div>

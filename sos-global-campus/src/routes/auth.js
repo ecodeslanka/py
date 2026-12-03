@@ -87,9 +87,11 @@ async function createStudent(v, opts = {}) {
   const base = notify.baseUrl(s);
   notify.studentEvent('register', st, { card_url: `${base}/card/${st.card_token}`, pin: opts.admin ? pin : '' }, {
     title: `Welcome to ${s.institute_name}! 🎉`, body: `Your Student ID is ${studentId}. Select your class and you're ready to go.`, link: '/portal/class', category: 'welcome',
-  }).catch(() => {});
-  if (opts.admin && !v.pin) {
-    sms.send(mobile, `${s.institute_name}: Your login PIN is ${pin}. Student ID ${studentId}. Login: ${base}/login`).catch(() => {});
+  }, { skipPhone: !!(opts.admin && opts.inform) }).catch(() => {});
+  if (opts.admin && opts.inform) {
+    // office ticked "inform student": send ID + PIN + login link by SMS and WhatsApp
+    const text = `Welcome to ${s.institute_name}!\nStudent ID: ${studentId}\nPIN: ${pin}\nLogin: ${base}/login\nID card: ${base}/card/${st.card_token}`;
+    notify.sendBoth(mobile, whatsapp, text).catch(() => {});
   }
   notify.staffAlert('students.view', { title: 'New student registered', body: `${studentId} — ${name}`, url: '/admin/students/' + id }, branchId).catch(() => {});
   return { id, studentId, pin, student: st };

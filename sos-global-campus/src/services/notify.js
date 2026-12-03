@@ -63,19 +63,27 @@ async function broadcast(n, channels = {}) {
 }
 
 /** Personal event to one student: event in register|payment|reject|attendance */
-async function studentEvent(event, student, vars, inApp) {
+async function studentEvent(event, student, vars, inApp, opts = {}) {
   const s = await settings.all();
   const v = { institute: s.institute_name, support: s.support_mobile, name: student.name, student_id: student.student_id, ...vars };
   const text = fill(s['tpl_' + event], v);
   const out = {};
-  if (s[`ev_${event}_sms`] === '1') out.sms = await sms.send(student.mobile, text);
-  if (s[`ev_${event}_wa`] === '1' && (student.whatsapp || student.mobile)) out.wa = await wa.send(student.whatsapp || student.mobile, text, { priority: 1 });
+  if (!opts.skipPhone && s[`ev_${event}_sms`] === '1') out.sms = await sms.send(student.mobile, text);
+  if (!opts.skipPhone && s[`ev_${event}_wa`] === '1' && (student.whatsapp || student.mobile)) out.wa = await wa.send(student.whatsapp || student.mobile, text, { priority: 1 });
   if (s[`ev_${event}_email`] === '1' && student.email) {
     out.email = await email.send(student.email, inApp ? inApp.title : s.institute_name, `<p style="font-size:15px;line-height:1.6">${text.replace(/\n/g, '<br>')}</p>${vars.receipt_url ? `<p><a href="${vars.receipt_url}" style="display:inline-block;background:#5B868D;color:#fff;padding:10px 18px;border-radius:12px;text-decoration:none">View receipt</a></p>` : ''}`);
   }
   if (inApp) {
     await broadcast({ ...inApp, audience: 'student', target_id: student.id, category: inApp.category || event });
   }
+  return out;
+}
+
+/** Send a plain text to a mobile by SMS and WhatsApp together. Never throws. */
+async function sendBoth(mobile, whatsapp, text) {
+  const out = {};
+  if (mobile) out.sms = await sms.send(mobile, text).catch(e => ({ ok: false, message: e.message }));
+  if (whatsapp || mobile) out.wa = await wa.send(whatsapp || mobile, text, { priority: 1 }).catch(e => ({ ok: false, message: e.message }));
   return out;
 }
 
@@ -89,4 +97,4 @@ async function staffAlert(permission, payload, branchId) {
   await push.toUsers(ids, { icon: '/img/icon-192.png', ...payload });
 }
 
-module.exports = { broadcast, studentEvent, staffAlert, recipients, baseUrl };
+module.exports = { sendBoth, broadcast, studentEvent, staffAlert, recipients, baseUrl };

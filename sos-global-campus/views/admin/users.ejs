@@ -5,7 +5,7 @@
   <td class="lead"><div class="who"><span class="avatar sm"><%= h.initials(u.name) %></span><b><%= u.name %></b></div></td>
   <td data-label="Username" class="mono"><%= u.username %></td><td data-label="Role"><span class="badge"><%= u.role_name %></span></td><td data-label="Branch"><%= u.branch_name || 'All branches' %></td>
   <td data-label="Status"><span class="badge <%= u.active?'ok':'gray' %>"><%= u.active?'active':'disabled' %></span></td>
-  <td class="acts"><button class="btn soft sm" data-open="#um" data-fill='<%= JSON.stringify({id:u.id,name:u.name,username:u.username,role_id:String(u.role_id),branch_id:String(u.branch_id||""),mobile:u.mobile,email:u.email,active:String(u.active),password:""}) %>'><i data-lucide="pencil"></i></button>
+  <td class="acts"><button class="btn soft sm" data-open="#um" data-fill='<%= JSON.stringify({id:u.id,name:u.name,username:u.username,role_id:String(u.role_id),branch_id:String(u.branch_id||""),mobile:u.mobile,whatsapp:u.whatsapp,inform:"0",email:u.email,active:String(u.active),password:""}) %>'><i data-lucide="pencil"></i></button>
   <% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Remove <%= u.name %>?" style="display:inline"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form><% } %></td>
 </tr><% }) %></tbody></table></div>
 
@@ -32,7 +32,9 @@
       <div class="field"><label>Role</label><select name="role_id"><% roles.forEach(r => { %><option value="<%= r.id %>"><%= r.name %></option><% }) %></select></div>
       <div class="field"><label>Branch access</label><select name="branch_id"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> only</option><% }) %></select></div>
     </div>
-    <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile</label><input type="tel" name="mobile"></div><div class="field"><label>Email</label><input type="email" name="email"></div></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile <span class="muted">(SMS)</span></label><input type="tel" name="mobile" data-digits="10"></div><div class="field"><label>WhatsApp <span class="muted">(optional)</span></label><input type="tel" name="whatsapp" data-digits="10"></div></div>
+    <div class="field"><label>Email</label><input type="email" name="email"></div>
+    <label class="check" data-new-only><input type="checkbox" name="inform" value="1" checked><span><b>Send login details by SMS &amp; WhatsApp</b><br><span class="small muted">New users only: username, password and login link.</span></span></label>
     <div class="field"><label>Status</label><select name="active"><option value="1">Active</option><option value="0">Disabled</option></select></div>
   </div>
   <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save</button></div>

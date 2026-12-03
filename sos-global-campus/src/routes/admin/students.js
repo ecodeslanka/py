@@ -86,8 +86,8 @@ module.exports = (router, can) => {
     try {
       if (!b.id) {
         const cls = b.class_id ? await db.one('SELECT * FROM classes WHERE id=?', [b.class_id]) : null;
-        const r = await authRoutes.createStudent(b, { admin: true, shareable: b.shareable === '1', photo: req.file ? url('students', req.file) : null, class_id: cls ? cls.id : null, class_joined: /^\d{4}-\d{2}-\d{2}$/.test(b.class_joined || '') ? b.class_joined : null });
-        req.flash('success', `Student ${r.studentId} created.` + (b.pin ? '' : ` PIN ${r.pin} sent by SMS.`));
+        const r = await authRoutes.createStudent(b, { admin: true, shareable: b.shareable === '1', photo: req.file ? url('students', req.file) : null, class_id: cls ? cls.id : null, class_joined: /^\d{4}-\d{2}-\d{2}$/.test(b.class_joined || '') ? b.class_joined : null, inform: b.inform === '1' });
+        req.flash('success', `Student ${r.studentId} created.` + (b.inform === '1' ? ` Login details (ID, PIN ${r.pin}, link) sent by SMS & WhatsApp.` : ` PIN: ${r.pin}`));
         return res.redirect('/admin/students/' + r.id);
       }
       const mobile = normalizeMobile(b.mobile);

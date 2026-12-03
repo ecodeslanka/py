@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
 const db = require('../../db');
-const { PERMISSIONS } = require('../../helpers');
+const { PERMISSIONS, normalizeMobile, isValidLKMobile } = require('../../helpers');
+const settings = require('../../services/settings');
+const notify = require('../../services/notify');
 
 module.exports = (router, can) => {
   router.get('/users', can('users.manage'), async (req, res, next) => {
@@ -19,11 +21,25 @@ module.exports = (router, can) => {
       if (!b.name || !b.username) throw new Error('Name and username are required');
       const dup = await db.one('SELECT id FROM users WHERE username=? AND id<>?', [b.username.trim(), Number(b.id) || 0]);
       if (dup) throw new Error('Username already exists');
-      const data = { name: b.name.trim(), username: b.username.trim(), role_id: Number(b.role_id), branch_id: Number(b.branch_id) || null, mobile: b.mobile || null, email: b.email || null, active: b.active === '0' ? 0 : 1 };
+      const data = { name: b.name.trim(), username: b.username.trim(), role_id: Number(b.role_id), branch_id: Number(b.branch_id) || null, mobile: b.mobile || null, whatsapp: null, email: b.email || null, active: b.active === '0' ? 0 : 1 };
+      const wa = (b.whatsapp || '').trim() ? normalizeMobile(b.whatsapp) : '';
+      if (wa && !isValidLKMobile(wa)) throw new Error('Enter a valid WhatsApp number (07XXXXXXXX) or leave it empty');
+      data.whatsapp = wa || null;
       if (b.password) { if (b.password.length < 6) throw new Error('Password must be at least 6 characters'); data.password_hash = await bcrypt.hash(b.password, 10); }
       if (Number(b.id) === req.user.id) { data.active = 1; }
       if (b.id) await db.update('users', data, 'id=?', [b.id]);
-      else { if (!b.password) throw new Error('Password is required'); await db.insert('users', data); }
+      else {
+        if (!b.password) throw new Error('Password is required');
+        await db.insert('users', data);
+        if (b.inform === '1') {
+          const s = await settings.all();
+          const text = `Welcome to ${s.institute_name}, ${data.name}!\nYour staff login:\nUsername: ${data.username}\nPassword: ${b.password}\nLogin: ${notify.baseUrl(s)}/login\nPlease change your password after logging in.`;
+          const to = data.mobile || data.whatsapp;
+          if (to || data.whatsapp) notify.sendBoth(data.mobile, data.whatsapp, text).catch(() => {});
+          req.flash('success', 'User saved. Login details sent by SMS & WhatsApp.');
+          return res.redirect('/admin/users');
+        }
+      }
       req.flash('success', 'User saved');
     } catch (e) { req.flash('error', e.message); }
     res.redirect('/admin/users');

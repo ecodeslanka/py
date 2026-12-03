@@ -17,6 +17,7 @@ async function runSchema(conn) {
 
 // Columns added in later versions (works on MySQL and MariaDB)
 const MIGRATIONS = [
+  ['users', 'whatsapp', 'ALTER TABLE users ADD COLUMN whatsapp VARCHAR(20) NULL AFTER mobile'],
   ['students', 'class_joined', 'ALTER TABLE students ADD COLUMN class_joined DATE NULL AFTER class_start'],
   // v6: shareable income, registration links, admission fee
   ['students', 'shareable', 'ALTER TABLE students ADD COLUMN shareable TINYINT(1) NOT NULL DEFAULT 0 AFTER status'],
