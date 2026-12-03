@@ -38,8 +38,6 @@ router.delete('/:id', ah(async (req, res) => {
   const id = toId(req.params.id);
   const [cat] = await db.query('SELECT is_default FROM categories WHERE id = ?', [id]);
   if (!cat) throw new HttpError(404, 'Category not found');
-  const [{ n }] = await db.query('SELECT COUNT(*) AS n FROM categories');
-  if (n <= 1) throw new HttpError(400, 'You need at least one category');
   await db.query('DELETE FROM categories WHERE id = ?', [id]);
   if (cat.is_default) {
     const [first] = await db.query('SELECT id FROM categories ORDER BY sort_order, id LIMIT 1');

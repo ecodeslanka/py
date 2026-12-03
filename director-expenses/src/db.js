@@ -73,30 +73,8 @@ const SCHEMA = [
    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 
-const DEFAULT_CATEGORIES = [
-  ['General', '📦', '#2563eb', 1],
-  ['Fuel', '⛽', '#f97316', 0],
-  ['Food & Meals', '🍽️', '#ef4444', 0],
-  ['Travel', '✈️', '#0ea5e9', 0],
-  ['Office Supplies', '📎', '#8b5cf6', 0],
-  ['Utilities', '💡', '#eab308', 0],
-  ['Rent', '🏢', '#14b8a6', 0],
-  ['Salaries', '👥', '#22c55e', 0],
-  ['Maintenance', '🔧', '#64748b', 0],
-  ['Phone & Internet', '📱', '#06b6d4', 0],
-  ['Entertainment', '🎉', '#ec4899', 0],
-];
-
 async function migrate() {
   for (const sql of SCHEMA) await query(sql);
-  const [{ n }] = await query('SELECT COUNT(*) AS n FROM categories');
-  if (n === 0) {
-    let i = 0;
-    for (const [name, icon, color, def] of DEFAULT_CATEGORIES) {
-      await query('INSERT INTO categories (name, icon, color, is_default, sort_order) VALUES (?,?,?,?,?)',
-        [name, icon, color, def, i++]);
-    }
-  }
   ready = true;
   lastError = null;
 }

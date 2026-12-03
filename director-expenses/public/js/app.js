@@ -120,10 +120,10 @@ function toast(msg, type = '') {
 
 const sheetStack = [];
 const pendingCloses = [];
-function openSheet(inner, { full = false, dialog = false, onClose } = {}) {
+function openSheet(inner, { full = false, dialog = false, compact = false, onClose } = {}) {
   const wrap = document.createElement('div');
   wrap.className = `sheet-wrap${dialog ? ' dialog' : ''}`;
-  wrap.innerHTML = `<div class="sheet-backdrop"></div><div class="sheet${full ? ' full' : ''}${dialog ? ' dialog' : ''}">${dialog ? '' : '<div class="sheet-handle"></div>'}${inner}</div>`;
+  wrap.innerHTML = `<div class="sheet-backdrop"></div><div class="sheet${full ? ' full' : ''}${dialog ? ' dialog' : ''}${compact ? ' compact' : ''}">${dialog ? '' : '<div class="sheet-handle"></div>'}${inner}</div>`;
   $('#sheets').append(wrap);
   requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('open')));
   const entry = { wrap, onClose };
@@ -648,45 +648,47 @@ function expenseForm(companyId, exp = null) {
   const removeIds = new Set();
   let catId = exp ? exp.category_id : defaultCat()?.id;
   const el = openSheet(`${sheetHead(exp ? 'Edit expense' : 'Add expense')}
-    <form id="expForm" autocomplete="off">
+    <form id="expForm" class="exp-form" autocomplete="off">
       <div class="amount-box"><span class="cur">${esc(S.settings.currency || '')}</span>
         <input id="amt" inputmode="decimal" placeholder="0.00" value="${exp ? esc(Number(exp.amount).toFixed(2)) : ''}" aria-label="Amount"></div>
-      <div class="field"><label>Category</label><div class="cat-grid" id="catGrid"></div></div>
-      <div class="field"><label>Date</label>
-        <input type="date" class="input" id="eDate" value="${exp ? exp.expense_date : today()}" max="2100-12-31">
-        <div class="quick"><button type="button" class="chip" data-d="0">Today</button><button type="button" class="chip" data-d="1">Yesterday</button><button type="button" class="chip" data-d="2">2 days ago</button></div>
+      <div class="row2">
+        <div class="field"><label for="eCat">Category</label><select class="input" id="eCat"></select></div>
+        <div class="field"><label for="eDate">Date</label><input type="date" class="input" id="eDate" value="${exp ? exp.expense_date : today()}" max="2100-12-31"></div>
       </div>
-      <div class="field"><label>Description</label><textarea class="input" id="eDesc" rows="2" maxlength="5000" placeholder="What was this for?">${esc(exp?.description || '')}</textarea></div>
-      <div class="field"><label>Receipts / documents</label>
-        <div class="upload-btns">
-          <button type="button" class="upload-btn" id="camBtn">${ic('camera')}Take photo</button>
-          <button type="button" class="upload-btn" id="fileBtn">${ic('image')}Gallery / PDF</button>
+      <div class="field"><label for="eDesc">Description</label><textarea class="input" id="eDesc" rows="2" maxlength="5000" placeholder="What was this for?">${esc(exp?.description || '')}</textarea></div>
+      <div class="field"><label>Receipts</label>
+        <div class="upload-row">
+          <button type="button" class="upload-btn" id="camBtn">${ic('camera', 'sm')}Camera</button>
+          <button type="button" class="upload-btn" id="fileBtn">${ic('image', 'sm')}Gallery / PDF</button>
         </div>
         <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
         <input type="file" id="fileInput" accept="image/*,application/pdf" multiple hidden>
-        <div class="att-grid" id="attPrev"></div>
+        <div class="att-strip" id="attPrev"></div>
       </div>
       <div class="progress hidden" id="prog"><div class="track"><div class="bar"></div></div><div class="ptext">Uploading…</div></div>
       <div class="btn-row">
         ${exp ? '' : '<button type="button" class="btn" id="saveNew">Save & new</button>'}
         <button type="submit" class="btn primary" id="saveBtn">${ic('check', 'sm')}Save</button>
       </div>
-    </form>`, { full: true });
+    </form>`, { compact: true });
 
   const amt = $('#amt', el);
   if (!exp) setTimeout(() => amt.focus(), 380);
   amt.addEventListener('input', () => { amt.value = amt.value.replace(/[^\d.,]/g, '').replace(/,/g, ''); });
 
-  const grid = $('#catGrid', el);
+  const sel = $('#eCat', el);
   const drawCats = () => {
-    grid.innerHTML = S.categories.map((c) => `<button type="button" class="cat-chip ${c.id === catId ? 'sel' : ''}" data-id="${c.id}"><span class="emo">${esc(c.icon)}</span>${esc(c.name)}</button>`).join('')
-      + `<button type="button" class="cat-chip" id="newCat"><span class="emo">➕</span>New</button>`;
-    $$('.cat-chip[data-id]', grid).forEach((b) => b.onclick = () => { catId = Number(b.dataset.id); drawCats(); });
-    $('#newCat', grid).onclick = () => categoryForm(null, async (newId) => { await loadCategories(); catId = newId || catId; drawCats(); renderCatChips(); });
+    sel.innerHTML = '<option value="">No category</option>'
+      + S.categories.map((c) => `<option value="${c.id}">${esc(c.icon)} ${esc(c.name)}</option>`).join('')
+      + '<option value="__new">➕ Add new category…</option>';
+    sel.value = catId && catById(catId) ? String(catId) : '';
   };
   drawCats();
-
-  $$('[data-d]', el).forEach((b) => b.onclick = () => { const d = new Date(); d.setDate(d.getDate() - Number(b.dataset.d)); $('#eDate', el).value = iso(d); });
+  sel.onchange = () => {
+    if (sel.value !== '__new') { catId = sel.value ? Number(sel.value) : null; return; }
+    drawCats();
+    categoryForm(null, async (newId) => { await loadCategories(); if (newId) catId = newId; drawCats(); renderCatChips(); });
+  };
 
   const prev = $('#attPrev', el);
   const drawPrev = () => {
@@ -873,7 +875,7 @@ async function viewSettings() {
       </div>
       <div class="group-title">Expenses</div>
       <div class="group">
-        <a class="item" href="#/categories"><div class="it-ic" style="--c:#f97316">${ic('tag')}</div><div class="it-main"><div class="it-title">Expense categories</div><div class="it-sub">${S.categories.length} categories · default: ${esc(defaultCat()?.name || '-')}</div></div><span class="chev">${ic('chev', 'sm')}</span></a>
+        <a class="item" href="#/categories"><div class="it-ic" style="--c:#f97316">${ic('tag')}</div><div class="it-main"><div class="it-title">Expense categories</div><div class="it-sub">${S.categories.length} categories · default: ${esc(defaultCat()?.name || 'none')}</div></div><span class="chev">${ic('chev', 'sm')}</span></a>
         <button class="item" id="curBtn"><div class="it-ic" style="--c:#10b981">${ic('coins')}</div><div class="it-main"><div class="it-title">Currency</div><div class="it-sub" id="curSub">${esc(st.currency || 'None')}</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
       </div>
       <div class="group-title">Storage</div>
@@ -886,7 +888,7 @@ async function viewSettings() {
         <button class="item" id="pwBtn"><div class="it-ic">${ic('lock')}</div><div class="it-main"><div class="it-title">Change login</div><div class="it-sub">Username & password</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
         <button class="item" id="logoutBtn"><div class="it-ic" style="--c:#ef4444">${ic('logout')}</div><div class="it-main"><div class="it-title" style="color:var(--danger)">Sign out</div></div></button>
       </div>
-      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.0.0</p>
+      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.1.0</p>
     </section>`);
   $('[data-theme-ic]', v).onclick = toggleTheme;
   $('#darkSwitch').onchange = (e) => setTheme(e.target.checked ? 'dark' : 'light');
@@ -955,7 +957,7 @@ async function viewCategories() {
       <div class="bubble" style="--c:${esc(c.color)}">${esc(c.icon)}</div>
       <div class="it-main"><div class="it-title">${esc(c.name)} ${c.is_default ? '<span class="pill blue">⭐ Default</span>' : ''}</div><div class="it-sub">${c.expense_count} expense${c.expense_count == 1 ? '' : 's'}</div></div>
       <button class="icon-btn" data-more>${ic('more')}</button>
-    </div>`).join('') || '<div class="empty"><p>No categories</p></div>';
+    </div>`).join('') || '<div class="empty"><div class="em-ic">🏷️</div><h3>No categories yet</h3><p>Tap <b>+ Category</b> to create your first one.</p></div>';
   $$('.item[data-id]', v).forEach((row) => row.onclick = async (e) => {
     const c = catById(row.dataset.id);
     if (!e.target.closest('[data-more]')) return categoryForm(c, () => viewCategories());
