@@ -1,0 +1,28 @@
+ErrorDocument 404 /404.php
+Options -Indexes
+DirectoryIndex index.php
+
+# Block direct access to private folders/files
+RedirectMatch 403 ^/?(includes)/
+<FilesMatch "\.(sql|log|md|ini)$">
+  Require all denied
+</FilesMatch>
+
+# Larger uploads for videos (works on Apache mod_php; for PHP-FPM hosts see .user.ini)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 256M
+  php_value post_max_size 512M
+  php_value max_execution_time 300
+  php_value max_input_time 300
+  php_value max_file_uploads 50
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType video/mp4 "access plus 1 month"
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+</IfModule>

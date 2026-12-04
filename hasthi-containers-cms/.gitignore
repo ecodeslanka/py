@@ -1,0 +1,5 @@
+includes/db-config.php
+uploads/images/*
+uploads/videos/*
+!uploads/images/.gitkeep
+!uploads/videos/.gitkeep
