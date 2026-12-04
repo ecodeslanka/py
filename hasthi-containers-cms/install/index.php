@@ -62,13 +62,13 @@ if (!$locked && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Install – Hasthi Containers CMS</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#F1F5F9;margin:0;padding:40px 16px;color:#0F172A}
+body{font-family:system-ui,sans-serif;background:#F7F2EC;margin:0;padding:40px 16px;color:#0F172A}
 .box{max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:32px;box-shadow:0 20px 50px -20px rgba(0,0,0,.25)}
 h1{margin:0 0 6px;font-size:1.6rem}p{color:#475569}label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
 input{width:100%;padding:11px 12px;border:1.5px solid #E2E8F0;border-radius:10px;font:inherit;box-sizing:border-box}
-button,.btn{display:inline-block;margin-top:22px;background:#1E88E5;color:#fff;border:0;padding:12px 22px;border-radius:10px;font-weight:600;font-size:1rem;cursor:pointer;text-decoration:none}
+button,.btn{display:inline-block;margin-top:22px;background:#8B5A2B;color:#fff;border:0;padding:12px 22px;border-radius:10px;font-weight:600;font-size:1rem;cursor:pointer;text-decoration:none}
 .err{background:#FEF2F2;color:#991B1B;padding:12px;border-radius:10px;margin:14px 0}.ok{background:#ECFDF5;color:#065F46;padding:14px;border-radius:10px;margin:14px 0}
-h3{margin:26px 0 0;font-size:1rem;color:#1E88E5}small{color:#64748B}
+h3{margin:26px 0 0;font-size:1rem;color:#8B5A2B}small{color:#7A6A5E}
 </style></head><body><div class="box">
 <h1>Hasthi Containers CMS</h1>
 <?php if ($locked): ?>
@@ -77,7 +77,7 @@ h3{margin:26px 0 0;font-size:1rem;color:#1E88E5}small{color:#64748B}
 <?php elseif ($done): ?>
   <div class="ok"><b>Installation complete!</b><br>Admin username: <b><?= htmlspecialchars($doneUser) ?></b><br>Admin password: <b><?= htmlspecialchars($donePass) ?></b></div>
   <p><b>Important:</b> delete the <code>install</code> folder from your server now, then log in and change your password.</p>
-  <a class="btn" href="../admin/">Go to admin login</a> <a class="btn" style="background:#FF6D00" href="../">View website</a>
+  <a class="btn" href="../admin/">Go to admin login</a> <a class="btn" style="background:#F28B1E" href="../">View website</a>
 <?php else: ?>
   <p>Enter your MySQL database details. On cPanel / Hostinger, first create a database and user in <i>MySQL Databases</i>.</p>
   <?php if ($error): ?><div class="err"><?= $error ?></div><?php endif; ?>

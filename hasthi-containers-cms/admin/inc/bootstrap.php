@@ -183,10 +183,10 @@ function admin_header($title, $active = '') {
 <title><?= e($title) ?> – Admin | <?= e(s('site_name')) ?></title>
 <link rel="icon" href="<?= e(url(s('favicon'), '../')) ?>">
 <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="assets/admin.css?v=2">
+<link rel="stylesheet" href="assets/admin.css?v=3">
 </head><body class="admin">
 <aside class="side" id="side">
-  <a class="side-brand" href="index.php"><i class="fa-solid fa-cube"></i> <span><?= e(s('site_name')) ?></span></a>
+  <a class="side-brand" href="index.php"><?php if (s('logo_light')): ?><img src="<?= e(url(s('logo_light'), '../')) ?>" alt="<?= e(s('site_name')) ?>"><?php else: ?><span style="color:#fff;font-weight:700"><?= e(s('site_name')) ?></span><?php endif; ?></a>
   <nav>
   <?php foreach ($nav as $sec => $items): if (!$items) continue; ?>
     <div class="side-sec"><?= e($sec) ?></div>
