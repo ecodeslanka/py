@@ -43,8 +43,8 @@ h1,h2,h3,h4{font-family:var(--head);color:var(--ink);line-height:1.15;font-weigh
 .tb-right{display:flex;gap:1.5rem}
 .header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:.3s}
 .header.scrolled{border-color:var(--line);box-shadow:0 6px 20px -14px rgba(0,0,0,.25)}
-.header-in{display:flex;align-items:center;justify-content:space-between;height:90px}
-.brand img{height:66px;width:auto}
+.header-in{display:flex;align-items:center;justify-content:space-between;min-height:calc(var(--logo-h,86px) + 20px);padding:.5rem 0}
+.brand img{height:var(--logo-h,86px);width:auto;max-width:60vw;object-fit:contain}
 .nav{display:flex;align-items:center;gap:.3rem}
 .nav a:not(.btn){padding:.5rem .9rem;border-radius:999px;font-weight:500;color:var(--ink-2);transition:.2s;font-size:.97rem}
 .nav a:not(.btn):hover{color:var(--blue)}
@@ -262,7 +262,7 @@ textarea{min-height:140px;resize:vertical}
 /* Footer */
 .footer{background:var(--navy);color:#C4B2A3;padding:4.5rem 0 0;font-size:.95rem}
 .foot-grid{display:grid;grid-template-columns:1.5fr 1fr 1.2fr 1.4fr;gap:2.5rem}
-.foot-logo{height:96px;width:auto;margin-bottom:1rem}
+.foot-logo{height:var(--foot-logo-h,110px);width:auto;max-width:100%;object-fit:contain;margin-bottom:1rem}
 .foot-tags{color:var(--orange);font-weight:600;font-size:.88rem;margin:.8rem 0 1.2rem}
 .footer h4{color:#fff;font-size:1.1rem;margin-bottom:1.1rem}
 .footer a{display:block;margin-bottom:.55rem;transition:.2s}
@@ -308,8 +308,8 @@ textarea{min-height:140px;resize:vertical}
 @media (max-width:640px){
   .topbar .tb-left,.topbar-in>span:first-child{display:none}
   .tb-right{width:100%;justify-content:space-between;gap:.5rem;font-size:.78rem}
-  .header-in{height:66px}
-  .brand img{height:46px}
+  .header-in{min-height:calc(var(--logo-h,86px) * .72 + 16px)}
+  .brand img{height:calc(var(--logo-h,86px) * .72)}
   .grid-2,.grid-3,.grid-4,.steps,.why-grid,.gallery,.form-grid,.feat-grid{grid-template-columns:1fr}
   .g-item.tall{grid-row:auto;aspect-ratio:4/3}
   .foot-grid{grid-template-columns:1fr}

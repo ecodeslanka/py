@@ -19,8 +19,8 @@ $title = !empty($pageTitle) ? $pageTitle . ' | ' . s('site_name') : s('meta_titl
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=3">
-<style>:root{--blue:<?= e(s('color_primary')) ?>;--blue-d:<?= e(s('color_primary_d')) ?>;--orange:<?= e(s('color_accent')) ?>;--orange-d:<?= e(s('color_accent_d')) ?>;--navy:<?= e(s('color_navy')) ?>}</style>
+<link rel="stylesheet" href="assets/css/style.css?v=4">
+<style>:root{--blue:<?= e(s('color_primary')) ?>;--blue-d:<?= e(s('color_primary_d')) ?>;--orange:<?= e(s('color_accent')) ?>;--orange-d:<?= e(s('color_accent_d')) ?>;--navy:<?= e(s('color_navy')) ?>;--logo-h:<?= max(30, min(200, (int)s('logo_height', '86'))) ?>px;--foot-logo-h:<?= max(30, min(240, (int)s('footer_logo_height', '110'))) ?>px}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

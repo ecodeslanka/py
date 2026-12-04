@@ -16,6 +16,8 @@ $SETTINGS_SCHEMA = [
         'meta_description' => ['Default meta description (SEO)', 'textarea', 'Hasthi Containers – Sri Lanka container conversion & fabrication: container offices, cafés, homes, tourism villas and security cabins. Island-wide delivery & installation.'],
         'logo'             => ['Logo (header)', 'image', 'assets/img/logo.png'],
         'logo_light'       => ['Logo (footer, light version)', 'image', 'assets/img/logo-light.png'],
+        'logo_height'      => ['Header logo height (pixels)', 'number', '86', 'Bigger number = bigger logo. Suggested 70–110. On phones it is shown a little smaller automatically.'],
+        'footer_logo_height' => ['Footer logo height (pixels)', 'number', '110'],
         'favicon'          => ['Favicon', 'image', 'assets/img/favicon.png'],
         'show_topbar'      => ['Show top info bar', 'toggle', '1'],
         'show_wa_float'    => ['Show floating WhatsApp button', 'toggle', '1'],
