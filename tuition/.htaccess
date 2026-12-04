@@ -1,0 +1,23 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to internal folders and files
+    RewriteRule ^(app|views)(/|$) - [F,L]
+    RewriteRule ^(config\.php|schema\.sql|README\.md)$ - [F,L]
+
+    # Everything that is not a real file/folder goes to the router,
+    # so URLs never show ".php" (e.g. /students, /classes, /reports)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+<Files "sw.js">
+    Header set Service-Worker-Allowed "./"
+    Header set Cache-Control "no-cache"
+</Files>
+</IfModule>

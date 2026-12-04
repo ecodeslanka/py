@@ -1,0 +1,91 @@
+<?php
+// Grades / Subjects / Teachers — name only, with add / edit / delete.
+$table = ROUTE; // grades | subjects | teachers
+$meta = [
+    'grades' => ['Grades', 'Grade', 'grade_id', 'layers', 'e.g. Grade 10'],
+    'subjects' => ['Subjects', 'Subject', 'subject_id', 'grad', 'e.g. Mathematics'],
+    'teachers' => ['Teachers', 'Teacher', 'teacher_id', 'teacher', 'e.g. Mr. Perera'],
+][$table];
+[$title, $single, $fk, $ic, $ph] = $meta;
+
+if (is_post()) {
+    $action = post('action');
+    $name = post('name');
+    $id = (int)post('id');
+    if ($action === 'delete' && $id) {
+        q("DELETE FROM `$table` WHERE id = ?", [$id]);
+        flash("$single deleted.");
+    } elseif ($name === '') {
+        flash('Name is required.', 'danger');
+    } elseif ($id) {
+        q("UPDATE `$table` SET name = ? WHERE id = ?", [$name, $id]);
+        flash("$single updated.");
+    } else {
+        q("INSERT INTO `$table` (name) VALUES (?)", [$name]);
+        flash("$single added.");
+    }
+    redirect($table);
+}
+
+$rows = q("SELECT t.id, t.name, (SELECT COUNT(*) FROM classes c WHERE c.$fk = t.id) classes FROM `$table` t ORDER BY t.name")->fetchAll();
+layout_start($title, $table);
+?>
+<div class="page-head">
+    <div><h2><?= e($title) ?></h2><p><?= count($rows) ?> <?= strtolower($title) ?></p></div>
+</div>
+
+<div class="grid g-3">
+    <div class="card" style="align-self:start">
+        <h3 class="mb"><?= icon('plus') ?> Add <?= strtolower($single) ?></h3>
+        <form method="post">
+            <?= csrf_field() ?>
+            <div class="field mb"><label><?= e($single) ?> name <span class="req">*</span></label><input type="text" name="name" required placeholder="<?= e($ph) ?>"></div>
+            <button class="btn btn-block" type="submit"><?= icon('plus') ?> Add <?= strtolower($single) ?></button>
+        </form>
+    </div>
+    <div class="card p0 span-2">
+        <?php if (!$rows): ?>
+            <div class="empty"><div class="empty-ico">📂</div><h3>No <?= strtolower($title) ?> yet</h3><p>Add your first <?= strtolower($single) ?> using the form.</p></div>
+        <?php else: ?>
+        <div class="table-wrap">
+        <table class="table rtable">
+            <thead><tr><th><?= e($single) ?></th><th>Classes</th><th class="right">Actions</th></tr></thead>
+            <tbody>
+            <?php foreach ($rows as $r): ?>
+                <tr>
+                    <td class="cell-main"><div class="who"><div class="avatar" style="width:36px;height:36px;font-size:13px"><?= e(initials($r['name'])) ?></div><strong><?= e($r['name']) ?></strong></div></td>
+                    <td data-label="Classes"><span class="badge primary"><?= (int)$r['classes'] ?> classes</span></td>
+                    <td class="actions">
+                        <button type="button" class="btn btn-xs btn-light" data-edit='<?= e(json_encode(['id' => $r['id'], 'name' => $r['name']])) ?>'><?= icon('edit', 14) ?> Edit</button>
+                        <form method="post" style="display:inline" data-confirm="Delete <?= e($r['name']) ?>?<?= $r['classes'] ? ' Classes using it will be kept without a ' . strtolower($single) . '.' : '' ?>">
+                            <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $r['id'] ?>">
+                            <button class="btn btn-xs btn-danger" type="submit"><?= icon('trash', 14) ?> Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<div class="modal" id="editModal" aria-hidden="true">
+    <div class="modal-box">
+        <div class="modal-head"><h3>Edit <?= strtolower($single) ?></h3><button type="button" class="icon-btn" data-close><?= icon('x') ?></button></div>
+        <form method="post">
+            <?= csrf_field() ?><input type="hidden" name="id">
+            <div class="field"><label>Name <span class="req">*</span></label><input type="text" name="name" required></div>
+            <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn" type="submit">Save changes</button></div>
+        </form>
+    </div>
+</div>
+<script>
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-edit]'); if (!b) return;
+    const d = JSON.parse(b.dataset.edit), f = document.querySelector('#editModal form');
+    f.id.value = d.id; f.name.value = d.name; App.modal.open('editModal'); setTimeout(() => f.name.focus(), 100);
+});
+</script>
+<?php layout_end();
