@@ -12,6 +12,7 @@ function seed_database(PDO $pdo) {
     // Settings & page content defaults
     $st = $pdo->prepare('INSERT IGNORE INTO settings (skey, svalue) VALUES (?, ?)');
     foreach (schema_defaults() as $k => $v) $st->execute([$k, $v]);
+    $st->execute(['db_version', '2']);
 
     // Menu
     $i = 0;
@@ -132,6 +133,10 @@ function seed_database(PDO $pdo) {
         foreach ($list as $n => $b)
             $ins('blocks', ['grp' => $grp, 'icon' => $b[0], 'title' => $b[1], 'text' => $b[2], 'value' => $b[3] ?? '', 'suffix' => $b[4] ?? '', 'sort' => $n + 1]);
 
+    // Home page hero slides
+    foreach (default_slides() as $n => $sl)
+        $ins('blocks', ['grp' => 'slides', 'image' => $sl[0], 'title' => $sl[1], 'text' => $sl[2], 'sort' => $n + 1]);
+
     // Work categories & sample projects
     $cats = [];
     foreach (['Homes & Villas', 'Cafés & Shops', 'Offices', 'Site & Industrial'] as $n => $c)
@@ -150,4 +155,14 @@ function seed_database(PDO $pdo) {
         $pid = $ins('projects', ['category_id' => $cats[$p[1]], 'title' => $p[0], 'description' => $p[2], 'sort' => $n + 1]);
         foreach ($p[3] as $k => $img) $ins('project_media', ['project_id' => $pid, 'type' => 'image', 'path' => $img, 'sort' => $k + 1]);
     }
+}
+
+function default_slides() {
+    return [
+        ['assets/img/stack-colour.jpg', 'Two-storey container villa', 'Stacked design with full glass frontage'],
+        ['assets/img/container-cafe.jpg', 'Container café', 'Two levels with a rooftop pergola'],
+        ['assets/img/container-home-black.jpg', '40ft container home', 'Black finish with timber deck'],
+        ['assets/img/multi-storey.jpg', 'Multi-storey office', 'Stacked modular building'],
+        ['assets/img/green-home.jpg', 'Garden container home', 'Spiral stair and roof access'],
+    ];
 }

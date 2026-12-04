@@ -17,12 +17,12 @@ $title = !empty($pageTitle) ? $pageTitle . ' | ' . s('site_name') : s('meta_titl
 <link rel="icon" href="<?= e(url(s('favicon'))) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=4">
+<link rel="stylesheet" href="assets/css/style.css?v=8">
 <style>:root{--blue:<?= e(s('color_primary')) ?>;--blue-d:<?= e(s('color_primary_d')) ?>;--orange:<?= e(s('color_accent')) ?>;--orange-d:<?= e(s('color_accent_d')) ?>;--navy:<?= e(s('color_navy')) ?>;--logo-h:<?= max(30, min(200, (int)s('logo_height', '86'))) ?>px;--foot-logo-h:<?= max(30, min(240, (int)s('footer_logo_height', '110'))) ?>px}</style>
 </head>
-<body>
+<body class="page-<?= e(pathinfo($current, PATHINFO_FILENAME)) ?>">
 <a class="skip" href="#main">Skip to content</a>
 
 <?php if (on('show_topbar')): ?>
@@ -41,6 +41,7 @@ $title = !empty($pageTitle) ? $pageTitle . ' | ' . s('site_name') : s('meta_titl
 <?php endif; ?>
 
 <header class="header" id="header">
+  <div class="scroll-progress" id="scrollProgress"></div>
   <div class="wrap header-in">
     <a href="index.php" class="brand" aria-label="<?= e(s('site_name')) ?> home">
       <?php if (s('logo')): ?><img src="<?= e(url(s('logo'))) ?>" alt="<?= e(s('site_name')) ?>"><?php else: ?><b class="brand-text"><?= e(s('site_name')) ?></b><?php endif; ?>

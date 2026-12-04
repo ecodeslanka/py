@@ -76,7 +76,7 @@ function save_upload(array $f, $kind = 'image') {
 function delete_upload($path) {
     $path = (string)$path;
     if (!str_starts_with($path, 'uploads/') || str_contains($path, '..')) return;
-    $used = (int)val('SELECT (SELECT COUNT(*) FROM project_media WHERE path = ?) + (SELECT COUNT(*) FROM settings WHERE svalue = ?) + (SELECT COUNT(*) FROM products WHERE image = ?) + (SELECT COUNT(*) FROM services WHERE image = ?)', [$path, $path, $path, $path]);
+    $used = (int)val('SELECT (SELECT COUNT(*) FROM project_media WHERE path = ?) + (SELECT COUNT(*) FROM settings WHERE svalue = ?) + (SELECT COUNT(*) FROM products WHERE image = ?) + (SELECT COUNT(*) FROM services WHERE image = ?) + (SELECT COUNT(*) FROM blocks WHERE image = ?)', [$path, $path, $path, $path, $path]);
     if ($used === 0 && is_file(ROOT . '/' . $path)) @unlink(ROOT . '/' . $path);
 }
 
@@ -183,7 +183,7 @@ function admin_header($title, $active = '') {
 <title><?= e($title) ?> – Admin | <?= e(s('site_name')) ?></title>
 <link rel="icon" href="<?= e(url(s('favicon'), '../')) ?>">
 <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="assets/admin.css?v=3">
+<link rel="stylesheet" href="assets/admin.css?v=5">
 </head><body class="admin">
 <aside class="side" id="side">
   <a class="side-brand" href="index.php"><?php if (s('logo_light')): ?><img src="<?= e(url(s('logo_light'), '../')) ?>" alt="<?= e(s('site_name')) ?>"><?php else: ?><span style="color:#fff;font-weight:700"><?= e(s('site_name')) ?></span><?php endif; ?></a>

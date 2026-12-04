@@ -67,6 +67,13 @@ $SETTINGS_SCHEMA = [
 
 $CONTENT_SCHEMA = [
     'home' => ['title' => 'Home Page', 'icon' => 'fa-solid fa-house', 'fields' => [
+        'home.hero_style'   => ['Hero style', 'select', 'animated', 'Animated = full-screen slideshow with the self-drawing container. Classic = the simple version.', 'options' => ['animated' => 'Animated (slideshow + line-drawn container)', 'classic' => 'Classic (two photos)']],
+        'home.hero_words'   => ['Rotating words after "Built for" (one per line)', 'lines', "Site Offices\nContainer Cafés\nContainer Homes\nTourism Villas\nShops & Kiosks\nSecurity Cabins"],
+        'home.hero_words_label' => ['Text before the rotating words', 'text', 'Built for'],
+        'home.slide_seconds'=> ['Seconds per slide', 'number', '6'],
+        'home.show_line_art'=> ['Show self-drawing container lines in the hero', 'toggle', '1'],
+        'home.show_marquee' => ['Show moving keyword strip under the hero', 'toggle', '1'],
+        'home.marquee'      => ['Moving strip words (one per line)', 'lines', "Container Offices\nCafés & Restaurants\nContainer Homes\nTourism Villas\nSite Offices\nShops & Kiosks\nSecurity Cabins\nIsland-wide Delivery"],
         'home.hero_eyebrow' => ['Hero small label', 'text', 'Container Conversion · Fabrication · Modern Spaces'],
         'home.hero_title'   => ['Hero title', 'text', 'Building the future with **smart container** solutions', 'Wrap words in **double stars** to highlight them in colour'],
         'home.hero_text'    => ['Hero text', 'textarea', 'From site offices and cafés to container homes and tourism villas — Hasthi Containers turns steel shipping containers into modern, affordable spaces, delivered and installed anywhere in Sri Lanka.'],
@@ -110,6 +117,8 @@ $CONTENT_SCHEMA = [
         'home.show_steps'   => ['Show How It Works section', 'toggle', '1'],
         'home.steps_eyebrow'=> ['How it works – small label', 'text', 'How It Works'],
         'home.steps_title'  => ['How it works – title', 'text', 'From idea to installation in 4 steps'],
+        'home.steps_animated' => ['Animated "build" style (container builds as visitors scroll)', 'toggle', '1'],
+        'home.steps_text'   => ['How it works – text (animated style)', 'text', 'Watch your container take shape — from a bare steel box to a finished space.'],
         'home.show_work'    => ['Show Our Work section', 'toggle', '1'],
         'home.work_eyebrow' => ['Our work – small label', 'text', 'Projects & Inspiration'],
         'home.work_title'   => ['Our work – title', 'text', 'See what containers can become'],

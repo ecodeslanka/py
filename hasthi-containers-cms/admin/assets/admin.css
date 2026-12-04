@@ -1,7 +1,7 @@
 /* Hasthi CMS – admin panel */
 :root{--p:#8B5A2B;--p-d:#6B4220;--p-l:#F5EDE5;--o:#F28B1E;--o-l:#FEF3E7;--ink:#2B1B12;--ink2:#4A3A30;--mut:#7A6A5E;--line:#EADFD4;--bg:#F7F2EC;--side:#2B1B12;--red:#DC2626;--green:#16A34A;--r:14px}
 *{box-sizing:border-box}
-body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;color:var(--ink2);background:var(--bg);line-height:1.5}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;font-size:15px;color:var(--ink2);background:var(--bg);line-height:1.5}
 a{color:var(--p);text-decoration:none}
 h1,h2,h3{color:var(--ink);margin:0}
 code{background:#F3ECE4;padding:1px 6px;border-radius:5px;font-size:.85em}

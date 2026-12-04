@@ -41,6 +41,16 @@ function val($sql, array $p = []) { $v = q($sql, $p)->fetchColumn(); return $v =
 $SET = schema_defaults();
 foreach (rows('SELECT skey, svalue FROM settings') as $r) $SET[$r['skey']] = $r['svalue'];
 
+/* One-time upgrades for sites installed with an older version */
+if ((int)($SET['db_version'] ?? 1) < 2) {
+    try { db()->exec("ALTER TABLE blocks ADD COLUMN image VARCHAR(500) NOT NULL DEFAULT '' AFTER icon"); } catch (PDOException $ex) { /* already there */ }
+    if (!(int)db()->query("SELECT COUNT(*) FROM blocks WHERE grp = 'slides'")->fetchColumn()) {
+        require_once __DIR__ . '/seed-slides.php';
+    }
+    db()->prepare("INSERT INTO settings (skey, svalue) VALUES ('db_version', '2') ON DUPLICATE KEY UPDATE svalue = '2'")->execute();
+    $SET['db_version'] = '2';
+}
+
 function s($key, $default = '') { global $SET; return isset($SET[$key]) && $SET[$key] !== null ? $SET[$key] : $default; }
 function on($key) { return s($key) === '1'; }
 function save_setting($key, $value) {

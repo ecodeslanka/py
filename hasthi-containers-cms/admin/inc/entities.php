@@ -60,6 +60,16 @@ $ENTITIES = [
             'slug'        => ['Web address name (optional)', 'text', '', 'Used in the link: product.php?id=this-name. Leave empty to create it from the name.'],
         ],
     ],
+    'slides' => [
+        'table' => 'blocks', 'grp' => 'slides', 'title' => 'Home Slideshow', 'single' => 'Slide', 'icon' => 'fa-solid fa-panorama', 'nav' => true,
+        'list' => ['image', 'title', 'text'],
+        'intro' => 'Big moving pictures at the top of the home page. Use wide photos (at least 1600px wide). Drag to change the order.',
+        'fields' => [
+            'image' => ['Photo', 'image', '', 'Wide landscape photo works best', 'required' => true],
+            'title' => ['Caption title (optional)', 'text', ''],
+            'text'  => ['Caption text (optional)', 'text', ''],
+        ],
+    ],
     'stats' => [
         'table' => 'blocks', 'grp' => 'stats', 'title' => 'Numbers / Stats', 'single' => 'Stat', 'icon' => 'fa-solid fa-chart-simple', 'nav' => true,
         'list' => ['value', 'suffix', 'title'], 'intro' => 'Numbers bar under the home page hero.',

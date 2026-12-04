@@ -1,10 +1,68 @@
 <?php
 $pageTitle = '';
 include 'includes/header.php';
+require_once 'includes/container-art.php';
 $products = all_products();
 ?>
 
 <!-- HERO -->
+<?php $slides = blocks('slides'); if (s('home.hero_style') !== 'classic' && $slides): $words = lines(s('home.hero_words')); ?>
+<section class="hx" data-interval="<?= max(3, (int)s('home.slide_seconds', '6')) * 1000 ?>">
+  <div class="hx-slides">
+    <?php foreach ($slides as $i => $sl): ?>
+      <div class="hx-slide<?= $i === 0 ? ' on' : '' ?>"><img src="<?= e(url($sl['image'])) ?>" alt="<?= e($sl['title']) ?>"<?= $i ? ' loading="lazy"' : ' fetchpriority="high"' ?>></div>
+    <?php endforeach; ?>
+  </div>
+  <div class="hx-shade"></div>
+  <div class="hx-grid" aria-hidden="true"></div>
+  <div class="wrap hx-in">
+    <div class="hx-copy">
+      <?php if (s('home.hero_eyebrow')): ?><span class="hx-eyebrow"><i class="dot"></i><?= e(s('home.hero_eyebrow')) ?></span><?php endif; ?>
+      <h1 class="hx-title"><?= anim_title(s('home.hero_title')) ?></h1>
+      <?php if ($words): ?>
+      <p class="hx-rot"><?= e(s('home.hero_words_label')) ?>
+        <span class="rot"><?php foreach ($words as $i => $w): ?><span class="<?= $i === 0 ? 'on' : '' ?>"><?= e($w) ?></span><?php endforeach; ?></span>
+      </p>
+      <?php endif; ?>
+      <p class="hx-lead"><?= e(s('home.hero_text')) ?></p>
+      <div class="hero-btns hx-btns">
+        <?php if (s('home.hero_btn1')): ?><a href="<?= e(link_url(s('home.hero_btn1_link'))) ?>" class="btn btn-orange btn-shine"><?= e(s('home.hero_btn1')) ?> <?= fa('arrow') ?></a><?php endif; ?>
+        <?php if (s('home.hero_btn2')): ?><a href="<?= e(link_url(s('home.hero_btn2_link'))) ?>" class="btn btn-glass"><?= e(s('home.hero_btn2')) ?></a><?php endif; ?>
+      </div>
+      <div class="hx-pills">
+        <?php foreach (lines(s('home.hero_pills')) as $pill): ?><span><?= fa('fa-regular fa-circle-check') ?> <?= e($pill) ?></span><?php endforeach; ?>
+      </div>
+    </div>
+    <?php if (on('home.show_line_art')): ?>
+    <div class="hx-art">
+      <div class="hx-art-card">
+        <div class="hx-art-head"><span><i></i><i></i><i></i></span><b>Building your container…</b></div>
+        <?= container_art('auto', 'hero-art') ?>
+        <?php if (s('home.badge1_num')): ?><div class="hx-badge b1"><span class="dot o"><?= fa('tools') ?></span><div><b><?= e(s('home.badge1_num')) ?></b><small><?= e(s('home.badge1_text')) ?></small></div></div><?php endif; ?>
+        <?php if (s('home.badge2_num')): ?><div class="hx-badge b2"><span class="dot b"><?= fa('truck') ?></span><div><b><?= e(s('home.badge2_num')) ?></b><small><?= e(s('home.badge2_text')) ?></small></div></div><?php endif; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+  </div>
+  <div class="wrap hx-foot">
+    <div class="hx-cap"><?php foreach ($slides as $i => $sl): ?><div class="<?= $i === 0 ? 'on' : '' ?>"><b><?= e($sl['title']) ?></b><?php if ($sl['text']): ?><small><?= e($sl['text']) ?></small><?php endif; ?></div><?php endforeach; ?></div>
+    <?php if (count($slides) > 1): ?>
+    <div class="hx-nav">
+      <button class="hx-prev" aria-label="Previous slide"><i class="fa-solid fa-arrow-left"></i></button>
+      <div class="hx-dots"><?php foreach ($slides as $i => $sl): ?><button class="<?= $i === 0 ? 'on' : '' ?>" aria-label="Slide <?= $i + 1 ?>"><span></span></button><?php endforeach; ?></div>
+      <button class="hx-next" aria-label="Next slide"><i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+    <?php endif; ?>
+  </div>
+  <a href="#after-hero" class="scroll-cue" aria-label="Scroll down"><span></span></a>
+</section>
+<?php if (on('home.show_marquee') && ($mq = lines(s('home.marquee')))): ?>
+<div class="marquee" aria-hidden="true"><div class="mq-track">
+  <?php for ($r = 0; $r < 2; $r++): foreach ($mq as $m): ?><span><?= e($m) ?></span><i class="fa-solid fa-cube"></i><?php endforeach; endfor; ?>
+</div></div>
+<?php endif; ?>
+<div id="after-hero"></div>
+<?php else: ?>
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="reveal">
@@ -27,11 +85,12 @@ $products = all_products();
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <?php $stats = blocks('stats'); if (on('home.show_stats') && $stats): ?>
 <section class="stats">
   <div class="wrap">
-    <div class="stats-grid reveal" style="grid-template-columns:repeat(<?= min(4, count($stats)) ?>,1fr)">
+    <div class="stats-grid reveal" style="--cols:<?= min(4, count($stats)) ?>">
       <?php foreach ($stats as $st): $num = preg_replace('/[^\d]/', '', $st['value']); ?>
       <div class="stat"><b <?= $num !== '' && $num === $st['value'] ? 'data-count="' . e($num) . '" data-suffix="' . e($st['suffix']) . '"' : '' ?>><?= e($st['value'] . $st['suffix']) ?></b><span><?= e($st['title']) ?></span></div>
       <?php endforeach; ?>
@@ -125,15 +184,34 @@ $products = all_products();
 </section>
 <?php endif; ?>
 
-<?php if (on('home.show_steps')): ?>
+<?php $steps = blocks('steps'); if (on('home.show_steps') && $steps): ?>
+<?php if (on('home.steps_animated')): ?>
+<section class="section build" id="build">
+  <div class="wrap">
+    <?php sec_head(s('home.steps_eyebrow'), s('home.steps_title'), s('home.steps_text')); ?>
+    <div class="build-grid">
+      <div class="build-art"><div class="build-art-in"><?= container_art('stage', 'build-svg') ?><div class="build-label"><span class="bl-n">01</span> <span class="bl-t"><?= e($steps[0]['title']) ?></span></div></div></div>
+      <ol class="build-steps">
+        <?php foreach ($steps as $i => $b): ?>
+        <li class="bstep" data-stage="<?= min(4, $i + 1) ?>" data-n="<?= str_pad($i + 1, 2, '0', STR_PAD_LEFT) ?>">
+          <span class="bnum"><?= str_pad($i + 1, 2, '0', STR_PAD_LEFT) ?></span>
+          <div><h3><?= e($b['title']) ?></h3><p><?= e($b['text']) ?></p></div>
+        </li>
+        <?php endforeach; ?>
+      </ol>
+    </div>
+  </div>
+</section>
+<?php else: ?>
 <section class="section alt">
   <div class="wrap">
     <?php sec_head(s('home.steps_eyebrow'), s('home.steps_title')); ?>
     <div class="steps">
-      <?php foreach (blocks('steps') as $b): ?><div class="step reveal"><h3><?= e($b['title']) ?></h3><p><?= e($b['text']) ?></p></div><?php endforeach; ?>
+      <?php foreach ($steps as $b): ?><div class="step reveal"><h3><?= e($b['title']) ?></h3><p><?= e($b['text']) ?></p></div><?php endforeach; ?>
     </div>
   </div>
 </section>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php

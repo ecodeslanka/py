@@ -13,7 +13,7 @@ if (post_guard()) {
 }
 
 $links = [
-    'home' => ['index.php', [['stats', 'Numbers / Stats'], ['services', 'Services'], ['products', 'Products'], ['strengths', 'Strengths'], ['audiences', 'Who We Serve'], ['steps', 'Steps']]],
+    'home' => ['index.php', [['slides', 'Slideshow'], ['stats', 'Numbers / Stats'], ['services', 'Services'], ['products', 'Products'], ['strengths', 'Strengths'], ['audiences', 'Who We Serve'], ['steps', 'Steps']]],
     'about' => ['about.php', [['benefits', 'Benefits'], ['strengths', 'Strengths']]],
     'services' => ['services.php', [['services', 'Services'], ['applications', 'Applications']]],
     'products' => ['products.php', [['products', 'Products']]],

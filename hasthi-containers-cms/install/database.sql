@@ -31,7 +31,7 @@ CREATE TABLE `admins` (
 
 /*!40000 ALTER TABLE `admins` DISABLE KEYS */;
 INSERT INTO `admins` VALUES
-(1,'admin','$2y$10$8XwtCp5RK3sRmsz/BXbGpOHSoxdfYD/RaHnQ8spx8CR8tUrkCH.hi','Administrator',NULL,'2026-12-04 10:08:58');
+(1,'admin','$2y$10$gqkKJ4H43OIjhVm1e19rTO620EyhyQcCFiPxv57/WU67RaAdT.a9C','Administrator',NULL,'2026-12-04 11:36:17');
 /*!40000 ALTER TABLE `admins` ENABLE KEYS */;
 DROP TABLE IF EXISTS `blocks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -40,6 +40,7 @@ CREATE TABLE `blocks` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `grp` varchar(40) NOT NULL,
   `icon` varchar(80) NOT NULL DEFAULT '',
+  `image` varchar(500) NOT NULL DEFAULT '',
   `title` varchar(255) NOT NULL DEFAULT '',
   `text` text DEFAULT NULL,
   `value` varchar(60) NOT NULL DEFAULT '',
@@ -48,49 +49,54 @@ CREATE TABLE `blocks` (
   `active` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   KEY `grp` (`grp`)
-) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `blocks` DISABLE KEYS */;
 INSERT INTO `blocks` VALUES
-(1,'stats','','Years of experience','','13','+',1,1),
-(2,'stats','','Workforce managed','','250','+',2,1),
-(3,'stats','','Container solutions','','6','',3,1),
-(4,'stats','','Districts we deliver to','','25','',4,1),
-(5,'strengths','fa-regular fa-clock','13+ Years Industrial Experience','Over a decade in industrial and fabrication work behind every unit we build.','','',1,1),
-(6,'strengths','fa-solid fa-shield-halved','Strong Project Handling','Clear timelines, regular updates and one team responsible from drawing to handover.','','',2,1),
-(7,'strengths','fa-solid fa-users','250+ Workforce Management','Experience leading large teams means we can handle big, multi-unit projects.','','',3,1),
-(8,'strengths','fa-solid fa-screwdriver-wrench','Practical Engineering Knowledge','Structural cutting, reinforcement, insulation and ventilation done the right way.','','',4,1),
-(9,'strengths','fa-solid fa-coins','Low-Cost Custom Solutions','Smart designs that cut construction cost without cutting quality.','','',5,1),
-(10,'strengths','fa-regular fa-circle-check','Proven Completed Projects','Real units in use by businesses, sites and homeowners around the island.','','',6,1),
-(11,'audiences','','Construction Companies','Site offices, stores and labour accommodation.','','',1,1),
-(12,'audiences','','Tourism & Hospitality Investors','Eco villas, cabanas and boutique stays.','','',2,1),
-(13,'audiences','','Landowners for Tourism Projects','Turn idle land into income-earning villas.','','',3,1),
-(14,'audiences','','Small Business Owners','Cafés, shops and kiosks at a low start-up cost.','','',4,1),
-(15,'audiences','','Industrial & Factory Projects','Guard rooms, offices and utility units.','','',5,1),
-(16,'audiences','','Event Organizers','Pop-up bars, ticket booths and VIP lounges.','','',6,1),
-(17,'steps','','Consult','Call or WhatsApp us with your idea, site location and budget.','','',1,1),
-(18,'steps','','Design & Quote','We prepare a layout and a clear, itemised quotation.','','',2,1),
-(19,'steps','','Fabricate','Your unit is cut, reinforced, insulated and finished in our workshop.','','',3,1),
-(20,'steps','','Deliver & Install','We transport, crane-lift and set it up on your site, ready to use.','','',4,1),
-(21,'benefits','fa-regular fa-clock','Faster','Most units are built in our workshop while your site is prepared, so they’re ready much sooner than a conventional build.','','',1,1),
-(22,'benefits','fa-solid fa-coins','Lower Cost','Less masonry, less labour on site and fewer delays mean real savings on your project.','','',2,1),
-(23,'benefits','fa-solid fa-truck','Relocatable','Move your office, café or cabin to a new site when your project or business changes.','','',3,1),
-(24,'benefits','fa-solid fa-leaf','Eco-Friendly','Upcycling containers reduces waste and the need for new building materials.','','',4,1),
-(25,'applications','fa-solid fa-briefcase','Offices','Corporate, sales and site offices with A/C provision and modern finishes.','','',1,1),
-(26,'applications','fa-solid fa-mug-hot','Cafés & Restaurants','Serving hatches, counters, plumbing and rooftop seating.','','',2,1),
-(27,'applications','fa-solid fa-house','Container Homes','One- or two-bedroom homes with kitchen and bathroom.','','',3,1),
-(28,'applications','fa-solid fa-helmet-safety','Site Offices','Durable, relocatable units for construction projects.','','',4,1),
-(29,'applications','fa-solid fa-store','Shops & Kiosks','Retail pods, mobile shops and pop-up stores.','','',5,1),
-(30,'applications','fa-solid fa-umbrella-beach','Tourism Villas','Eco cabanas and boutique stays with decks and glass fronts.','','',6,1),
-(31,'faqs','','How long does it take to build a container unit?','Most standard models take about 2–4 weeks from confirmed order, depending on size, finishes and workshop schedule. Custom and multi-unit projects are planned with you individually.','','',1,1),
-(32,'faqs','','Do container buildings get too hot?','Not when they are built correctly. We insulate walls and ceilings, add ventilation and can provide A/C provision, roof shading and reflective paint to keep interiors comfortable in Sri Lanka’s climate.','','',2,1),
-(33,'faqs','','Do you deliver outside Colombo and Gampaha?','Yes. We deliver island-wide and provide crane handling and site installation support. Transport cost depends on distance and site access.','','',3,1),
-(34,'faqs','','Can I rent instead of buying?','Yes. Office containers are available for rent — ideal for construction projects and short-term needs. Converted units are also available for sale.','','',4,1),
-(35,'faqs','','What foundation do I need?','Usually a simple level base such as concrete pads or plinths is enough. We will advise you on what suits your land before delivery.','','',5,1),
-(36,'faqs','','Can you customise the standard models?','Absolutely. Every model can be changed — size, layout, windows, colours, washrooms, kitchen, electrical and plumbing.','','',6,1),
-(37,'faqs','','Do I need approval from the local council?','Requirements vary by area and use. For permanent homes or commercial buildings, check with your local authority. We can provide drawings to support your application.','','',7,1),
-(38,'faqs','','How do I get a price?','Use our Request a Quote form, call or WhatsApp 077 274 4742. Share the model, location and any special needs, and we will send an itemised quotation.','','',8,1);
+(1,'stats','','','Years of experience','','13','+',1,1),
+(2,'stats','','','Workforce managed','','250','+',2,1),
+(3,'stats','','','Container solutions','','6','',3,1),
+(4,'stats','','','Districts we deliver to','','25','',4,1),
+(5,'strengths','fa-regular fa-clock','','13+ Years Industrial Experience','Over a decade in industrial and fabrication work behind every unit we build.','','',1,1),
+(6,'strengths','fa-solid fa-shield-halved','','Strong Project Handling','Clear timelines, regular updates and one team responsible from drawing to handover.','','',2,1),
+(7,'strengths','fa-solid fa-users','','250+ Workforce Management','Experience leading large teams means we can handle big, multi-unit projects.','','',3,1),
+(8,'strengths','fa-solid fa-screwdriver-wrench','','Practical Engineering Knowledge','Structural cutting, reinforcement, insulation and ventilation done the right way.','','',4,1),
+(9,'strengths','fa-solid fa-coins','','Low-Cost Custom Solutions','Smart designs that cut construction cost without cutting quality.','','',5,1),
+(10,'strengths','fa-regular fa-circle-check','','Proven Completed Projects','Real units in use by businesses, sites and homeowners around the island.','','',6,1),
+(11,'audiences','','','Construction Companies','Site offices, stores and labour accommodation.','','',1,1),
+(12,'audiences','','','Tourism & Hospitality Investors','Eco villas, cabanas and boutique stays.','','',2,1),
+(13,'audiences','','','Landowners for Tourism Projects','Turn idle land into income-earning villas.','','',3,1),
+(14,'audiences','','','Small Business Owners','Cafés, shops and kiosks at a low start-up cost.','','',4,1),
+(15,'audiences','','','Industrial & Factory Projects','Guard rooms, offices and utility units.','','',5,1),
+(16,'audiences','','','Event Organizers','Pop-up bars, ticket booths and VIP lounges.','','',6,1),
+(17,'steps','','','Consult','Call or WhatsApp us with your idea, site location and budget.','','',1,1),
+(18,'steps','','','Design & Quote','We prepare a layout and a clear, itemised quotation.','','',2,1),
+(19,'steps','','','Fabricate','Your unit is cut, reinforced, insulated and finished in our workshop.','','',3,1),
+(20,'steps','','','Deliver & Install','We transport, crane-lift and set it up on your site, ready to use.','','',4,1),
+(21,'benefits','fa-regular fa-clock','','Faster','Most units are built in our workshop while your site is prepared, so they’re ready much sooner than a conventional build.','','',1,1),
+(22,'benefits','fa-solid fa-coins','','Lower Cost','Less masonry, less labour on site and fewer delays mean real savings on your project.','','',2,1),
+(23,'benefits','fa-solid fa-truck','','Relocatable','Move your office, café or cabin to a new site when your project or business changes.','','',3,1),
+(24,'benefits','fa-solid fa-leaf','','Eco-Friendly','Upcycling containers reduces waste and the need for new building materials.','','',4,1),
+(25,'applications','fa-solid fa-briefcase','','Offices','Corporate, sales and site offices with A/C provision and modern finishes.','','',1,1),
+(26,'applications','fa-solid fa-mug-hot','','Cafés & Restaurants','Serving hatches, counters, plumbing and rooftop seating.','','',2,1),
+(27,'applications','fa-solid fa-house','','Container Homes','One- or two-bedroom homes with kitchen and bathroom.','','',3,1),
+(28,'applications','fa-solid fa-helmet-safety','','Site Offices','Durable, relocatable units for construction projects.','','',4,1),
+(29,'applications','fa-solid fa-store','','Shops & Kiosks','Retail pods, mobile shops and pop-up stores.','','',5,1),
+(30,'applications','fa-solid fa-umbrella-beach','','Tourism Villas','Eco cabanas and boutique stays with decks and glass fronts.','','',6,1),
+(31,'faqs','','','How long does it take to build a container unit?','Most standard models take about 2–4 weeks from confirmed order, depending on size, finishes and workshop schedule. Custom and multi-unit projects are planned with you individually.','','',1,1),
+(32,'faqs','','','Do container buildings get too hot?','Not when they are built correctly. We insulate walls and ceilings, add ventilation and can provide A/C provision, roof shading and reflective paint to keep interiors comfortable in Sri Lanka’s climate.','','',2,1),
+(33,'faqs','','','Do you deliver outside Colombo and Gampaha?','Yes. We deliver island-wide and provide crane handling and site installation support. Transport cost depends on distance and site access.','','',3,1),
+(34,'faqs','','','Can I rent instead of buying?','Yes. Office containers are available for rent — ideal for construction projects and short-term needs. Converted units are also available for sale.','','',4,1),
+(35,'faqs','','','What foundation do I need?','Usually a simple level base such as concrete pads or plinths is enough. We will advise you on what suits your land before delivery.','','',5,1),
+(36,'faqs','','','Can you customise the standard models?','Absolutely. Every model can be changed — size, layout, windows, colours, washrooms, kitchen, electrical and plumbing.','','',6,1),
+(37,'faqs','','','Do I need approval from the local council?','Requirements vary by area and use. For permanent homes or commercial buildings, check with your local authority. We can provide drawings to support your application.','','',7,1),
+(38,'faqs','','','How do I get a price?','Use our Request a Quote form, call or WhatsApp 077 274 4742. Share the model, location and any special needs, and we will send an itemised quotation.','','',8,1),
+(39,'slides','','assets/img/stack-colour.jpg','Two-storey container villa','Stacked design with full glass frontage','','',1,1),
+(40,'slides','','assets/img/container-cafe.jpg','Container café','Two levels with a rooftop pergola','','',2,1),
+(41,'slides','','assets/img/container-home-black.jpg','40ft container home','Black finish with timber deck','','',3,1),
+(42,'slides','','assets/img/multi-storey.jpg','Multi-storey office','Stacked modular building','','',4,1),
+(43,'slides','','assets/img/green-home.jpg','Garden container home','Spiral stair and roof access','','',5,1);
 /*!40000 ALTER TABLE `blocks` ENABLE KEYS */;
 DROP TABLE IF EXISTS `categories`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -207,13 +213,13 @@ CREATE TABLE `project_media` (
 
 /*!40000 ALTER TABLE `project_media` DISABLE KEYS */;
 INSERT INTO `project_media` VALUES
-(1,1,'image','assets/img/container-cafe.jpg','',1,'2026-12-04 10:08:58'),
-(2,2,'image','assets/img/stack-colour.jpg','',1,'2026-12-04 10:08:58'),
-(3,3,'image','assets/img/container-home-black.jpg','',1,'2026-12-04 10:08:58'),
-(4,4,'image','assets/img/multi-storey.jpg','',1,'2026-12-04 10:08:58'),
-(5,5,'image','assets/img/green-home.jpg','',1,'2026-12-04 10:08:58'),
-(6,6,'image','assets/img/garden-units.jpg','',1,'2026-12-04 10:08:58'),
-(7,7,'image','assets/img/container-yard.jpg','',1,'2026-12-04 10:08:58');
+(1,1,'image','assets/img/container-cafe.jpg','',1,'2026-12-04 11:36:17'),
+(2,2,'image','assets/img/stack-colour.jpg','',1,'2026-12-04 11:36:17'),
+(3,3,'image','assets/img/container-home-black.jpg','',1,'2026-12-04 11:36:17'),
+(4,4,'image','assets/img/multi-storey.jpg','',1,'2026-12-04 11:36:17'),
+(5,5,'image','assets/img/green-home.jpg','',1,'2026-12-04 11:36:17'),
+(6,6,'image','assets/img/garden-units.jpg','',1,'2026-12-04 11:36:17'),
+(7,7,'image','assets/img/container-yard.jpg','',1,'2026-12-04 11:36:17');
 /*!40000 ALTER TABLE `project_media` ENABLE KEYS */;
 DROP TABLE IF EXISTS `projects`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -236,13 +242,13 @@ CREATE TABLE `projects` (
 
 /*!40000 ALTER TABLE `projects` DISABLE KEYS */;
 INSERT INTO `projects` VALUES
-(1,2,'Container Café','','Two-level café with rooftop pergola',NULL,1,1,1,'2026-12-04 10:08:58'),
-(2,1,'Colourful Villa Concept','','Stacked 2-storey container home',NULL,1,2,1,'2026-12-04 10:08:58'),
-(3,1,'40ft Container Home','','Black finish with timber deck',NULL,1,3,1,'2026-12-04 10:08:58'),
-(4,3,'Multi-storey Office','','Stacked modular building',NULL,1,4,1,'2026-12-04 10:08:58'),
-(5,1,'Garden Container Home','','Spiral stair & roof access',NULL,1,5,1,'2026-12-04 10:08:58'),
-(6,2,'Garden Units','','Leisure & tourism cabins',NULL,1,6,1,'2026-12-04 10:08:58'),
-(7,4,'Container Sourcing','','',NULL,1,7,1,'2026-12-04 10:08:58');
+(1,2,'Container Café','','Two-level café with rooftop pergola',NULL,1,1,1,'2026-12-04 11:36:17'),
+(2,1,'Colourful Villa Concept','','Stacked 2-storey container home',NULL,1,2,1,'2026-12-04 11:36:17'),
+(3,1,'40ft Container Home','','Black finish with timber deck',NULL,1,3,1,'2026-12-04 11:36:17'),
+(4,3,'Multi-storey Office','','Stacked modular building',NULL,1,4,1,'2026-12-04 11:36:17'),
+(5,1,'Garden Container Home','','Spiral stair & roof access',NULL,1,5,1,'2026-12-04 11:36:17'),
+(6,2,'Garden Units','','Leisure & tourism cabins',NULL,1,6,1,'2026-12-04 11:36:17'),
+(7,4,'Container Sourcing','','',NULL,1,7,1,'2026-12-04 11:36:17');
 /*!40000 ALTER TABLE `projects` ENABLE KEYS */;
 DROP TABLE IF EXISTS `services`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -317,6 +323,7 @@ INSERT INTO `settings` VALUES
 ('cta_btn2','WhatsApp Us'),
 ('cta_text','Tell us what you need — office, café, home or villa — and get a free quotation within 24 hours.'),
 ('cta_title','Let’s build together.'),
+('db_version','2'),
 ('email','hasthicontainers@gmail.com'),
 ('faq.banner_image','assets/img/garden-units.jpg'),
 ('faq.banner_text','Quick answers about building, renting and installing container spaces.'),
@@ -352,9 +359,13 @@ INSERT INTO `settings` VALUES
 ('home.hero_eyebrow','Container Conversion · Fabrication · Modern Spaces'),
 ('home.hero_image','assets/img/stack-colour.jpg'),
 ('home.hero_pills','Affordable\nDurable\nEco-Friendly\nCustomizable'),
+('home.hero_style','animated'),
 ('home.hero_text','From site offices and cafés to container homes and tourism villas — Hasthi Containers turns steel shipping containers into modern, affordable spaces, delivered and installed anywhere in Sri Lanka.'),
 ('home.hero_thumb','assets/img/container-cafe.jpg'),
 ('home.hero_title','Building the future with **smart container** solutions'),
+('home.hero_words','Site Offices\nContainer Cafés\nContainer Homes\nTourism Villas\nShops & Kiosks\nSecurity Cabins'),
+('home.hero_words_label','Built for'),
+('home.marquee','Container Offices\nCafés & Restaurants\nContainer Homes\nTourism Villas\nSite Offices\nShops & Kiosks\nSecurity Cabins\nIsland-wide Delivery'),
 ('home.products_eyebrow','Our Products'),
 ('home.products_text','Ready-made designs you can order as they are, or customise to suit your site and budget.'),
 ('home.products_title','Standard models — choose faster and easier'),
@@ -363,13 +374,18 @@ INSERT INTO `settings` VALUES
 ('home.services_title','Complete container solutions, start to finish'),
 ('home.show_about','1'),
 ('home.show_audience','1'),
+('home.show_line_art','1'),
+('home.show_marquee','1'),
 ('home.show_products','1'),
 ('home.show_services','1'),
 ('home.show_stats','1'),
 ('home.show_steps','1'),
 ('home.show_why','1'),
 ('home.show_work','1'),
+('home.slide_seconds','6'),
+('home.steps_animated','1'),
 ('home.steps_eyebrow','How It Works'),
+('home.steps_text','Watch your container take shape — from a bare steel box to a finished space.'),
 ('home.steps_title','From idea to installation in 4 steps'),
 ('home.why_eyebrow','Our Strengths'),
 ('home.why_quote','We deliver **practical results** — not just ideas.'),

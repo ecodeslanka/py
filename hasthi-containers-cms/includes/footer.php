@@ -67,6 +67,6 @@
   <div class="lb-cap"></div>
 </div>
 
-<script src="assets/js/main.js?v=2"></script>
+<script src="assets/js/main.js?v=3"></script>
 </body>
 </html>

@@ -33,6 +33,19 @@ Local test: `php -S localhost:8000` and open http://localhost:8000/install/
 
 Tip: in titles, wrap words in `**double stars**` to show them in the highlight colour.
 
+## Animated home page
+
+* **Full-screen slideshow:** add, remove and reorder the photos in **Admin → Home Slideshow**
+  (wide photos, 1600px+). Each slide can have an optional caption.
+* **Self-drawing container:** a shipping container draws itself in lines (frame → walls → window
+  & door → colour and sizes) and redraws every few seconds.
+* **Rotating words** ("Built for Offices / Cafés / Homes…"), a **moving keyword strip**, and a
+  **build section** where the container builds itself as visitors scroll through the steps.
+* Turn each part on or off and edit its text in **Admin → Page Content → Home Page**
+  (Hero style: Animated or Classic, seconds per slide, rotating words, strip words…).
+* Font: Apple's San Francisco on Apple devices, Inter (very similar) everywhere else.
+* Visitors who turn on "reduce motion" in their phone/computer settings see everything without animation.
+
 ## Our Work: photos and videos
 
 * **Add New Project** → enter a title. The category, location and description are **optional**.
