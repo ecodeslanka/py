@@ -31,7 +31,7 @@ CREATE TABLE `admins` (
 
 /*!40000 ALTER TABLE `admins` DISABLE KEYS */;
 INSERT INTO `admins` VALUES
-(1,'admin','$2y$10$8XwtCp5RK3sRmsz/BXbGpOHSoxdfYD/RaHnQ8spx8CR8tUrkCH.hi','Administrator',NULL,'2026-12-04 10:08:58');
+(1,'admin','$2y$10$7peRXBp5Z27TuWFq8pEuQuR9LZXpPLRpS2G1apuQwVsfyBkMS78IW','Administrator',NULL,'2026-12-04 10:15:21');
 /*!40000 ALTER TABLE `admins` ENABLE KEYS */;
 DROP TABLE IF EXISTS `blocks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -207,13 +207,13 @@ CREATE TABLE `project_media` (
 
 /*!40000 ALTER TABLE `project_media` DISABLE KEYS */;
 INSERT INTO `project_media` VALUES
-(1,1,'image','assets/img/container-cafe.jpg','',1,'2026-12-04 10:08:58'),
-(2,2,'image','assets/img/stack-colour.jpg','',1,'2026-12-04 10:08:58'),
-(3,3,'image','assets/img/container-home-black.jpg','',1,'2026-12-04 10:08:58'),
-(4,4,'image','assets/img/multi-storey.jpg','',1,'2026-12-04 10:08:58'),
-(5,5,'image','assets/img/green-home.jpg','',1,'2026-12-04 10:08:58'),
-(6,6,'image','assets/img/garden-units.jpg','',1,'2026-12-04 10:08:58'),
-(7,7,'image','assets/img/container-yard.jpg','',1,'2026-12-04 10:08:58');
+(1,1,'image','assets/img/container-cafe.jpg','',1,'2026-12-04 10:15:21'),
+(2,2,'image','assets/img/stack-colour.jpg','',1,'2026-12-04 10:15:21'),
+(3,3,'image','assets/img/container-home-black.jpg','',1,'2026-12-04 10:15:21'),
+(4,4,'image','assets/img/multi-storey.jpg','',1,'2026-12-04 10:15:21'),
+(5,5,'image','assets/img/green-home.jpg','',1,'2026-12-04 10:15:21'),
+(6,6,'image','assets/img/garden-units.jpg','',1,'2026-12-04 10:15:21'),
+(7,7,'image','assets/img/container-yard.jpg','',1,'2026-12-04 10:15:21');
 /*!40000 ALTER TABLE `project_media` ENABLE KEYS */;
 DROP TABLE IF EXISTS `projects`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -236,13 +236,13 @@ CREATE TABLE `projects` (
 
 /*!40000 ALTER TABLE `projects` DISABLE KEYS */;
 INSERT INTO `projects` VALUES
-(1,2,'Container Café','','Two-level café with rooftop pergola',NULL,1,1,1,'2026-12-04 10:08:58'),
-(2,1,'Colourful Villa Concept','','Stacked 2-storey container home',NULL,1,2,1,'2026-12-04 10:08:58'),
-(3,1,'40ft Container Home','','Black finish with timber deck',NULL,1,3,1,'2026-12-04 10:08:58'),
-(4,3,'Multi-storey Office','','Stacked modular building',NULL,1,4,1,'2026-12-04 10:08:58'),
-(5,1,'Garden Container Home','','Spiral stair & roof access',NULL,1,5,1,'2026-12-04 10:08:58'),
-(6,2,'Garden Units','','Leisure & tourism cabins',NULL,1,6,1,'2026-12-04 10:08:58'),
-(7,4,'Container Sourcing','','',NULL,1,7,1,'2026-12-04 10:08:58');
+(1,2,'Container Café','','Two-level café with rooftop pergola',NULL,1,1,1,'2026-12-04 10:15:21'),
+(2,1,'Colourful Villa Concept','','Stacked 2-storey container home',NULL,1,2,1,'2026-12-04 10:15:21'),
+(3,1,'40ft Container Home','','Black finish with timber deck',NULL,1,3,1,'2026-12-04 10:15:21'),
+(4,3,'Multi-storey Office','','Stacked modular building',NULL,1,4,1,'2026-12-04 10:15:21'),
+(5,1,'Garden Container Home','','Spiral stair & roof access',NULL,1,5,1,'2026-12-04 10:15:21'),
+(6,2,'Garden Units','','Leisure & tourism cabins',NULL,1,6,1,'2026-12-04 10:15:21'),
+(7,4,'Container Sourcing','','',NULL,1,7,1,'2026-12-04 10:15:21');
 /*!40000 ALTER TABLE `projects` ENABLE KEYS */;
 DROP TABLE IF EXISTS `services`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -298,6 +298,7 @@ INSERT INTO `settings` VALUES
 ('about.why_eyebrow','Our Strengths'),
 ('about.why_title','What sets us apart'),
 ('address','No. 41, Yagodamulla, Kotugoda, Sri Lanka'),
+('brown_boxes','1'),
 ('color_accent','#F28B1E'),
 ('color_accent_d','#D9700A'),
 ('color_navy','#2B1B12'),
@@ -317,6 +318,7 @@ INSERT INTO `settings` VALUES
 ('cta_btn2','WhatsApp Us'),
 ('cta_text','Tell us what you need — office, café, home or villa — and get a free quotation within 24 hours.'),
 ('cta_title','Let’s build together.'),
+('dark_header','1'),
 ('email','hasthicontainers@gmail.com'),
 ('faq.banner_image','assets/img/garden-units.jpg'),
 ('faq.banner_text','Quick answers about building, renting and installing container spaces.'),

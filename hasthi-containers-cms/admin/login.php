@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <title>Admin Login | <?= e(s('site_name')) ?></title>
 <link rel="icon" href="<?= e(url(s('favicon'), '../')) ?>">
 <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="assets/admin.css?v=3">
+<link rel="stylesheet" href="assets/admin.css?v=4">
 </head><body class="login-page">
 <form method="post" class="login-box">
   <?php if (s('logo')): ?><img src="<?= e(url(s('logo'), '../')) ?>" alt="<?= e(s('site_name')) ?>" class="login-logo"><?php endif; ?>

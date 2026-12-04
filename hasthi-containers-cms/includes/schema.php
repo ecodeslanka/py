@@ -19,6 +19,8 @@ $SETTINGS_SCHEMA = [
         'logo_height'      => ['Header logo height (pixels)', 'number', '86', 'Bigger number = bigger logo. Suggested 70–110. On phones it is shown a little smaller automatically.'],
         'footer_logo_height' => ['Footer logo height (pixels)', 'number', '110'],
         'favicon'          => ['Favicon', 'image', 'assets/img/favicon.png'],
+        'dark_header'      => ['Dark brown menu bar (uses the footer logo)', 'toggle', '1'],
+        'brown_boxes'      => ['Brown gradient boxes (cards, services, steps, FAQs…)', 'toggle', '1'],
         'show_topbar'      => ['Show top info bar', 'toggle', '1'],
         'show_wa_float'    => ['Show floating WhatsApp button', 'toggle', '1'],
     ]],
@@ -44,7 +46,7 @@ $SETTINGS_SCHEMA = [
         'color_primary_d' => ['Primary colour – dark', 'color', '#6B4220'],
         'color_accent'    => ['Accent colour (orange)', 'color', '#F28B1E'],
         'color_accent_d'  => ['Accent colour – dark', 'color', '#D9700A'],
-        'color_navy'      => ['Dark background (top bar, footer, dark sections)', 'color', '#2B1B12'],
+        'color_navy'      => ['Dark brown (menu bar, footer, dark sections)', 'color', '#2B1B12'],
     ]],
     'footer' => ['title' => 'Footer & Call-to-Action', 'icon' => 'fa-solid fa-shoe-prints', 'fields' => [
         'footer_about'   => ['Footer about text', 'textarea', 'Sri Lanka–based container conversion and fabrication company turning shipping containers into modern, durable and affordable spaces.'],
