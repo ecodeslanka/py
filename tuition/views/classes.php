@@ -1,16 +1,22 @@
 <?php
 if (is_post() && post('action') === 'delete') {
-    q('DELETE FROM classes WHERE id = ?', [(int)post('id')]);
-    flash('Class deleted.');
+    require_perm('classes.delete');
+    $c = own('classes', post('id'));
+    if ($c) {
+        $n = (int)qv('SELECT COUNT(*) FROM student_classes WHERE class_id = ?', [$c['id']]);
+        q('DELETE FROM classes WHERE id = ? AND institute_id = ?', [$c['id'], iid()]);
+        audit('delete', 'class', $c['id'], "Deleted class {$c['name']} (fee " . money($c['fee']) . ", $n enrolments removed)");
+        flash('Class deleted.');
+    }
     redirect('classes');
 }
 
 $rows = q("SELECT c.*, g.name grade, s.name subject, t.name teacher,
             (SELECT COUNT(*) FROM student_classes sc WHERE sc.class_id = c.id AND sc.active = 1) students
            FROM classes c LEFT JOIN grades g ON g.id = c.grade_id LEFT JOIN subjects s ON s.id = c.subject_id
-           LEFT JOIN teachers t ON t.id = c.teacher_id ORDER BY c.active DESC, c.name")->fetchAll();
+           LEFT JOIN teachers t ON t.id = c.teacher_id WHERE c.institute_id = ? ORDER BY c.active DESC, c.name", [iid()])->fetchAll();
 $sched = [];
-foreach (q('SELECT * FROM class_schedules ORDER BY day, start_time') as $r) $sched[$r['class_id']][] = $r;
+foreach (q('SELECT s.* FROM class_schedules s JOIN classes c ON c.id = s.class_id WHERE c.institute_id = ? ORDER BY s.day, s.start_time', [iid()]) as $r) $sched[$r['class_id']][] = $r;
 $days = day_names();
 
 function comm_text($type, $val)
@@ -23,7 +29,7 @@ layout_start('Classes', 'classes');
 ?>
 <div class="page-head">
     <div><h2>Classes</h2><p><?= count($rows) ?> classes</p></div>
-    <div class="actions"><a class="btn fab" href="<?= url('class-form') ?>"><?= icon('plus') ?><span>New class</span></a></div>
+    <div class="actions"><?php if (can('classes.create')): ?><a class="btn fab" href="<?= url('class-form') ?>"><?= icon('plus') ?><span>New class</span></a><?php endif; ?></div>
 </div>
 
 <?php if (!$rows): ?>
@@ -57,12 +63,12 @@ layout_start('Classes', 'classes');
             <?php if (empty($sched[$c['id']])): ?><div class="small muted"><?= icon('clock', 14) ?> No schedule</div><?php endif; ?>
         </div>
         <div class="flex" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
-            <a class="btn btn-sm btn-light" href="<?= url('attendance?class_id=' . $c['id']) ?>"><?= icon('check', 16) ?> Attendance</a>
-            <a class="btn btn-sm btn-ghost" href="<?= url('class-form?id=' . $c['id']) ?>"><?= icon('edit', 16) ?> Edit</a>
-            <form method="post" style="margin-left:auto" data-confirm="Delete class <?= e($c['name']) ?>? Its attendance and enrolments will also be deleted.">
+            <?php if (can('attendance.mark')): ?><a class="btn btn-sm btn-light" href="<?= url('attendance?class_id=' . $c['id']) ?>"><?= icon('check', 16) ?> Attendance</a><?php endif; ?>
+            <?php if (can('classes.edit')): ?><a class="btn btn-sm btn-ghost" href="<?= url('class-form?id=' . $c['id']) ?>"><?= icon('edit', 16) ?> Edit</a><?php endif; ?>
+            <?php if (can('classes.delete')): ?><form method="post" style="margin-left:auto" data-confirm="Delete class <?= e($c['name']) ?>? Its attendance and enrolments will also be deleted.">
                 <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $c['id'] ?>">
                 <button class="btn btn-sm btn-danger btn-icon" type="submit" aria-label="Delete"><?= icon('trash', 16) ?></button>
-            </form>
+            </form><?php endif; ?>
         </div>
     </div>
 <?php endforeach; ?>

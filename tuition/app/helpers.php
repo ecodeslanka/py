@@ -70,19 +70,6 @@ function json_out($data, int $code = 200): void
 }
 
 // ---------------------------------------------------------------- auth & csrf
-function current_user()
-{
-    return $_SESSION['user'] ?? null;
-}
-
-function require_login(bool $api = false): void
-{
-    if (current_user()) return;
-    if ($api) json_out(['ok' => false, 'error' => 'Session expired. Please log in again.'], 401);
-    $_SESSION['after_login'] = $_SERVER['REQUEST_URI'] ?? '';
-    redirect('login');
-}
-
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
@@ -179,7 +166,7 @@ function fee_type_label(string $t): string
 
 function next_student_no(): int
 {
-    return (int)qv('SELECT COALESCE(MAX(student_no), 0) + 1 FROM students');
+    return (int)qv('SELECT COALESCE(MAX(student_no), 0) + 1 FROM students WHERE institute_id = ?', [iid()]);
 }
 
 function logo_url(): string
@@ -191,7 +178,7 @@ function logo_url(): string
 function lookup_options(string $table, $selected = null): string
 {
     $out = '';
-    foreach (q("SELECT id, name FROM `$table` ORDER BY name")->fetchAll() as $r) {
+    foreach (q("SELECT id, name FROM `$table` WHERE institute_id = ? ORDER BY name", [iid()])->fetchAll() as $r) {
         $out .= '<option value="' . $r['id'] . '"' . ((string)$selected === (string)$r['id'] ? ' selected' : '') . '>' . e($r['name']) . '</option>';
     }
     return $out;
@@ -202,7 +189,7 @@ function class_options($selected = null, bool $withFee = false): string
     $out = '';
     $rows = q("SELECT c.id, c.name, c.fee, g.name grade, t.name teacher FROM classes c
                LEFT JOIN grades g ON g.id = c.grade_id LEFT JOIN teachers t ON t.id = c.teacher_id
-               WHERE c.active = 1 ORDER BY c.name")->fetchAll();
+               WHERE c.active = 1 AND c.institute_id = ? ORDER BY c.name", [iid()])->fetchAll();
     foreach ($rows as $r) {
         $label = $r['name'] . ($r['grade'] ? ' · ' . $r['grade'] : '') . ($r['teacher'] ? ' · ' . $r['teacher'] : '');
         $out .= '<option value="' . $r['id'] . '" data-fee="' . (float)$r['fee'] . '"' . ((string)$selected === (string)$r['id'] ? ' selected' : '') . '>' . e($label) . '</option>';
@@ -216,13 +203,13 @@ function find_student_by_code(string $code)
     $code = trim($code);
     if ($code === '') return null;
     if (preg_match('~[?&]t=([A-Za-z0-9]+)~', $code, $m)) {
-        $s = q1('SELECT * FROM students WHERE token = ?', [$m[1]]);
+        $s = q1('SELECT * FROM students WHERE token = ? AND institute_id = ?', [$m[1], iid()]);
         if ($s) return $s;
     }
-    $s = q1('SELECT * FROM students WHERE qr_code = ? OR custom_id = ? OR token = ? LIMIT 1', [$code, $code, $code]);
+    $s = q1('SELECT * FROM students WHERE institute_id = ? AND (qr_code = ? OR custom_id = ? OR token = ?) LIMIT 1', [iid(), $code, $code, $code]);
     if ($s) return $s;
     if (ctype_digit($code)) {
-        return q1('SELECT * FROM students WHERE student_no = ?', [(int)$code]) ?: null;
+        return q1('SELECT * FROM students WHERE student_no = ? AND institute_id = ?', [(int)$code, iid()]) ?: null;
     }
     return null;
 }
@@ -235,8 +222,9 @@ function running_classes(?int $ts = null): array
     $now = date('H:i:s', $ts);
     $before = (int)setting('grace_before', 30);
     $after = (int)setting('grace_after', 30);
+    $iid = (int)iid();
     return q("SELECT c.id, c.name, s.start_time, s.end_time, s.description, g.name grade, t.name teacher
-              FROM class_schedules s JOIN classes c ON c.id = s.class_id AND c.active = 1
+              FROM class_schedules s JOIN classes c ON c.id = s.class_id AND c.active = 1 AND c.institute_id = {$iid}
               LEFT JOIN grades g ON g.id = c.grade_id LEFT JOIN teachers t ON t.id = c.teacher_id
               WHERE s.day = ? AND SUBTIME(s.start_time, SEC_TO_TIME(?)) <= ? AND ADDTIME(s.end_time, SEC_TO_TIME(?)) >= ?
               ORDER BY s.start_time", [$day, $before * 60, $now, $after * 60, $now])->fetchAll();
@@ -249,7 +237,7 @@ function today_schedule(): array
                 (SELECT COUNT(*) FROM student_classes sc WHERE sc.class_id = c.id AND sc.active = 1) enrolled
               FROM class_schedules s JOIN classes c ON c.id = s.class_id AND c.active = 1
               LEFT JOIN grades g ON g.id = c.grade_id LEFT JOIN teachers t ON t.id = c.teacher_id
-              WHERE s.day = ? ORDER BY s.start_time", [(int)date('w')])->fetchAll();
+              WHERE s.day = ? AND c.institute_id = ? ORDER BY s.start_time", [(int)date('w'), iid()])->fetchAll();
 }
 
 function new_token(): string
@@ -264,8 +252,15 @@ function upload_image(string $field, string $prefix)
     $info = @getimagesize($_FILES[$field]['tmp_name']);
     $map = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/gif' => 'gif', 'image/webp' => 'webp'];
     if (!$info || !isset($map[$info['mime']])) throw new RuntimeException('Please upload a PNG, JPG, GIF or WEBP image.');
-    $name = $prefix . '_' . time() . '.' . $map[$info['mime']];
+    $name = $prefix . '_' . (int)iid() . '_' . time() . '.' . $map[$info['mime']];
     if (!is_dir(ROOT . '/uploads')) mkdir(ROOT . '/uploads', 0755, true);
     move_uploaded_file($_FILES[$field]['tmp_name'], ROOT . '/uploads/' . $name);
     return $name;
+}
+
+/** Fetch a row of an institute-owned table, or null. */
+function own(string $table, $id)
+{
+    if (!$id) return null;
+    return q1("SELECT * FROM `$table` WHERE id = ? AND institute_id = ?", [(int)$id, iid()]) ?: null;
 }

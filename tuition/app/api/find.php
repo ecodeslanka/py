@@ -1,8 +1,9 @@
 <?php
 // Quick attendance lookup: find a student by any id/QR, auto-mark running classes.
+require_perm(['attendance.scan', 'attendance.mark', 'students.view'], true);
 $code = (string)post('code');
 if (strpos($code, 'sid:') === 0) {
-    $s = q1('SELECT * FROM students WHERE id = ?', [(int)substr($code, 4)]);
+    $s = own('students', (int)substr($code, 4));
 } else {
     $s = find_student_by_code($code);
 }
@@ -11,7 +12,7 @@ if (!$s) json_out(['ok' => false, 'error' => 'No student found for "' . mb_strim
 $marked = [];
 $already = [];
 $notice = null;
-if (post('auto') === '1') {
+if (post('auto') === '1' && can('attendance.scan')) {
     $running = running_classes();
     $enrolled = array_map('intval', q('SELECT class_id FROM student_classes WHERE student_id = ? AND active = 1', [$s['id']])->fetchAll(PDO::FETCH_COLUMN));
     $matched = 0;

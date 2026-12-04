@@ -14,8 +14,9 @@ if (is_post()) {
     } else {
         q('UPDATE users SET name = ?, username = ? WHERE id = ?', [$name, $username, $u['id']]);
         if ($new !== '') q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $u['id']]);
-        $_SESSION['user']['name'] = $name;
-        $_SESSION['user']['username'] = $username;
+        $ch = audit_diff(['name' => $u['name'], 'username' => $u['username']], ['name' => $name, 'username' => $username], ['name' => 'Name', 'username' => 'Username']);
+        if ($new !== '') $ch[] = ['Password', '••••', 'changed'];
+        if ($ch) audit('update', 'user', $u['id'], 'Updated own account ' . $username . ': ' . changes_text($ch), $ch);
         flash('Account updated.');
     }
     redirect('account');

@@ -1,9 +1,9 @@
 <?php
 // Assign pre-printed QR cards to students quickly by scanning.
 $sid = (int)get('student_id');
-$pre = $sid ? q1('SELECT id, name, student_no, custom_id, qr_code FROM students WHERE id = ?', [$sid]) : null;
-$recent = q("SELECT id, name, student_no, custom_id, qr_code FROM students WHERE qr_code IS NOT NULL ORDER BY id DESC LIMIT 8")->fetchAll();
-$without = (int)qv('SELECT COUNT(*) FROM students WHERE qr_code IS NULL');
+$pre = $sid ? own('students', $sid) : null;
+$recent = q("SELECT id, name, student_no, custom_id, qr_code FROM students WHERE institute_id = ? AND qr_code IS NOT NULL ORDER BY id DESC LIMIT 8", [iid()])->fetchAll();
+$without = (int)qv('SELECT COUNT(*) FROM students WHERE institute_id = ? AND qr_code IS NULL', [iid()]);
 
 layout_start('Assign QR cards', 'assign-qr', ['head' => ['<script src="' . asset('vendor/html5-qrcode.min.js') . '"></script>']]);
 ?>

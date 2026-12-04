@@ -28,32 +28,46 @@ if (preg_match('~^(.*)\.php$~', $route, $m)) {
     header('Location: ' . url($clean) . ($qs ? '?' . $qs : ''), true, 301);
     exit;
 }
-if ($route === '') $route = 'dashboard';
+if ($route === '') $route = current_user() ? home_route() : 'login';
+if (strpos($route, '?') !== false) { header('Location: ' . url($route)); exit; }
 
-$public = ['login', 'card', 'install', 'manifest.webmanifest'];
+$public = ['login', 'card', 'install', 'manifest.webmanifest', 'logout'];
 
-$routes = [
-    'login'      => 'views/login.php',
-    'logout'     => 'views/logout.php',
-    'dashboard'  => 'views/dashboard.php',
-    'grades'     => 'views/lookup.php',
-    'subjects'   => 'views/lookup.php',
-    'teachers'   => 'views/lookup.php',
-    'classes'    => 'views/classes.php',
-    'class-form' => 'views/class_form.php',
-    'students'   => 'views/students.php',
-    'student-form' => 'views/student_form.php',
-    'student'    => 'views/student_view.php',
-    'card'       => 'views/card.php',
-    'assign-qr'  => 'views/assign_qr.php',
-    'attendance' => 'views/attendance.php',
-    'scan'       => 'views/scan.php',
-    'reports'    => 'views/reports.php',
-    'settings'   => 'views/settings.php',
-    'sms-log'    => 'views/sms_log.php',
-    'install'    => 'views/install.php',
-    'account'    => 'views/account.php',
-    'manifest.webmanifest' => 'views/manifest.php',
+// route => [file, permission(s) needed (null = any logged-in user), scope]
+// scope: 'inst' = needs an institute context, 'super' = super admin only, 'any'
+$R = [
+    'login'      => ['views/login.php', null, 'any'],
+    'logout'     => ['views/logout.php', null, 'any'],
+    'install'    => ['views/install.php', null, 'any'],
+    'manifest.webmanifest' => ['views/manifest.php', null, 'any'],
+    'card'       => ['views/card.php', null, 'any'],
+    'account'    => ['views/account.php', null, 'any'],
+    'audit'      => ['views/audit.php', 'audit.view', 'any'],
+    'dashboard'  => ['views/dashboard.php', 'dashboard.view', 'inst'],
+    'grades'     => ['views/lookup.php', 'grades.view', 'inst'],
+    'subjects'   => ['views/lookup.php', 'subjects.view', 'inst'],
+    'teachers'   => ['views/lookup.php', 'teachers.view', 'inst'],
+    'classes'    => ['views/classes.php', 'classes.view', 'inst'],
+    'class-form' => ['views/class_form.php', ['classes.create', 'classes.edit'], 'inst'],
+    'students'   => ['views/students.php', 'students.view', 'inst'],
+    'student-form' => ['views/student_form.php', ['students.create', 'students.edit'], 'inst'],
+    'student'    => ['views/student_view.php', 'students.view', 'inst'],
+    'assign-qr'  => ['views/assign_qr.php', 'qr.assign', 'inst'],
+    'attendance' => ['views/attendance.php', 'attendance.mark', 'inst'],
+    'scan'       => ['views/scan.php', 'attendance.scan', 'inst'],
+    'reports'    => ['views/reports.php', ['reports.overview', 'reports.attendance', 'reports.payments', 'reports.unpaid', 'reports.classes'], 'inst'],
+    'id-cards'   => ['views/id_cards.php', ['idcards.print', 'idcards.design'], 'inst'],
+    'id-cards-print' => ['views/id_cards_print.php', 'idcards.print', 'inst'],
+    'settings'   => ['views/settings.php', ['settings.institute', 'settings.fees', 'settings.sms'], 'inst'],
+    'sms-log'    => ['views/sms_log.php', 'sms.log', 'inst'],
+    'users'      => ['views/users.php', ['users.view', 'roles.manage'], 'inst'],
+    'user-form'  => ['views/user_form.php', ['users.create', 'users.edit'], 'inst'],
+    'role-form'  => ['views/role_form.php', 'roles.manage', 'inst'],
+    'super'      => ['views/super.php', null, 'super'],
+    'super-institute' => ['views/super_institute.php', null, 'super'],
+    'super-open' => ['views/super_open.php', null, 'super'],
+    'super-exit' => ['views/super_open.php', null, 'super'],
+    'super-settings' => ['views/super_settings.php', null, 'super'],
 ];
 
 if (strpos($route, 'api/') === 0) {
@@ -61,21 +75,29 @@ if (strpos($route, 'api/') === 0) {
     $file = __DIR__ . '/app/api/' . $name . '.php';
     if (!preg_match('~^[a-z\-]+$~', $name) || !is_file($file)) json_out(['ok' => false, 'error' => 'Not found'], 404);
     require_login(true);
+    if (!iid()) json_out(['ok' => false, 'error' => 'Open an institute first'], 400);
     if (is_post()) csrf_check();
-    require $file;
+    require $file; // each API file checks its own permission
     exit;
 }
 
-if (!isset($routes[$route])) {
+if (!isset($R[$route])) {
     http_response_code(404);
     layout_start('Not found', '');
-    echo '<div class="empty"><div class="empty-ico">🔍</div><h2>Page not found</h2><p><a class="btn" href="' . url('') . '">Go to dashboard</a></p></div>';
+    echo '<div class="empty"><div class="empty-ico">🔍</div><h2>Page not found</h2><p><a class="btn" href="' . url('') . '">Go home</a></p></div>';
     layout_end();
     exit;
 }
+[$file, $perm, $scope] = $R[$route];
 
-if (!in_array($route, $public, true)) require_login();
+if ($route === 'dashboard' && current_user() && !can('dashboard.view')) redirect(home_route());
+if (!in_array($route, $public, true)) {
+    require_login();
+    if ($scope === 'super' && !is_super()) deny();
+    if ($scope === 'inst' && !iid()) redirect(is_super() ? 'super' : 'login');
+    if ($perm !== null) require_perm($perm);
+}
 if (is_post() && $route !== 'login') csrf_check();
 
 define('ROUTE', $route);
-require __DIR__ . '/' . $routes[$route];
+require __DIR__ . '/' . $file;

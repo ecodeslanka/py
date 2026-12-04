@@ -1,15 +1,22 @@
 <?php
 if (is_post() && post('action') === 'delete') {
-    q('DELETE FROM students WHERE id = ?', [(int)post('id')]);
-    flash('Student deleted.');
+    require_perm('students.delete');
+    $st = own('students', post('id'));
+    if ($st) {
+        $paid = (float)qv('SELECT COALESCE(SUM(amount),0) FROM payments WHERE student_id = ?', [$st['id']]);
+        $att = (int)qv('SELECT COUNT(*) FROM attendance WHERE student_id = ?', [$st['id']]);
+        q('DELETE FROM students WHERE id = ? AND institute_id = ?', [$st['id'], iid()]);
+        audit('delete', 'student', $st['id'], "Deleted student {$st['name']} (#" . student_code($st) . ", mobile {$st['mobile']}) with $att attendance records and " . money($paid) . ' of payments');
+        flash('Student deleted.');
+    }
     redirect('students');
 }
 
 $search = get('q');
 $classId = (int)get('class_id');
 $filter = get('filter');
-$where = [];
-$params = [];
+$where = ['s.institute_id = ?'];
+$params = [iid()];
 if ($search !== '') {
     $where[] = '(s.name LIKE ? OR s.mobile LIKE ? OR s.custom_id = ? OR s.student_no = ? OR s.parent_name LIKE ?)';
     array_push($params, "%$search%", "%$search%", $search, ctype_digit($search) ? (int)$search : -1, "%$search%");
@@ -25,13 +32,13 @@ $sql = "SELECT s.*, (SELECT GROUP_CONCAT(c.name ORDER BY c.name SEPARATOR ', ') 
         s.admission_fee - (SELECT COALESCE(SUM(amount),0) FROM payments p WHERE p.student_id = s.id AND p.pay_type = 'admission') adm_balance
         FROM students s" . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY s.student_no DESC LIMIT 500';
 $rows = q($sql, $params)->fetchAll();
-$total = (int)qv('SELECT COUNT(*) FROM students');
+$total = (int)qv('SELECT COUNT(*) FROM students WHERE institute_id = ?', [iid()]);
 
 layout_start('Students', 'students');
 ?>
 <div class="page-head">
     <div><h2>Students</h2><p><?= $total ?> students registered</p></div>
-    <div class="actions"><a class="btn btn-light hide-m" href="<?= url('assign-qr') ?>"><?= icon('qr') ?> Assign QR cards</a><a class="btn fab" href="<?= url('student-form') ?>"><?= icon('plus') ?><span>New student</span></a></div>
+    <div class="actions"><?php if (can('qr.assign')): ?><a class="btn btn-light hide-m" href="<?= url('assign-qr') ?>"><?= icon('qr') ?> Assign QR cards</a><?php endif; ?><?php if (can('students.create')): ?><a class="btn fab" href="<?= url('student-form') ?>"><?= icon('plus') ?><span>New student</span></a><?php endif; ?></div>
 </div>
 
 <form class="card" method="get" style="padding:14px">
@@ -46,7 +53,7 @@ layout_start('Students', 'students');
 </form>
 
 <?php if (!$rows): ?>
-    <div class="card empty"><div class="empty-ico">🎓</div><h3>No students found</h3><p><?= $search || $classId ? 'Try a different search.' : 'Register your first student.' ?></p><a class="btn" href="<?= url('student-form') ?>"><?= icon('plus') ?> New student</a></div>
+    <div class="card empty"><div class="empty-ico">🎓</div><h3>No students found</h3><p><?= $search || $classId ? 'Try a different search.' : 'Register your first student.' ?></p><?php if (can('students.create')): ?><a class="btn" href="<?= url('student-form') ?>"><?= icon('plus') ?> New student</a><?php endif; ?></div>
 <?php else: ?>
 <div class="card p0">
     <div class="table-wrap">
@@ -67,12 +74,12 @@ layout_start('Students', 'students');
                 </td>
                 <td class="actions">
                     <a class="btn btn-xs btn-light" href="<?= url('student?id=' . $s['id']) ?>"><?= icon('eye', 14) ?> View</a>
-                    <a class="btn btn-xs btn-light" href="<?= url('card?t=' . $s['token']) ?>" target="_blank"><?= icon('card', 14) ?> Card</a>
-                    <a class="btn btn-xs btn-ghost" href="<?= url('student-form?id=' . $s['id']) ?>"><?= icon('edit', 14) ?></a>
-                    <form method="post" style="display:inline" data-confirm="Delete student <?= e($s['name']) ?>? All attendance and payments will be deleted.">
+                    <?php if (can('idcards.view')): ?><a class="btn btn-xs btn-light" href="<?= url('card?t=' . $s['token']) ?>" target="_blank"><?= icon('card', 14) ?> Card</a><?php endif; ?>
+                    <?php if (can('students.edit')): ?><a class="btn btn-xs btn-ghost" href="<?= url('student-form?id=' . $s['id']) ?>" aria-label="Edit"><?= icon('edit', 14) ?></a><?php endif; ?>
+                    <?php if (can('students.delete')): ?><form method="post" style="display:inline" data-confirm="Delete student <?= e($s['name']) ?>? All attendance and payments will be deleted.">
                         <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $s['id'] ?>">
                         <button class="btn btn-xs btn-danger" type="submit" aria-label="Delete"><?= icon('trash', 14) ?></button>
-                    </form>
+                    </form><?php endif; ?>
                 </td>
             </tr>
         <?php endforeach; ?>

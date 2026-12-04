@@ -182,13 +182,23 @@
         }
     };
 
+    /* ------------------------------------------------------------ QR codes inside ID cards */
+    App.renderQRs = function (root) {
+        if (!window.QRCode) return;
+        (root || document).querySelectorAll('[data-qr]:not([data-done])').forEach((el) => {
+            el.dataset.done = 1;
+            new QRCode(el, { text: el.dataset.qr, width: 300, height: 300, colorDark: '#111127', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        });
+    };
+
     /* ------------------------------------------------------------ Month boxes renderer */
     App.renderStatus = function (data, opts = {}) {
         const s = data.student, adm = data.admission;
+        const canPay = opts.canPay !== false;
         let h = '';
         if (adm && adm.pending) {
             h += `<div class="adm-pending"><div><strong>Admission fee pending</strong><div class="small">Balance ${App.money(adm.balance)} of ${App.money(adm.fee)}</div></div>
-                  <button class="btn btn-sm" data-pay-adm="${s.id}" data-amount="${adm.balance}">Pay admission</button></div>`;
+                  ${canPay ? `<button class="btn btn-sm" data-pay-adm="${s.id}" data-amount="${adm.balance}">Pay admission</button>` : ''}</div>`;
         }
         if (!data.classes.length) h += '<div class="empty"><p>No classes assigned to this student.</p></div>';
         data.classes.forEach((c) => {
@@ -201,7 +211,7 @@
                 <div class="month-boxes">`;
             c.months.forEach((m) => {
                 const st = { paid: 'Paid', unpaid: 'Unpaid', partial: 'Part ' + App.money(m.paid), free: 'Free', future: 'Advance' }[m.status];
-                const payable = ['unpaid', 'partial', 'future'].includes(m.status);
+                const payable = canPay && ['unpaid', 'partial', 'future'].includes(m.status);
                 h += `<button type="button" class="mbox ${m.status} ${m.current ? 'current' : ''}" ${payable ? `data-pay="${s.id}" data-class="${c.class_id}" data-month="${m.month}" data-amount="${Math.max(0, m.fee - m.paid)}" data-label="${App.esc(c.class_name)} · ${m.label} ${m.year}"` : ''} title="${m.label} ${m.year}: ${st} · ${m.att} attendance">
                       ${m.att ? `<span class="m-att">${m.att}</span>` : ''}<div class="m-name">${m.label}</div><div class="m-year">${m.year}</div><div class="m-state">${st}</div></button>`;
             });

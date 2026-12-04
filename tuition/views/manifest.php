@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/manifest+json; charset=utf-8');
-$name = setting('inst_name');
+$name = app_name();
 echo json_encode([
     'name' => $name,
     'short_name' => mb_strimwidth($name, 0, 14, ''),

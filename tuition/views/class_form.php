@@ -1,7 +1,8 @@
 <?php
 $id = (int)get('id');
-$c = $id ? q1('SELECT * FROM classes WHERE id = ?', [$id]) : null;
+$c = $id ? own('classes', $id) : null;
 if ($id && !$c) { flash('Class not found.', 'danger'); redirect('classes'); }
+require_perm($id ? 'classes.edit' : 'classes.create');
 $schedules = $id ? q('SELECT * FROM class_schedules WHERE class_id = ? ORDER BY day, start_time', [$id])->fetchAll() : [];
 
 /** Accept an existing id, or "__new__Name" from Select2 tags -> create it. */
@@ -12,15 +13,26 @@ function resolve_lookup(string $table, $val)
     if (strpos($val, '__new__') === 0) {
         $name = trim(substr($val, 7));
         if ($name === '') return null;
-        $ex = qv("SELECT id FROM `$table` WHERE name = ?", [$name]);
+        $ex = qv("SELECT id FROM `$table` WHERE name = ? AND institute_id = ?", [$name, iid()]);
         if ($ex) return (int)$ex;
-        q("INSERT INTO `$table` (name) VALUES (?)", [$name]);
-        return (int)db()->lastInsertId();
+        if (!can("$table.create")) return null;
+        q("INSERT INTO `$table` (institute_id, name) VALUES (?, ?)", [iid(), $name]);
+        $nid = (int)db()->lastInsertId();
+        audit('create', rtrim($table, 's'), $nid, 'Added ' . rtrim($table, 's') . " $name (from class form)");
+        return $nid;
     }
-    return (int)$val ?: null;
+    return own($table, $val) ? (int)$val : null;
+}
+
+function sched_text(array $rows): string
+{
+    $d = day_names();
+    return implode(', ', array_map(fn($r) => $d[$r['day']] . ' ' . substr($r['start_time'], 0, 5) . '-' . substr($r['end_time'], 0, 5) . ($r['description'] ? ' (' . $r['description'] . ')' : ''), $rows));
 }
 
 if (is_post()) {
+    $oldClass = $c;
+    $oldSched = sched_text($schedules);
     $name = post('name');
     $errors = [];
     if ($name === '') $errors[] = 'Class name is required.';
@@ -61,20 +73,39 @@ if (is_post()) {
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
+        $isNew = !$id;
         if ($id) {
             $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($data)));
-            q("UPDATE classes SET $set WHERE id = ?", array_merge(array_values($data), [$id]));
+            q("UPDATE classes SET $set WHERE id = ? AND institute_id = ?", array_merge(array_values($data), [$id, iid()]));
             q('DELETE FROM class_schedules WHERE class_id = ?', [$id]);
         } else {
+            $data['institute_id'] = iid();
             $cols = implode(', ', array_keys($data));
             $qs = implode(', ', array_fill(0, count($data), '?'));
             q("INSERT INTO classes ($cols) VALUES ($qs)", array_values($data));
             $id = (int)$pdo->lastInsertId();
+            unset($data['institute_id']);
         }
         foreach ($rows as $r) q('INSERT INTO class_schedules (class_id, day, start_time, end_time, description) VALUES (?,?,?,?,?)', array_merge([$id], $r));
         // keep enrolled students' fees in sync with the class fee (full / half)
         q("UPDATE student_classes SET fee = CASE fee_type WHEN 'full' THEN ? WHEN 'half' THEN ROUND(? / 2, 2) ELSE fee END WHERE class_id = ?", [$data['fee'], $data['fee'], $id]);
         $pdo->commit();
+        $newSched = sched_text(array_map(fn($r) => ['day' => $r[0], 'start_time' => $r[1], 'end_time' => $r[2], 'description' => $r[3]], $rows));
+        $view = function ($x, $sched) {
+            $ct = fn($t, $v) => (float)$v ? ($t === 'percent' ? (float)$v . '%' : 'Rs. ' . (float)$v) : '0';
+            return ['name' => $x['name'], 'teacher' => lookup_name('teachers', $x['teacher_id']), 'grade' => lookup_name('grades', $x['grade_id']), 'subject' => lookup_name('subjects', $x['subject_id']),
+                'fee' => $x['fee'], 'tc' => $ct($x['teacher_comm_type'], $x['teacher_comm']), 'ic' => $ct($x['inst_comm_type'], $x['inst_comm']), 'cc' => $ct($x['coord_comm_type'], $x['coord_comm']),
+                'active' => $x['active'] ? 'Active' : 'Inactive', 'sched' => $sched];
+        };
+        $labels = ['name' => 'Class name', 'teacher' => 'Teacher', 'grade' => 'Grade', 'subject' => 'Subject', 'fee' => 'Class fee', 'tc' => 'Teacher commission',
+            'ic' => 'Institute commission', 'cc' => 'Coordinator commission', 'active' => 'Status', 'sched' => 'Schedule'];
+        if ($isNew) {
+            $ch = audit_diff([], $view($data, $newSched), $labels);
+            audit('create', 'class', $id, "Created class {$data['name']} · fee " . money($data['fee']) . ($newSched ? " · $newSched" : ''), $ch);
+        } else {
+            $ch = audit_diff($view($oldClass, $oldSched), $view($data, $newSched), $labels);
+            audit('update', 'class', $id, "Edited class {$data['name']}" . ($ch ? ': ' . changes_text($ch) : ' (no changes)'), $ch);
+        }
         flash('Class saved.');
         redirect('classes');
     }
@@ -135,12 +166,12 @@ layout_start($id ? 'Edit class' : 'New class', 'classes', ['back' => 'classes'])
     <div class="form-grid">
         <div class="field full"><label>Class name <span class="req">*</span></label><input type="text" name="name" required value="<?= e($c['name']) ?>" placeholder="e.g. 2027 A/L Combined Maths - Theory"></div>
         <div class="field"><label>Teacher</label>
-            <select name="teacher_id" data-create="teacher" data-clear="1" data-placeholder="Select or type to create teacher"><option value=""></option><?= lookup_options('teachers', $c['teacher_id']) ?></select>
+            <select name="teacher_id" <?= can('teachers.create') ? 'data-create="teacher"' : '' ?> data-clear="1" data-placeholder="Select or type to create teacher"><option value=""></option><?= lookup_options('teachers', $c['teacher_id']) ?></select>
             <span class="hint">Not in the list? Type the name and choose “Create”.</span></div>
         <div class="field"><label>Grade</label>
-            <select name="grade_id" data-create="grade" data-clear="1" data-placeholder="Select or type to create grade"><option value=""></option><?= lookup_options('grades', $c['grade_id']) ?></select></div>
+            <select name="grade_id" <?= can('grades.create') ? 'data-create="grade"' : '' ?> data-clear="1" data-placeholder="Select or type to create grade"><option value=""></option><?= lookup_options('grades', $c['grade_id']) ?></select></div>
         <div class="field"><label>Subject</label>
-            <select name="subject_id" data-create="subject" data-clear="1" data-placeholder="Select or type to create subject"><option value=""></option><?= lookup_options('subjects', $c['subject_id']) ?></select></div>
+            <select name="subject_id" <?= can('subjects.create') ? 'data-create="subject"' : '' ?> data-clear="1" data-placeholder="Select or type to create subject"><option value=""></option><?= lookup_options('subjects', $c['subject_id']) ?></select></div>
         <div class="field"><label>Monthly class fee (Rs.)</label><input type="number" name="fee" id="fee" min="0" step="0.01" value="<?= e($c['fee']) ?>" placeholder="0.00" inputmode="decimal"></div>
     </div>
 </div>

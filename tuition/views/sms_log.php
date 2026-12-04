@@ -1,10 +1,10 @@
 <?php
-$rows = q('SELECT * FROM sms_log ORDER BY id DESC LIMIT 200')->fetchAll();
-$sent = (int)qv("SELECT COUNT(*) FROM sms_log WHERE status = 'sent'");
-$failed = (int)qv("SELECT COUNT(*) FROM sms_log WHERE status <> 'sent'");
+$rows = q('SELECT * FROM sms_log WHERE institute_id = ? ORDER BY id DESC LIMIT 200', [iid()])->fetchAll();
+$sent = (int)qv("SELECT COUNT(*) FROM sms_log WHERE institute_id = ? AND status = 'sent'", [iid()]);
+$failed = (int)qv("SELECT COUNT(*) FROM sms_log WHERE institute_id = ? AND status <> 'sent'", [iid()]);
 layout_start('SMS log', 'sms-log');
 ?>
-<div class="page-head m-hide-title"><div><h2>SMS log</h2><p>Last 200 messages</p></div><div class="actions"><a class="btn btn-light" href="<?= url('settings?tab=sms') ?>"><?= icon('settings') ?> SMS settings</a></div></div>
+<div class="page-head m-hide-title"><div><h2>SMS log</h2><p>Last 200 messages</p></div><div class="actions"><a class="btn btn-light <?= can('settings.sms') ? '' : 'hidden' ?>" href="<?= url('settings?tab=sms') ?>"><?= icon('settings') ?> SMS settings</a></div></div>
 <div class="grid g-2 mb">
     <div class="kpi"><div class="k-label">Sent</div><div class="k-value" style="color:var(--good)"><?= $sent ?></div></div>
     <div class="kpi"><div class="k-label">Failed / invalid</div><div class="k-value" style="color:var(--bad)"><?= $failed ?></div></div>

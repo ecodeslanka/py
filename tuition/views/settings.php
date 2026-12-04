@@ -1,14 +1,23 @@
 <?php
-$tab = get('tab', 'institute');
+$tabs = array_filter(['institute' => can('settings.institute'), 'admission' => can('settings.fees'), 'sms' => can('settings.sms')]);
+$tab = get('tab', array_key_first($tabs));
+if (!isset($tabs[$tab])) $tab = array_key_first($tabs);
+$snap = function (array $keys) { $o = []; foreach ($keys as $k) $o[$k] = (string)setting($k); return $o; };
+$labels = ['inst_name' => 'Institute name', 'inst_address' => 'Address', 'inst_email' => 'Email', 'inst_mobile' => 'Mobile', 'inst_landline' => 'Landline',
+    'admin_mobile' => 'Admin mobile', 'inst_website' => 'Website', 'inst_logo' => 'Logo', 'admission_enabled' => 'Admission fee enabled', 'admission_fee' => 'Default admission fee',
+    'grace_before' => 'Minutes before start', 'grace_after' => 'Minutes after end', 'sms_enabled' => 'SMS enabled', 'sms_method' => 'SMS method', 'sms_username' => 'eSMS username',
+    'sms_password' => 'eSMS password', 'sms_url_key' => 'URL message key', 'sms_mask' => 'Sender mask', 'sms_attendance' => 'Attendance SMS', 'sms_payment' => 'Payment SMS',
+    'sms_idcard' => 'ID card SMS', 'tpl_idcard' => 'ID SMS template', 'tpl_attendance' => 'Attendance SMS template', 'tpl_payment' => 'Payment SMS template', 'tpl_admission' => 'Admission SMS template'];
 
 if (is_post()) {
     $a = post('action');
+    $perm = ['institute' => 'settings.institute', 'admission' => 'settings.fees', 'sms' => 'settings.sms', 'sms_test' => 'settings.sms'][$a] ?? 'settings.institute';
+    require_perm($perm);
+    $before = $snap(array_keys($labels));
     try {
         if ($a === 'institute') {
             foreach (['inst_name', 'inst_address', 'inst_email', 'inst_mobile', 'inst_landline', 'admin_mobile', 'inst_website'] as $k) set_setting($k, post($k));
             if (post('inst_name') === '') set_setting('inst_name', 'My Tuition Institute');
-            $cc = post('card_color');
-            if (preg_match('~^#[0-9a-fA-F]{6}$~', $cc)) set_setting('card_color', $cc);
             $logo = upload_image('logo', 'logo');
             if ($logo) {
                 $old = setting('inst_logo');
@@ -16,6 +25,7 @@ if (is_post()) {
                 set_setting('inst_logo', $logo);
             }
             if (post('remove_logo')) set_setting('inst_logo', '');
+            q('UPDATE institutes SET name = ? WHERE id = ?', [post('inst_name') ?: 'My Tuition Institute', iid()]);
             flash('Institute settings saved.');
         } elseif ($a === 'admission') {
             set_setting('admission_enabled', post('admission_enabled') ? '1' : '0');
@@ -40,6 +50,18 @@ if (is_post()) {
             $to = post('test_mobile') ?: setting('admin_mobile');
             [$ok, $msg] = sms_send($to, 'Test SMS from ' . setting('inst_name') . ' - ' . date('Y-m-d H:i'), 'test');
             flash($ok ? 'Test SMS sent to ' . $to : 'Test failed: ' . $msg, $ok ? 'success' : 'danger');
+            audit('sms', 'settings', null, 'Sent test SMS to ' . $to . ' · ' . ($ok ? 'sent' : 'failed: ' . $msg));
+        }
+        if ($a !== 'sms_test') {
+            setting('__reload');
+            $after = $snap(array_keys($labels));
+            foreach (['sms_password', 'sms_url_key'] as $secret) {
+                if ($before[$secret] !== $after[$secret]) { $before[$secret] = $before[$secret] ? '••••••' : ''; $after[$secret] = 'changed'; }
+                else { unset($before[$secret], $after[$secret]); }
+            }
+            $ch = audit_diff($before, $after, $labels);
+            $names = ['institute' => 'institute settings', 'admission' => 'fee & attendance settings', 'sms' => 'Dialog eSMS settings'];
+            if ($ch) audit('update', 'settings', null, 'Changed ' . $names[$a] . ': ' . changes_text($ch), $ch);
         }
     } catch (RuntimeException $ex) {
         flash($ex->getMessage(), 'danger');
@@ -53,9 +75,10 @@ layout_start('Settings', 'settings');
 ?>
 <div class="page-head m-hide-title"><div><h2>Settings</h2><p>Institute details, admission fee and Dialog eSMS.</p></div></div>
 <div class="tabs">
-    <a href="?tab=institute" class="<?= $tab === 'institute' ? 'active' : '' ?>"><?= icon('home', 16) ?> Institute</a>
-    <a href="?tab=admission" class="<?= $tab === 'admission' ? 'active' : '' ?>"><?= icon('money', 16) ?> Fees & attendance</a>
-    <a href="?tab=sms" class="<?= $tab === 'sms' ? 'active' : '' ?>"><?= icon('sms', 16) ?> Dialog eSMS</a>
+    <?php if (isset($tabs['institute'])): ?><a href="?tab=institute" class="<?= $tab === 'institute' ? 'active' : '' ?>"><?= icon('home', 16) ?> Institute</a><?php endif; ?>
+    <?php if (isset($tabs['admission'])): ?><a href="?tab=admission" class="<?= $tab === 'admission' ? 'active' : '' ?>"><?= icon('money', 16) ?> Fees & attendance</a><?php endif; ?>
+    <?php if (isset($tabs['sms'])): ?><a href="?tab=sms" class="<?= $tab === 'sms' ? 'active' : '' ?>"><?= icon('sms', 16) ?> Dialog eSMS</a><?php endif; ?>
+    <?php if (can('idcards.design')): ?><a href="<?= url('id-cards?tab=design') ?>"><?= icon('card', 16) ?> ID card design</a><?php endif; ?>
 </div>
 
 <?php if ($tab === 'institute'): ?>
@@ -70,7 +93,6 @@ layout_start('Settings', 'settings');
         <div class="field"><label>Mobile</label><input type="tel" name="inst_mobile" value="<?= $v('inst_mobile') ?>"></div>
         <div class="field"><label>Landline</label><input type="tel" name="inst_landline" value="<?= $v('inst_landline') ?>"></div>
         <div class="field"><label>Admin mobile no</label><input type="tel" name="admin_mobile" value="<?= $v('admin_mobile') ?>"><span class="hint">Used for test SMS.</span></div>
-        <div class="field"><label>ID card colour</label><input type="color" name="card_color" value="<?= $v('card_color') ?>" style="height:44px;padding:4px;width:100%;border:1.5px solid var(--line);border-radius:10px"></div>
         <div class="field full"><label>Logo upload</label>
             <div class="flex">
                 <?php if (logo_url()): ?><img src="<?= e(logo_url()) ?>" alt="Logo" style="width:64px;height:64px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff;padding:4px"><?php endif; ?>

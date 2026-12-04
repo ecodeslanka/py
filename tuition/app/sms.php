@@ -118,8 +118,8 @@ function sms_send(string $mobile, string $message, string $kind = 'general'): ar
 
 function sms_log(string $mobile, string $message, string $kind, string $status, string $response): void
 {
-    q('INSERT INTO sms_log (mobile, message, kind, status, response) VALUES (?,?,?,?,?)',
-        [$mobile, $message, $kind, $status, mb_substr($response, 0, 2000)]);
+    q('INSERT INTO sms_log (institute_id, mobile, message, kind, status, response) VALUES (?,?,?,?,?,?)',
+        [(int)iid(), $mobile, $message, $kind, $status, mb_substr($response, 0, 2000)]);
 }
 
 function sms_render(string $tpl, array $vars): string

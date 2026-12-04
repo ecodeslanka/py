@@ -5,7 +5,7 @@
  */
 function student_status(int $studentId): array
 {
-    $student = q1('SELECT * FROM students WHERE id = ?', [$studentId]);
+    $student = own('students', $studentId);
     if (!$student) return [];
 
     $classes = q("SELECT sc.*, c.name class_name, c.fee class_fee, t.name teacher, g.name grade
@@ -103,10 +103,11 @@ function mark_attendance(int $studentId, int $classId, string $method = 'manual'
     $ex = qv('SELECT att_time FROM attendance WHERE student_id = ? AND class_id = ? AND att_date = ?', [$studentId, $classId, $date]);
     if ($ex) return [false, $ex];
     $time = date('H:i:s');
-    q('INSERT INTO attendance (student_id, class_id, att_date, att_time, method) VALUES (?,?,?,?,?)', [$studentId, $classId, $date, $time, $method]);
+    q('INSERT INTO attendance (institute_id, student_id, class_id, att_date, att_time, method) VALUES (?,?,?,?,?,?)', [iid(), $studentId, $classId, $date, $time, $method]);
+    $s = own('students', $studentId);
+    $cname = lookup_name('classes', $classId);
+    audit('attendance', 'attendance', (int)db()->lastInsertId(), "Marked {$s['name']} (#" . student_code($s) . ") present for $cname on $date at " . fmt_time($time) . " via $method");
     if ($date === date('Y-m-d')) {
-        $s = q1('SELECT * FROM students WHERE id = ?', [$studentId]);
-        $cname = qv('SELECT name FROM classes WHERE id = ?', [$classId]);
         sms_student($s, 'attendance', ['class' => $cname, 'date' => date('Y-m-d'), 'time' => date('g:i A')]);
     }
     return [true, $time];
@@ -115,14 +116,16 @@ function mark_attendance(int $studentId, int $classId, string $method = 'manual'
 /** Record a class-month payment or admission payment. Returns payment id. */
 function record_payment(int $studentId, ?int $classId, string $type, ?string $month, float $amount, string $note = ''): int
 {
-    q('INSERT INTO payments (student_id, class_id, pay_type, month, amount, paid_at, user_id, note) VALUES (?,?,?,?,?,?,?,?)',
-        [$studentId, $classId, $type, $month, $amount, date('Y-m-d H:i:s'), current_user()['id'] ?? null, $note ?: null]);
+    q('INSERT INTO payments (institute_id, student_id, class_id, pay_type, month, amount, paid_at, user_id, note) VALUES (?,?,?,?,?,?,?,?,?)',
+        [iid(), $studentId, $classId, $type, $month, $amount, date('Y-m-d H:i:s'), current_user()['id'] ?? null, $note ?: null]);
     $id = (int)db()->lastInsertId();
-    $s = q1('SELECT * FROM students WHERE id = ?', [$studentId]);
+    $s = own('students', $studentId);
     if ($type === 'admission') {
+        audit('payment', 'payment', $id, 'Received admission fee ' . money($amount) . " from {$s['name']} (#" . student_code($s) . ')' . ($note ? " · Note: $note" : ''));
         sms_student($s, 'admission', ['amount' => number_format($amount, 2)]);
     } else {
-        $cname = qv('SELECT name FROM classes WHERE id = ?', [$classId]);
+        $cname = lookup_name('classes', $classId);
+        audit('payment', 'payment', $id, 'Received ' . money($amount) . " class fee from {$s['name']} (#" . student_code($s) . ") for $cname - " . month_label($month) . ($note ? " · Note: $note" : ''));
         sms_student($s, 'payment', ['amount' => number_format($amount, 2), 'class' => $cname, 'month' => month_label($month)]);
     }
     return $id;

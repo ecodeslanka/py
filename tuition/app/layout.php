@@ -41,26 +41,42 @@ function icon(string $name, int $size = 20): string
 
 function nav_items(): array
 {
+    if (is_super() && !iid()) {
+        return [
+            ['super', 'Institutes', 'home', true],
+            ['super-institute', 'New institute', 'plus', true],
+            ['audit', 'Audit log', 'eye', true],
+            ['super-settings', 'Platform settings', 'settings', true],
+        ];
+    }
     return [
-        ['dashboard', 'Dashboard', 'home'],
-        ['scan', 'Quick Attendance', 'scan'],
-        ['attendance', 'Attendance & Payments', 'check'],
-        ['students', 'Students', 'users'],
-        ['classes', 'Classes', 'book'],
-        ['grades', 'Grades', 'layers'],
-        ['subjects', 'Subjects', 'grad'],
-        ['teachers', 'Teachers', 'teacher'],
-        ['assign-qr', 'Assign QR Cards', 'qr'],
-        ['reports', 'Reports', 'chart'],
-        ['sms-log', 'SMS Log', 'sms'],
-        ['settings', 'Settings', 'settings'],
+        ['dashboard', 'Dashboard', 'home', can('dashboard.view')],
+        ['scan', 'Quick Attendance', 'scan', can('attendance.scan')],
+        ['attendance', 'Attendance & Payments', 'check', can('attendance.mark')],
+        ['students', 'Students', 'users', can('students.view')],
+        ['classes', 'Classes', 'book', can('classes.view')],
+        ['grades', 'Grades', 'layers', can('grades.view')],
+        ['subjects', 'Subjects', 'grad', can('subjects.view')],
+        ['teachers', 'Teachers', 'teacher', can('teachers.view')],
+        ['assign-qr', 'Assign QR Cards', 'qr', can('qr.assign')],
+        ['id-cards', 'ID Cards & Print', 'card', can_any(['idcards.print', 'idcards.design'])],
+        ['reports', 'Reports', 'chart', can_any(['reports.overview', 'reports.attendance', 'reports.payments', 'reports.unpaid', 'reports.classes'])],
+        ['audit', 'Audit Log', 'eye', can('audit.view')],
+        ['users', 'Users & Roles', 'user', can_any(['users.view', 'roles.manage'])],
+        ['sms-log', 'SMS Log', 'sms', can('sms.log')],
+        ['settings', 'Settings', 'settings', can_any(['settings.institute', 'settings.fees', 'settings.sms'])],
     ];
+}
+
+function app_name(): string
+{
+    return iid() ? (string)setting('inst_name') : (string)setting('platform_name');
 }
 
 function layout_start(string $title, string $active = '', array $opts = []): void
 {
-    $inst = setting('inst_name');
-    $logo = logo_url();
+    $inst = app_name();
+    $logo = iid() ? logo_url() : '';
     $user = current_user();
     $bare = !empty($opts['bare']);
     $back = $opts['back'] ?? null;
@@ -94,10 +110,10 @@ function layout_start(string $title, string $active = '', array $opts = []): voi
 <aside class="sidebar" id="sidebar">
     <div class="brand">
         <?php if ($logo): ?><img src="<?= e($logo) ?>" alt=""><?php else: ?><div class="brand-mark"><?= e(initials($inst)) ?></div><?php endif; ?>
-        <div><strong><?= e($inst) ?></strong><small>Class Manager</small></div>
+        <div><strong><?= e($inst) ?></strong><small><?= is_super() && !iid() ? 'Super admin' : e(($user['role_name'] ?? '') ?: 'Class Manager') ?></small></div>
     </div>
     <nav>
-        <?php foreach (nav_items() as [$r, $label, $ic]): ?>
+        <?php foreach (nav_items() as [$r, $label, $ic, $ok]): if (!$ok) continue; ?>
             <a href="<?= url($r) ?>" class="<?= $active === $r ? 'active' : '' ?>"><?= icon($ic) ?><span><?= e($label) ?></span></a>
         <?php endforeach; ?>
     </nav>
@@ -108,6 +124,9 @@ function layout_start(string $title, string $active = '', array $opts = []): voi
     </div>
 </aside>
 <div class="scrim" id="scrim"></div>
+<?php if (is_super() && iid()): ?>
+<div class="super-bar"><span>👑 Super admin · managing <b><?= e(setting('inst_name')) ?></b></span><a href="<?= url('super-exit') ?>">Exit to super admin</a></div>
+<?php endif; ?>
 <header class="appbar">
     <?php if ($back): ?>
         <a class="icon-btn" href="<?= url($back) ?>" aria-label="Back"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></a>
@@ -117,7 +136,7 @@ function layout_start(string $title, string $active = '', array $opts = []): voi
     <h1><?= e($title) ?></h1>
     <div class="appbar-actions">
         <button type="button" class="icon-btn install-btn hidden" data-install aria-label="Install app"><?= icon('download') ?></button>
-        <a class="icon-btn" href="<?= url('scan') ?>" aria-label="Scan"><?= icon('qr') ?></a>
+        <?php if (can('attendance.scan') && iid()): ?><a class="icon-btn" href="<?= url('scan') ?>" aria-label="Scan"><?= icon('qr') ?></a><?php endif; ?>
     </div>
 </header>
 <?php endif; ?>
@@ -135,14 +154,19 @@ function layout_end(array $scripts = []): void
 </main>
 <?php if (current_user() && !defined('BARE_LAYOUT')): ?>
 <nav class="bottom-nav">
-    <?php foreach ([['dashboard', 'Home', 'home'], ['students', 'Students', 'users'], ['scan', 'Scan', 'scan'], ['attendance', 'Mark', 'check'], ['reports', 'Reports', 'chart']] as [$r, $l, $i]): ?>
+    <?php
+    $bn = (is_super() && !iid())
+        ? [['super', 'Institutes', 'home', true], ['super-institute', 'New', 'plus', true], ['audit', 'Audit', 'eye', true]]
+        : [['dashboard', 'Home', 'home', can('dashboard.view')], ['students', 'Students', 'users', can('students.view')], ['scan', 'Scan', 'scan', can('attendance.scan')],
+           ['attendance', 'Mark', 'check', can('attendance.mark')], ['reports', 'Reports', 'chart', can_any(['reports.overview', 'reports.attendance', 'reports.payments', 'reports.unpaid', 'reports.classes'])]];
+    foreach ($bn as [$r, $l, $i, $ok]): if (!$ok) continue; ?>
         <a href="<?= url($r) ?>" class="<?= (defined('ROUTE') && ROUTE === $r) ? 'active' : '' ?> <?= $r === 'scan' ? 'fab-nav' : '' ?>"><span class="bn-ico"><?= icon($i, 22) ?></span><span><?= $l ?></span></a>
     <?php endforeach; ?>
 </nav>
 <?php endif; ?>
 <div class="install-banner hidden" id="installBanner">
     <div class="ib-ico"><img src="<?= url('assets/icons/icon-192.png') ?>" alt=""></div>
-    <div class="ib-text"><strong>Install <?= e(setting('inst_name')) ?></strong><small id="installHint">Add the app to your home screen for a full-screen experience.</small></div>
+    <div class="ib-text"><strong>Install <?= e(app_name()) ?></strong><small id="installHint">Add the app to your home screen for a full-screen experience.</small></div>
     <button class="btn btn-sm" data-install>Install</button>
     <button class="icon-btn" id="installClose" aria-label="Close"><?= icon('x', 18) ?></button>
 </div>

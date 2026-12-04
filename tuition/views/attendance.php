@@ -5,7 +5,9 @@ $date = get('date') ?: date('Y-m-d');
 if (!preg_match('~^\d{4}-\d{2}-\d{2}$~', $date)) $date = date('Y-m-d');
 $month = get('month') ? get('month') . '-01' : month_start($date);
 if (!preg_match('~^\d{4}-\d{2}-01$~', $month)) $month = month_start($date);
-$class = $classId ? q1('SELECT c.*, t.name teacher, g.name grade FROM classes c LEFT JOIN teachers t ON t.id = c.teacher_id LEFT JOIN grades g ON g.id = c.grade_id WHERE c.id = ?', [$classId]) : null;
+$class = $classId ? q1('SELECT c.*, t.name teacher, g.name grade FROM classes c LEFT JOIN teachers t ON t.id = c.teacher_id LEFT JOIN grades g ON g.id = c.grade_id WHERE c.id = ? AND c.institute_id = ?', [$classId, iid()]) : null;
+$canPay = can('payments.collect');
+$canRemove = can('attendance.remove');
 
 $rows = [];
 if ($class) {
@@ -74,6 +76,7 @@ layout_start('Attendance & payments', 'attendance');
                 <span class="badge">Joins <?= month_label($r['join_month']) ?></span>
             <?php elseif ($st === 'paid'): ?><span class="pay-chip paid">✓ Paid</span>
             <?php elseif ($st === 'free'): ?><span class="pay-chip free">Free card</span>
+            <?php elseif (!$canPay): ?><span class="pay-chip <?= $st ?>" style="cursor:default"><?= $st === 'partial' ? 'Part paid' : 'Not paid' ?></span>
             <?php else: ?>
                 <button type="button" class="pay-chip <?= $st ?>" data-pay="<?= $r['id'] ?>" data-class="<?= $classId ?>" data-month="<?= $month ?>" data-amount="<?= $fee - $paid ?>" data-label="<?= e($r['name'] . ' · ' . $class['name'] . ' · ' . month_label($month)) ?>"><?= $st === 'partial' ? 'Due ' . money0($fee - $paid) : 'Pay ' . money0($fee) ?></button>
             <?php endif; ?>
@@ -91,6 +94,7 @@ layout_start('Attendance & payments', 'attendance');
     async function toggle(row, force) {
         const on = !row.classList.contains('present');
         if (force !== undefined && force !== on) return;
+        if (!on && !<?= $canRemove ? 'true' : 'false' ?>) { App.toast('You do not have permission to remove attendance', 'bad'); return; }
         row.classList.toggle('present', on);
         const r = await App.api(on ? 'attend' : 'unattend', { student_id: row.dataset.sid, class_id: cid, date });
         if (!r.ok) { row.classList.toggle('present', !on); App.toast(r.error, 'bad'); }

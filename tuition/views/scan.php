@@ -88,7 +88,7 @@ layout_start('Quick attendance', 'scan', ['head' => ['<script src="' . asset('ve
         else if (r.notice) msg = `<div class="alert alert-warning">${App.esc(r.notice)}</div>`;
         resBox.innerHTML = `<div class="result-head mb"><div class="avatar lg">${App.esc(s.initials)}</div><div class="flex-1"><h3 style="margin:0">${App.esc(s.name)}</h3>
             <div class="flex small" style="gap:6px;margin-top:4px"><span class="badge dark">ID #${App.esc(s.code)}</span>${s.mobile ? `<span class="muted">${App.esc(s.mobile)}</span>` : ''}</div></div>
-            <a class="btn btn-sm btn-ghost" href="${App.url('student?id=' + s.id)}">Profile</a></div>${msg}` + App.renderStatus(d, { canMark: true, marked: (r.marked || []).map((m) => m.class_id) });
+            <a class="btn btn-sm btn-ghost" href="${App.url('student?id=' + s.id)}">Profile</a></div>${msg}` + App.renderStatus(d, { canMark: true, canPay: <?= can('payments.collect') ? 'true' : 'false' ?>, marked: (r.marked || []).map((m) => m.class_id) });
     }
     App.bindPayments(resBox, reload);
 

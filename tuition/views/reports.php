@@ -6,17 +6,24 @@ $to = get('to') ?: date('Y-m-d');
 if (!preg_match('~^\d{4}-\d{2}-\d{2}$~', $from)) $from = month_start();
 if (!preg_match('~^\d{4}-\d{2}-\d{2}$~', $to)) $to = date('Y-m-d');
 if ($to < $from) [$from, $to] = [$to, $from];
+$I = (int)iid();
 $classId = (int)get('class_id');
+if ($classId && !own('classes', $classId)) $classId = 0;
+$tabPerm = ['overview' => 'reports.overview', 'attendance' => 'reports.attendance', 'payments' => 'reports.payments', 'unpaid' => 'reports.unpaid', 'classes' => 'reports.classes'];
 $export = get('export');
 $toEnd = $to . ' 23:59:59';
-$classes = q('SELECT * FROM classes ORDER BY name')->fetchAll();
+$classes = q('SELECT * FROM classes WHERE institute_id = ? ORDER BY name', [$I])->fetchAll();
+if (!isset($tabPerm[$tab]) || !can($tabPerm[$tab])) {
+    $tab = '';
+    foreach ($tabPerm as $t => $p) if (can($p)) { $tab = $t; break; }
+}
 $classMap = array_column($classes, null, 'id');
-$classF = $classId ? ' AND x.class_id = ' . $classId : '';
+$classF = $classId ? ' AND x.class_id = ' . $classId : " AND x.class_id IN (SELECT id FROM classes WHERE institute_id = $I)";
 
 // ------------------------------------------------------------------ data
 // payments
 $payments = q("SELECT x.*, s.name, s.student_no, s.custom_id, c.name class_name FROM payments x JOIN students s ON s.id = x.student_id
-               LEFT JOIN classes c ON c.id = x.class_id WHERE x.paid_at BETWEEN ? AND ?" . ($classId ? " AND x.class_id = $classId" : '') . ' ORDER BY x.paid_at DESC', [$from, $toEnd])->fetchAll();
+               LEFT JOIN classes c ON c.id = x.class_id WHERE x.institute_id = $I AND x.paid_at BETWEEN ? AND ?" . ($classId ? " AND x.class_id = $classId" : '') . ' ORDER BY x.paid_at DESC', [$from, $toEnd])->fetchAll();
 $collected = array_sum(array_column($payments, 'amount'));
 $admCollected = array_sum(array_map(fn($p) => $p['pay_type'] === 'admission' ? $p['amount'] : 0, $payments));
 
@@ -63,7 +70,7 @@ foreach ($months as $m) {
 }
 $unpaidTotal = array_sum(array_column($unpaid, 'due'));
 $admPending = $classId ? [] : q("SELECT s.*, s.admission_fee - COALESCE((SELECT SUM(amount) FROM payments p WHERE p.student_id = s.id AND p.pay_type='admission'),0) bal
-                                 FROM students s HAVING bal > 0 ORDER BY s.student_no")->fetchAll();
+                                 FROM students s WHERE s.institute_id = $I HAVING bal > 0 ORDER BY s.student_no")->fetchAll();
 $admPendingTotal = array_sum(array_column($admPending, 'bal'));
 
 // attendance
@@ -81,6 +88,8 @@ ksort($daily); ksort($dailyPay);
 
 // ------------------------------------------------------------------ CSV export
 if ($export) {
+    require_perm('reports.export');
+    audit('export', 'report', null, "Exported $export report ($from to $to" . ($classId ? ', class ' . ($classMap[$classId]['name'] ?? '') : '') . ')');
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $export . '-report-' . $from . '-to-' . $to . '.csv"');
     $out = fopen('php://output', 'w');
@@ -127,8 +136,8 @@ layout_start('Reports', 'reports');
 <div class="page-head m-hide-title">
     <div><h2>Reports</h2><p><?= fmt_date($from) ?> – <?= fmt_date($to) ?><?= $classId ? ' · ' . e($classMap[$classId]['name'] ?? '') : ' · All classes' ?></p></div>
     <div class="actions no-print">
-        <?php if ($tab !== 'overview'): ?><a class="btn btn-light" href="<?= $qs(['export' => $tab === 'classes' ? 'classes' : $tab]) ?>"><?= icon('download') ?> CSV</a><?php endif; ?>
-        <button class="btn btn-ghost" type="button" onclick="window.print()"><?= icon('print') ?> Print</button>
+        <?php if ($tab !== 'overview' && can('reports.export')): ?><a class="btn btn-light" href="<?= $qs(['export' => $tab === 'classes' ? 'classes' : $tab]) ?>"><?= icon('download') ?> CSV</a><?php endif; ?>
+        <?php if (can('reports.export')): ?><button class="btn btn-ghost" type="button" onclick="window.print()"><?= icon('print') ?> Print</button><?php endif; ?>
     </div>
 </div>
 
@@ -150,7 +159,7 @@ layout_start('Reports', 'reports');
 
 <div class="tabs no-print">
     <?php foreach (['overview' => ['Overview', 'chart'], 'attendance' => ['Attendance', 'check'], 'payments' => ['Payments', 'money'], 'unpaid' => ['Not paid', 'x'], 'classes' => ['Classes & commission', 'book']] as $k => [$l, $i]): ?>
-        <a href="<?= $qs(['tab' => $k]) ?>" class="<?= $tab === $k ? 'active' : '' ?>"><?= icon($i, 16) ?> <?= $l ?></a>
+        <?php if (can($tabPerm[$k])): ?><a href="<?= $qs(['tab' => $k]) ?>" class="<?= $tab === $k ? 'active' : '' ?>"><?= icon($i, 16) ?> <?= $l ?></a><?php endif; ?>
     <?php endforeach; ?>
 </div>
 
@@ -228,7 +237,7 @@ layout_start('Reports', 'reports');
     <?php else:
         $perStudent = q("SELECT s.id, s.name, s.student_no, s.custom_id, c.name class_name, x.class_id, COUNT(*) n
                          FROM attendance x JOIN students s ON s.id = x.student_id JOIN classes c ON c.id = x.class_id
-                         WHERE x.att_date BETWEEN ? AND ? GROUP BY x.student_id, x.class_id ORDER BY c.name, n DESC", [$from, $to])->fetchAll();
+                         WHERE x.institute_id = $I AND x.att_date BETWEEN ? AND ? GROUP BY x.student_id, x.class_id ORDER BY c.name, n DESC", [$from, $to])->fetchAll();
     ?>
     <div class="card p0">
         <div class="card-head" style="padding:16px 16px 0"><h3>Attendance by class</h3><span class="small muted">Select a class above for a date-wise sheet</span></div>
@@ -324,7 +333,7 @@ layout_start('Reports', 'reports');
     </div>
     <?php endif; ?>
 
-<?php else: ?>
+<?php elseif ($tab === 'classes'): ?>
     <div class="grid g-4 mb">
         <div class="kpi hero"><div class="k-label">Class fees collected</div><div class="k-value"><?= money0(array_sum(array_column($classSum, 'collected'))) ?></div></div>
         <div class="kpi"><div class="k-label">Teacher</div><div class="k-value"><?= money0($totComm['teacher']) ?></div></div>

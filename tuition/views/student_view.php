@@ -1,21 +1,37 @@
 <?php
 $id = (int)get('id');
-$s = q1('SELECT * FROM students WHERE id = ?', [$id]);
+$s = own('students', $id);
 if (!$s) { flash('Student not found.', 'danger'); redirect('students'); }
 
 if (is_post()) {
     $a = post('action');
+    $who = "{$s['name']} (#" . student_code($s) . ')';
     if ($a === 'send_card') {
+        require_perm('students.sms');
         [$ok, $msg] = sms_student($s, 'idcard');
+        if ($ok) audit('sms', 'student', $id, "Sent student ID SMS to $who at {$s['mobile']}");
         flash($ok ? 'Student ID SMS sent.' : 'SMS not sent: ' . $msg, $ok ? 'success' : 'warning');
     } elseif ($a === 'del_payment') {
-        q('DELETE FROM payments WHERE id = ? AND student_id = ?', [(int)post('pid'), $id]);
-        flash('Payment deleted.');
+        require_perm('payments.delete');
+        $p = q1('SELECT p.*, c.name cname FROM payments p LEFT JOIN classes c ON c.id = p.class_id WHERE p.id = ? AND p.student_id = ?', [(int)post('pid'), $id]);
+        if ($p) {
+            q('DELETE FROM payments WHERE id = ?', [$p['id']]);
+            audit('delete', 'payment', $p['id'], 'Deleted payment of ' . money($p['amount']) . " from $who · " . ($p['pay_type'] === 'admission' ? 'Admission fee' : $p['cname'] . ' - ' . month_label($p['month'])) . ' · paid on ' . $p['paid_at'],
+                [['Amount', money($p['amount']), ''], ['For', $p['pay_type'] === 'admission' ? 'Admission' : $p['cname'] . ' ' . month_label($p['month']), ''], ['Paid at', $p['paid_at'], '']]);
+            flash('Payment deleted.');
+        }
     } elseif ($a === 'del_att') {
-        q('DELETE FROM attendance WHERE id = ? AND student_id = ?', [(int)post('aid'), $id]);
-        flash('Attendance removed.');
+        require_perm('attendance.remove');
+        $at = q1('SELECT a.*, c.name cname FROM attendance a JOIN classes c ON c.id = a.class_id WHERE a.id = ? AND a.student_id = ?', [(int)post('aid'), $id]);
+        if ($at) {
+            q('DELETE FROM attendance WHERE id = ?', [$at['id']]);
+            audit('delete', 'attendance', $at['id'], "Removed attendance of $who for {$at['cname']} on {$at['att_date']} " . fmt_time($at['att_time']));
+            flash('Attendance removed.');
+        }
     } elseif ($a === 'remove_qr') {
+        require_perm('qr.assign');
         q('UPDATE students SET qr_code = NULL WHERE id = ?', [$id]);
+        audit('assign', 'student', $id, "Unassigned QR card {$s['qr_code']} from $who", [['QR card', (string)$s['qr_code'], '']]);
         flash('QR card unassigned.');
     }
     redirect('student?id=' . $id);
@@ -37,7 +53,7 @@ layout_start($s['name'], 'students', ['back' => 'students']);
     <div style="font-size:56px;font-weight:800;line-height:1.1"><?= e(student_code($s)) ?></div>
     <div class="flex" style="justify-content:center;margin-top:10px">
         <a class="btn btn-light" href="<?= url('card?t=' . $s['token']) ?>" target="_blank"><?= icon('card') ?> View ID card</a>
-        <a class="btn btn-light" href="<?= url('student-form') ?>"><?= icon('plus') ?> Add another</a>
+        <?php if (can('students.create')): ?><a class="btn btn-light" href="<?= url('student-form') ?>"><?= icon('plus') ?> Add another</a><?php endif; ?>
     </div>
 </div>
 <?php endif; ?>
@@ -59,11 +75,11 @@ layout_start($s['name'], 'students', ['back' => 'students']);
         </div>
     </div>
     <div class="flex mt">
-        <a class="btn btn-sm" href="<?= url('card?t=' . $s['token']) ?>" target="_blank"><?= icon('card', 16) ?> ID card</a>
-        <a class="btn btn-sm btn-light" href="<?= url('student-form?id=' . $id) ?>"><?= icon('edit', 16) ?> Edit</a>
-        <a class="btn btn-sm btn-light" href="<?= url('assign-qr?student_id=' . $id) ?>"><?= icon('qr', 16) ?> <?= $s['qr_code'] ? 'Change' : 'Assign' ?> QR</a>
-        <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="send_card"><button class="btn btn-sm btn-light" type="submit"><?= icon('sms', 16) ?> Send ID SMS</button></form>
-        <?php if ($s['qr_code']): ?><form method="post" style="display:inline" data-confirm="Unassign the QR card from this student?"><?= csrf_field() ?><input type="hidden" name="action" value="remove_qr"><button class="btn btn-sm btn-ghost" type="submit">Unassign QR</button></form><?php endif; ?>
+        <?php if (can('idcards.view')): ?><a class="btn btn-sm" href="<?= url('card?t=' . $s['token']) ?>" target="_blank"><?= icon('card', 16) ?> ID card</a><?php endif; ?>
+        <?php if (can('students.edit')): ?><a class="btn btn-sm btn-light" href="<?= url('student-form?id=' . $id) ?>"><?= icon('edit', 16) ?> Edit</a><?php endif; ?>
+        <?php if (can('qr.assign')): ?><a class="btn btn-sm btn-light" href="<?= url('assign-qr?student_id=' . $id) ?>"><?= icon('qr', 16) ?> <?= $s['qr_code'] ? 'Change' : 'Assign' ?> QR</a><?php endif; ?>
+        <?php if (can('students.sms')): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="send_card"><button class="btn btn-sm btn-light" type="submit"><?= icon('sms', 16) ?> Send ID SMS</button></form><?php endif; ?>
+        <?php if ($s['qr_code'] && can('qr.assign')): ?><form method="post" style="display:inline" data-confirm="Unassign the QR card from this student?"><?= csrf_field() ?><input type="hidden" name="action" value="remove_qr"><button class="btn btn-sm btn-ghost" type="submit">Unassign QR</button></form><?php endif; ?>
     </div>
 </div>
 
@@ -91,7 +107,7 @@ layout_start($s['name'], 'students', ['back' => 'students']);
                     <td data-label="For"><?= $p['pay_type'] === 'admission' ? '<span class="badge warn">Admission</span>' : e($p['class_name'] ?? '—') ?><?= $p['note'] ? '<div class="small muted">' . e($p['note']) . '</div>' : '' ?></td>
                     <td data-label="Month"><?= $p['month'] ? month_label($p['month']) : '—' ?></td>
                     <td data-label="Amount" class="right"><strong><?= money($p['amount']) ?></strong></td>
-                    <td class="actions"><form method="post" data-confirm="Delete this payment?"><?= csrf_field() ?><input type="hidden" name="action" value="del_payment"><input type="hidden" name="pid" value="<?= $p['id'] ?>"><button class="btn btn-xs btn-ghost" type="submit"><?= icon('trash', 14) ?></button></form></td></tr>
+                    <td class="actions"><?php if (can('payments.delete')): ?><form method="post" data-confirm="Delete this payment?"><?= csrf_field() ?><input type="hidden" name="action" value="del_payment"><input type="hidden" name="pid" value="<?= $p['id'] ?>"><button class="btn btn-xs btn-ghost" type="submit" aria-label="Delete"><?= icon('trash', 14) ?></button></form><?php endif; ?></td></tr>
             <?php endforeach; ?></tbody>
         </table>
         <?php endif; ?>
@@ -106,7 +122,7 @@ layout_start($s['name'], 'students', ['back' => 'students']);
                     <td data-label="Class"><?= e($a['class_name']) ?></td>
                     <td data-label="Time"><?= fmt_time($a['att_time']) ?></td>
                     <td data-label="Method"><span class="badge"><?= e($a['method']) ?></span></td>
-                    <td class="actions"><form method="post" data-confirm="Remove this attendance?"><?= csrf_field() ?><input type="hidden" name="action" value="del_att"><input type="hidden" name="aid" value="<?= $a['id'] ?>"><button class="btn btn-xs btn-ghost" type="submit"><?= icon('trash', 14) ?></button></form></td></tr>
+                    <td class="actions"><?php if (can('attendance.remove')): ?><form method="post" data-confirm="Remove this attendance?"><?= csrf_field() ?><input type="hidden" name="action" value="del_att"><input type="hidden" name="aid" value="<?= $a['id'] ?>"><button class="btn btn-xs btn-ghost" type="submit" aria-label="Remove"><?= icon('trash', 14) ?></button></form><?php endif; ?></td></tr>
             <?php endforeach; ?></tbody>
         </table>
         <?php endif; ?>
@@ -116,5 +132,5 @@ layout_start($s['name'], 'students', ['back' => 'students']);
 <?= pay_modal() ?>
 <?php
 layout_end(['<script>(function(){const box=document.getElementById("statusBox");if(!box)return;
-async function load(){const r=await App.api("status",{student_id:' . $id . '},"GET");if(r.ok)box.innerHTML=App.renderStatus(r.data,{canMark:true});}
+async function load(){const r=await App.api("status",{student_id:' . $id . '},"GET");if(r.ok)box.innerHTML=App.renderStatus(r.data,{canMark:' . (can('attendance.mark') ? 'true' : 'false') . ',canPay:' . (can('payments.collect') ? 'true' : 'false') . '});}
 App.bindPayments(box,load);load();})();</script>']);

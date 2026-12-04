@@ -5,7 +5,7 @@ if ($bare) define('BARE_LAYOUT', true);
 layout_start('Install the app', '', $bare ? ['bare' => true] : []);
 ?>
 <div class="<?= $bare ? 'auth-card' : 'card' ?>" style="max-width:640px">
-    <div class="center mb"><img src="<?= url('assets/icons/icon-192.png') ?>" alt="" style="width:72px;border-radius:18px"><h2 class="mt"><?= e(setting('inst_name')) ?></h2>
+    <div class="center mb"><img src="<?= url('assets/icons/icon-192.png') ?>" alt="" style="width:72px;border-radius:18px"><h2 class="mt"><?= e(app_name()) ?></h2>
         <p class="muted">Install this app on your phone for a full-screen, app-like experience.</p>
         <button class="btn" data-install type="button" id="installNow"><?= icon('download') ?> Install now</button>
         <p class="small muted" id="installState"></p></div>
