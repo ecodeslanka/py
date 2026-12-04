@@ -19,10 +19,10 @@ $title = !empty($pageTitle) ? $pageTitle . ' | ' . s('site_name') : s('meta_titl
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=5">
+<link rel="stylesheet" href="assets/css/style.css?v=4">
 <style>:root{--blue:<?= e(s('color_primary')) ?>;--blue-d:<?= e(s('color_primary_d')) ?>;--orange:<?= e(s('color_accent')) ?>;--orange-d:<?= e(s('color_accent_d')) ?>;--navy:<?= e(s('color_navy')) ?>;--logo-h:<?= max(30, min(200, (int)s('logo_height', '86'))) ?>px;--foot-logo-h:<?= max(30, min(240, (int)s('footer_logo_height', '110'))) ?>px}</style>
 </head>
-<body class="<?= on('dark_header') ? 'hdr-dark' : '' ?> <?= on('brown_boxes') ? 'boxes-brown' : '' ?>">
+<body>
 <a class="skip" href="#main">Skip to content</a>
 
 <?php if (on('show_topbar')): ?>
@@ -43,7 +43,7 @@ $title = !empty($pageTitle) ? $pageTitle . ' | ' . s('site_name') : s('meta_titl
 <header class="header" id="header">
   <div class="wrap header-in">
     <a href="index.php" class="brand" aria-label="<?= e(s('site_name')) ?> home">
-      <?php $hdrLogo = on('dark_header') && s('logo_light') ? s('logo_light') : s('logo'); if ($hdrLogo): ?><img src="<?= e(url($hdrLogo)) ?>" alt="<?= e(s('site_name')) ?>"><?php else: ?><b class="brand-text"><?= e(s('site_name')) ?></b><?php endif; ?>
+      <?php if (s('logo')): ?><img src="<?= e(url(s('logo'))) ?>" alt="<?= e(s('site_name')) ?>"><?php else: ?><b class="brand-text"><?= e(s('site_name')) ?></b><?php endif; ?>
     </a>
     <nav class="nav" id="nav" aria-label="Main">
       <?php foreach ($headerMenu as $m): $active = basename(parse_url($m['url'], PHP_URL_PATH) ?: '') === $current || ($current === 'product.php' && $m['url'] === 'products.php') || ($current === 'work.php' && $m['url'] === 'projects.php'); ?>

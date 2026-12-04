@@ -233,12 +233,3 @@ tr.dragging td{opacity:.4;background:var(--p-l)}
   .hide-sm{display:none}
 }
 @media (max-width:560px){.stat-cards,.quick{grid-template-columns:1fr 1fr}.detail{grid-template-columns:1fr}.me{display:none}.media-grid{grid-template-columns:1fr 1fr}}
-
-/* Brown theme touches */
-.side{background:linear-gradient(180deg,#24160E 0%,var(--side) 40%,#4A2D17 130%)}
-.btn-primary{background:linear-gradient(135deg,var(--p),var(--p-d))}
-.btn-primary:hover{background:linear-gradient(135deg,var(--p-d),var(--side))}
-.top{border-bottom:3px solid var(--o)}
-.stat-card{background:linear-gradient(150deg,#fff,#FBF5EE)}
-.tabs a.on,.pill-btn.on{background:linear-gradient(135deg,var(--p),var(--p-d));color:#fff;border-color:transparent}
-.tbl th{background:#FBF5EE}
