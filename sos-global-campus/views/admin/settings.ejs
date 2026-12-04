@@ -19,6 +19,10 @@
     <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile</label><input type="text" name="mobile" value="<%= S.mobile %>"></div><div class="field"><label>Support number</label><input type="text" name="support_mobile" value="<%= S.support_mobile %>"></div></div>
     <div class="grid g2" style="gap:12px"><div class="field"><label>Email</label><input type="email" name="email" value="<%= S.email %>"></div><div class="field"><label>Website</label><input type="url" name="website" value="<%= S.website %>"></div></div>
     <div class="field"><label>Address</label><input type="text" name="address" value="<%= S.address %>"></div>
+    <div class="card flat mb" style="background:var(--surface-2);padding:12px 14px">
+      <label class="check" style="padding-top:0"><input type="checkbox" name="reg_enabled" value="1" <%= ck('reg_enabled') %>><span><b>Allow online registration</b><br><span class="small muted">ON: the login page shows “Create your account” and students can register themselves. OFF: the login page shows the message below instead, and /register is closed. Registration links made by the office still work.</span></span></label>
+      <div class="field" style="margin:8px 0 0"><label>Message when registration is closed</label><textarea name="reg_closed_msg" rows="2" placeholder="Online registration is closed. Please contact the admin for more information."><%= S.reg_closed_msg %></textarea><div class="hint">Shown on the login page. Add your contact details, e.g. “Call 070 770 9999 or visit the office.”</div></div>
+    </div>
     <div class="field"><label>Portal public URL</label><input type="url" name="app_url" value="<%= S.app_url || '' %>" placeholder="https://portal.sosglobalcampus.com"><div class="hint">Used in SMS links, receipts and PayHere callbacks.</div></div>
   <% } %>
 

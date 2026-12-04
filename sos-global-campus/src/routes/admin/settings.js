@@ -9,9 +9,9 @@ const { uploads, url } = require('../../middleware/upload');
 const SECRET_KEYS = ['gemini_api_key', 'sms_password', 'sms_url_key', 'wa_token', 'wa_ecodes_key', 'mail_pass', 'zoom_client_secret', 'payhere_secret', 'r2_secret_key'];
 const CHECKBOXES = ['sms_enabled', 'wa_enabled', 'mail_enabled', 'mail_secure', 'payhere_enabled', 'payhere_sandbox',
   'ev_register_sms', 'ev_register_wa', 'ev_register_email', 'ev_payment_sms', 'ev_payment_wa', 'ev_payment_email',
-  'ev_reject_sms', 'ev_reject_wa', 'ev_reject_email', 'ev_attendance_sms', 'ai_enabled', 'ai_tts_enabled', 'ai_mark_writing', 'ai_images_enabled', 'r2_enabled'];
+  'ev_reject_sms', 'ev_reject_wa', 'ev_reject_email', 'ev_attendance_sms', 'ai_enabled', 'ai_tts_enabled', 'ai_mark_writing', 'ai_images_enabled', 'r2_enabled', 'reg_enabled'];
 const TAB_FIELDS = {
-  general: ['institute_name', 'tagline', 'mobile', 'support_mobile', 'email', 'address', 'website', 'app_url'],
+  general: ['institute_name', 'tagline', 'mobile', 'support_mobile', 'email', 'address', 'website', 'app_url', 'reg_enabled', 'reg_closed_msg'],
   fees: ['default_due_day', 'online_prefix', 'id_digits', 'bank_details', 'payhere_enabled', 'payhere_sandbox', 'payhere_merchant_id', 'payhere_secret'],
   sms: ['sms_enabled', 'sms_mode', 'sms_username', 'sms_password', 'sms_mask', 'sms_url_key'],
   whatsapp: ['wa_enabled', 'wa_provider', 'wa_ecodes_key', 'wa_ecodes_base', 'wa_gap_sec', 'wa_daily_limit', 'wa_phone_id', 'wa_token', 'wa_custom_url', 'wa_custom_method', 'wa_custom_body'],

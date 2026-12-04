@@ -21,7 +21,11 @@
           <button class="btn lg block"><i data-lucide="log-in"></i>Sign in</button>
         </form>
         <hr>
+        <% if (S.reg_enabled === '1') { %>
         <p class="center" style="text-align:center;margin:0">New student? <a href="/register"><b>Create your account</b></a></p>
+        <% } else { %>
+        <div class="flash info" style="margin:0"><i data-lucide="info"></i><div style="white-space:pre-line"><%= S.reg_closed_msg %></div></div>
+        <% } %>
       </div>
       <p class="muted small" style="text-align:center;margin-top:18px">Need help? Call <a href="tel:<%= S.support_mobile %>"><%= S.support_mobile %></a></p>
     </div>

@@ -13,6 +13,9 @@ const DEFAULTS = {
   default_due_day: '10',
   online_prefix: 'ON',
   id_digits: '3',
+  // Online self-registration on the login page
+  reg_enabled: '1',
+  reg_closed_msg: 'Online registration is closed right now. Please contact the admin for more information about registration.',
   // SMS (Dialog e-SMS)
   sms_enabled: '0',
   sms_mode: 'api', // api | url

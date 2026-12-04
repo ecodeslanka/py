@@ -48,8 +48,17 @@ router.post('/login', async (req, res, next) => {
 router.get('/logout', (req, res) => { req.session.destroy(() => res.redirect('/login')); });
 
 // ---------- Student self registration ----------
+// Online self-registration can be switched off in Settings → General
+async function regOpen(req, res) {
+  const s = await settings.all();
+  if (s.reg_enabled === '1') return true;
+  res.status(403).render('error', { title: 'Registration closed', message: s.reg_closed_msg, code: 403 });
+  return false;
+}
+
 router.get('/register', async (req, res, next) => {
   try {
+    if (!(await regOpen(req, res))) return;
     const branches = await db.query('SELECT id, name, code FROM branches WHERE active=1 ORDER BY name');
     res.render('auth/register', { title: 'Student Registration', branches, error: null, v: {}, link: null });
   } catch (e) { next(e); }
@@ -98,6 +107,7 @@ async function createStudent(v, opts = {}) {
 }
 
 router.post('/register', async (req, res, next) => {
+  try { if (!(await regOpen(req, res))) return; } catch (e) { return next(e); }
   const branches = await db.query('SELECT id, name, code FROM branches WHERE active=1 ORDER BY name').catch(() => []);
   try {
     if (limited('reg:' + req.ip, 8, 60 * 60 * 1000)) throw new Error('Too many registrations from this device. Try later.');
