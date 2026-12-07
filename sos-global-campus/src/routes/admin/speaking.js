@@ -1,5 +1,10 @@
 const speaking = require('../../services/speaking');
 const gemini = require('../../services/gemini');
+const storage = require('../../services/storage');
+const config = require('../../config');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 module.exports = (router, can) => {
   router.get('/speaking', can('speaking.test'), (req, res) => {
@@ -23,16 +28,29 @@ module.exports = (router, can) => {
     } catch (e) { res.json({ ok: false, error: e.message }); }
   });
 
-  // Gemini voice for the examiner / sample student (client falls back to the browser voice on error)
+  // Gemini voice. Results are cached (same text = same file), so scripted examiner lines are generated only once
+  // and every later test plays them instantly. Identical requests in flight share one Gemini call.
+  const inflight = new Map();
   router.post('/speaking/tts', can('speaking.test'), async (req, res) => {
     try {
       const text = String((req.body || {}).text || '').trim().slice(0, 900);
       if (!text) throw new Error('No text');
-      const who = req.body.who === 'student' ? 'Girl student' : 'Examiner';
-      const style = who === 'Examiner' ? 'Speak as a warm, clear, professional British Cambridge English examiner, at a natural moderate pace.' : 'Speak as a young Sri Lankan English learner, naturally, at a moderate pace.';
-      const r = await gemini.speak([{ speaker: who, text }], { style });
-      const mp3 = await gemini.toMp3(r.pcm, r.rate);
-      res.json({ ok: true, audio: mp3.toString('base64') });
+      const who = req.body.who === 'student' ? 'student' : 'examiner';
+      const key = crypto.createHash('sha1').update(who + '|' + text).digest('hex').slice(0, 24);
+      const name = `sp-${key}.mp3`;
+      const local = path.join(config.uploadDir, 'speaking', name);
+      if (!(await storage.active()) && fs.existsSync(local)) return res.json({ ok: true, url: `/uploads/speaking/${name}`, cached: true });
+      const cacheKey = key + (await storage.active() ? 'r2' : 'l');
+      if (!inflight.has(cacheKey)) {
+        inflight.set(cacheKey, (async () => {
+          const speaker = who === 'student' ? 'Girl student' : 'Examiner';
+          const style = who === 'student' ? 'Speak as a young Sri Lankan English learner, naturally, at a moderate pace.' : 'Speak as a warm, clear, professional British Cambridge English examiner, at a natural moderate pace.';
+          const r = await gemini.speak([{ speaker, text }], { style });
+          const mp3 = await gemini.toMp3(r.pcm, r.rate, 32);
+          return storage.save('speaking', name, mp3, config);
+        })().finally(() => setTimeout(() => inflight.delete(cacheKey), 1000)));
+      }
+      res.json({ ok: true, url: await inflight.get(cacheKey) });
     } catch (e) { res.json({ ok: false, error: e.message }); }
   });
 

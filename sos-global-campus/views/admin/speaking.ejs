@@ -11,7 +11,8 @@
     <div class="field" id="strWrap" style="display:none"><label>Sample student ability</label><select id="strength"><option value="weak">Weaker than the level</option><option value="average" selected>Typical for the level</option><option value="strong">Strong for the level</option></select></div>
   </div>
   <label class="check"><input type="checkbox" id="useVoice" checked>Examiner speaks aloud (browser voice — instant)</label>
-  <label class="check"><input type="checkbox" id="geminiVoice">Use the more natural Gemini voice instead <span class="muted">(slower — each line takes a few seconds)</span></label>
+  <label class="check"><input type="checkbox" id="geminiVoice">Use the natural Gemini voice <span class="muted">(prepared in advance — saved after the first time, so it plays instantly)</span></label>
+  <div id="prepRow" class="row" style="gap:10px;margin:4px 0 8px 26px;display:none"><button class="btn soft sm" id="prepBtn" type="button"><i data-lucide="zap"></i>Prepare voice for this level now</button><span class="small muted" id="prepMsg"></span></div>
   <label class="check"><input type="checkbox" id="smart">Smart AI follow-up questions <span class="muted">(slower; off = standard Cambridge script, instant)</span></label>
   <div id="levelParts" class="small soft" style="margin:8px 0"></div>
   <button class="btn lg" id="startBtn"><i data-lucide="play"></i>Start test</button>
@@ -68,14 +69,18 @@
   }
   function stopAudio(){ if (audioEl) { audioEl.pause(); audioEl = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
   function browserSpeak(text, who){ return new Promise(res => { if (!window.speechSynthesis) return res(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = 1.02; u.pitch = who === 'student' ? 1.25 : 1; u.onend = res; u.onerror = res; speechSynthesis.speak(u); }); }
+  // Gemini voice: files are fetched ahead of time (and cached on the server). If one is not ready in ~2 s the browser voice reads the line, so the test never waits.
+  const voiceP = new Map();
+  function prefetch(text, who){ const k = who + '|' + text; if (!voiceP.has(k)) voiceP.set(k, api('tts', { text, who }).catch(e => ({ ok:false, error:e.message }))); return voiceP.get(k); }
+  function prefetchPart(pi){ if (!gVoice || !SC.parts[pi]) return; SC.parts[pi].items.forEach(it => prefetch(it.say, 'examiner')); if (SC.parts[pi].decision) prefetch(SC.parts[pi].decision, 'examiner'); }
   async function speak(text, who){
     if (!speakVoice) return;
     $('status').textContent = '🔊 ' + (who === 'student' ? name : 'Examiner') + ' is speaking…';
     if (gVoice) {
       try {
-        const j = await api('tts', { text, who });
-        if (!j.ok) throw new Error(j.error);
-        await new Promise(res => { audioEl = new Audio('data:audio/mpeg;base64,' + j.audio); audioEl.onended = res; audioEl.onerror = res; audioEl.play().catch(res); });
+        const j = await Promise.race([prefetch(text, who), new Promise(r => setTimeout(() => r(null), 2500))]);
+        if (!j || !j.ok) throw new Error('not ready');
+        await new Promise(res => { audioEl = new Audio(j.url); audioEl.onended = res; audioEl.onerror = res; audioEl.play().catch(res); });
       } catch (e) { await browserSpeak(text, who); }
     } else await browserSpeak(text, who);
     $('status').textContent = '';
@@ -131,6 +136,7 @@
     renderParts(); idx = 0; fu = 0; decided = false; gen++; material(null);
     $('partTitle').textContent = L.parts[part].title;
     $('partInfo').textContent = 'Time for this part: ' + fmt(L.parts[part].secs) + (L.parts[part].longSecs ? ' · long turn about ' + fmt(L.parts[part].longSecs) : '');
+    prefetchPart(part); prefetchPart(part + 1);
     startTimer(); turn(gen);
   }
   async function endPart(why){
@@ -159,6 +165,17 @@
     if (window.SOS && SOS.icons) SOS.icons();
   }
 
+  $('geminiVoice').onchange = () => { $('prepRow').style.display = $('geminiVoice').checked ? 'flex' : 'none'; };
+  $('prepBtn').onclick = async () => {
+    const lv = $('level').value; const sj = await (await fetch('/admin/speaking/script?level=' + lv, { headers:{Accept:'application/json'} })).json();
+    if (!sj.ok) { $('prepMsg').textContent = sj.error; return; }
+    const lines = []; sj.parts.forEach(p => { p.items.forEach(i => lines.push(i.say)); if (p.decision) lines.push(p.decision); });
+    sj.followups.forEach(f => lines.push(f)); lines.push(sj.closing.next, sj.closing.last);
+    let done = 0, failed = 0; $('prepBtn').disabled = true; $('prepMsg').textContent = 'Preparing 0/' + lines.length + '…';
+    const q = lines.slice();
+    await Promise.all([0,1,2].map(async () => { while (q.length) { const t = q.shift(); const j = await api('tts', { text:t, who:'examiner' }).catch(() => ({ ok:false })); if (!j.ok) { failed++; if (/API key/i.test(j.error||'')) { q.length = 0; $('prepMsg').textContent = j.error; return; } } done++; $('prepMsg').textContent = 'Preparing ' + done + '/' + lines.length + '…'; } }));
+    $('prepBtn').disabled = false; if (!/API key/i.test($('prepMsg').textContent)) $('prepMsg').textContent = failed ? 'Ready (' + failed + ' line(s) will use the browser voice).' : '✓ Voice ready — this level now plays instantly.';
+  };
   $('startBtn').onclick = async () => {
     const lv = $('level').value;
     $('startBtn').disabled = true;
@@ -167,7 +184,7 @@
     if (!sj.ok) { alert(sj.error); return; }
     SC = sj; L = LEVELS[lv]; name = $('sname').value.trim() || 'Student'; auto = $('who').value === 'ai'; strength = $('strength').value;
     speakVoice = $('useVoice').checked; gVoice = $('geminiVoice').checked; smart = $('smart').checked;
-    part = 0; history = []; running = true; pending = false;
+    voiceP.clear(); part = 0; history = []; running = true; pending = false;
     $('setup').classList.add('hidden'); $('run').classList.remove('hidden'); $('result').classList.add('hidden'); $('chat').innerHTML = '';
     beginPart();
   };
