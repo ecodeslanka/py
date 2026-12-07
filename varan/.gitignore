@@ -1,0 +1,5 @@
+# Real database / mail credentials live here — keep them out of git.
+config.php
+# Member uploads (horoscopes, photos) are personal data.
+uploads/*/*
+!uploads/*/index.php
