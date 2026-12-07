@@ -6,6 +6,11 @@ module.exports = (router, can) => {
     res.render('admin/speaking', { title: 'Speaking test (AI trial)', active: 'speaking', LEVELS: speaking.LEVELS });
   });
 
+  // Standard scripted test (instant, no AI)
+  router.get('/speaking/script', can('speaking.test'), (req, res) => {
+    try { res.json({ ok: true, ...speaking.script(String(req.query.level || '')) }); } catch (e) { res.json({ ok: false, error: e.message }); }
+  });
+
   // One examiner / sample-student step. Body: { who:'examiner'|'student', level, part, history, opening, timeUp, nextPart, name, strength }
   router.post('/speaking/step', can('speaking.test'), async (req, res) => {
     try {

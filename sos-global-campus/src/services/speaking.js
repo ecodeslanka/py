@@ -62,7 +62,7 @@ Reply ONLY with JSON: {"say":"<exactly what the examiner says aloud>","material"
 
 async function examiner(level, partIdx, history, o = {}) {
   if (!LEVELS[level] || !LEVELS[level].parts[partIdx]) throw new Error('Unknown level or part');
-  const j = await gemini.json(examinerPrompt(level, partIdx, history, o), { temperature: 0.7, maxTokens: 2048 });
+  const j = await gemini.json(examinerPrompt(level, partIdx, history, o), { temperature: 0.7, maxTokens: 400, fast: true });
   return { say: String(j.say || '').slice(0, 600), material: j.material && Array.isArray(j.material.items) ? { title: String(j.material.title || '').slice(0, 80), items: j.material.items.slice(0, 6).map(x => String(x).slice(0, 160)) } : null };
 }
 
@@ -74,7 +74,7 @@ async function sampleStudent(level, partIdx, history, { name = 'Nimali', strengt
 Answer the examiner's last turn naturally and ${P.kind.startsWith('longturn') ? 'speak for about 45–60 seconds (100–140 words)' : 'in 1–3 sentences'}. Stay in character, no stage directions.
 Conversation so far:
 ${fmtHist(history)}
-Reply ONLY with JSON: {"say":"<what the student says>"}`, { temperature: 0.9, maxTokens: 1024 });
+Reply ONLY with JSON: {"say":"<what the student says>"}`, { temperature: 0.9, maxTokens: 500, fast: true });
   return { say: String(j.say || '').slice(0, 900) };
 }
 
@@ -84,8 +84,65 @@ async function assess(level, history, { name } = {}) {
 Transcript:
 ${fmtHist(history)}
 Score each criterion from 0 to 5 (Cambridge band scale) for: ${CRITERIA.join(', ')}.
-Reply ONLY with JSON: {"scores":{"Grammar and vocabulary":0,"Discourse management":0,"Pronunciation":0,"Interactive communication":0},"overall":0,"cefr_estimate":"A2|B1|B2|C1|below A2","strengths":["..."],"improve":["..."],"comment":"<2-3 encouraging sentences for the student>"}`, { temperature: 0.3, maxTokens: 2048 });
+Reply ONLY with JSON: {"scores":{"Grammar and vocabulary":0,"Discourse management":0,"Pronunciation":0,"Interactive communication":0},"overall":0,"cefr_estimate":"A2|B1|B2|C1|below A2","strengths":["..."],"improve":["..."],"comment":"<2-3 encouraging sentences for the student>"}`, { temperature: 0.3, maxTokens: 1200, fast: true });
   return j;
 }
 
-module.exports = { LEVELS, CRITERIA, examiner, sampleStudent, assess };
+// ---------------------------------------------------------------------------------------------
+// Standard scripted test (Cambridge interlocutor-frame style). No AI call is needed to run it,
+// so every examiner line appears instantly. AI is used only for the optional sample student,
+// optional smart follow-ups and the final marking.
+const M = (title, items) => ({ title, items });
+const SCRIPTS = {
+  ket: [
+    [ { say: "Good morning. My name is Mrs Silva, and this is a short speaking test. First, I'd like to ask you some questions. What's your name?" },
+      { say: 'Where do you live?' }, { say: 'Do you work or are you a student?' }, { say: 'Tell me about your family.' },
+      { say: 'What do you usually do in the evenings?' }, { say: 'What did you do last weekend?' }, { say: 'What kind of food do you like?' },
+      { say: 'Tell me about your best friend.' }, { say: 'What are you going to do next weekend?' }, { say: 'Do you like sport? Why, or why not?' } ],
+    [ { say: "Now, let's talk about free time. Here are some ideas to help you.", material: M('Free time – what do you like?', ['the cinema', 'shopping', 'playing sport', 'reading', 'watching TV']) },
+      { say: 'Do you like going to the cinema? Why, or why not?' }, { say: 'Do you like shopping? Why, or why not?' }, { say: 'Do you like playing sport?' },
+      { say: 'Do you like reading? What do you read?' }, { say: 'Which of these do you like best? Tell me why.' }, { say: 'What do you do in your free time at the weekend?' } ],
+  ],
+  pet: [
+    [ { say: "Good afternoon. My name is Mr Perera. Can I have your name, please? And where are you from?" },
+      { say: 'What do you like about the place where you live?' }, { say: 'Tell me about a typical day for you.' }, { say: 'What did you do last weekend?' },
+      { say: 'What do you enjoy doing in your free time?' }, { say: 'Tell me about a holiday you enjoyed.' }, { say: 'What would you like to do next year?' } ],
+    [ { say: "Now I'm going to describe a situation. A friend of yours is having a birthday. You want to organise a surprise party. Talk together about the things you could do. Here are some ideas.", material: M('Birthday surprise party', ['Where to have it', 'What food to serve', 'Which music to play', 'Who to invite', 'What present to buy']) },
+      { say: "What do you think is the best place for the party?" }, { say: 'What food would your friend like?' }, { say: 'Who should we invite?' }, { say: 'What present could we buy? Why?' }, { say: "Which of these ideas is the most important? Let's decide together." } ],
+    [ { say: "Now, I'm going to give you a photograph. Please tell me what you can see in it. You have about a minute.", material: M('Photograph', ['A family having a picnic in a park on a sunny day. Two children are playing with a ball while the parents unpack food from a basket.']) },
+      { say: 'Thank you. Do you like having picnics? Why, or why not?' } ],
+    [ { say: "Now let's talk about eating and spending time outdoors. Do you prefer to eat at home or in a restaurant? Why?" }, { say: 'How often do you spend time outside with your family or friends?' },
+      { say: 'What is your favourite kind of weather for a day out? Why?' }, { say: 'Tell me about the best meal you have ever had.' }, { say: 'Do you think people eat healthily these days? Why, or why not?' }, { say: 'What do you like to do on a sunny day?' } ],
+  ],
+  fce: [
+    [ { say: "Good morning. My name is Mrs Fernando. Could you tell me your name, please? And where are you from?" },
+      { say: 'What do you enjoy most about your studies or your work?' }, { say: 'How do you usually spend your free time?' }, { say: 'Tell me about a place you would like to visit one day.' },
+      { say: 'Do you prefer to spend time with friends or on your own? Why?' }, { say: 'What are your plans for the next few years?' } ],
+    [ { say: "Now, I'm going to give you two photographs. They show people studying in different places. I'd like you to compare the photographs, and say why you think the people have chosen to study in these places. You have about one minute.", material: M('Studying in different places', ['Photo 1: students studying quietly in a large university library', 'Photo 2: a group of young people studying together on the grass in a park']) },
+      { say: 'Thank you. Now, which of the two places would you prefer to study in? Why?' } ],
+    [ { say: "Now I'd like you to talk about something together for about two minutes. Here are some ideas. Talk about how each of these things could encourage more people to cycle in a town. Then you will decide which two would be most effective.", material: M('How could a town encourage more people to cycle?', ['Build more cycle lanes', 'Offer cheaper bikes', 'Secure bike parking', 'Free cycling lessons', 'Charge for car parking']) },
+      { say: 'What do you think about building more cycle lanes?' }, { say: 'Would cheaper bikes persuade more people to cycle?' }, { say: 'How important is secure bike parking?' }, { say: 'Could charging for car parking make a difference?' } ],
+    [ { say: 'Do you think more people will cycle in the future? Why, or why not?' }, { say: 'What are the advantages of cycling to work or school compared to using a car or bus?' },
+      { say: 'Some people say cities should ban cars from the centre. What do you think?' }, { say: 'How can governments encourage people to live healthier lives?' }, { say: 'Do you agree that technology makes our lives easier? Why?' }, { say: 'How do you think transport will change in the next twenty years?' } ],
+  ],
+  cae: [
+    [ { say: "Good morning. My name is Mr De Alwis. Could you tell me your name, please? And where are you from?" },
+      { say: 'What do you find most interesting about the work or studies you do?' }, { say: 'How has technology changed the way you spend your time?' }, { say: 'Tell me about a trip or experience that has influenced you.' },
+      { say: 'What is the most important ambition you have at the moment?' }, { say: 'How do you usually deal with stress or pressure?' } ],
+    [ { say: "Now, I'm going to give you three photographs. They show people working in different environments. I'd like you to talk about two of them, and say what the challenges of working in these environments might be, and how the people might be feeling. You have about one minute.", material: M('Working in different environments', ['Photo 1: a surgeon operating in a busy hospital theatre', 'Photo 2: a writer working alone in a quiet cabin in the mountains', 'Photo 3: a team of engineers working on a building site in the rain']) },
+      { say: 'Thank you. Which of these jobs would you find the most difficult? Why?' } ],
+    [ { say: "Now, I'd like you to talk about something together for about two minutes. Here is a question for you to discuss, and some ideas to help you. Talk about how each of these could affect the way we learn. Then you will have a minute to decide which would be the most valuable.", material: M('How might these changes affect the way people learn in the future?', ['Online classes', 'Artificial intelligence tutors', 'Shorter school weeks', 'Learning through games', 'Studying abroad']) },
+      { say: 'How could online classes change education?' }, { say: 'What are the benefits and risks of artificial intelligence tutors?' }, { say: 'Would learning through games really be effective?' }, { say: 'How valuable is it to study abroad?' } ],
+    [ { say: 'To what extent do you think technology has improved education?' }, { say: 'Some people believe that learning a language is only possible by living in a country where it is spoken. What is your view?' },
+      { say: 'Do you think exams are the best way to measure what a person has learned?' }, { say: 'How important is it for people to keep learning throughout their lives?' }, { say: 'What responsibility do you think governments have for the quality of education?' }, { say: 'How might the role of teachers change over the next few decades?' } ],
+  ],
+};
+const GENERIC_FOLLOWUPS = ['Can you tell me a little more about that?', 'Why do you think that?', 'And what about other people — would they agree?', 'Can you give me an example?', 'How do you feel about that?'];
+const DECISION = { fce: 'Thank you. Now you have about a minute to decide which two of these ideas would be most effective.', cae: 'Thank you. Now you have about a minute to decide which of these would be the most valuable, and why.', pet: "Thank you. Now please decide together which idea is the most important." };
+
+function script(level, name) {
+  const L = LEVELS[level]; if (!L) throw new Error('Unknown level');
+  return { level: L, parts: SCRIPTS[level].map((items, i) => ({ items, decision: L.parts[i].kind === 'collab' || L.parts[i].kind === 'situation' ? DECISION[level] || null : null, discussSecs: L.parts[i].discussSecs || null, longSecs: L.parts[i].longSecs || null })), followups: GENERIC_FOLLOWUPS, closing: { next: 'Thank you.', last: 'Thank you. That is the end of the test.' } };
+}
+
+module.exports = { script, LEVELS, CRITERIA, examiner, sampleStudent, assess };

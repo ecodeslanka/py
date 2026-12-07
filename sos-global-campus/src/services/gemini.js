@@ -60,14 +60,16 @@ function parseJson(t) {
 }
 
 /** Generate JSON from a prompt */
-async function json(prompt, { temperature, model, maxTokens = 32768 } = {}) {
+async function json(prompt, { temperature, model, maxTokens = 32768, fast = false } = {}) {
   const S = await cfg();
   const m = model || S.gemini_model || 'gemini-flash-latest';
   return withRetry(async () => {
-    const j = await call(`models/${encodeURIComponent(m)}:generateContent`, {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: temperature != null ? temperature : Number(S.ai_temperature || 0.9), maxOutputTokens: maxTokens },
-    });
+    const gc = { responseMimeType: 'application/json', temperature: temperature != null ? temperature : Number(S.ai_temperature || 0.9), maxOutputTokens: maxTokens };
+    const req = (cfgx) => call(`models/${encodeURIComponent(m)}:generateContent`, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: cfgx });
+    let j;
+    if (fast) { // no "thinking" = much quicker replies (falls back if the model does not accept it)
+      try { j = await req({ ...gc, thinkingConfig: { thinkingBudget: 0 } }); } catch (e) { if (e.status === 400) j = await req(gc); else throw e; }
+    } else j = await req(gc);
     const { text, finish } = textOf(j);
     if (finish === 'MAX_TOKENS') { const e = new Error('Answer was too long and got cut off'); e.retry = true; throw e; }
     return parseJson(text);

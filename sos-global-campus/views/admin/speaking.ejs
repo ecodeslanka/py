@@ -1,7 +1,7 @@
 <%- include('../partials/admin-top') %>
 <div class="card pad-lg mb" id="setup">
   <h3>AI Speaking test — trial <span class="badge warn" style="text-transform:none">Admin only</span></h3>
-  <p class="small muted" style="margin-top:0">Powered by Google Gemini. An AI examiner runs a Cambridge-style speaking test with the official part timings. Take it yourself (speak or type), or let an <b>AI sample student</b> answer so you can see a full test. Needs the Gemini key in Settings → AI.</p>
+  <p class="small muted" style="margin-top:0">Runs the <b>standard Cambridge Speaking test</b> for the level (examiner script and part timings), so the examiner replies instantly. Google Gemini is used for the AI sample student and for marking the result. Take it yourself (speak or type), or let an <b>AI sample student</b> answer so you can see a full test. Needs the Gemini key in Settings → AI.</p>
   <div class="grid g2" style="gap:12px">
     <div class="field"><label>Level</label><select id="level"><% Object.values(LEVELS).forEach(L => { %><option value="<%= L.key %>"><%= L.name %> (<%= L.cefr %>) · <%= L.total %></option><% }) %></select></div>
     <div class="field"><label>Candidate</label><select id="who"><option value="me">Me — I speak / type the answers</option><option value="ai">AI sample student (automatic demo)</option></select></div>
@@ -10,7 +10,9 @@
     <div class="field"><label>Student name</label><input type="text" id="sname" value="Nimali" maxlength="30"></div>
     <div class="field" id="strWrap" style="display:none"><label>Sample student ability</label><select id="strength"><option value="weak">Weaker than the level</option><option value="average" selected>Typical for the level</option><option value="strong">Strong for the level</option></select></div>
   </div>
-  <label class="check"><input type="checkbox" id="useVoice" checked>Examiner speaks aloud (Gemini voice)</label>
+  <label class="check"><input type="checkbox" id="useVoice" checked>Examiner speaks aloud (browser voice — instant)</label>
+  <label class="check"><input type="checkbox" id="geminiVoice">Use the more natural Gemini voice instead <span class="muted">(slower — each line takes a few seconds)</span></label>
+  <label class="check"><input type="checkbox" id="smart">Smart AI follow-up questions <span class="muted">(slower; off = standard Cambridge script, instant)</span></label>
   <div id="levelParts" class="small soft" style="margin:8px 0"></div>
   <button class="btn lg" id="startBtn"><i data-lucide="play"></i>Start test</button>
 </div>
@@ -42,7 +44,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fmt = s => Math.floor(s/60) + ':' + String(Math.max(0,s%60)).padStart(2,'0');
-  let L, part, left, tick, history, running, name, auto, strength, speakVoice, pending = false, rec = null, audioEl = null;
+  let L, SC, part, left, tick, history, running, name, auto, strength, speakVoice, gVoice, smart, pending = false, rec = null, audioEl = null, idx = 0, fu = 0, decided = false, gen = 0;
 
   function showParts(){ const l = LEVELS[$('level').value]; $('levelParts').innerHTML = '<b>Parts:</b> ' + l.parts.map(p => esc(p.title) + ' (' + fmt(p.secs) + ')').join(' · '); }
   $('level').onchange = showParts; showParts();
@@ -65,16 +67,17 @@
     el.innerHTML = '<b>' + esc(m.title) + '</b><ul style="margin:6px 0 0 18px">' + m.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>';
   }
   function stopAudio(){ if (audioEl) { audioEl.pause(); audioEl = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function browserSpeak(text, who){ return new Promise(res => { if (!window.speechSynthesis) return res(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = 1.02; u.pitch = who === 'student' ? 1.25 : 1; u.onend = res; u.onerror = res; speechSynthesis.speak(u); }); }
   async function speak(text, who){
     if (!speakVoice) return;
     $('status').textContent = '🔊 ' + (who === 'student' ? name : 'Examiner') + ' is speaking…';
-    try {
-      const j = await api('tts', { text, who });
-      if (!j.ok) throw new Error(j.error);
-      await new Promise(res => { audioEl = new Audio('data:audio/mpeg;base64,' + j.audio); audioEl.onended = res; audioEl.onerror = res; audioEl.play().catch(res); });
-    } catch (e) {
-      if (window.speechSynthesis) await new Promise(res => { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.onend = res; u.onerror = res; speechSynthesis.speak(u); });
-    }
+    if (gVoice) {
+      try {
+        const j = await api('tts', { text, who });
+        if (!j.ok) throw new Error(j.error);
+        await new Promise(res => { audioEl = new Audio('data:audio/mpeg;base64,' + j.audio); audioEl.onended = res; audioEl.onerror = res; audioEl.play().catch(res); });
+      } catch (e) { await browserSpeak(text, who); }
+    } else await browserSpeak(text, who);
     $('status').textContent = '';
   }
   function renderParts(){
@@ -91,51 +94,56 @@
       if (left <= 0) { clearInterval(tick); endPart(true); }
     }, 1000);
   }
-  async function examinerSay(opts){
-    $('status').innerHTML = '<span class="spin"></span> Examiner is thinking…';
+  function say(text, mat){ history.push({ role:'examiner', text }); bubble('examiner', text); if (mat) material(mat); }
+
+  // next examiner line from the standard script (instant); optional AI follow-up when the script is used up
+  async function nextExaminerLine(){
+    const P = SC.parts[part];
+    if (P.decision && !decided && P.discussSecs && left <= 60) { decided = true; return { text: P.decision }; }
+    if (idx < P.items.length) { const it = P.items[idx++]; return { text: it.say, material: it.material }; }
+    if (/^longturn/.test(L.parts[part].kind)) return null;          // long-turn parts end after the follow-up
+    if (smart) { const j = await api('step', { who:'examiner', level:L.key, part, history, name }); if (j.ok) return { text: j.say, material: j.material }; }
+    return { text: SC.followups[fu++ % SC.followups.length] };
+  }
+  async function turn(myGen){
+    if (!running || pending || myGen !== gen) return;
+    const line = await nextExaminerLine();
+    if (myGen !== gen || !running || pending) return;
+    if (!line) { endPart('done'); return; }
+    say(line.text, line.material);
     $('answerBox').classList.add('hidden');
-    const j = await api('step', { who:'examiner', level:L.key, part, history, name, ...opts });
-    if (!j.ok) { $('status').innerHTML = '<span style="color:var(--bad)">' + esc(j.error) + '</span>'; return null; }
-    if (j.material) material(j.material);
-    history.push({ role:'examiner', text:j.say }); bubble('examiner', j.say);
-    await speak(j.say, 'examiner');
-    return j;
-  }
-  async function studentTurn(){
-    $('status').innerHTML = '<span class="spin"></span> ' + esc(name) + ' is answering…';
-    const j = await api('step', { who:'student', level:L.key, part, history, name, strength });
-    if (!j.ok) { $('status').innerHTML = '<span style="color:var(--bad)">' + esc(j.error) + '</span>'; return false; }
-    history.push({ role:'student', text:j.say }); bubble('student', j.say);
-    await speak(j.say, 'student');
-    return true;
-  }
-  async function loop(){
-    // one examiner turn then one candidate turn until time is up
-    while (running && !pending && left > 0) {
-      const e = await examinerSay({}); if (!e) { running = false; break; }
-      if (!running || pending || left <= 0) break;
-      if (auto) { if (!(await studentTurn())) { running = false; break; } }
-      else { $('status').textContent = 'Your turn — answer the examiner.'; $('answerBox').classList.remove('hidden'); $('answer').focus(); return; }
+    // AI sample student: start thinking while the examiner is still speaking
+    const stu = auto ? api('step', { who:'student', level:L.key, part, history: history.slice(), name, strength }) : null;
+    await speak(line.text, 'examiner');
+    if (myGen !== gen || !running || pending) return;
+    if (auto) {
+      $('status').innerHTML = '<span class="spin"></span> ' + esc(name) + ' is answering…';
+      const j = await stu;
+      if (myGen !== gen || !running || pending) return;
+      if (!j.ok) { $('status').innerHTML = '<span style="color:var(--bad)">' + esc(j.error) + '</span>'; running = false; return; }
+      history.push({ role:'student', text:j.say }); bubble('student', j.say);
+      await speak(j.say, 'student'); $('status').textContent = '';
+      return turn(myGen);
     }
+    $('status').textContent = 'Your turn — answer the examiner.'; $('answerBox').classList.remove('hidden'); $('answer').focus();
   }
   async function beginPart(){
-    renderParts(); $('partTitle').textContent = L.parts[part].title;
-    $('partInfo').textContent = 'Time for this part: ' + fmt(L.parts[part].secs); material(null);
-    startTimer();
-    const e = await examinerSay({ opening:true }); if (!e) { running = false; return; }
-    if (auto) { if (await studentTurn()) loop(); } else { $('status').textContent = 'Your turn — answer the examiner.'; $('answerBox').classList.remove('hidden'); $('answer').focus(); }
+    renderParts(); idx = 0; fu = 0; decided = false; gen++; material(null);
+    $('partTitle').textContent = L.parts[part].title;
+    $('partInfo').textContent = 'Time for this part: ' + fmt(L.parts[part].secs) + (L.parts[part].longSecs ? ' · long turn about ' + fmt(L.parts[part].longSecs) : '');
+    startTimer(); turn(gen);
   }
-  async function endPart(timeUp){
-    if (pending) return; pending = true; stopAudio(); clearInterval(tick);
-    $('answerBox').classList.add('hidden');
+  async function endPart(why){
+    if (pending) return; pending = true; gen++; stopAudio(); clearInterval(tick);
+    $('answerBox').classList.add('hidden'); $('status').textContent = '';
     const last = part >= L.parts.length - 1;
-    if (timeUp !== 'skip') await examinerSay({ timeUp:true, nextPart:!last });
+    if (why !== 'skip') { const t = last ? SC.closing.last : SC.closing.next; say(t); if (speakVoice) await speak(t, 'examiner'); }
     pending = false;
     if (last || !running) return finish();
     part++; await beginPart();
   }
   async function finish(){
-    running = false; clearInterval(tick); stopAudio();
+    running = false; clearInterval(tick); stopAudio(); gen++;
     $('answerBox').classList.add('hidden'); $('status').innerHTML = '<span class="spin"></span> Marking the speaking test…';
     const j = await api('assess', { level:L.key, history, name });
     $('status').textContent = '';
@@ -151,8 +159,14 @@
     if (window.SOS && SOS.icons) SOS.icons();
   }
 
-  $('startBtn').onclick = () => {
-    L = LEVELS[$('level').value]; name = $('sname').value.trim() || 'Student'; auto = $('who').value === 'ai'; strength = $('strength').value; speakVoice = $('useVoice').checked;
+  $('startBtn').onclick = async () => {
+    const lv = $('level').value;
+    $('startBtn').disabled = true;
+    const sj = await (await fetch('/admin/speaking/script?level=' + lv, { headers:{Accept:'application/json'} })).json();
+    $('startBtn').disabled = false;
+    if (!sj.ok) { alert(sj.error); return; }
+    SC = sj; L = LEVELS[lv]; name = $('sname').value.trim() || 'Student'; auto = $('who').value === 'ai'; strength = $('strength').value;
+    speakVoice = $('useVoice').checked; gVoice = $('geminiVoice').checked; smart = $('smart').checked;
     part = 0; history = []; running = true; pending = false;
     $('setup').classList.add('hidden'); $('run').classList.remove('hidden'); $('result').classList.add('hidden'); $('chat').innerHTML = '';
     beginPart();
@@ -162,7 +176,7 @@
     if (rec) { rec.stop(); }
     $('answer').value = ''; history.push({ role:'student', text:t }); bubble('student', t);
     $('answerBox').classList.add('hidden');
-    if (left > 0) loop();
+    if (left > 0) turn(gen);
   };
   $('skipBtn').onclick = () => { if (running) endPart('skip'); };
   $('stopBtn').onclick = () => { if (confirm('End the test now and get the result?')) { running = false; stopAudio(); finish(); } };
