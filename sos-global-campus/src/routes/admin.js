@@ -40,6 +40,7 @@ require('./admin/classes')(router, can);
 require('./admin/upgrades')(router, can);
 require('./admin/ai')(router, can);
 require('./admin/practice')(router, can);
+require('./admin/speaking')(router, can);
 require('./admin/content')(router, can);
 require('./admin/students')(router, can);
 require('./admin/reglinks')(router, can);

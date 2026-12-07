@@ -33,6 +33,9 @@
       <div class="field"><label>Online student ID prefix</label><input type="text" name="online_prefix" value="<%= S.online_prefix %>" maxlength="5"><div class="hint">e.g. ON → ON001</div></div>
       <div class="field"><label>ID number digits</label><input type="number" name="id_digits" min="3" max="6" value="<%= S.id_digits %>"></div>
     </div>
+    <div class="card flat mb" style="background:var(--surface-2);padding:12px 14px">
+      <label class="check" style="padding-top:0"><input type="checkbox" name="cashier_auto_approve" value="1" <%= ck('cashier_auto_approve') %>><span><b>Cashier payments are approved automatically</b><br><span class="small muted">ON: a payment collected at the cashier counter gets its receipt straight away. OFF: it waits in <b>Payments → Pending</b> until someone with the <b>“Approve / reject payments”</b> permission (set per role in Users &amp; Roles) views the slip and approves it. Staff who already hold that permission are always approved straight away.</span></span></label>
+    </div>
     <div class="field"><label>Bank details (shown when uploading slips)</label><textarea name="bank_details" rows="4"><%= S.bank_details %></textarea></div>
     <hr><h3>PayHere online payments</h3>
     <label class="check"><input type="checkbox" name="payhere_enabled" value="1" <%= ck('payhere_enabled') %>>Enable online card payments (PayHere)</label>

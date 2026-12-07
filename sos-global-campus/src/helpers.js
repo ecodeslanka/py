@@ -7,6 +7,7 @@ const PERMISSIONS = {
   'branches.manage': 'Manage branches',
   'classes.manage': 'Manage classes & assign students',
   'content.manage': 'Manage class content (Zoom, documents, recordings)',
+  'speaking.test': 'AI Speaking test trial (admin testing)',
   'payments.view': 'View payments',
   'payments.approve': 'Approve / reject payments & clear months',
   'payments.collect': 'Collect cash payments (cashier)',

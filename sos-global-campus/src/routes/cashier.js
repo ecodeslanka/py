@@ -5,6 +5,7 @@ const studentsSvc = require('../services/students');
 const notify = require('../services/notify');
 const sms = require('../services/sms');
 const settings = require('../services/settings');
+const { uploads, url } = require('../middleware/upload');
 const { todayLK, currentMonth, money, fill, fmtDate, displayMobile } = require('../helpers');
 
 const router = express.Router();
@@ -44,7 +45,7 @@ router.get('/lookup', can('attendance.mark', 'payments.collect'), async (req, re
       outstanding: money(led.outstanding), dueCount: led.items.filter(i => i.status === 'unpaid').length,
       currentPaid: led.access.has(currentMonth()),
       attendedToday: !!att, last: last.map(l => fmtDate(l.att_date)),
-      canCollect: req.user.perms.includes('payments.collect'), canMark: req.user.perms.includes('attendance.mark'),
+      canCollect: req.user.perms.includes('payments.collect'), autoApprove: (await settings.all()).cashier_auto_approve === '1' || req.user.perms.includes('payments.approve'), canMark: req.user.perms.includes('attendance.mark'),
     });
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
@@ -64,7 +65,7 @@ router.post('/attend', can('attendance.mark'), async (req, res) => {
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
 
-router.post('/collect', can('payments.collect'), async (req, res) => {
+router.post('/collect', can('payments.collect'), uploads.slip.single('slip'), async (req, res) => {
   try {
     const st = await findStudent(req, req.body.sid);
     const led = await studentsSvc.ledger(st);
@@ -72,9 +73,15 @@ router.post('/collect', can('payments.collect'), async (req, res) => {
     if (req.body.key && req.body.key !== led.payable.key) throw new Error('Collect the oldest due first: ' + led.payable.label);
     const item = led.payable;
     const amount = req.body.amount ? Number(req.body.amount) : item.amount;
-    const id = await db.insert('payments', { student_id: st.id, class_id: item.classId, pay_type: item.type, month: item.month, amount, method: 'cash', status: 'pending', created_by: req.user.id, note: (req.body.note || '').slice(0, 250) || null });
-    const p = await studentsSvc.approvePayment(id, req.user.id);
-    res.json({ ok: true, message: `LKR ${money(amount)} collected for ${item.label}`, receipt: p.receipt_no, receiptUrl: '/receipt/' + p.receipt_no });
+    if (!(amount > 0)) throw new Error('Enter a valid amount');
+    const id = await db.insert('payments', { student_id: st.id, class_id: item.classId, pay_type: item.type, month: item.month, amount, method: 'cash', status: 'pending', created_by: req.user.id, slip_path: req.file ? url('slips', req.file) : null, note: (req.body.note || '').slice(0, 250) || null });
+    const S = await settings.all();
+    if (S.cashier_auto_approve === '1' || req.user.perms.includes('payments.approve')) {
+      const p = await studentsSvc.approvePayment(id, req.user.id);
+      return res.json({ ok: true, message: `LKR ${money(amount)} collected for ${item.label}`, receipt: p.receipt_no, receiptUrl: '/receipt/' + p.receipt_no });
+    }
+    notify.staffAlert('payments.approve', { title: 'Cashier payment to approve', body: `${st.student_id} · ${item.label} · LKR ${money(amount)}`, url: '/admin/payments?status=pending' }, st.branch_id).catch(() => {});
+    res.json({ ok: true, pending: true, message: `LKR ${money(amount)} recorded for ${item.label}. Waiting for approval${req.file ? ' (slip attached)' : ''}.` });
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
 

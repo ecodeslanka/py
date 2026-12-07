@@ -13,6 +13,8 @@ const DEFAULTS = {
   default_due_day: '10',
   online_prefix: 'ON',
   id_digits: '3',
+  // Cashier payments: 1 = approved straight away, 0 = wait for someone with the Approve permission
+  cashier_auto_approve: '1',
   // Online self-registration on the login page
   reg_enabled: '1',
   reg_closed_msg: 'Online registration is closed right now. Please contact the admin for more information about registration.',

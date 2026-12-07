@@ -1,0 +1,182 @@
+<%- include('../partials/admin-top') %>
+<div class="card pad-lg mb" id="setup">
+  <h3>AI Speaking test — trial <span class="badge warn" style="text-transform:none">Admin only</span></h3>
+  <p class="small muted" style="margin-top:0">Powered by Google Gemini. An AI examiner runs a Cambridge-style speaking test with the official part timings. Take it yourself (speak or type), or let an <b>AI sample student</b> answer so you can see a full test. Needs the Gemini key in Settings → AI.</p>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Level</label><select id="level"><% Object.values(LEVELS).forEach(L => { %><option value="<%= L.key %>"><%= L.name %> (<%= L.cefr %>) · <%= L.total %></option><% }) %></select></div>
+    <div class="field"><label>Candidate</label><select id="who"><option value="me">Me — I speak / type the answers</option><option value="ai">AI sample student (automatic demo)</option></select></div>
+  </div>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Student name</label><input type="text" id="sname" value="Nimali" maxlength="30"></div>
+    <div class="field" id="strWrap" style="display:none"><label>Sample student ability</label><select id="strength"><option value="weak">Weaker than the level</option><option value="average" selected>Typical for the level</option><option value="strong">Strong for the level</option></select></div>
+  </div>
+  <label class="check"><input type="checkbox" id="useVoice" checked>Examiner speaks aloud (Gemini voice)</label>
+  <div id="levelParts" class="small soft" style="margin:8px 0"></div>
+  <button class="btn lg" id="startBtn"><i data-lucide="play"></i>Start test</button>
+</div>
+
+<div id="run" class="hidden">
+  <div class="card mb"><div class="row between" style="gap:12px;flex-wrap:wrap">
+    <div><b id="partTitle"></b><div class="small muted" id="partInfo"></div></div>
+    <div class="row" style="gap:10px"><span class="badge" id="timer" style="font-size:1.1rem;padding:6px 14px">0:00</span><button class="btn ghost sm" id="skipBtn"><i data-lucide="skip-forward"></i>Next part</button><button class="btn danger sm" id="stopBtn"><i data-lucide="square"></i>End test</button></div>
+  </div><div class="progress mt-s"><div id="bar" style="height:100%;width:0;background:var(--teal)"></div></div></div>
+  <div class="grid g-side">
+    <div class="card pad-lg">
+      <div id="material" class="card flat mb hidden" style="background:var(--warn-bg);border-color:#EED9B5"></div>
+      <div id="chat" style="display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding-right:4px"></div>
+      <div id="status" class="small muted mt-s"></div>
+      <div id="answerBox" class="mt hidden">
+        <textarea id="answer" rows="3" placeholder="Type your answer… or press the microphone and speak"></textarea>
+        <div class="row mt-s" style="gap:8px"><button class="btn soft" id="micBtn" type="button"><i data-lucide="mic"></i>Speak</button><button class="btn" id="sendBtn" type="button"><i data-lucide="send"></i>Send answer</button></div>
+      </div>
+    </div>
+    <div class="card"><h3>Parts &amp; timing</h3><div id="partList" class="list"></div></div>
+  </div>
+</div>
+
+<div id="result" class="card pad-lg hidden"></div>
+
+<script>
+(function(){
+  const LEVELS = <%- JSON.stringify(LEVELS) %>;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmt = s => Math.floor(s/60) + ':' + String(Math.max(0,s%60)).padStart(2,'0');
+  let L, part, left, tick, history, running, name, auto, strength, speakVoice, pending = false, rec = null, audioEl = null;
+
+  function showParts(){ const l = LEVELS[$('level').value]; $('levelParts').innerHTML = '<b>Parts:</b> ' + l.parts.map(p => esc(p.title) + ' (' + fmt(p.secs) + ')').join(' · '); }
+  $('level').onchange = showParts; showParts();
+  $('who').onchange = () => { $('strWrap').style.display = $('who').value === 'ai' ? '' : 'none'; };
+
+  async function api(path, body){
+    const r = await fetch('/admin/speaking/' + path, { method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json'}, body: JSON.stringify(body) });
+    return r.json();
+  }
+  function bubble(role, text){
+    const d = document.createElement('div'); const ex = role === 'examiner';
+    d.style.cssText = 'max-width:86%;padding:10px 14px;border-radius:16px;line-height:1.5;' + (ex ? 'align-self:flex-start;background:var(--teal-50);' : 'align-self:flex-end;background:var(--clay-bg,#f6e8df);');
+    d.innerHTML = '<small class="muted">' + (ex ? 'Examiner' : esc(name)) + '</small><div>' + esc(text) + '</div>';
+    $('chat').appendChild(d); $('chat').scrollTop = 1e6;
+  }
+  function material(m){
+    const el = $('material');
+    if (!m) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.innerHTML = '<b>' + esc(m.title) + '</b><ul style="margin:6px 0 0 18px">' + m.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>';
+  }
+  function stopAudio(){ if (audioEl) { audioEl.pause(); audioEl = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
+  async function speak(text, who){
+    if (!speakVoice) return;
+    $('status').textContent = '🔊 ' + (who === 'student' ? name : 'Examiner') + ' is speaking…';
+    try {
+      const j = await api('tts', { text, who });
+      if (!j.ok) throw new Error(j.error);
+      await new Promise(res => { audioEl = new Audio('data:audio/mpeg;base64,' + j.audio); audioEl.onended = res; audioEl.onerror = res; audioEl.play().catch(res); });
+    } catch (e) {
+      if (window.speechSynthesis) await new Promise(res => { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.onend = res; u.onerror = res; speechSynthesis.speak(u); });
+    }
+    $('status').textContent = '';
+  }
+  function renderParts(){
+    $('partList').innerHTML = L.parts.map((p, i) => '<div class="li"><span class="ic"><i data-lucide="' + (i < part ? 'check-circle-2' : i === part ? 'mic' : 'circle') + '"></i></span><span class="b"><b>' + esc(p.title) + '</b><span>' + fmt(p.secs) + (p.longSecs ? ' · long turn ' + fmt(p.longSecs) : '') + '</span></span></div>').join('');
+    if (window.SOS && SOS.icons) SOS.icons();
+  }
+  function startTimer(){
+    clearInterval(tick); left = L.parts[part].secs;
+    const tot = left;
+    $('timer').textContent = fmt(left); $('bar').style.width = '0';
+    tick = setInterval(() => {
+      if (!running) return;
+      left--; $('timer').textContent = fmt(Math.max(left,0)); $('bar').style.width = (100 - Math.max(left,0) / tot * 100) + '%';
+      if (left <= 0) { clearInterval(tick); endPart(true); }
+    }, 1000);
+  }
+  async function examinerSay(opts){
+    $('status').innerHTML = '<span class="spin"></span> Examiner is thinking…';
+    $('answerBox').classList.add('hidden');
+    const j = await api('step', { who:'examiner', level:L.key, part, history, name, ...opts });
+    if (!j.ok) { $('status').innerHTML = '<span style="color:var(--bad)">' + esc(j.error) + '</span>'; return null; }
+    if (j.material) material(j.material);
+    history.push({ role:'examiner', text:j.say }); bubble('examiner', j.say);
+    await speak(j.say, 'examiner');
+    return j;
+  }
+  async function studentTurn(){
+    $('status').innerHTML = '<span class="spin"></span> ' + esc(name) + ' is answering…';
+    const j = await api('step', { who:'student', level:L.key, part, history, name, strength });
+    if (!j.ok) { $('status').innerHTML = '<span style="color:var(--bad)">' + esc(j.error) + '</span>'; return false; }
+    history.push({ role:'student', text:j.say }); bubble('student', j.say);
+    await speak(j.say, 'student');
+    return true;
+  }
+  async function loop(){
+    // one examiner turn then one candidate turn until time is up
+    while (running && !pending && left > 0) {
+      const e = await examinerSay({}); if (!e) { running = false; break; }
+      if (!running || pending || left <= 0) break;
+      if (auto) { if (!(await studentTurn())) { running = false; break; } }
+      else { $('status').textContent = 'Your turn — answer the examiner.'; $('answerBox').classList.remove('hidden'); $('answer').focus(); return; }
+    }
+  }
+  async function beginPart(){
+    renderParts(); $('partTitle').textContent = L.parts[part].title;
+    $('partInfo').textContent = 'Time for this part: ' + fmt(L.parts[part].secs); material(null);
+    startTimer();
+    const e = await examinerSay({ opening:true }); if (!e) { running = false; return; }
+    if (auto) { if (await studentTurn()) loop(); } else { $('status').textContent = 'Your turn — answer the examiner.'; $('answerBox').classList.remove('hidden'); $('answer').focus(); }
+  }
+  async function endPart(timeUp){
+    if (pending) return; pending = true; stopAudio(); clearInterval(tick);
+    $('answerBox').classList.add('hidden');
+    const last = part >= L.parts.length - 1;
+    if (timeUp !== 'skip') await examinerSay({ timeUp:true, nextPart:!last });
+    pending = false;
+    if (last || !running) return finish();
+    part++; await beginPart();
+  }
+  async function finish(){
+    running = false; clearInterval(tick); stopAudio();
+    $('answerBox').classList.add('hidden'); $('status').innerHTML = '<span class="spin"></span> Marking the speaking test…';
+    const j = await api('assess', { level:L.key, history, name });
+    $('status').textContent = '';
+    const R = $('result'); R.classList.remove('hidden');
+    if (!j.ok) { R.innerHTML = '<div class="flash error">' + esc(j.error) + '</div>'; return; }
+    const r = j.result, sc = r.scores || {};
+    R.innerHTML = '<h3>Result — ' + esc(L.name) + ' · ' + esc(name) + '</h3>' +
+      '<div class="grid g2" style="gap:10px">' + Object.keys(sc).map(k => '<div class="card flat" style="padding:10px;background:var(--surface-2)"><small class="muted">' + esc(k) + '</small><div style="font-weight:700;font-size:1.3rem">' + esc(sc[k]) + ' / 5</div></div>').join('') + '</div>' +
+      '<p class="mt"><b>Overall:</b> ' + esc(r.overall) + ' / 5 · <b>Estimated level:</b> ' + esc(r.cefr_estimate) + '</p>' +
+      '<p>' + esc(r.comment) + '</p><div class="grid g2" style="gap:12px"><div><b>Strengths</b><ul>' + (r.strengths||[]).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div><b>To improve</b><ul>' + (r.improve||[]).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' +
+      '<p class="small muted">AI trial marks only — typed or speech-to-text answers cannot show real pronunciation. Use as a guide, not an official result.</p>' +
+      '<button class="btn" onclick="location.reload()"><i data-lucide="rotate-ccw"></i>New test</button>';
+    if (window.SOS && SOS.icons) SOS.icons();
+  }
+
+  $('startBtn').onclick = () => {
+    L = LEVELS[$('level').value]; name = $('sname').value.trim() || 'Student'; auto = $('who').value === 'ai'; strength = $('strength').value; speakVoice = $('useVoice').checked;
+    part = 0; history = []; running = true; pending = false;
+    $('setup').classList.add('hidden'); $('run').classList.remove('hidden'); $('result').classList.add('hidden'); $('chat').innerHTML = '';
+    beginPart();
+  };
+  $('sendBtn').onclick = async () => {
+    const t = $('answer').value.trim(); if (!t || !running || pending) return;
+    if (rec) { rec.stop(); }
+    $('answer').value = ''; history.push({ role:'student', text:t }); bubble('student', t);
+    $('answerBox').classList.add('hidden');
+    if (left > 0) loop();
+  };
+  $('skipBtn').onclick = () => { if (running) endPart('skip'); };
+  $('stopBtn').onclick = () => { if (confirm('End the test now and get the result?')) { running = false; stopAudio(); finish(); } };
+  $('micBtn').onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('Speech recognition is not supported in this browser. Use Chrome, or type your answer.'); return; }
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = 'en-GB'; rec.interimResults = true; rec.continuous = true;
+    const base = $('answer').value ? $('answer').value + ' ' : '';
+    rec.onresult = ev => { let t = ''; for (const r of ev.results) t += r[0].transcript; $('answer').value = base + t; };
+    rec.onend = () => { rec = null; $('micBtn').innerHTML = '<i data-lucide="mic"></i>Speak'; if (window.SOS && SOS.icons) SOS.icons(); };
+    $('micBtn').innerHTML = '<i data-lucide="square"></i>Stop'; if (window.SOS && SOS.icons) SOS.icons();
+    stopAudio(); rec.start();
+  };
+})();
+</script>
+<%- include('../partials/admin-bottom') %>

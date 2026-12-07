@@ -60,15 +60,26 @@
       <div class="ledger mt">${j.items.filter(i=>i.past||i.type!=='monthly').concat(j.items.filter(i=>!i.past&&i.type==='monthly').slice(-6)).reverse().map(i=>`<div class="it ${i.status} ${j.payable&&j.payable.key===i.key?'next':''}" style="padding:10px"><span class="ic" style="width:34px;height:34px"><i data-lucide="${i.status==='paid'||i.status==='waived'?'check':i.status==='pending'?'hourglass':'circle-dollar-sign'}"></i></span><div class="b"><b>${esc(i.label)}</b></div><div style="text-align:right"><div class="amt">${i.amountTxt}</div><span class="badge ${i.overdue?'overdue':i.grace?'warn':i.status}">${i.overdue?'overdue · locked':i.grace?'due '+esc(i.due):i.status}</span></div></div>`).join('')}</div>
       <div class="row mt">
         ${j.canMark && s.cls ? `<button class="btn ${j.attendedToday?'ghost':''}" id="markBtn" ${j.attendedToday?'disabled':''}><i data-lucide="user-check"></i>${j.attendedToday?'Marked':'Mark attendance'}</button>`:''}
-        ${j.canCollect && j.payable ? `<button class="btn clay" id="cashBtn"><i data-lucide="banknote"></i>Collect LKR ${j.payable.amountTxt} · ${esc(j.payable.label)}</button>`:''}
-      </div></div>`;
+      </div>
+      ${j.canCollect && j.payable ? `<div class="card flat mt" style="background:var(--surface-2);padding:12px">
+        <div class="field" style="margin:0 0 8px"><label>Payment slip / proof <span class="muted">(optional — photo or PDF)</span></label><input type="file" id="slipFile" accept="image/*,application/pdf"></div>
+        <div class="field" style="margin:0 0 8px"><label>Note <span class="muted">(optional)</span></label><input type="text" id="payNote" maxlength="200" placeholder="e.g. bank transfer, ref no."></div>
+        <button class="btn clay block" id="cashBtn"><i data-lucide="banknote"></i>Collect LKR ${j.payable.amountTxt} · ${esc(j.payable.label)}</button>
+        <div class="small muted mt-s">${j.autoApprove?'Receipt is issued immediately.':'This payment will wait for approval before the receipt is issued.'}</div></div>`:''}
+      </div>`;
     SOS.icons();
     const mb = document.getElementById('markBtn'); if (mb) mb.onclick = () => mark(s.sid);
     const cb = document.getElementById('cashBtn'); if (cb) cb.onclick = async () => {
       if (!confirm(`Collect LKR ${j.payable.amountTxt} cash for ${j.payable.label}?`)) return;
-      cb.disabled = true; const r = await post('/cashier/collect',{sid:s.sid,key:j.payable.key});
+      cb.disabled = true;
+      const fd = new FormData(); fd.append('sid', s.sid); fd.append('key', j.payable.key);
+      const sf = document.getElementById('slipFile'); if (sf && sf.files[0]) fd.append('slip', sf.files[0]);
+      fd.append('note', (document.getElementById('payNote')||{}).value || '');
+      const r = await (await fetch('/cashier/collect',{method:'POST',headers:{Accept:'application/json'},body:fd})).json();
       if (!r.ok){ alert(r.error); cb.disabled=false; return; }
-      beep(true); window.open(r.receiptUrl,'_blank'); lookup(s.sid);
+      beep(true);
+      if (r.pending) { alert(r.message); } else { window.open(r.receiptUrl,'_blank'); }
+      lookup(s.sid);
     };
   }
   async function mark(sid, auto){
