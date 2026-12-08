@@ -1,0 +1,131 @@
+<?php
+$tab = $action === 'index' ? 'sales' : $action;
+$tabs = ['sales' => 'Invoice report', 'profit' => 'Profit report', 'payments' => 'Payments', 'outstanding' => 'Outstanding', 'stock' => 'Stock value'];
+if (!is_admin()) unset($tabs['profit'], $tabs['stock']);
+if (!isset($tabs[$tab])) redirect('reports');
+$from = get('from', date('Y-m-01'));
+$to = get('to', date('Y-m-d'));
+$csv = get('export') === 'csv';
+
+function csv_out(string $name, array $head, array $rows): never
+{
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $name . '-' . date('Ymd') . '.csv"');
+    $o = fopen('php://output', 'w');
+    fwrite($o, "\xEF\xBB\xBF");
+    fputcsv($o, $head);
+    foreach ($rows as $r) fputcsv($o, $r);
+    exit;
+}
+
+$data = [];
+if ($tab === 'sales') {
+    $data = rows("SELECT i.*, c.name cname, c.mobile cmobile, u.username FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id LEFT JOIN users u ON u.id=i.created_by
+        WHERE i.doc_type=? AND i.doc_date BETWEEN ? AND ? ORDER BY i.doc_date, i.id", [get('type', 'invoice') === 'quotation' ? 'quotation' : 'invoice', $from, $to]);
+    if ($csv) csv_out('invoice-report', ['No', 'Date', 'Customer', 'Mobile', 'Sub total', 'Discounts', 'Total', 'Paid', 'Balance', 'User'],
+        array_map(fn($r) => [$r['doc_no'], $r['doc_date'], $r['cname'], $r['cmobile'], $r['subtotal'], $r['line_discount'] + $r['discount_amount'], $r['total'], $r['paid'], $r['balance'], $r['username']], $data));
+}
+if ($tab === 'profit') {
+    $by = get('by', 'invoice');
+    if ($by === 'item') {
+        $data = rows("SELECT COALESCE(ii.item_code,'') code, ii.name, SUM(ii.qty) qty,
+            SUM(ii.line_total * (1 - IF(i.subtotal - i.line_discount > 0, i.discount_amount / (i.subtotal - i.line_discount), 0))) revenue,
+            SUM(ii.qty * ii.cost_price) cost
+            FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.doc_type='invoice' AND i.doc_date BETWEEN ? AND ?
+            GROUP BY COALESCE(ii.item_id, CONCAT('c', ii.name)), ii.item_code, ii.name ORDER BY revenue DESC", [$from, $to]);
+    } else {
+        $data = rows("SELECT i.id, i.doc_no, i.doc_date, c.name cname, i.total revenue, (SELECT COALESCE(SUM(qty*cost_price),0) FROM invoice_items WHERE invoice_id=i.id) cost
+            FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE i.doc_type='invoice' AND i.doc_date BETWEEN ? AND ? ORDER BY i.doc_date, i.id", [$from, $to]);
+    }
+    if ($csv) csv_out('profit-report', $by === 'item' ? ['Code', 'Item', 'Qty', 'Revenue', 'Cost', 'Profit'] : ['Invoice', 'Date', 'Customer', 'Revenue', 'Cost', 'Profit'],
+        array_map(fn($r) => $by === 'item' ? [$r['code'], $r['name'], $r['qty'], round($r['revenue'], 2), $r['cost'], round($r['revenue'] - $r['cost'], 2)] : [$r['doc_no'], $r['doc_date'], $r['cname'], $r['revenue'], $r['cost'], $r['revenue'] - $r['cost']], $data));
+}
+if ($tab === 'payments') {
+    $data = rows("SELECT p.*, i.doc_no, i.id inv_id, c.name cname FROM invoice_payments p JOIN invoices i ON i.id=p.invoice_id LEFT JOIN customers c ON c.id=i.customer_id
+        WHERE COALESCE(p.paid_date, i.doc_date) BETWEEN ? AND ? ORDER BY COALESCE(p.paid_date, i.doc_date), p.id", [$from, $to]);
+    if ($csv) csv_out('payments', ['Date', 'Invoice', 'Customer', 'Method', 'Reference', 'Cheque date', 'Remark', 'Amount'],
+        array_map(fn($r) => [$r['paid_date'], $r['doc_no'], $r['cname'], $r['method'], $r['reference'], $r['cheque_date'], $r['remark'], $r['amount']], $data));
+}
+if ($tab === 'outstanding') {
+    $data = rows("SELECT i.*, c.name cname, c.mobile cmobile, DATEDIFF(CURDATE(), i.doc_date) age FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE i.doc_type='invoice' AND i.balance > 0.001 ORDER BY i.doc_date");
+    if ($csv) csv_out('outstanding', ['Invoice', 'Date', 'Customer', 'Mobile', 'Total', 'Paid', 'Balance', 'Days'], array_map(fn($r) => [$r['doc_no'], $r['doc_date'], $r['cname'], $r['cmobile'], $r['total'], $r['paid'], $r['balance'], $r['age']], $data));
+}
+if ($tab === 'stock') {
+    $data = rows("SELECT * FROM items WHERE is_active=1 ORDER BY name");
+    if ($csv) csv_out('stock', ['Code', 'Item', 'Qty', 'Cost', 'Selling', 'Cost value', 'Sales value'], array_map(fn($r) => [$r['item_code'], $r['name'], $r['stock_qty'], $r['cost_price'], $r['selling_price'], $r['stock_qty'] * $r['cost_price'], $r['stock_qty'] * $r['selling_price']], $data));
+}
+$qs = fn(array $x) => '?' . http_build_query(array_merge(['from' => $from, 'to' => $to, 'by' => get('by'), 'type' => get('type')], $x));
+layout_start('Reports', 'reports');
+?>
+<div class="tabs"><?php foreach ($tabs as $k => $v): ?><a href="<?= e(url('reports/' . $k) . $qs([])) ?>" class="<?= $tab === $k ? 'on' : '' ?>"><?= $v ?></a><?php endforeach; ?></div>
+
+<?php if (!in_array($tab, ['outstanding', 'stock'], true)): ?>
+<form class="card"><div class="card-b filters">
+  <div class="field"><label>From</label><input type="date" name="from" value="<?= e($from) ?>"></div>
+  <div class="field"><label>To</label><input type="date" name="to" value="<?= e($to) ?>"></div>
+  <?php if ($tab === 'sales'): ?><div class="field"><label>Type</label><select name="type"><option value="invoice">Invoices</option><option value="quotation" <?= get('type') === 'quotation' ? 'selected' : '' ?>>Quotations</option></select></div><?php endif; ?>
+  <?php if ($tab === 'profit'): ?><div class="field"><label>Group by</label><select name="by"><option value="invoice">Invoice</option><option value="item" <?= get('by') === 'item' ? 'selected' : '' ?>>Item</option></select></div><?php endif; ?>
+  <button class="btn primary">Show</button>
+  <div class="btns" style="flex-basis:100%"><?php foreach (['Today' => [date('Y-m-d'), date('Y-m-d')], 'This month' => [date('Y-m-01'), date('Y-m-d')], 'Last month' => [date('Y-m-01', strtotime('first day of last month')), date('Y-m-t', strtotime('last day of last month'))], 'This year' => [date('Y-01-01'), date('Y-m-d')]] as $l => [$a, $b]): ?>
+    <a class="btn sm ghost" href="<?= e($qs(['from' => $a, 'to' => $b])) ?>"><?= $l ?></a><?php endforeach; ?></div>
+</div></form>
+<?php endif; ?>
+
+<?php if ($tab === 'sales'):
+  $t = ['sub' => 0, 'disc' => 0, 'total' => 0, 'paid' => 0, 'bal' => 0];
+  foreach ($data as $r) { $t['sub'] += $r['subtotal']; $t['disc'] += $r['line_discount'] + $r['discount_amount']; $t['total'] += $r['total']; $t['paid'] += $r['paid']; $t['bal'] += $r['balance']; } ?>
+  <div class="stats">
+    <div class="stat blue"><div class="k">Count</div><div class="v"><?= count($data) ?></div></div>
+    <div class="stat"><div class="k">Total</div><div class="v"><?= money($t['total']) ?></div><div class="s">Discounts <?= money($t['disc']) ?></div></div>
+    <div class="stat green"><div class="k">Paid</div><div class="v"><?= money($t['paid']) ?></div></div>
+    <div class="stat red"><div class="k">Balance</div><div class="v"><?= money($t['bal']) ?></div></div>
+  </div>
+  <div class="card"><div class="card-h"><h2><?= fdate($from) ?> – <?= fdate($to) ?></h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
+    <table class="tbl cards"><thead><tr><th>No</th><th>Date</th><th>Customer</th><th class="num">Sub total</th><th class="num">Discount</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead>
+    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('invoices/view/' . $r['id'])) ?>"><b><?= e($r['doc_no']) ?></b></a></td><td data-l="Date"><?= fdate($r['doc_date']) ?></td><td data-l="Customer"><?= e($r['cname'] ?: 'Walk-in') ?></td>
+      <td data-l="Sub total" class="num"><?= money($r['subtotal'], false) ?></td><td data-l="Discount" class="num"><?= money($r['line_discount'] + $r['discount_amount'], false) ?></td><td data-l="Total" class="num b"><?= money($r['total'], false) ?></td><td data-l="Paid" class="num"><?= money($r['paid'], false) ?></td><td data-l="Balance" class="num"><?= money($r['balance'], false) ?></td></tr><?php endforeach; ?></tbody>
+    <?php if ($data): ?><tfoot><tr><td data-l="Totals">Totals</td><td></td><td></td><td data-l="Sub total" class="num"><?= money($t['sub'], false) ?></td><td data-l="Discount" class="num"><?= money($t['disc'], false) ?></td><td data-l="Total" class="num"><?= money($t['total'], false) ?></td><td data-l="Paid" class="num"><?= money($t['paid'], false) ?></td><td data-l="Balance" class="num"><?= money($t['bal'], false) ?></td></tr></tfoot><?php endif; ?>
+    </table><?= $data ? '' : '<div class="empty">No records in this period.</div>' ?></div>
+
+<?php elseif ($tab === 'profit'):
+  $rev = array_sum(array_column($data, 'revenue')); $cost = array_sum(array_column($data, 'cost')); $by = get('by', 'invoice'); ?>
+  <div class="stats">
+    <div class="stat blue"><div class="k">Revenue</div><div class="v"><?= money($rev) ?></div></div>
+    <div class="stat"><div class="k">Cost</div><div class="v"><?= money($cost) ?></div></div>
+    <div class="stat green"><div class="k">Gross profit</div><div class="v"><?= money($rev - $cost) ?></div></div>
+    <div class="stat amber"><div class="k">Margin</div><div class="v"><?= $rev > 0 ? number_format(($rev - $cost) / $rev * 100, 1) : '0.0' ?>%</div></div>
+  </div>
+  <div class="card"><div class="card-h"><h2>Profit by <?= $by ?></h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
+    <table class="tbl cards"><thead><tr><?= $by === 'item' ? '<th>Item</th><th class="num">Qty</th>' : '<th>Invoice</th><th>Customer</th>' ?><th class="num">Revenue</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead>
+    <tbody><?php foreach ($data as $r): $pr = $r['revenue'] - $r['cost']; ?><tr>
+      <?php if ($by === 'item'): ?><td class="t-main"><b><?= e($r['name']) ?></b><small><?= e($r['code']) ?></small></td><td data-l="Qty" class="num"><?= (float)$r['qty'] ?></td>
+      <?php else: ?><td class="t-main"><a href="<?= e(url('invoices/view/' . $r['id'])) ?>"><b><?= e($r['doc_no']) ?></b></a><small><?= fdate($r['doc_date']) ?></small></td><td data-l="Customer"><?= e($r['cname'] ?: 'Walk-in') ?></td><?php endif; ?>
+      <td data-l="Revenue" class="num"><?= money($r['revenue'], false) ?></td><td data-l="Cost" class="num"><?= money($r['cost'], false) ?></td><td data-l="Profit" class="num b <?= $pr < 0 ? 'text-red' : 'text-green' ?>"><?= money($pr, false) ?></td><td data-l="Margin" class="num"><?= $r['revenue'] > 0 ? number_format($pr / $r['revenue'] * 100, 1) . '%' : '-' ?></td></tr><?php endforeach; ?></tbody>
+    </table><?= $data ? '' : '<div class="empty">No sales in this period.</div>' ?></div>
+
+<?php elseif ($tab === 'payments'):
+  $byM = []; foreach ($data as $r) $byM[$r['method']] = ($byM[$r['method']] ?? 0) + $r['amount'];
+  $names = ['cash' => 'Cash', 'card' => 'Card', 'bank' => 'Bank transfer', 'cheque' => 'Cheque']; ?>
+  <div class="stats"><?php foreach ($names as $k => $v): ?><div class="stat"><div class="k"><?= $v ?></div><div class="v"><?= money($byM[$k] ?? 0) ?></div></div><?php endforeach; ?></div>
+  <div class="card"><div class="card-h"><h2>Payments received · <?= money(array_sum($byM)) ?></h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
+    <table class="tbl cards"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('invoices/view/' . $r['inv_id'])) ?>"><b><?= e($r['doc_no']) ?></b></a></td><td data-l="Date"><?= fdate($r['paid_date']) ?></td><td data-l="Customer"><?= e($r['cname']) ?></td><td data-l="Method"><?= e($names[$r['method']]) ?></td>
+      <td data-l="Reference"><?= e($r['reference']) ?><?= $r['cheque_date'] ? ' <small>(' . fdate($r['cheque_date']) . ')</small>' : '' ?><?= $r['remark'] ? '<br><small>' . e($r['remark']) . '</small>' : '' ?></td><td data-l="Amount" class="num b"><?= money($r['amount'], false) ?></td></tr><?php endforeach; ?></tbody>
+    </table><?= $data ? '' : '<div class="empty">No payments in this period.</div>' ?></div>
+
+<?php elseif ($tab === 'outstanding'): ?>
+  <div class="card"><div class="card-h"><h2>Outstanding balance · <?= money(array_sum(array_column($data, 'balance'))) ?></h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
+    <table class="tbl cards"><thead><tr><th>Invoice</th><th>Customer</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th class="num">Days</th></tr></thead>
+    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('invoices/view/' . $r['id'])) ?>"><b><?= e($r['doc_no']) ?></b></a><small><?= fdate($r['doc_date']) ?></small></td><td data-l="Customer"><?= e($r['cname'] ?: 'Walk-in') ?> <small><?= e($r['cmobile']) ?></small></td>
+      <td data-l="Total" class="num"><?= money($r['total'], false) ?></td><td data-l="Paid" class="num"><?= money($r['paid'], false) ?></td><td data-l="Balance" class="num b text-red"><?= money($r['balance'], false) ?></td><td data-l="Days" class="num"><?= (int)$r['age'] ?></td></tr><?php endforeach; ?></tbody>
+    </table><?= $data ? '' : '<div class="empty">No outstanding invoices. 🎉</div>' ?></div>
+
+<?php elseif ($tab === 'stock'):
+  $cv = 0; $sv = 0; foreach ($data as $r) { $cv += max(0, $r['stock_qty']) * $r['cost_price']; $sv += max(0, $r['stock_qty']) * $r['selling_price']; } ?>
+  <div class="stats"><div class="stat"><div class="k">Items</div><div class="v"><?= count($data) ?></div></div><div class="stat blue"><div class="k">Stock at cost</div><div class="v"><?= money($cv) ?></div></div><div class="stat green"><div class="k">Stock at selling</div><div class="v"><?= money($sv) ?></div></div><div class="stat amber"><div class="k">Potential profit</div><div class="v"><?= money($sv - $cv) ?></div></div></div>
+  <div class="card"><div class="card-h"><h2>Stock valuation</h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
+    <table class="tbl cards"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Selling</th><th class="num">Cost value</th><th class="num">Sales value</th></tr></thead>
+    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('items/view/' . $r['id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?></small></td><td data-l="Qty" class="num"><?= (float)$r['stock_qty'] ?></td><td data-l="Cost" class="num"><?= money($r['cost_price'], false) ?></td><td data-l="Selling" class="num"><?= money($r['selling_price'], false) ?></td><td data-l="Cost value" class="num"><?= money($r['stock_qty'] * $r['cost_price'], false) ?></td><td data-l="Sales value" class="num"><?= money($r['stock_qty'] * $r['selling_price'], false) ?></td></tr><?php endforeach; ?></tbody>
+    </table></div>
+<?php endif; ?>
+<?php layout_end('reports');

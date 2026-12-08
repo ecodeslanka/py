@@ -1,0 +1,24 @@
+# AC Shop Management System - clean URLs (no .php in the address bar)
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Redirect any direct ".php" request to its clean URL  (e.g. /items.php -> /items)
+    RewriteCond %{THE_REQUEST} \s/+(.*?)\.php[\s?] [NC]
+    RewriteCond %{REQUEST_URI} !/index\.php$ [NC]
+    RewriteRule ^ - [R=404,L]
+
+    RewriteCond %{THE_REQUEST} \s/+(.*?/)?index\.php[\s?] [NC]
+    RewriteRule ^ /%1 [R=301,L,NE]
+
+    # Block internal folders
+    RewriteRule ^(app|pages)(/|$) - [F,L]
+    RewriteRule ^config\.php$ - [F,L]
+
+    # Everything that is not a real file goes to the front controller
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>

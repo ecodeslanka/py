@@ -1,0 +1,340 @@
+<?php
+$warrantyList = rows("SELECT * FROM warranties ORDER BY name");
+
+/* ---------------- delete ---------------- */
+if ($action === 'delete' && is_post()) {
+    check_csrf();
+    require_admin();
+    if (val("SELECT COUNT(*) FROM invoice_items WHERE item_id=?", [$id])) {
+        q("UPDATE items SET is_active=0 WHERE id=?", [$id]);
+        flash('info', 'This item is used in invoices, so it was deactivated instead of deleted.');
+    } else {
+        foreach (['item_warranties', 'item_services', 'item_serials', 'stock_log'] as $t) q("DELETE FROM $t WHERE item_id=?", [$id]);
+        q("DELETE FROM items WHERE id=?", [$id]);
+        flash('success', 'Item deleted.');
+    }
+    redirect('items');
+}
+
+/* ---------------- stock in / out ---------------- */
+if ($action === 'stock' && is_post()) {
+    check_csrf();
+    $it = row("SELECT * FROM items WHERE id=?", [$id]);
+    if (!$it) redirect('items');
+    $type = post('type');
+    $remark = post('remark');
+    db()->beginTransaction();
+    try {
+        if ($type === 'in') {
+            $serials = $it['track_serial'] ? parse_serials(post('serials_in')) : [];
+            $qty = $it['track_serial'] ? count($serials) : num(post('qty'));
+            if ($qty <= 0) throw new RuntimeException($it['track_serial'] ? 'Enter at least one serial number.' : 'Enter a quantity.');
+            [$added, $dups] = add_serials($id, $serials);
+            if ($dups) throw new RuntimeException('These serial numbers already exist: ' . implode(', ', $dups));
+            stock_change($id, 'in', $qty, $added, null, $remark ?: 'Stock in');
+            flash('success', "Added $qty to stock.");
+        } elseif ($type === 'out') {
+            $serials = $it['track_serial'] ? parse_serials($_POST['serials_out'] ?? []) : [];
+            $qty = $it['track_serial'] ? count($serials) : num(post('qty'));
+            if ($qty <= 0) throw new RuntimeException($it['track_serial'] ? 'Select the serial numbers to remove.' : 'Enter a quantity.');
+            foreach ($serials as $s) q("UPDATE item_serials SET status='removed' WHERE item_id=? AND serial_no=? AND status='in_stock'", [$id, $s]);
+            stock_change($id, 'out', -$qty, $serials, null, $remark ?: 'Stock out');
+            flash('success', "Removed $qty from stock.");
+        } elseif ($type === 'adjust') {
+            $new = num(post('qty'));
+            $diff = $new - (float)$it['stock_qty'];
+            if (abs($diff) < 0.001) throw new RuntimeException('Stock is already ' . $new);
+            stock_change($id, 'adjust', $diff, [], null, $remark ?: 'Stock count adjustment');
+            flash('success', 'Stock adjusted to ' . $new);
+        }
+        db()->commit();
+    } catch (Throwable $ex) {
+        db()->rollBack();
+        flash('error', $ex->getMessage());
+    }
+    redirect('items/view/' . $id);
+}
+
+if ($action === 'serial-delete' && is_post()) {
+    check_csrf();
+    $s = row("SELECT * FROM item_serials WHERE id=?", [$id]);
+    if ($s && $s['status'] === 'in_stock') {
+        q("UPDATE item_serials SET status='removed' WHERE id=?", [$id]);
+        stock_change((int)$s['item_id'], 'out', -1, [$s['serial_no']], null, 'Serial removed');
+        flash('success', 'Serial removed from stock.');
+    }
+    redirect('items/view/' . ($s['item_id'] ?? ''));
+}
+
+/* ---------------- add / edit ---------------- */
+if (in_array($action, ['add', 'edit'], true)) {
+    $isEdit = $action === 'edit';
+    $it = $isEdit ? row("SELECT * FROM items WHERE id=?", [$id]) : ['item_code' => '', 'name' => '', 'description' => '', 'cost_price' => '', 'selling_price' => '', 'track_serial' => 1, 'is_active' => 1, 'stock_qty' => 0];
+    if (!$it) redirect('items');
+    $selW = $isEdit ? array_column(rows("SELECT warranty_id FROM item_warranties WHERE item_id=?", [$id]), 'warranty_id') : [];
+    $svc = $isEdit ? rows("SELECT * FROM item_services WHERE item_id=? ORDER BY after_months", [$id]) : [];
+
+    if (is_post()) {
+        check_csrf();
+        $d = [
+            'item_code' => post('item_code'), 'name' => post('name'), 'description' => post('description'),
+            'cost_price' => num(post('cost_price')), 'selling_price' => num(post('selling_price')),
+            'track_serial' => post('track_serial') ? 1 : 0, 'is_active' => post('is_active', $isEdit ? '' : '1') ? 1 : 0,
+        ];
+        $err = '';
+        if ($d['item_code'] === '' || $d['name'] === '') $err = 'Item code and item name are required.';
+        elseif (val("SELECT COUNT(*) FROM items WHERE item_code=? AND id<>?", [$d['item_code'], $id])) $err = 'Item code already exists.';
+        $openQty = num(post('opening_qty'));
+        $openSerials = parse_serials(post('opening_serials'));
+        if (!$err && !$isEdit && $d['track_serial'] && $openSerials && count($openSerials) != $openQty) {
+            $err = 'Opening stock is ' . $openQty . ' but ' . count($openSerials) . ' serial numbers were entered. They must match (or leave serials blank).';
+        }
+        if ($err) {
+            flash('error', $err);
+            $it = array_merge($it, $d);
+        } else {
+            db()->beginTransaction();
+            if ($isEdit) {
+                q("UPDATE items SET item_code=?, name=?, description=?, cost_price=?, selling_price=?, track_serial=?, is_active=?, updated_at=NOW() WHERE id=?", [...array_values($d), $id]);
+                $itemId = $id;
+            } else {
+                q("INSERT INTO items (item_code, name, description, cost_price, selling_price, track_serial, is_active) VALUES (?,?,?,?,?,?,?)", array_values($d));
+                $itemId = (int)db()->lastInsertId();
+                if ($openQty > 0) {
+                    if ($d['track_serial'] && $openSerials) add_serials($itemId, $openSerials);
+                    stock_change($itemId, 'opening', $openQty, $openSerials, null, 'Opening stock');
+                }
+            }
+            q("DELETE FROM item_warranties WHERE item_id=?", [$itemId]);
+            foreach ((array)($_POST['warranties'] ?? []) as $wid) q("INSERT IGNORE INTO item_warranties (item_id, warranty_id) VALUES (?,?)", [$itemId, (int)$wid]);
+            q("DELETE FROM item_services WHERE item_id=?", [$itemId]);
+            $labels = (array)($_POST['svc_label'] ?? []);
+            foreach ($labels as $i => $lbl) {
+                $m = (int)($_POST['svc_months'][$i] ?? 0);
+                if ($m <= 0) continue;
+                q("INSERT INTO item_services (item_id, label, after_months, is_free) VALUES (?,?,?,?)", [$itemId, trim((string)$lbl) ?: ('Service ' . ($i + 1)), $m, !empty($_POST['svc_free'][$i]) ? 1 : 0]);
+            }
+            db()->commit();
+            flash('success', $isEdit ? 'Item updated.' : 'Item created.');
+            redirect('items/view/' . $itemId);
+        }
+    }
+    layout_start($isEdit ? 'Edit Item' : 'New Item', 'items', ['back' => 'items']);
+    ?>
+    <form method="post"><?= csrf_field() ?>
+    <div class="grid split">
+      <div>
+        <div class="card"><div class="card-h"><h2>Item details</h2></div><div class="card-b grid g2">
+          <div class="field"><label>Item code *</label><input type="text" name="item_code" required value="<?= e($it['item_code']) ?>"></div>
+          <div class="field"><label>Item name *</label><input type="text" name="name" required value="<?= e($it['name']) ?>"></div>
+          <div class="field span2"><label>Description</label><textarea name="description" rows="2"><?= e($it['description']) ?></textarea></div>
+          <div class="field"><label>Cost price</label><input type="number" step="0.01" min="0" name="cost_price" inputmode="decimal" value="<?= e($it['cost_price']) ?>"></div>
+          <div class="field"><label>Selling price</label><input type="number" step="0.01" min="0" name="selling_price" inputmode="decimal" value="<?= e($it['selling_price']) ?>"></div>
+          <div class="field"><label class="check"><input type="checkbox" name="track_serial" id="track_serial" value="1" <?= $it['track_serial'] ? 'checked' : '' ?>> Track serial numbers</label></div>
+          <?php if ($isEdit): ?><div class="field"><label class="check"><input type="checkbox" name="is_active" value="1" <?= $it['is_active'] ? 'checked' : '' ?>> Active</label></div><?php endif; ?>
+        </div></div>
+
+        <?php if (!$isEdit): ?>
+        <div class="card"><div class="card-h"><h2>Opening stock</h2></div><div class="card-b">
+          <div class="field"><label>Stock qty</label><input type="number" step="1" min="0" name="opening_qty" id="opening_qty" value="<?= e(post('opening_qty', '0')) ?>"></div>
+          <div class="field mb0" id="serial-wrap"><label>Serial numbers <span class="opt">(one per line — count must match the qty)</span></label>
+            <textarea name="opening_serials" id="opening_serials" rows="5" placeholder="SN0001&#10;SN0002"><?= e(post('opening_serials')) ?></textarea>
+            <div class="hint" id="serial-count"></div></div>
+        </div></div>
+        <?php else: ?>
+        <div class="card"><div class="card-b"><b>Current stock: <?= (float)$it['stock_qty'] ?></b><div class="hint">Use <i>Stock in / out</i> on the item page to change stock and serials.</div></div></div>
+        <?php endif; ?>
+      </div>
+
+      <div>
+        <div class="card"><div class="card-h"><h2>Warranties</h2><a class="btn sm ghost" href="<?= e(url('warranties')) ?>" target="_blank">Manage</a></div><div class="card-b">
+          <?php if (!$warrantyList): ?><p class="muted mb0">No warranty types yet. <?= is_admin() ? '<a href="' . e(url('warranties')) . '">Create one</a>.' : '' ?></p><?php endif; ?>
+          <?php foreach ($warrantyList as $w): ?>
+            <label class="check" style="margin-bottom:8px"><input type="checkbox" name="warranties[]" value="<?= $w['id'] ?>" <?= in_array($w['id'], $selW) ? 'checked' : '' ?>> <?= e($w['name']) ?> <small>(<?= e(period_text((int)$w['period_count'], $w['period_unit'])) ?>)</small></label>
+          <?php endforeach; ?>
+        </div></div>
+
+        <div class="card"><div class="card-h"><h2>AC service plan</h2></div><div class="card-b">
+          <div class="section-title">Quick setup</div>
+          <div class="btns" style="margin-bottom:12px">
+            <span>Every</span><input type="number" id="g_every" value="3" min="1" style="width:70px"><span>months ×</span><input type="number" id="g_count" value="4" min="1" style="width:70px"><span>times</span>
+            <button type="button" class="btn sm" id="g_go">Generate</button>
+          </div>
+          <div class="section-title">Services (months after sale)</div>
+          <div class="svc-rows" id="svc-rows">
+            <?php foreach ($svc as $s): ?>
+              <div class="svc"><input type="text" name="svc_label[]" value="<?= e($s['label']) ?>" placeholder="Label"><input type="number" name="svc_months[]" min="1" value="<?= (int)$s['after_months'] ?>" placeholder="Months"><label class="check"><input type="checkbox" name="svc_free[<?= '' ?>]" value="1" <?= $s['is_free'] ? 'checked' : '' ?>> Free</label><button type="button" class="btn sm ghost danger" data-rm>×</button></div>
+            <?php endforeach; ?>
+          </div>
+          <button type="button" class="btn sm" id="svc-add"><?= icon('plus', 16) ?> Add service manually</button>
+          <div class="hint">These become the default service schedule when this item is sold. You can still change it on each invoice.</div>
+        </div></div>
+      </div>
+    </div>
+    <div class="sticky-save"><div class="save-bar"><span><?= $isEdit ? e($it['name']) : 'New item' ?></span><button class="btn primary">Save item</button></div></div>
+    </form>
+    <template id="svc-tpl"><div class="svc"><input type="text" name="svc_label[]" placeholder="Label"><input type="number" name="svc_months[]" min="1" placeholder="Months"><label class="check"><input type="checkbox" name="svc_free[]" value="1" checked> Free</label><button type="button" class="btn sm ghost danger" data-rm>×</button></div></template>
+    <script>
+    (function(){
+      const rows = document.getElementById('svc-rows'), tpl = document.getElementById('svc-tpl');
+      function reindex(){ rows.querySelectorAll('.svc').forEach((r,i)=>{ r.querySelector('input[type=checkbox]').name = 'svc_free['+i+']'; }); }
+      function add(label, months, free){ const n = tpl.content.firstElementChild.cloneNode(true); n.querySelector('[name="svc_label[]"]').value = label||''; n.querySelector('[name="svc_months[]"]').value = months||''; n.querySelector('input[type=checkbox]').checked = free!==false; rows.appendChild(n); reindex(); }
+      document.getElementById('svc-add').onclick = () => add('Service ' + (rows.children.length+1), '', true);
+      rows.addEventListener('click', e => { if (e.target.closest('[data-rm]')) { e.target.closest('.svc').remove(); reindex(); } });
+      document.getElementById('g_go').onclick = () => {
+        const every = +document.getElementById('g_every').value||0, cnt = +document.getElementById('g_count').value||0;
+        if (!every || !cnt) return;
+        if (rows.children.length && !confirm('Replace the current service list?')) return;
+        rows.innerHTML = '';
+        for (let i=1;i<=cnt;i++) add('Service ' + i, every*i, true);
+      };
+      reindex();
+      const ts = document.getElementById('track_serial'), sw = document.getElementById('serial-wrap');
+      if (sw) {
+        const ta = document.getElementById('opening_serials'), qty = document.getElementById('opening_qty'), cnt = document.getElementById('serial-count');
+        const upd = () => { sw.style.display = ts.checked ? '' : 'none'; const n = ta.value.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean).length; cnt.textContent = n + ' serial(s) entered / qty ' + (qty.value||0); cnt.className = 'hint ' + (n && n != +qty.value ? 'text-red' : ''); };
+        ts.onchange = upd; ta.oninput = upd; qty.oninput = upd; upd();
+      }
+    })();
+    </script>
+    <?php
+    layout_end('items');
+    return;
+}
+
+/* ---------------- view ---------------- */
+if ($action === 'view') {
+    $it = row("SELECT * FROM items WHERE id=?", [$id]);
+    if (!$it) redirect('items');
+    $ws = rows("SELECT w.* FROM warranties w JOIN item_warranties iw ON iw.warranty_id=w.id WHERE iw.item_id=?", [$id]);
+    $svc = rows("SELECT * FROM item_services WHERE item_id=? ORDER BY after_months", [$id]);
+    $serials = rows("SELECT s.*, i.doc_no FROM item_serials s LEFT JOIN invoices i ON i.id=s.invoice_id WHERE s.item_id=? ORDER BY s.status='in_stock' DESC, s.id DESC", [$id]);
+    $inStock = array_filter($serials, fn($s) => $s['status'] === 'in_stock');
+    $log = rows("SELECT l.*, u.username, i.doc_no FROM stock_log l LEFT JOIN users u ON u.id=l.user_id LEFT JOIN invoices i ON i.id=l.invoice_id WHERE l.item_id=? ORDER BY l.id DESC LIMIT 100", [$id]);
+    layout_start($it['name'], 'items', ['back' => 'items']);
+    ?>
+    <div class="stats">
+      <div class="stat blue"><div class="k"><?= icon('box', 16) ?> In stock</div><div class="v"><?= (float)$it['stock_qty'] ?></div><div class="s"><?= $it['track_serial'] ? count($inStock) . ' serials available' : 'No serial tracking' ?></div></div>
+      <div class="stat"><div class="k">Selling price</div><div class="v"><?= money($it['selling_price']) ?></div></div>
+      <div class="stat"><div class="k">Cost price</div><div class="v"><?= money($it['cost_price']) ?></div></div>
+      <div class="stat green"><div class="k">Margin</div><div class="v"><?= money($it['selling_price'] - $it['cost_price']) ?></div></div>
+    </div>
+    <div class="grid split">
+      <div>
+        <div class="card"><div class="card-h"><h2><?= e($it['item_code']) ?> · <?= e($it['name']) ?></h2>
+          <a class="btn sm" href="<?= e(url('items/edit/' . $id)) ?>"><?= icon('edit', 16) ?> Edit</a>
+          <?= is_admin() ? delete_btn('items/delete/' . $id, 'Delete') : '' ?></div>
+          <div class="card-b">
+            <?php if (!$it['is_active']): ?><p><span class="badge grey">Inactive</span></p><?php endif; ?>
+            <p class="mb0" style="margin-top:0"><?= nl2br(e($it['description'] ?: 'No description')) ?></p>
+            <hr>
+            <div class="grid g2">
+              <div><div class="section-title">Warranties</div>
+                <?php foreach ($ws as $w): ?><div><?= e($w['name']) ?> — <b><?= e(period_text((int)$w['period_count'], $w['period_unit'])) ?></b></div><?php endforeach; ?>
+                <?= $ws ? '' : '<span class="muted">None</span>' ?></div>
+              <div><div class="section-title">Service plan</div>
+                <?php foreach ($svc as $s): ?><div><?= e($s['label']) ?> — after <b><?= (int)$s['after_months'] ?> months</b> <?= $s['is_free'] ? '' : '<small>(paid)</small>' ?></div><?php endforeach; ?>
+                <?= $svc ? '' : '<span class="muted">None</span>' ?></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card"><div class="card-h"><h2>Inventory log</h2></div>
+          <table class="tbl cards">
+            <thead><tr><th>Date</th><th>Type</th><th class="num">Qty</th><th class="num">Balance</th><th>Serials / Remark</th><th>By</th></tr></thead>
+            <tbody>
+            <?php foreach ($log as $l): ?>
+              <tr>
+                <td data-l="Date" class="nowrap"><?= fdatetime($l['created_at']) ?></td>
+                <td data-l="Type"><span class="badge <?= $l['qty'] >= 0 ? 'green' : 'red' ?>"><?= e(ucwords(str_replace('_', ' ', $l['log_type']))) ?></span></td>
+                <td data-l="Qty" class="num b <?= $l['qty'] >= 0 ? 'text-green' : 'text-red' ?>"><?= ($l['qty'] > 0 ? '+' : '') . (float)$l['qty'] ?></td>
+                <td data-l="Balance" class="num"><?= (float)$l['balance_after'] ?></td>
+                <td data-l="Details"><?= e($l['remark']) ?><?= $l['doc_no'] ? ' <a href="' . e(url('invoices/view/' . $l['invoice_id'])) . '">' . e($l['doc_no']) . '</a>' : '' ?><?= $l['serials'] ? '<br><small>' . e($l['serials']) . '</small>' : '' ?></td>
+                <td data-l="By"><?= e($l['username']) ?></td>
+              </tr>
+            <?php endforeach; ?>
+            </tbody>
+          </table>
+          <?= $log ? '' : '<div class="empty">No stock movement yet.</div>' ?>
+        </div>
+      </div>
+
+      <div>
+        <form class="card" method="post" action="<?= e(url('items/stock/' . $id)) ?>"><?= csrf_field() ?>
+          <div class="card-h"><h2>Stock in / out</h2></div>
+          <div class="card-b">
+            <div class="field"><label>Movement</label><select name="type" id="mv">
+              <option value="in">Stock in (+)</option><option value="out">Stock out (−)</option><?php if (!$it['track_serial']): ?><option value="adjust">Set stock count</option><?php endif; ?></select></div>
+            <?php if ($it['track_serial']): ?>
+              <div class="field" data-show-when="mv:in"><label>New serial numbers (one per line)</label><textarea name="serials_in" rows="4"></textarea><div class="hint">Qty is counted from the serials.</div></div>
+              <div class="field" data-show-when="mv:out"><label>Select serials to remove</label>
+                <div class="serial-box"><?php foreach ($inStock as $s): ?><label><input type="checkbox" name="serials_out[]" value="<?= e($s['serial_no']) ?>"> <?= e($s['serial_no']) ?></label><?php endforeach; ?><?= $inStock ? '' : '<span class="muted">No serials in stock</span>' ?></div></div>
+            <?php else: ?>
+              <div class="field"><label>Qty</label><input type="number" step="1" name="qty" min="0" required></div>
+            <?php endif; ?>
+            <div class="field"><label>Remark</label><input type="text" name="remark" placeholder="e.g. GRN 123 / damaged"></div>
+            <button class="btn primary block">Save movement</button>
+          </div>
+        </form>
+
+        <?php if ($it['track_serial']): ?>
+        <div class="card"><div class="card-h"><h2>Serial numbers (<?= count($serials) ?>)</h2></div>
+          <ul class="list">
+          <?php foreach ($serials as $s): ?>
+            <li><div class="grow"><b><?= e($s['serial_no']) ?></b><small><?= $s['doc_no'] ? 'Invoice <a href="' . e(url('invoices/view/' . $s['invoice_id'])) . '">' . e($s['doc_no']) . '</a>' : fdate($s['created_at']) ?></small></div>
+              <?= status_badge($s['status']) ?>
+              <?php if ($s['status'] === 'in_stock'): ?><form method="post" class="inline" action="<?= e(url('items/serial-delete/' . $s['id'])) ?>" data-confirm="Remove serial <?= e($s['serial_no']) ?> from stock?"><?= csrf_field() ?><button class="btn sm ghost danger"><?= icon('trash', 15) ?></button></form><?php endif; ?></li>
+          <?php endforeach; ?>
+          </ul>
+          <?= $serials ? '' : '<div class="empty">No serial numbers.</div>' ?>
+        </div>
+        <?php endif; ?>
+      </div>
+    </div>
+    <?php
+    layout_end('items');
+    return;
+}
+
+/* ---------------- list ---------------- */
+$s = get('s');
+$f = get('f');
+$where = ['1=1']; $p = [];
+if ($s !== '') { $where[] = '(item_code LIKE ? OR name LIKE ? OR id IN (SELECT item_id FROM item_serials WHERE serial_no LIKE ?))'; array_push($p, "%$s%", "%$s%", "%$s%"); }
+if ($f === 'low') $where[] = 'stock_qty <= 2 AND is_active=1';
+elseif ($f === 'inactive') $where[] = 'is_active=0';
+else $where[] = 'is_active=1';
+$w = implode(' AND ', $where);
+$pg = paginate((int)val("SELECT COUNT(*) FROM items WHERE $w", $p));
+$list = rows("SELECT i.*, (SELECT GROUP_CONCAT(w.name SEPARATOR ', ') FROM item_warranties iw JOIN warranties w ON w.id=iw.warranty_id WHERE iw.item_id=i.id) wnames,
+  (SELECT COUNT(*) FROM item_services s WHERE s.item_id=i.id) svc FROM items i WHERE $w ORDER BY i.name LIMIT {$pg['per']} OFFSET {$pg['offset']}", $p);
+layout_start('Items & Stock', 'items');
+?>
+<div class="card">
+  <div class="card-h">
+    <form class="filters" style="flex:1">
+      <div class="field grow"><input type="search" name="s" placeholder="Search code, name or serial no" value="<?= e($s) ?>"></div>
+      <div class="field" style="flex:0 1 150px"><select name="f" data-autosubmit><option value="">Active items</option><option value="low" <?= $f === 'low' ? 'selected' : '' ?>>Low stock (≤2)</option><option value="inactive" <?= $f === 'inactive' ? 'selected' : '' ?>>Inactive</option></select></div>
+      <button class="btn"><?= icon('search', 16) ?></button>
+    </form>
+    <a class="btn primary" href="<?= e(url('items/add')) ?>"><?= icon('plus', 16) ?> New item</a>
+  </div>
+  <table class="tbl cards">
+    <thead><tr><th>Item</th><th class="num">Cost</th><th class="num">Selling</th><th class="num">Stock</th><th>Warranty</th><th>Services</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($list as $r): ?>
+      <tr>
+        <td class="t-main"><a href="<?= e(url('items/view/' . $r['id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?></small></td>
+        <td data-l="Cost" class="num"><?= money($r['cost_price'], false) ?></td>
+        <td data-l="Selling" class="num b"><?= money($r['selling_price'], false) ?></td>
+        <td data-l="Stock" class="num"><span class="badge <?= $r['stock_qty'] <= 0 ? 'red' : ($r['stock_qty'] <= 2 ? 'amber' : 'green') ?>"><?= (float)$r['stock_qty'] ?></span></td>
+        <td data-l="Warranty"><small><?= e($r['wnames'] ?: '-') ?></small></td>
+        <td data-l="Services"><?= $r['svc'] ? (int)$r['svc'] . ' visits' : '-' ?></td>
+        <td class="acts"><a class="btn sm" href="<?= e(url('items/view/' . $r['id'])) ?>"><?= icon('eye', 16) ?> Open</a> <a class="btn sm ghost" href="<?= e(url('items/edit/' . $r['id'])) ?>"><?= icon('edit', 16) ?></a></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  <?= $list ? pager_links($pg) : '<div class="empty">' . icon('box', 34) . 'No items found.</div>' ?>
+</div>
+<?php layout_end('items');
