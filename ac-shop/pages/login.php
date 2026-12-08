@@ -28,6 +28,7 @@ auth_page_start('Sign in');
     <div class="field"><label>Username or e-mail</label><input type="text" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required autofocus value="<?= e(post('username')) ?>"></div>
     <div class="field"><label>Password</label><div class="pw-wrap"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-eye" data-pw-toggle aria-label="Show password"><?= icon('eye', 18) ?></button></div></div>
     <button class="btn primary block lg">Sign in</button>
+    <div class="auth-alt"><a href="<?= e(url('manual')) ?>"><span lang="si">පරිශීලක අත්පොත</span><span lang="en">User manual</span></a></div>
     <?php if ($canRegister): ?>
       <div class="auth-alt">New shop? <a href="<?= e(url('register')) ?>"><b>Start your <?= (int)platform_setting('default_trial_days', 14) ?>-day free trial</b></a></div>
     <?php endif; ?>

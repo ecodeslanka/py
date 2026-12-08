@@ -58,6 +58,13 @@ Works on normal shared hosting (one database, no extra privileges beyond creatin
   bottom-sheet popups, tables that turn into cards, loading bar, pull-to-refresh in the installed app,
   offline page, safe-area support for notched phones.
 
+## User manual (Sinhala / English)
+`/manual` (menu → *User Manual / උපදෙස්*, and a link on the sign-in page). Opens in **Sinhala by default**;
+tap *English* to switch — the choice is remembered on the device. Has a table of contents and search.
+Staff see only the parts they can use; the super admin also sees the Super Admin guide.
+
+Powered by **ECODES IT SOLUTIONS** — https://ecodes.lk
+
 ## Modules
 - Shop settings: name, address, email, landline, mobile 1/2, WhatsApp, website, tagline, logo, invoice footer (bold/underline) or footer image
 - Users: admin / staff, add / edit / delete

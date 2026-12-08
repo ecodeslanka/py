@@ -1,0 +1,275 @@
+<?php
+/**
+ * User manual — Sinhala (default) and English. /manual
+ * Open to everyone (also from the sign-in page). Language choice is remembered on the device.
+ */
+$pname = platform_setting('platform_name', 'AC Shop Cloud');
+
+/* [id, icon, English title, Sinhala title, English HTML, Sinhala HTML, who: all|admin|super] */
+$S = [
+['start', 'play', 'Getting started', 'ආරම්භ කිරීම',
+'<ol>
+<li>Open the sign-up page (<b>Start your free trial</b> on the sign-in page).</li>
+<li>Enter your shop name, mobile number, e-mail, your name, a <b>username</b> and a <b>password</b>, tick the terms and tap <b>Start free trial</b>.</li>
+<li>You are signed in straight away and your <b>free trial</b> starts. The days left are shown in the blue strip at the top.</li>
+<li>Complete <b>Shop Settings</b> (address, logo, tagline) — they are printed on every invoice.</li>
+<li>Add your <b>Warranty types</b>, then your <b>Items</b>, and create your first invoice with the <b>+</b> button.</li>
+</ol>
+<p class="tip">Next time, sign in with your username (or your e-mail) and password.</p>',
+'<ol>
+<li>ලියාපදිංචි පිටුව විවෘත කරන්න (ඇතුල්වීමේ පිටුවේ ඇති <b>Start your free trial</b> ඔබන්න).</li>
+<li>ඔබගේ ආයතනයේ නම, ජංගම දුරකථන අංකය, ඊ-මේල් ලිපිනය, ඔබගේ නම, <b>පරිශීලක නාමය (username)</b> සහ <b>මුරපදය (password)</b> ඇතුළත් කර, කොන්දේසි වලට එකඟ වී <b>Start free trial</b> ඔබන්න.</li>
+<li>ඔබ වහාම පද්ධතියට ඇතුල් වන අතර <b>නොමිලේ අත්හදා බැලීමේ කාලය (free trial)</b> ආරම්භ වේ. ඉතිරි දින ගණන ඉහළ නිල් තීරුවේ පෙන්වයි.</li>
+<li><b>Shop Settings</b> හි ලිපිනය, ලාංඡනය (logo) සහ tagline සම්පූර්ණ කරන්න — මේවා සෑම බිල්පතකම මුද්‍රණය වේ.</li>
+<li>පළමුව <b>Warranty types</b> (වගකීම් වර්ග), පසුව <b>Items</b> (භාණ්ඩ) ඇතුළත් කර, <b>+</b> බොත්තමෙන් ඔබගේ පළමු බිල්පත සාදන්න.</li>
+</ol>
+<p class="tip">ඊළඟ වතාවේ ඔබගේ username (හෝ ඊ-මේල්) සහ මුරපදය භාවිතයෙන් ඇතුල් වන්න.</p>', 'all'],
+
+['app', 'download', 'Use it as a phone app', 'දුරකථනයේ App එකක් ලෙස භාවිතය',
+'<p><b>Android (Chrome):</b> open the system, tap the menu <b>⋮</b> → <b>Install app</b> / <b>Add to Home screen</b>. You can also use <b>Install app</b> in the side menu.</p>
+<p><b>iPhone (Safari):</b> tap <b>Share</b> → <b>Add to Home Screen</b>.</p>
+<p>The icon opens the system full-screen like a normal app.</p>
+<ul>
+<li>Bottom bar: <b>Home</b>, <b>Invoices</b>, <b>+</b> (new invoice), <b>Services</b>, <b>More</b> (full menu).</li>
+<li>Swipe from the left edge of the screen to open the menu.</li>
+<li>In the installed app, pull the page down to refresh.</li>
+</ul>',
+'<p><b>Android (Chrome):</b> පද්ධතිය විවෘත කර මෙනුව <b>⋮</b> → <b>Install app</b> / <b>Add to Home screen</b> ඔබන්න. පැති මෙනුවේ ඇති <b>Install app</b> බොත්තමද භාවිතා කළ හැක.</p>
+<p><b>iPhone (Safari):</b> <b>Share</b> → <b>Add to Home Screen</b> ඔබන්න.</p>
+<p>එවිට සාමාන්‍ය App එකක් මෙන් අයිකනයෙන් සම්පූර්ණ තිරයේ විවෘත වේ.</p>
+<ul>
+<li>පහළ තීරුව: <b>Home</b> (මුල් පිටුව), <b>Invoices</b> (බිල්පත්), <b>+</b> (නව බිල්පත), <b>Services</b> (සේවා), <b>More</b> (සම්පූර්ණ මෙනුව).</li>
+<li>තිරයේ වම් කෙළවරේ සිට දකුණට ඇදීමෙන් මෙනුව විවෘත වේ.</li>
+<li>ස්ථාපනය කළ App එකේ පිටුව පහළට ඇද (pull down) නැවත පූරණය (refresh) කළ හැක.</li>
+</ul>', 'all'],
+
+['settings', 'settings', 'Shop settings', 'ආයතන සැකසුම් (Shop Settings)',
+'<p><b>Menu → Shop Settings</b> (admin only).</p>
+<ul>
+<li>Shop name, address, mobile numbers, landline, WhatsApp, e-mail, website and tagline.</li>
+<li><b>Logo</b> — shown on invoices and in the menu (PNG with transparent background works best).</li>
+<li><b>Invoice footer</b> — text (use B / U for bold / underline), an image, or both.</li>
+<li>Invoice, quotation and warranty claim number <b>prefixes</b>, currency symbol, and how many days ahead upcoming services are shown.</li>
+</ul>',
+'<p><b>මෙනුව → Shop Settings</b> (admin පමණි).</p>
+<ul>
+<li>ආයතනයේ නම, ලිපිනය, ජංගම අංක, ස්ථාවර දුරකථන අංකය, WhatsApp, ඊ-මේල්, වෙබ් අඩවිය සහ tagline.</li>
+<li><b>ලාංඡනය (Logo)</b> — බිල්පත් සහ මෙනුවේ පෙන්වයි (පසුබිම නැති PNG වඩාත් සුදුසුයි).</li>
+<li><b>බිල්පතේ පාදකය (Invoice footer)</b> — පෙළ (B / U මගින් තද / යටි ඉරි), රූපයක්, හෝ දෙකම.</li>
+<li>බිල්පත්, quotation සහ වගකීම් ප්‍රකාශ අංකවල <b>උපසර්ග (prefix)</b>, මුදල් සංකේතය, සහ ඉදිරි සේවා පෙන්විය යුතු දින ගණන.</li>
+</ul>', 'admin'],
+
+['users', 'user', 'Users (admin & staff)', 'පරිශීලකයින් (Admin සහ Staff)',
+'<p><b>Menu → Users → Add user</b>. Choose the type:</p>
+<ul>
+<li><b>Admin</b> — everything, including settings, users, SMS settings, profit and stock reports, and deleting records.</li>
+<li><b>Staff</b> — invoices, quotations, customers, items, services and claims, but no settings, profit report or deleting.</li>
+</ul>
+<p>Usernames are unique across the whole system — if one is taken, choose another. Untick <b>Active</b> to stop a user signing in. Every user can change their own password in <b>My Account</b>.</p>',
+'<p><b>මෙනුව → Users → Add user</b>. වර්ගය තෝරන්න:</p>
+<ul>
+<li><b>Admin</b> — සැකසුම්, පරිශීලකයින්, SMS සැකසුම්, ලාභ සහ තොග වාර්තා, දත්ත මකා දැමීම ඇතුළු සියල්ල.</li>
+<li><b>Staff</b> — බිල්පත්, quotations, ගනුදෙනුකරුවන්, භාණ්ඩ, සේවා සහ වගකීම් ප්‍රකාශ. සැකසුම්, ලාභ වාර්තාව සහ මකා දැමීම නොහැක.</li>
+</ul>
+<p>Username එක සම්පූර්ණ පද්ධතියටම අද්විතීය විය යුතුය — දැනටමත් භාවිතයේ ඇත්නම් වෙනත් එකක් තෝරන්න. පරිශීලකයෙකු ඇතුල්වීම නැවැත්වීමට <b>Active</b> ඉවත් කරන්න. සෑම පරිශීලකයෙකුටම <b>My Account</b> හි තමන්ගේ මුරපදය වෙනස් කළ හැක.</p>', 'admin'],
+
+['warranties', 'shield', 'Warranty types', 'වගකීම් වර්ග (Warranty Types)',
+'<p><b>Menu → Warranty Types</b>. Add each warranty you give, with a name and a period (e.g. <i>Compressor warranty — 5 years</i>, <i>Service warranty — 1 year</i>).</p>
+<p>Then attach one or more warranties to each item. They are added to the invoice automatically and the expiry date is calculated for you.</p>',
+'<p><b>මෙනුව → Warranty Types</b>. ඔබ ලබා දෙන සෑම වගකීමක්ම නමක් සහ කාල සීමාවක් සමඟ ඇතුළත් කරන්න (උදා: <i>Compressor warranty — අවුරුදු 5</i>, <i>Service warranty — අවුරුදු 1</i>).</p>
+<p>ඉන්පසු එක් එක් භාණ්ඩයට වගකීම් එකක් හෝ කිහිපයක් එක් කරන්න. බිල්පතට ඒවා ස්වයංක්‍රීයව එකතු වී කල් ඉකුත්වන දිනය ගණනය වේ.</p>', 'admin'],
+
+['items', 'box', 'Items & stock', 'භාණ්ඩ සහ තොග (Items & Stock)',
+'<p><b>Menu → Items &amp; Stock → New item</b>.</p>
+<ul>
+<li>Item code, name, description, <b>cost price</b> (for the profit report) and <b>selling price</b>.</li>
+<li>Tick <b>Track serial numbers</b> for ACs — enter one serial per line in opening stock.</li>
+<li><b>Warranties</b> — tick the warranty types for this item.</li>
+<li><b>AC service plan</b> — e.g. <i>every 3 months × 4</i>. Services are scheduled automatically from the installation date.</li>
+</ul>
+<p>To add or remove stock later, open the item and use <b>Stock in / out</b>. Every change is listed in <b>Inventory Log</b>. Items with 2 or fewer in stock appear under <b>Low stock</b> on the dashboard.</p>',
+'<p><b>මෙනුව → Items &amp; Stock → New item</b>.</p>
+<ul>
+<li>භාණ්ඩ කේතය, නම, විස්තරය, <b>පිරිවැය මිල (cost price)</b> (ලාභ වාර්තාවට) සහ <b>විකුණුම් මිල (selling price)</b>.</li>
+<li>AC සඳහා <b>Track serial numbers</b> තෝරන්න — ආරම්භක තොගයේ පේළියකට එක serial අංකය බැගින් ඇතුළත් කරන්න.</li>
+<li><b>Warranties</b> — මෙම භාණ්ඩයට අදාළ වගකීම් වර්ග තෝරන්න.</li>
+<li><b>AC service plan</b> — උදා: <i>සෑම මාස 3 කට වරක් × 4</i>. ස්ථාපන දිනයේ සිට සේවා ස්වයංක්‍රීයව සැලසුම් වේ.</li>
+</ul>
+<p>පසුව තොග එකතු කිරීමට / අඩු කිරීමට භාණ්ඩය විවෘත කර <b>Stock in / out</b> භාවිතා කරන්න. සෑම වෙනසක්ම <b>Inventory Log</b> හි පෙන්වයි. තොගය 2 හෝ අඩු භාණ්ඩ dashboard හි <b>Low stock</b> යටතේ පෙන්වයි.</p>', 'all'],
+
+['customers', 'users', 'Customers', 'ගනුදෙනුකරුවන් (Customers)',
+'<p><b>Menu → Customers</b> to add, search or edit customers (name, mobile, address). You can also add a new customer directly inside an invoice with <b>Customer → New</b>. Open a customer to see all their invoices and the outstanding balance.</p>',
+'<p>ගනුදෙනුකරුවන් එක් කිරීමට, සෙවීමට හෝ සංස්කරණය කිරීමට <b>මෙනුව → Customers</b> (නම, ජංගම අංකය, ලිපිනය). බිල්පත තුළම <b>Customer → New</b> මගින් නව ගනුදෙනුකරුවෙකු එක් කළ හැක. ගනුදෙනුකරුවෙකු විවෘත කළ විට ඔහුගේ සියලු බිල්පත් සහ හිඟ මුදල පෙනේ.</p>', 'all'],
+
+['invoices', 'file', 'Creating an invoice', 'බිල්පතක් සෑදීම (Invoice)',
+'<ol>
+<li>Tap the <b>+</b> button (or <b>New Invoice</b>).</li>
+<li><b>Customer</b> — tap <b>Select</b> to search an existing customer or <b>New</b> to add one. Leave it empty for a walk-in customer.</li>
+<li><b>Add item</b> — pick the item. Its warranties and service plan are added automatically. Choose the <b>serial numbers</b>, change qty, price or discount, and edit / remove warranties or services if needed.</li>
+<li><b>Installation</b> — <i>installed on invoice date</i>, <i>another date</i>, or <i>not installed yet</i>. AC services are counted from this date.</li>
+<li><b>Add payment</b> — cash, card, bank transfer or cheque (with reference / cheque date). You can add several payments; leave a balance for credit sales.</li>
+<li>Add an invoice discount (amount or %) if needed and tap <b>Save</b> or <b>Print</b>.</li>
+</ol>
+<p>From the invoice page you can <b>Print</b> (or save as PDF), <b>Edit</b>, add more payments, send the bill by <b>SMS</b>, and copy the customer\'s <b>bill link</b>.</p>',
+'<ol>
+<li><b>+</b> බොත්තම (හෝ <b>New Invoice</b>) ඔබන්න.</li>
+<li><b>Customer</b> — පවතින ගනුදෙනුකරුවෙකු සෙවීමට <b>Select</b>, නව අයෙකු සඳහා <b>New</b> ඔබන්න. සාමාන්‍ය (walk-in) ගනුදෙනුකරුවෙකු නම් හිස්ව තබන්න.</li>
+<li><b>Add item</b> — භාණ්ඩය තෝරන්න. එහි වගකීම් සහ සේවා සැලැස්ම ස්වයංක්‍රීයව එකතු වේ. <b>Serial අංක</b> තෝරා, ප්‍රමාණය, මිල හෝ වට්ටම වෙනස් කරන්න; අවශ්‍ය නම් වගකීම් / සේවා සංස්කරණය හෝ ඉවත් කරන්න.</li>
+<li><b>Installation</b> — <i>බිල්පත් දිනයේ ස්ථාපනය</i>, <i>වෙනත් දිනයක්</i>, හෝ <i>තවම ස්ථාපනය කර නැත</i>. AC සේවා ගණනය වන්නේ මෙම දිනයේ සිටය.</li>
+<li><b>Add payment</b> — මුදල් (cash), කාඩ්පත (card), බැංකු මාරු (bank transfer) හෝ චෙක්පත (cheque — යොමු අංකය / චෙක් දිනය සමඟ). ගෙවීම් කිහිපයක් එක් කළ හැක; ණයට විකිණීමේදී ශේෂයක් තබන්න.</li>
+<li>අවශ්‍ය නම් බිල්පත් වට්ටමක් (මුදලක් හෝ %) දී <b>Save</b> හෝ <b>Print</b> ඔබන්න.</li>
+</ol>
+<p>බිල්පත් පිටුවෙන් <b>Print</b> (හෝ PDF ලෙස සුරැකීම), <b>Edit</b>, තවත් ගෙවීම් එක් කිරීම, <b>SMS</b> මගින් බිල්පත යැවීම, සහ ගනුදෙනුකරුගේ <b>බිල්පත් සබැඳිය (bill link)</b> පිටපත් කිරීම කළ හැක.</p>', 'all'],
+
+['quotations', 'quote', 'Quotations', 'මිල ගණන් (Quotations)',
+'<p>Create a quotation the same way as an invoice (<b>Quotations → New</b>, or the <b>Quotation</b> tab in the editor). Stock is not reduced. Send it by SMS or print it. When the customer agrees, open it and tap <b>Convert to invoice</b>, then choose serial numbers and add payments.</p>',
+'<p>Quotation එකක් බිල්පතක් ලෙසම සාදන්න (<b>Quotations → New</b>, හෝ editor එකේ <b>Quotation</b> tab එක). තොගය අඩු නොවේ. SMS මගින් යවන්න හෝ මුද්‍රණය කරන්න. ගනුදෙනුකරු එකඟ වූ විට එය විවෘත කර <b>Convert to invoice</b> ඔබා, serial අංක තෝරා ගෙවීම් එක් කරන්න.</p>', 'all'],
+
+['services', 'wrench', 'AC services & reminders', 'AC සේවා සහ මතක් කිරීම්',
+'<p><b>Services</b> (bottom bar) lists every scheduled AC service:</p>
+<ul>
+<li><b>Due now / Overdue / Today / Upcoming</b> — tap a tab to filter.</li>
+<li><b>Waiting for installation</b> — sold ACs without an installation date. Set the date and the service schedule starts.</li>
+<li>Tap the <b>SMS</b> button to remind a customer, or select several and send reminders in bulk.</li>
+<li>Open a service to <b>mark it done</b> (date, technician, notes) or change the due date.</li>
+<li><b>Add service</b> creates a manual service visit for any customer.</li>
+</ul>
+<p>The bell <b>🔔</b> shows services due, open claims and warranties expiring within 30 days.</p>',
+'<p><b>Services</b> (පහළ තීරුව) හි සැලසුම් කළ සියලු AC සේවා පෙන්වයි:</p>
+<ul>
+<li><b>Due now / Overdue / Today / Upcoming</b> — පෙරීමට tab එකක් ඔබන්න (දැන් කළ යුතු / කල් ඉකුත් / අද / ඉදිරි).</li>
+<li><b>Waiting for installation</b> — ස්ථාපන දිනයක් නොමැති විකුණූ AC. දිනය ඇතුළත් කළ විට සේවා කාලසටහන ආරම්භ වේ.</li>
+<li>ගනුදෙනුකරුට මතක් කිරීමට <b>SMS</b> බොත්තම ඔබන්න, හෝ කිහිපයක් තෝරා එකවර යවන්න.</li>
+<li>සේවාවක් විවෘත කර <b>සම්පූර්ණ කළ බව (mark done)</b> සටහන් කරන්න (දිනය, කාර්මිකයා, සටහන්) හෝ නියමිත දිනය වෙනස් කරන්න.</li>
+<li><b>Add service</b> මගින් ඕනෑම ගනුදෙනුකරුවෙකුට අතින් සේවාවක් එක් කළ හැක.</li>
+</ul>
+<p>සීනුව <b>🔔</b> මගින් නියමිත සේවා, විවෘත වගකීම් ප්‍රකාශ සහ දින 30 ක් ඇතුළත කල් ඉකුත් වන වගකීම් පෙන්වයි.</p>', 'all'],
+
+['claims', 'alert', 'Warranty claims & check', 'වගකීම් ප්‍රකාශ සහ පරීක්ෂාව',
+'<p><b>Warranty Check</b> — search by <b>serial number</b>, <b>invoice number</b> or <b>mobile number</b> to see whether the warranty is still valid and when it expires.</p>
+<p><b>Warranty Claims → Add</b> — record the faulty unit and the issue. Change the status (<i>Open → In progress → Resolved / Rejected</i>) as you work on it; the customer can be informed by SMS at each step.</p>',
+'<p><b>Warranty Check</b> — <b>serial අංකය</b>, <b>බිල්පත් අංකය</b> හෝ <b>ජංගම අංකය</b> මගින් සොයා වගකීම තවමත් වලංගුද, කවදා කල් ඉකුත් වේද යන්න බලන්න.</p>
+<p><b>Warranty Claims → Add</b> — දෝෂ සහිත භාණ්ඩය සහ ගැටලුව සටහන් කරන්න. වැඩ කරන විට තත්ත්වය වෙනස් කරන්න (<i>Open → In progress → Resolved / Rejected</i>); සෑම පියවරකදීම SMS මගින් ගනුදෙනුකරුට දැනුම් දිය හැක.</p>', 'all'],
+
+['reports', 'chart', 'Reports', 'වාර්තා (Reports)',
+'<p><b>Menu → Reports</b>. Choose a date range (Today, This month, Last month, This year or your own dates):</p>
+<ul>
+<li><b>Invoice report</b> — all invoices with totals.</li>
+<li><b>Profit report</b> — profit by invoice or by item (admin).</li>
+<li><b>Payments</b> — money received by method.</li>
+<li><b>Outstanding</b> — customers who still owe money.</li>
+<li><b>Stock value</b> — stock quantity × cost (admin).</li>
+</ul>
+<p>Use <b>Export CSV</b> to open the report in Excel.</p>',
+'<p><b>මෙනුව → Reports</b>. දින පරාසයක් තෝරන්න (අද, මේ මාසය, පසුගිය මාසය, මේ වසර හෝ ඔබේම දින):</p>
+<ul>
+<li><b>Invoice report</b> — මුළු එකතු සමඟ සියලු බිල්පත්.</li>
+<li><b>Profit report</b> — බිල්පත අනුව හෝ භාණ්ඩය අනුව ලාභය (admin).</li>
+<li><b>Payments</b> — ගෙවීම් ක්‍රමය අනුව ලැබුණු මුදල්.</li>
+<li><b>Outstanding</b> — තවමත් මුදල් ගෙවිය යුතු ගනුදෙනුකරුවන්.</li>
+<li><b>Stock value</b> — තොග ප්‍රමාණය × පිරිවැය (admin).</li>
+</ul>
+<p>Excel හි විවෘත කිරීමට <b>Export CSV</b> භාවිතා කරන්න.</p>', 'all'],
+
+['sms', 'sms', 'SMS settings', 'SMS සැකසුම්',
+'<p><b>Menu → SMS Settings</b> (admin). Choose your gateway — <b>Dialog eSMS</b> (URL message key, or username &amp; password), Notify.lk, Text.lk or a custom HTTP gateway — enter the details, tick <b>Enable SMS</b> and send a <b>test SMS</b>.</p>
+<ul>
+<li>Edit the message <b>templates</b> for invoices, quotations, service reminders and claims. Words in {braces} such as <code>{customer}</code>, <code>{total}</code>, <code>{link}</code> are filled in automatically.</li>
+<li>Set <b>Public web address</b> (e.g. <code>https://yourdomain.lk</code>) so bill links in SMS open for customers.</li>
+</ul>',
+'<p><b>මෙනුව → SMS Settings</b> (admin). ඔබගේ SMS සේවාව තෝරන්න — <b>Dialog eSMS</b> (URL message key හෝ username සහ මුරපදය), Notify.lk, Text.lk හෝ වෙනත් HTTP gateway — විස්තර ඇතුළත් කර <b>Enable SMS</b> තෝරා <b>පරීක්ෂණ SMS</b> එකක් යවන්න.</p>
+<ul>
+<li>බිල්පත්, quotations, සේවා මතක් කිරීම් සහ වගකීම් ප්‍රකාශ සඳහා පණිවිඩ <b>සැකිලි (templates)</b> සංස්කරණය කරන්න. <code>{customer}</code>, <code>{total}</code>, <code>{link}</code> වැනි {වරහන්} තුළ ඇති වචන ස්වයංක්‍රීයව පිරවේ.</li>
+<li>SMS හි ඇති බිල්පත් සබැඳි ගනුදෙනුකරුවන්ට විවෘත වීමට <b>Public web address</b> (උදා: <code>https://yourdomain.lk</code>) ඇතුළත් කරන්න.</li>
+</ul>', 'admin'],
+
+['subscription', 'card', 'Trial & subscription', 'අත්හදා බැලීම සහ දායකත්වය',
+'<p>Your free trial length is shown in the strip at the top and on <b>Menu → Subscription</b>. To continue after the trial, contact us using the WhatsApp / call / e-mail buttons on that page. When the trial or subscription ends, the system shows a renewal page — <b>your data is kept safe</b> and everything opens again as soon as the account is renewed.</p>',
+'<p>ඔබගේ නොමිලේ අත්හදා බැලීමේ ඉතිරි දින ගණන ඉහළ තීරුවේ සහ <b>මෙනුව → Subscription</b> හි පෙන්වයි. අත්හදා බැලීමෙන් පසුවත් දිගටම භාවිතා කිරීමට, එම පිටුවේ ඇති WhatsApp / ඇමතුම් / ඊ-මේල් බොත්තම් මගින් අප අමතන්න. කාලය අවසන් වූ විට අලුත් කිරීමේ පිටුවක් පෙන්වයි — <b>ඔබගේ දත්ත ආරක්ෂිතව පවතී</b>, ගිණුම අලුත් කළ විගස සියල්ල නැවත විවෘත වේ.</p>', 'all'],
+
+['super', 'crown', 'Super admin guide', 'Super Admin මාර්ගෝපදේශය',
+'<ul>
+<li><b>Overview</b> — number of shops, on trial, paid, expired / suspended, and shops expiring in 7 days.</li>
+<li><b>Shops</b> — search and filter all shops. Tap <b>Manage</b> to open one.</li>
+<li><b>Trial days</b> — change the number and save: expiry = registration date + days. Or set an <b>expiry date</b> directly, or <b>Never expires</b>.</li>
+<li><b>Add / remove days</b> — +7, +14, +30, +90 days, +1 year, or any number (use a minus number to remove days). Tick <b>Also mark as paid</b> to make it Active.</li>
+<li><b>Suspend / Reactivate</b> a shop. <b>Open shop</b> to work inside it as its admin, then tap <b>Back to Super Admin</b>.</li>
+<li>Reset a shop user\'s password, disable users, set <b>Max users</b>, or delete a shop (type its ID to confirm).</li>
+<li><b>Platform Settings</b> — default trial days for new shops, allow / stop registration, support mobile and e-mail, and the message shown when a trial ends.</li>
+</ul>',
+'<ul>
+<li><b>Overview</b> — ආයතන ගණන, අත්හදා බැලීමේ, ගෙවූ, කල් ඉකුත් / අත්හිටවූ ආයතන, සහ දින 7 ක් ඇතුළත කල් ඉකුත් වන ආයතන.</li>
+<li><b>Shops</b> — සියලු ආයතන සොයන්න සහ පෙරන්න. එකක් විවෘත කිරීමට <b>Manage</b> ඔබන්න.</li>
+<li><b>Trial days</b> — දින ගණන වෙනස් කර සුරකින්න: කල් ඉකුත් දිනය = ලියාපදිංචි දිනය + දින. නැතහොත් <b>කල් ඉකුත් දිනය (expiry date)</b> සෘජුවම දෙන්න, හෝ <b>Never expires</b> තෝරන්න.</li>
+<li><b>Add / remove days</b> — දින +7, +14, +30, +90, +අවුරුද්ද, හෝ ඕනෑම සංඛ්‍යාවක් (දින අඩු කිරීමට සෘණ අංකයක්). Active කිරීමට <b>Also mark as paid</b> තෝරන්න.</li>
+<li>ආයතනයක් <b>අත්හිටුවීම (Suspend) / නැවත සක්‍රීය කිරීම</b>. ආයතනය තුළ එහි admin ලෙස වැඩ කිරීමට <b>Open shop</b>, ආපසු පැමිණීමට <b>Back to Super Admin</b>.</li>
+<li>ආයතන පරිශීලකයෙකුගේ මුරපදය යළි සැකසීම, පරිශීලකයින් අක්‍රීය කිරීම, <b>Max users</b> සීමාව, හෝ ආයතනයක් මකා දැමීම (තහවුරු කිරීමට එහි ID එක ටයිප් කරන්න).</li>
+<li><b>Platform Settings</b> — නව ආයතන සඳහා අත්හදා බැලීමේ දින, ලියාපදිංචිය සක්‍රීය / අක්‍රීය කිරීම, සහාය දුරකථන අංකය සහ ඊ-මේල්, සහ කාලය අවසන් වූ විට පෙන්වන පණිවිඩය.</li>
+</ul>', 'super'],
+
+['faq', 'help', 'Questions & answers', 'නිතර අසන ප්‍රශ්න',
+'<p><b>I forgot my password.</b> Ask your shop admin to set a new one in <b>Users</b>. Shop owners can contact us.</p>
+<p><b>I can\'t see Settings or the Profit report.</b> Those are for <b>admin</b> users only.</p>
+<p><b>Can another shop see my data?</b> No. Every shop\'s data is stored separately and only your users can open it.</p>
+<p><b>A bill link in SMS does not open.</b> Set the <b>Public web address</b> in SMS Settings.</p>
+<p><b>The trial ended — is my data lost?</b> No. It is kept and opens again when the account is renewed.</p>',
+'<p><b>මගේ මුරපදය අමතක වුණා.</b> ඔබගේ ආයතනයේ admin ගෙන් <b>Users</b> හි නව මුරපදයක් දෙන ලෙස ඉල්ලන්න. ආයතන හිමිකරුවන්ට අපව ඇමතිය හැක.</p>
+<p><b>මට Settings හෝ Profit report පෙනෙන්නේ නැහැ.</b> ඒවා <b>admin</b> පරිශීලකයින්ට පමණි.</p>
+<p><b>වෙනත් ආයතනයකට මගේ දත්ත පෙනේද?</b> නැත. සෑම ආයතනයකම දත්ත වෙන වෙනම ගබඩා වන අතර ඔබගේ පරිශීලකයින්ට පමණක් ඒවා විවෘත කළ හැක.</p>
+<p><b>SMS හි ඇති බිල්පත් සබැඳිය විවෘත නොවේ.</b> SMS Settings හි <b>Public web address</b> ඇතුළත් කරන්න.</p>
+<p><b>අත්හදා බැලීමේ කාලය අවසන් වුණා — මගේ දත්ත නැති වුණාද?</b> නැත. දත්ත ආරක්ෂිතව පවතින අතර ගිණුම අලුත් කළ විට නැවත විවෘත වේ.</p>', 'all'],
+];
+
+// show the super admin part to the super admin only; hide admin-only parts from staff
+$S = array_values(array_filter($S, function ($s) {
+    if ($s[6] === 'super') return is_super();
+    if (is_super()) return in_array($s[0], ['app', 'subscription', 'faq'], true);
+    if ($s[6] === 'admin') return !user() || is_admin();
+    return true;
+}));
+
+ob_start(); ?>
+<div class="manual">
+  <div class="man-top">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-set-lang="si">සිංහල</button><button type="button" data-set-lang="en">English</button>
+    </div>
+    <p class="muted mb0"><span lang="si"><?= e($pname) ?> පරිශීලක අත්පොත</span><span lang="en"><?= e($pname) ?> user manual</span></p>
+  </div>
+  <input type="search" class="man-search" placeholder="Search / සොයන්න…" data-man-search>
+  <nav class="man-toc">
+    <?php foreach ($S as [$id, $ic, $en, $si]): ?>
+      <a href="#m-<?= $id ?>"><?= icon($ic, 18) ?><span lang="si"><?= e($si) ?></span><span lang="en"><?= e($en) ?></span></a>
+    <?php endforeach; ?>
+  </nav>
+  <?php foreach ($S as $i => [$id, $ic, $en, $si, $enH, $siH]): ?>
+    <details class="card man-sec" id="m-<?= $id ?>" <?= $i === 0 ? 'open' : '' ?>>
+      <summary class="card-h"><span class="dot-ic blue"><?= icon($ic, 18) ?></span><h2><span lang="si"><?= e($si) ?></span><span lang="en"><?= e($en) ?></span></h2><?= icon('arrow-left', 18) ?></summary>
+      <div class="card-b"><div lang="si"><?= $siH ?></div><div lang="en"><?= $enH ?></div></div>
+    </details>
+  <?php endforeach; ?>
+  <p class="tc muted"><span lang="si">තවත් උදව් අවශ්‍යද?</span><span lang="en">Need more help?</span>
+    <?php if (platform_setting('support_mobile')): ?> · <a href="tel:<?= e(platform_setting('support_mobile')) ?>"><?= e(platform_setting('support_mobile')) ?></a><?php endif; ?>
+    <?php if (platform_setting('support_email')): ?> · <a href="mailto:<?= e(platform_setting('support_email')) ?>"><?= e(platform_setting('support_email')) ?></a><?php endif; ?>
+    · <a href="https://ecodes.lk" target="_blank" rel="noopener">ecodes.lk</a></p>
+</div>
+<?php
+$body = ob_get_clean();
+
+if (user()) {
+    layout_start('User Manual', 'manual');
+    echo $body;
+    layout_end('manual');
+    return;
+}
+// not signed in: simple page with a back link to sign in
+?>
+<!doctype html>
+<html lang="si">
+<head><?php app_head('User Manual'); ?></head>
+<body class="public-man">
+<header class="topbar"><a class="icon-btn" href="<?= e(url('login')) ?>" aria-label="Back"><?= icon('arrow-left') ?></a><h1><span lang="si">පරිශීලක අත්පොත</span><span lang="en">User Manual</span></h1></header>
+<div class="content" style="max-width:860px"><?= $body ?><?= powered_by() ?></div>
+<script src="<?= asset('assets/app.js') ?>"></script>
+</body>
+</html>

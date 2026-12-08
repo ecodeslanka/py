@@ -107,4 +107,24 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (ib) ib.hidden = false; });
   if (ib) ib.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; ib.hidden = true; });
   addEventListener('appinstalled', () => { if (ib) ib.hidden = true; });
+
+  // language switch (Sinhala default) + manual search
+  const setLang = l => {
+    document.documentElement.dataset.lang = l;
+    try { localStorage.setItem('lang', l); } catch (e) {}
+    $$('[data-set-lang]').forEach(b => b.classList.toggle('on', b.dataset.setLang === l));
+  };
+  $$('[data-set-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setLang)));
+  setLang(document.documentElement.dataset.lang || 'si');
+  const ms = document.querySelector('[data-man-search]');
+  if (ms) ms.addEventListener('input', () => {
+    const t = ms.value.trim().toLowerCase();
+    $$('.man-sec').forEach(d => {
+      const hit = !t || d.textContent.toLowerCase().includes(t);
+      d.style.display = hit ? '' : 'none';
+      if (t && hit) d.open = true;
+    });
+    document.querySelector('.man-toc').style.display = t ? 'none' : '';
+  });
+  $$('.man-toc a').forEach(a => a.addEventListener('click', () => { const d = document.querySelector(a.getAttribute('href')); if (d) d.open = true; }));
 })();

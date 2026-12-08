@@ -41,6 +41,7 @@ function icon(string $n, int $s = 20): string
         'download' => '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
         'play' => '<path d="M6 4l14 8-14 8z"/>',
         'pause' => '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
+        'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
         'login' => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/>',
     ];
     return '<svg class="ic" width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($p[$n] ?? '') . '</svg>';
@@ -57,6 +58,7 @@ function nav_items(): array
             ['_sep', '', 'Platform', ''],
             ['super-settings', 'super/settings', 'Platform Settings', 'settings'],
             ['profile', 'profile', 'My Account', 'user'],
+            ['manual', 'manual', 'User Manual', 'help'],
         ];
     }
     $n = [
@@ -80,6 +82,8 @@ function nav_items(): array
         $n[] = ['sms', 'sms', 'SMS Settings', 'sms'];
         $n[] = ['subscription', 'subscription', 'Subscription', 'card'];
     }
+    $n[] = ['_sep', '', 'Help', ''];
+    $n[] = ['manual', 'manual', 'User Manual / උපදෙස්', 'help'];
     return $n;
 }
 
@@ -102,6 +106,7 @@ function app_head(string $title): void
 <link rel="icon" type="image/png" sizes="192x192" href="<?= asset('assets/icons/icon-192.png') ?>">
 <link rel="apple-touch-icon" href="<?= asset('assets/icons/apple-touch-icon.png') ?>">
 <link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
+<script>try { document.documentElement.dataset.lang = localStorage.getItem('lang') || 'si'; } catch (e) { document.documentElement.dataset.lang = 'si'; }</script>
 <script>window.APP_BASE = <?= json_encode(base_path()) ?>; window.CSRF = <?= json_encode(csrf_token()) ?>; window.CURRENCY = <?= json_encode(setting('currency', 'Rs.')) ?>;</script>
 <?php
 }
@@ -120,11 +125,18 @@ function auth_page_start(string $title): void
 function auth_page_end(): void
 {
     ?>
+<?= powered_by('light') ?>
 </div>
 <script src="<?= asset('assets/app.js') ?>"></script>
 </body>
 </html>
 <?php
+}
+
+/** "Powered by ECODES IT SOLUTIONS" credit */
+function powered_by(string $cls = ''): string
+{
+    return '<div class="powered ' . e($cls) . '">Powered by <a href="https://ecodes.lk" target="_blank" rel="noopener"><b>ECODES IT SOLUTIONS</b></a></div>';
 }
 
 /** Trial / renewal reminder strip shown to shop users */
@@ -185,6 +197,7 @@ function layout_start(string $title, string $active = '', array $opt = []): void
       <a href="<?= e(url('profile')) ?>" class="me"><span class="avatar"><?= e(strtoupper(substr($u['username'] ?? '?', 0, 1))) ?></span><span><b><?= e($u['full_name'] ?: $u['username']) ?></b><small><?= e($super ? 'Super admin' : ucfirst($u['user_type'])) ?></small></span></a>
       <a href="<?= e(url('logout')) ?>" class="icon-btn" title="Logout"><?= icon('logout') ?></a>
     </div>
+    <?= powered_by('in-menu') ?>
   </aside>
   <div class="scrim" data-close-side></div>
 
@@ -232,6 +245,7 @@ function layout_end(string $active = ''): void
     ];
     $tabKeys = array_column($tabs, 0);
     ?>
+      <?= powered_by() ?>
     </div>
   </main>
 </div>

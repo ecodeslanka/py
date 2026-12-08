@@ -28,7 +28,7 @@ $routes = [
     'dashboard', 'login', 'logout', 'settings', 'users', 'warranties', 'items', 'stock',
     'customers', 'invoices', 'quotations', 'services', 'claims', 'warranty-check',
     'reports', 'sms', 'notifications', 'profile', 'api', 'b',
-    'register', 'super', 'subscription',
+    'register', 'super', 'subscription', 'manual',
 ];
 if ($page === '') $page = 'dashboard';
 if (!in_array($page, $routes, true) || !preg_match('/^[a-z0-9\-]+$/', $action)) {
@@ -39,8 +39,8 @@ if (!in_array($page, $routes, true) || !preg_match('/^[a-z0-9\-]+$/', $action)) 
 
 db(); // connect + auto install
 
-$public = ['login', 'register', 'b'];   // 'b' = public bill / quotation link
-if (!in_array($page, $public, true)) {
+$public = ['login', 'register', 'b', 'manual'];   // 'b' = public bill / quotation link
+if (!in_array($page, $public, true) || ($page === 'manual' && user())) {
     require_login();
     $me = user();
     // re-check the account on every request (disabled users / deleted shops are signed out)
@@ -56,7 +56,7 @@ if (!in_array($page, $public, true)) {
     $_SESSION['user'] = $fresh;
     if (is_super()) {
         // the platform owner works in the Super Admin panel only
-        if (!in_array($page, ['super', 'profile', 'logout'], true)) redirect('super');
+        if (!in_array($page, ['super', 'profile', 'logout', 'manual'], true)) redirect('super');
     } else {
         $t = set_tenant((int)$fresh['tenant_id']);
         if (!$t) {
@@ -68,7 +68,7 @@ if (!in_array($page, $public, true)) {
             q("UPDATE tenants SET last_active=NOW() WHERE id=?", [$t['id']]);
         }
         // trial over / subscription expired / suspended -> only the subscription page is open
-        $allowed = ['subscription', 'logout', 'profile'];
+        $allowed = ['subscription', 'logout', 'profile', 'manual'];
         if ($page === 'super' && $action === 'return' && impersonating()) $allowed[] = 'super';
         if (!tenant_can_use($t) && !in_array($page, $allowed, true)) {
             if ($page === 'api') { http_response_code(402); echo json_encode(['error' => 'Subscription expired']); exit; }
