@@ -1,16 +1,18 @@
 <?php
 require_admin();
+$tid = tenant_id();
 
 if ($action === 'delete' && is_post()) {
     check_csrf();
     if ($id === (int)user()['id']) flash('error', 'You cannot delete your own account.');
-    elseif (val("SELECT user_type FROM users WHERE id=?", [$id]) === 'admin' && val("SELECT COUNT(*) FROM users WHERE user_type='admin'") <= 1) flash('error', 'At least one admin is required.');
-    else { q("DELETE FROM users WHERE id=?", [$id]); flash('success', 'User deleted.'); }
+    elseif (!val("SELECT COUNT(*) FROM users WHERE id=? AND tenant_id=?", [$id, $tid])) flash('error', 'User not found.');
+    elseif (val("SELECT user_type FROM users WHERE id=? AND tenant_id=?", [$id, $tid]) === 'admin' && val("SELECT COUNT(*) FROM users WHERE user_type='admin' AND tenant_id=?", [$tid]) <= 1) flash('error', 'At least one admin is required.');
+    else { q("DELETE FROM users WHERE id=? AND tenant_id=?", [$id, $tid]); flash('success', 'User deleted.'); }
     redirect('users');
 }
 
 if (in_array($action, ['add', 'edit'], true)) {
-    $u = $action === 'edit' ? row("SELECT * FROM users WHERE id=?", [$id]) : ['user_type' => 'staff', 'username' => '', 'full_name' => '', 'description' => '', 'active' => 1];
+    $u = $action === 'edit' ? row("SELECT * FROM users WHERE id=? AND tenant_id=?", [$id, $tid]) : ['user_type' => 'staff', 'username' => '', 'full_name' => '', 'description' => '', 'active' => 1];
     if (!$u) redirect('users');
     if (is_post()) {
         check_csrf();
@@ -18,7 +20,8 @@ if (in_array($action, ['add', 'edit'], true)) {
         $pw = (string)($_POST['password'] ?? ''); $re = (string)($_POST['repassword'] ?? '');
         $err = '';
         if (!preg_match('/^[A-Za-z0-9._@-]{3,60}$/', $data['username'])) $err = 'Username must be 3-60 characters (letters, numbers, . _ @ -).';
-        elseif (val("SELECT COUNT(*) FROM users WHERE username=? AND id<>?", [$data['username'], $id])) $err = 'That username is already taken.';
+        elseif ($action === 'add' && ($lim = (int)(tenant()['max_users'] ?? 0)) > 0 && val("SELECT COUNT(*) FROM users WHERE tenant_id=?", [$tid]) >= $lim) $err = "Your plan allows $lim users. Contact us to add more.";
+        elseif (val("SELECT COUNT(*) FROM users WHERE username=? AND id<>?", [$data['username'], $id])) $err = 'That username is already taken (user names are unique across all shops).';
         elseif ($action === 'add' && $pw === '') $err = 'Password is required.';
         elseif ($pw !== '' && strlen($pw) < 6) $err = 'Password must be at least 6 characters.';
         elseif ($pw !== $re) $err = 'Password and re-password do not match.';
@@ -26,11 +29,11 @@ if (in_array($action, ['add', 'edit'], true)) {
         if ($err) { flash('error', $err); $u = array_merge($u, $data); }
         else {
             if ($action === 'add') {
-                q("INSERT INTO users (user_type, username, full_name, description, active, password_hash) VALUES (?,?,?,?,?,?)", [...array_values($data), password_hash($pw, PASSWORD_DEFAULT)]);
+                q("INSERT INTO users (user_type, username, full_name, description, active, password_hash, tenant_id) VALUES (?,?,?,?,?,?,?)", [...array_values($data), password_hash($pw, PASSWORD_DEFAULT), $tid]);
                 flash('success', 'User created.');
             } else {
-                q("UPDATE users SET user_type=?, username=?, full_name=?, description=?, active=? WHERE id=?", [...array_values($data), $id]);
-                if ($pw !== '') q("UPDATE users SET password_hash=? WHERE id=?", [password_hash($pw, PASSWORD_DEFAULT), $id]);
+                q("UPDATE users SET user_type=?, username=?, full_name=?, description=?, active=? WHERE id=? AND tenant_id=?", [...array_values($data), $id, $tid]);
+                if ($pw !== '') q("UPDATE users SET password_hash=? WHERE id=? AND tenant_id=?", [password_hash($pw, PASSWORD_DEFAULT), $id, $tid]);
                 if ($id === (int)user()['id']) $_SESSION['user'] = array_merge($_SESSION['user'], $data);
                 flash('success', 'User updated.');
             }
@@ -60,7 +63,7 @@ if (in_array($action, ['add', 'edit'], true)) {
     return;
 }
 
-$list = rows("SELECT * FROM users ORDER BY user_type, username");
+$list = rows("SELECT * FROM users WHERE tenant_id=? ORDER BY user_type, username", [$tid]);
 layout_start('Users', 'users');
 ?>
 <div class="card">

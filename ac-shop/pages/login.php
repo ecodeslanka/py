@@ -3,42 +3,36 @@ if (user()) redirect('');
 $err = '';
 if (is_post()) {
     check_csrf();
-    $u = row("SELECT * FROM users WHERE username=? AND active=1", [post('username')]);
+    $login = post('username');
+    // sign in with user name, or with the e-mail of a shop owner
+    $u = row("SELECT * FROM users WHERE username=? AND active=1", [$login])
+        ?: (str_contains($login, '@') ? row("SELECT * FROM users WHERE email=? AND email<>'' AND active=1 ORDER BY user_type='admin' DESC, id LIMIT 1", [$login]) : null);
     if ($u && password_verify((string)($_POST['password'] ?? ''), $u['password_hash'])) {
-        session_regenerate_id(true);
-        unset($u['password_hash']);
-        $_SESSION['user'] = $u;
-        q("UPDATE users SET last_login=NOW() WHERE id=?", [$u['id']]);
-        redirect('');
+        login_user($u);
+        redirect($u['user_type'] === 'superadmin' ? 'super' : '');
     }
+    usleep(300000); // slow down password guessing
     $err = 'Invalid username or password.';
 }
-$logo = setting('logo');
+$pname = platform_setting('platform_name', 'AC Shop Cloud');
+$canRegister = platform_setting('allow_registration', '1') === '1';
+auth_page_start('Sign in');
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5cab">
-<title>Sign in · <?= e(setting('shop_name', 'AC Shop')) ?></title>
-<link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
-</head>
-<body>
-<div class="login-wrap">
   <form class="login-card" method="post" action="<?= e(url('login')) ?>">
     <?= csrf_field() ?>
-    <?php if ($logo): ?><img class="logo" src="<?= e(url($logo)) ?>" alt=""><?php else: ?><div class="brand-ic"><?= icon('snow', 30) ?></div><?php endif; ?>
-    <h1><?= e(setting('shop_name', 'AC Shop')) ?></h1>
-    <p class="sub">Sign in to the management system</p>
+    <div class="brand-ic"><?= icon('snow', 30) ?></div>
+    <h1><?= e($pname) ?></h1>
+    <p class="sub"><?= e(platform_setting('platform_tagline', 'Sign in to your shop')) ?></p>
+    <?php foreach (take_flashes() as [$t, $m]): ?><div class="flash <?= e($t) ?>"><?= e($m) ?></div><?php endforeach; ?>
     <?php if ($err): ?><div class="flash error"><?= e($err) ?></div><?php endif; ?>
-    <div class="field"><label>Username</label><input type="text" name="username" autocomplete="username" autocapitalize="none" required autofocus value="<?= e(post('username')) ?>"></div>
-    <div class="field"><label>Password</label><input type="password" name="password" autocomplete="current-password" required></div>
-    <button class="btn primary block" style="height:46px">Sign in</button>
-    <?php if (val("SELECT COUNT(*) FROM users") == 1 && password_verify('admin123', (string)val("SELECT password_hash FROM users WHERE username='admin'"))): ?>
-      <p class="hint tc mt">Default login: <b>admin</b> / <b>admin123</b> — change it after signing in.</p>
+    <div class="field"><label>Username or e-mail</label><input type="text" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required autofocus value="<?= e(post('username')) ?>"></div>
+    <div class="field"><label>Password</label><div class="pw-wrap"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-eye" data-pw-toggle aria-label="Show password"><?= icon('eye', 18) ?></button></div></div>
+    <button class="btn primary block lg">Sign in</button>
+    <?php if ($canRegister): ?>
+      <div class="auth-alt">New shop? <a href="<?= e(url('register')) ?>"><b>Start your <?= (int)platform_setting('default_trial_days', 14) ?>-day free trial</b></a></div>
+    <?php endif; ?>
+    <?php if (!val("SELECT COUNT(*) FROM tenants") && password_verify('super123', (string)val("SELECT password_hash FROM users WHERE user_type='superadmin' LIMIT 1"))): ?>
+      <p class="hint tc mt">First run — super admin login: <b><?= e(val("SELECT username FROM users WHERE user_type='superadmin' LIMIT 1")) ?></b> / <b>super123</b>. Change it after signing in.</p>
     <?php endif; ?>
   </form>
-</div>
-</body>
-</html>
+<?php auth_page_end();

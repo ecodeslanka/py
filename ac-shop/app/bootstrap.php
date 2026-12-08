@@ -11,8 +11,40 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-/* ------------------------------------------------------------------ DB */
-function db(): PDO
+/* ------------------------------------------------------------------ DB
+ * SaaS / multi-shop design
+ *   Platform tables (shared): tenants, users, platform_settings, tenant_log
+ *   Shop tables (one set per shop, prefixed):  t{shopId}_invoices, t{shopId}_items, ...
+ * Every query goes through TenantPDO, which adds the current shop's prefix to the
+ * shop tables, so one shop can never read or change another shop's data.
+ */
+class TenantPDO extends PDO
+{
+    public const TABLES = ['settings', 'warranties', 'items', 'item_warranties', 'item_services', 'item_serials', 'stock_log', 'customers',
+        'invoices', 'invoice_items', 'invoice_item_warranties', 'invoice_payments', 'service_schedules', 'warranty_claims', 'sms_log'];
+    public string $prefix = '';
+    /** true = run SQL exactly as written (platform installer / shop deletion only) */
+    public bool $raw = false;
+
+    public function t(string $sql): string
+    {
+        if ($this->raw) return $sql;
+        static $re = null;
+        $re ??= '/\b(FROM|JOIN|INTO|UPDATE|TABLE|EXISTS)(\s+)`?(' . implode('|', self::TABLES) . ')`?(?![\w`])/i';
+        return preg_replace_callback($re, function ($m) {
+            if ($this->prefix === '') throw new RuntimeException('No shop selected for query on table "' . $m[3] . '".');
+            return $m[1] . $m[2] . '`' . $this->prefix . strtolower($m[3]) . '`';
+        }, $sql);
+    }
+    public function prepare(string $query, array $options = []): PDOStatement|false { return parent::prepare($this->t($query), $options); }
+    public function exec(string $statement): int|false { return parent::exec($this->t($statement)); }
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        return $fetchMode === null ? parent::query($this->t($query)) : parent::query($this->t($query), $fetchMode, ...$fetchModeArgs);
+    }
+}
+
+function db(): TenantPDO
 {
     static $pdo = null;
     global $CONFIG;
@@ -26,13 +58,13 @@ function db(): PDO
     $port = (int)($CONFIG['db_port'] ?? 3306);
     $name = $CONFIG['db_name'];
     try {
-        $pdo = new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $CONFIG['db_user'], $CONFIG['db_pass'], $opts);
+        $pdo = new TenantPDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $CONFIG['db_user'], $CONFIG['db_pass'], $opts);
     } catch (PDOException $ex) {
         // Database does not exist yet -> create it
         if (str_contains($ex->getMessage(), 'Unknown database')) {
             $tmp = new PDO("mysql:host=$host;port=$port;charset=utf8mb4", $CONFIG['db_user'], $CONFIG['db_pass'], $opts);
             $tmp->exec("CREATE DATABASE IF NOT EXISTS `" . str_replace('`', '', $name) . "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-            $pdo = new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $CONFIG['db_user'], $CONFIG['db_pass'], $opts);
+            $pdo = new TenantPDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $CONFIG['db_user'], $CONFIG['db_pass'], $opts);
         } else {
             http_response_code(500);
             exit('<h2 style="font-family:sans-serif">Database connection failed</h2><p style="font-family:sans-serif">Check the database settings in <b>config.php</b>.<br><small>' . htmlspecialchars($ex->getMessage()) . '</small></p>');
@@ -40,12 +72,191 @@ function db(): PDO
     }
     // keep MySQL dates (NOW/CURDATE) in the same time zone as PHP
     $pdo->exec("SET time_zone = '" . date('P') . "'");
-    install_if_needed($pdo);
-    migrate($pdo);
+    $pdo->raw = true;
+    try { platform_install($pdo); } finally { $pdo->raw = false; }
     return $pdo;
 }
 
-/** Small upgrades for databases created by older versions */
+/* ------------------------------------------------------------ platform */
+const PLATFORM_DB_VERSION = 1;
+
+/** Create the shared SaaS tables; upgrades an old single-shop database into shop #1 */
+function platform_install(PDO $pdo): void
+{
+    $hasTenants = (bool)$pdo->query("SHOW TABLES LIKE 'tenants'")->fetchColumn();
+    if ($hasTenants && (int)$pdo->query("SELECT svalue FROM platform_settings WHERE skey='db_version'")->fetchColumn() >= PLATFORM_DB_VERSION) return;
+
+    $legacy = !$hasTenants && $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn() && $pdo->query("SHOW TABLES LIKE 'settings'")->fetchColumn();
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS platform_settings (skey VARCHAR(80) NOT NULL PRIMARY KEY, svalue MEDIUMTEXT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tenants (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(150) NOT NULL,
+      owner_name VARCHAR(120) NULL,
+      email VARCHAR(150) NULL,
+      mobile VARCHAR(30) NULL,
+      address VARCHAR(255) NULL,
+      status ENUM('trial','active','suspended') NOT NULL DEFAULT 'trial',
+      trial_days INT NOT NULL DEFAULT 14,
+      expires_on DATE NULL,
+      plan_name VARCHAR(80) NULL,
+      max_users INT NOT NULL DEFAULT 0,
+      notes TEXT NULL,
+      last_active DATETIME NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY (status), KEY (expires_on)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tenant_log (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      tenant_id INT NOT NULL,
+      user_id INT NULL,
+      action VARCHAR(60) NOT NULL,
+      details VARCHAR(255) NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY (tenant_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      tenant_id INT NULL,
+      user_type ENUM('superadmin','admin','staff') NOT NULL DEFAULT 'staff',
+      username VARCHAR(60) NOT NULL UNIQUE,
+      full_name VARCHAR(120) NULL,
+      email VARCHAR(150) NULL,
+      description VARCHAR(255) NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      active TINYINT(1) NOT NULL DEFAULT 1,
+      last_login DATETIME NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY (tenant_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // users table from the single-shop version
+    if (!$pdo->query("SHOW COLUMNS FROM users LIKE 'tenant_id'")->fetchColumn()) {
+        $pdo->exec("ALTER TABLE users ADD tenant_id INT NULL AFTER id, ADD email VARCHAR(150) NULL AFTER full_name, ADD KEY (tenant_id)");
+    }
+    $pdo->exec("ALTER TABLE users MODIFY user_type ENUM('superadmin','admin','staff') NOT NULL DEFAULT 'staff'");
+
+    if ($legacy) {
+        // Old single-shop install -> becomes shop #1 (active, no expiry); its data is kept as is.
+        $shop = (string)($pdo->query("SELECT svalue FROM settings WHERE skey='shop_name'")->fetchColumn() ?: 'My AC Shop');
+        $pdo->prepare("INSERT INTO tenants (id, name, status, trial_days, expires_on, notes) VALUES (1, ?, 'active', 0, NULL, 'Upgraded from the single-shop version')")->execute([$shop]);
+        $ren = [];
+        foreach (TenantPDO::TABLES as $t) if ($pdo->query("SHOW TABLES LIKE '$t'")->fetchColumn()) $ren[] = "`$t` TO `t1_$t`";
+        if ($ren) $pdo->exec('RENAME TABLE ' . implode(', ', $ren));
+        $pdo->exec("UPDATE users SET tenant_id = 1 WHERE tenant_id IS NULL AND user_type <> 'superadmin'");
+    }
+
+    $defaults = [
+        'platform_name' => 'AC Shop Cloud',
+        'platform_tagline' => 'AC shop management in your pocket',
+        'default_trial_days' => '14',
+        'allow_registration' => '1',
+        'support_mobile' => '',
+        'support_email' => '',
+        'expired_message' => 'Your subscription has ended. Please contact us to renew — your data is safe and will be available again as soon as your account is renewed.',
+    ];
+    $st = $pdo->prepare("INSERT IGNORE INTO platform_settings (skey, svalue) VALUES (?,?)");
+    foreach ($defaults as $k => $v) $st->execute([$k, $v]);
+
+    // Super administrator: superadmin / super123  (change it after the first sign-in)
+    if (!$pdo->query("SELECT COUNT(*) FROM users WHERE user_type='superadmin'")->fetchColumn()) {
+        $un = $pdo->query("SELECT COUNT(*) FROM users WHERE username='superadmin'")->fetchColumn() ? 'superadmin' . random_int(10, 99) : 'superadmin';
+        $pdo->prepare("INSERT INTO users (tenant_id, user_type, username, full_name, description, password_hash) VALUES (NULL,'superadmin',?,'Super Administrator','Platform owner',?)")
+            ->execute([$un, password_hash('super123', PASSWORD_DEFAULT)]);
+    }
+    $pdo->exec("INSERT INTO platform_settings (skey, svalue) VALUES ('db_version','" . PLATFORM_DB_VERSION . "') ON DUPLICATE KEY UPDATE svalue='" . PLATFORM_DB_VERSION . "'");
+}
+
+function platform_setting(string $k, $d = '')
+{
+    static $s = null;
+    if ($s === null) {
+        $s = [];
+        foreach (db()->query("SELECT skey, svalue FROM platform_settings") as $r) $s[$r['skey']] = $r['svalue'];
+    }
+    return ($s[$k] ?? '') !== '' ? $s[$k] : $d;
+}
+function save_platform_setting(string $k, $v): void
+{
+    db()->prepare("INSERT INTO platform_settings (skey, svalue) VALUES (?,?) ON DUPLICATE KEY UPDATE svalue=VALUES(svalue)")->execute([$k, (string)$v]);
+}
+
+/* ------------------------------------------------------------- tenants */
+$__tenant = null;
+
+/** Switch every following query to the tables of shop $id (creates / upgrades its tables when needed) */
+function set_tenant(int $id): ?array
+{
+    global $__tenant, $__settings;
+    $t = $id > 0 ? row("SELECT * FROM tenants WHERE id=?", [$id]) : null;
+    $__tenant = $t;
+    $__settings = null;
+    db()->prefix = $t ? 't' . (int)$t['id'] . '_' : '';
+    if ($t) {
+        tenant_install_if_needed(db(), $t);
+        migrate(db());
+    }
+    return $t;
+}
+function tenant(): ?array { global $__tenant; return $__tenant; }
+function tenant_id(): int { return (int)(tenant()['id'] ?? 0); }
+
+/** today .. expiry; null = never expires */
+function tenant_days_left(?array $t = null): ?int
+{
+    $t ??= tenant();
+    if (!$t || empty($t['expires_on'])) return null;
+    return (int)floor((strtotime($t['expires_on']) - strtotime(date('Y-m-d'))) / 86400);
+}
+/** trial | active | expired | suspended */
+function tenant_state(?array $t = null): string
+{
+    $t ??= tenant();
+    if (!$t) return 'none';
+    if ($t['status'] === 'suspended') return 'suspended';
+    $left = tenant_days_left($t);
+    if ($left !== null && $left < 0) return 'expired';
+    return $t['status'];
+}
+function tenant_can_use(?array $t = null): bool { return in_array(tenant_state($t), ['trial', 'active'], true); }
+
+function tenant_log(int $tenantId, string $action, string $details = ''): void
+{
+    q("INSERT INTO tenant_log (tenant_id, user_id, action, details) VALUES (?,?,?,?)", [$tenantId, user()['id'] ?? null, $action, mb_substr($details, 0, 255)]);
+}
+
+/** Create a new shop with its own tables, default settings and first admin user. Returns the shop id. */
+function create_tenant(array $shop, array $admin, int $trialDays, string $status = 'trial'): int
+{
+    $expires = $status === 'trial' || $trialDays > 0 ? date('Y-m-d', strtotime('+' . max(0, $trialDays) . ' days')) : null;
+    q("INSERT INTO tenants (name, owner_name, email, mobile, address, status, trial_days, expires_on) VALUES (?,?,?,?,?,?,?,?)",
+        [$shop['name'], $admin['full_name'] ?? '', $shop['email'] ?? '', $shop['mobile'] ?? '', $shop['address'] ?? '', $status, $trialDays, $expires]);
+    $tid = (int)db()->lastInsertId();
+    q("INSERT INTO users (tenant_id, user_type, username, full_name, email, description, password_hash) VALUES (?,?,?,?,?,?,?)",
+        [$tid, 'admin', $admin['username'], $admin['full_name'] ?? '', $shop['email'] ?? '', 'Shop owner', password_hash($admin['password'], PASSWORD_DEFAULT)]);
+    $uid = (int)db()->lastInsertId();
+    $prev = tenant_id();
+    set_tenant($tid); // creates the tables
+    foreach (['shop_name' => $shop['name'], 'mobile1' => $shop['mobile'] ?? '', 'email' => $shop['email'] ?? '', 'address' => $shop['address'] ?? ''] as $k => $v) save_setting($k, $v);
+    set_tenant($prev);
+    tenant_log($tid, 'created', ($status === 'trial' ? "Trial $trialDays days" : ucfirst($status)) . ($expires ? ", expires $expires" : '') . " · admin user #$uid");
+    return $tid;
+}
+
+/** Drop every table of a shop and remove it */
+function delete_tenant(int $id): void
+{
+    if ($id <= 0) return;
+    if (tenant_id() === $id) set_tenant(0);
+    db()->raw = true;
+    try { foreach (TenantPDO::TABLES as $t) db()->exec("DROP TABLE IF EXISTS `t{$id}_$t`"); } finally { db()->raw = false; }
+    q("DELETE FROM users WHERE tenant_id=?", [$id]);
+    q("DELETE FROM tenants WHERE id=?", [$id]);
+    q("DELETE FROM tenant_log WHERE tenant_id=?", [$id]);
+    $dir = APP_ROOT . '/uploads/t' . $id;
+    if (is_dir($dir)) { foreach (glob($dir . '/*') ?: [] as $f) @unlink($f); @rmdir($dir); }
+}
+
+/** Small upgrades for shop tables created by older versions */
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
@@ -88,23 +299,22 @@ function migrate_v2(PDO $pdo): void
 
 function new_public_token(): string { return bin2hex(random_bytes(8)); }
 
-function install_if_needed(PDO $pdo): void
+function tenant_install_if_needed(PDO $pdo, array $t): void
 {
-    $exists = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
+    $exists = $pdo->query("SHOW TABLES LIKE 't" . (int)$t['id'] . "\\_settings'")->fetchColumn();
     if ($exists) return;
     $sql = file_get_contents(APP_ROOT . '/app/schema.sql');
     $sql = preg_replace('/^--.*$/m', '', $sql);
     foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
         $pdo->exec($stmt);
     }
-    // Default login: admin / admin123
-    $st = $pdo->prepare("INSERT INTO users (user_type, username, full_name, description, password_hash) VALUES ('admin','admin','Administrator','Default administrator',?)");
-    $st->execute([password_hash('admin123', PASSWORD_DEFAULT)]);
     $defaults = [
-        'shop_name' => 'My AC Shop',
+        'db_version' => '4',
+        'shop_name' => $t['name'] ?: 'My AC Shop',
         'tagline' => 'Cool comfort, expert care',
-        'address' => '',
-        'mobile1' => '',
+        'address' => (string)($t['address'] ?? ''),
+        'mobile1' => (string)($t['mobile'] ?? ''),
+        'email' => (string)($t['email'] ?? ''),
         'invoice_prefix' => 'INV-',
         'quotation_prefix' => 'QT-',
         'claim_prefix' => 'WC-',
@@ -120,7 +330,7 @@ function install_if_needed(PDO $pdo): void
         'sms_tpl_claim' => 'Dear {customer}, your warranty claim {claim_no} for {item} is now {status}. {shop} - {shop_mobile}',
         'invoice_footer' => '<b>Thank you for your business!</b><br>Goods once sold are not returnable. Warranty is void if the unit is damaged by misuse or power fluctuation.',
     ];
-    $st = $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES (?,?)");
+    $st = $pdo->prepare("INSERT IGNORE INTO settings (skey, svalue) VALUES (?,?)");
     foreach ($defaults as $k => $v) $st->execute([$k, $v]);
 }
 
@@ -146,7 +356,8 @@ function public_url(string $path = ''): string
     }
     return $root . '/' . ltrim($path, '/');
 }
-function bill_link(array $inv): string { return $inv['public_token'] ? public_url('b/' . $inv['public_token']) : ''; }
+/** Public bill link: /b/{shopId}-{token} */
+function bill_link(array $inv): string { return $inv['public_token'] ? public_url('b/' . tenant_id() . '-' . $inv['public_token']) : ''; }
 
 function url(string $path = ''): string { return base_path() . '/' . ltrim($path, '/'); }
 function asset(string $path): string
@@ -182,6 +393,7 @@ $__settings = null;
 function setting(string $k, $d = '')
 {
     global $__settings;
+    if (!tenant_id()) return $d; // super admin / no shop selected
     if ($__settings === null) {
         $__settings = [];
         foreach (db()->query("SELECT skey, svalue FROM settings") as $r) $__settings[$r['skey']] = $r['svalue'];
@@ -217,9 +429,10 @@ function upload_image(string $field, string $prefix): ?string
     if (@getimagesize($_FILES[$field]['tmp_name']) === false) { flash('error', 'Uploaded file is not a valid image.'); return null; }
     if ($_FILES[$field]['size'] > 4 * 1024 * 1024) { flash('error', 'Image must be smaller than 4 MB.'); return null; }
     $name = $prefix . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-    if (!is_dir(APP_ROOT . '/uploads')) mkdir(APP_ROOT . '/uploads', 0775, true);
-    move_uploaded_file($_FILES[$field]['tmp_name'], APP_ROOT . '/uploads/' . $name);
-    return 'uploads/' . $name;
+    $dir = 'uploads/' . (tenant_id() ? 't' . tenant_id() . '/' : '');  // every shop has its own folder
+    if (!is_dir(APP_ROOT . '/' . $dir)) mkdir(APP_ROOT . '/' . $dir, 0775, true);
+    move_uploaded_file($_FILES[$field]['tmp_name'], APP_ROOT . '/' . $dir . $name);
+    return $dir . $name;
 }
 
 /** Add a warranty period to a date */
@@ -268,7 +481,19 @@ function pager_links(array $p): string
 /* ---------------------------------------------------------------- auth */
 function user(): ?array { return $_SESSION['user'] ?? null; }
 function is_admin(): bool { return (user()['user_type'] ?? '') === 'admin'; }
+function is_super(): bool { return (user()['user_type'] ?? '') === 'superadmin'; }
+/** super admin currently signed in to a shop with "Open shop" */
+function impersonating(): bool { return !empty($_SESSION['super_user']); }
 function require_login(): void { if (!user()) redirect('login'); }
+function require_super(): void { if (!is_super()) { flash('error', 'Only the super administrator can access that page.'); redirect(''); } }
+/** Sign a user in (stores a copy of the row without the password hash) */
+function login_user(array $u): void
+{
+    session_regenerate_id(true);
+    unset($u['password_hash']);
+    $_SESSION['user'] = $u;
+    q("UPDATE users SET last_login=NOW() WHERE id=?", [$u['id']]);
+}
 function require_admin(): void
 {
     if (!is_admin()) { flash('error', 'Only administrators can access that page.'); redirect(''); }
@@ -279,6 +504,7 @@ function notif_counts(): array
 {
     static $c = null;
     if ($c !== null) return $c;
+    if (!tenant_id()) return ['overdue' => 0, 'today' => 0, 'upcoming' => 0, 'claims' => 0, 'total' => 0];
     $days = (int)setting('service_reminder_days', 3);
     $c = [
         'overdue'  => (int)val("SELECT COUNT(*) FROM service_schedules WHERE status='pending' AND due_date < CURDATE()"),

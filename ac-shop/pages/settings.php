@@ -9,6 +9,7 @@ if (is_post()) {
         flash('error', 'Shop name, address, mobile no 01 and tagline are required.');
     } else {
         foreach ($fields as $f) save_setting($f, post($f));
+        q("UPDATE tenants SET name=? WHERE id=?", [post('shop_name'), tenant_id()]); // keep the Super Admin list in step
         // footer html: allow only simple formatting tags
         $html = strip_tags((string)($_POST['invoice_footer'] ?? ''), '<b><strong><u><i><em><br><div><p><span>');
         $html = preg_replace('/\s(on\w+|style|class)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);

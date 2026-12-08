@@ -1,21 +1,10 @@
 -- AC Shop Management System - MySQL schema
--- (The app runs this automatically on first start; you can also import it in phpMyAdmin.)
+-- Tables of ONE shop. The app creates a copy for every shop, named t{shopId}_<table>
+-- (e.g. t1_invoices). Users and shops are kept in the shared platform tables (see bootstrap.php).
 
 CREATE TABLE IF NOT EXISTS settings (
   skey VARCHAR(80) NOT NULL PRIMARY KEY,
   svalue MEDIUMTEXT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_type ENUM('admin','staff') NOT NULL DEFAULT 'staff',
-  username VARCHAR(60) NOT NULL UNIQUE,
-  full_name VARCHAR(120) NULL,
-  description VARCHAR(255) NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  active TINYINT(1) NOT NULL DEFAULT 1,
-  last_login DATETIME NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS warranties (

@@ -35,12 +35,30 @@ function icon(string $n, int $s = 20): string
         'arrow-left' => '<path d="M19 12H5M12 19l-7-7 7-7"/>',
         'in' => '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
         'out' => '<path d="M12 21V9M7 14l5-5 5 5"/><path d="M5 3h14"/>',
+        'store' => '<path d="M3 9 4.5 4h15L21 9"/><path d="M3 9h18v1.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/><path d="M10 21v-5h4v5"/>',
+        'crown' => '<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/>',
+        'card' => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+        'download' => '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+        'play' => '<path d="M6 4l14 8-14 8z"/>',
+        'pause' => '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
+        'login' => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/>',
     ];
     return '<svg class="ic" width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($p[$n] ?? '') . '</svg>';
 }
 
 function nav_items(): array
 {
+    if (is_super()) {
+        return [
+            ['super', 'super', 'Overview', 'home'],
+            ['super-shops', 'super/shops', 'Shops', 'store'],
+            ['super-add', 'super/add', 'Add Shop', 'plus'],
+            ['super-log', 'super/log', 'Activity Log', 'clock'],
+            ['_sep', '', 'Platform', ''],
+            ['super-settings', 'super/settings', 'Platform Settings', 'settings'],
+            ['profile', 'profile', 'My Account', 'user'],
+        ];
+    }
     $n = [
         ['dashboard', '', 'Dashboard', 'home'],
         ['invoices/new', 'invoices/new', 'New Invoice', 'plus'],
@@ -60,37 +78,97 @@ function nav_items(): array
         $n[] = ['users', 'users', 'Users', 'user'];
         $n[] = ['warranties', 'warranties', 'Warranty Types', 'shield'];
         $n[] = ['sms', 'sms', 'SMS Settings', 'sms'];
+        $n[] = ['subscription', 'subscription', 'Subscription', 'card'];
     }
     return $n;
+}
+
+/** <head> tags shared by every app page: mobile viewport, PWA manifest, icons */
+function app_head(string $title): void
+{
+    $name = tenant_id() ? setting('shop_name', 'AC Shop') : platform_setting('platform_name', 'AC Shop Cloud');
+    ?>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5cab" media="(max-width: 1023px)">
+<meta name="theme-color" content="#ffffff" media="(min-width: 1024px)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="<?= e(mb_strimwidth($name, 0, 20)) ?>">
+<meta name="format-detection" content="telephone=no">
+<title><?= e($title) ?> · <?= e($name) ?></title>
+<link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+<link rel="icon" type="image/png" sizes="192x192" href="<?= asset('assets/icons/icon-192.png') ?>">
+<link rel="apple-touch-icon" href="<?= asset('assets/icons/apple-touch-icon.png') ?>">
+<link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
+<script>window.APP_BASE = <?= json_encode(base_path()) ?>; window.CSRF = <?= json_encode(csrf_token()) ?>; window.CURRENCY = <?= json_encode(setting('currency', 'Rs.')) ?>;</script>
+<?php
+}
+
+/** Full-screen sign-in style page (login, register, expired) */
+function auth_page_start(string $title): void
+{
+    ?>
+<!doctype html>
+<html lang="en">
+<head><?php app_head($title); ?></head>
+<body class="auth">
+<div class="login-wrap">
+<?php
+}
+function auth_page_end(): void
+{
+    ?>
+</div>
+<script src="<?= asset('assets/app.js') ?>"></script>
+</body>
+</html>
+<?php
+}
+
+/** Trial / renewal reminder strip shown to shop users */
+function subscription_banner(): string
+{
+    $t = tenant();
+    if (!$t || is_super()) return '';
+    $left = tenant_days_left($t);
+    $st = tenant_state($t);
+    $link = is_admin() ? ' <a href="' . e(url('subscription')) . '">Details</a>' : '';
+    if ($st === 'trial') {
+        $cls = $left !== null && $left <= 3 ? 'warn' : '';
+        $txt = $left === null ? 'Free trial' : ($left === 0 ? 'Your free trial ends <b>today</b>' : 'Free trial · <b>' . $left . '</b> day' . ($left == 1 ? '' : 's') . ' left');
+        return '<div class="sub-strip ' . $cls . '">' . icon('clock', 16) . '<span>' . $txt . '.' . $link . '</span></div>';
+    }
+    if ($st === 'active' && $left !== null && $left <= 7) {
+        return '<div class="sub-strip warn">' . icon('clock', 16) . '<span>Subscription renews in <b>' . $left . '</b> day' . ($left == 1 ? '' : 's') . ' (' . fdate($t['expires_on']) . ').' . $link . '</span></div>';
+    }
+    return '';
 }
 
 function layout_start(string $title, string $active = '', array $opt = []): void
 {
     $u = user();
+    $super = is_super();
     $nc = $u ? notif_counts() : ['total' => 0];
-    $logo = setting('logo');
-    $shop = setting('shop_name', 'AC Shop');
+    $logo = $super ? '' : setting('logo');
+    $shop = $super ? platform_setting('platform_name', 'AC Shop Cloud') : setting('shop_name', 'AC Shop');
+    $tag = $super ? 'Super Admin' : setting('tagline', 'Management System');
     $back = $opt['back'] ?? null;
     ?>
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5cab">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title><?= e($title) ?> · <?= e($shop) ?></title>
-<link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
-<script>window.APP_BASE = <?= json_encode(base_path()) ?>; window.CSRF = <?= json_encode(csrf_token()) ?>; window.CURRENCY = <?= json_encode(setting('currency', 'Rs.')) ?>;</script>
-<?php if ($logo): ?><link rel="icon" href="<?= e(url($logo)) ?>"><?php endif; ?>
-</head>
-<body>
+<head><?php app_head($title); ?></head>
+<body class="<?= $super ? 'is-super' : '' ?>">
+<div class="progress" id="progress"></div>
+<?php if (impersonating()): ?>
+  <form class="imp-bar" method="post" action="<?= e(url('super/return')) ?>"><?= csrf_field() ?><?= icon('eye', 16) ?><span>Viewing <b><?= e($shop) ?></b> as super admin</span><button class="btn sm">Back to Super Admin</button></form>
+<?php endif; ?>
 <div class="shell">
   <aside class="side" id="side">
     <div class="brand">
-      <?php if ($logo): ?><img src="<?= e(url($logo)) ?>" alt=""><?php else: ?><span class="brand-ic"><?= icon('snow', 22) ?></span><?php endif; ?>
-      <div><b><?= e($shop) ?></b><small><?= e(setting('tagline', 'Management System')) ?></small></div>
+      <?php if ($logo): ?><img src="<?= e(url($logo)) ?>" alt=""><?php else: ?><span class="brand-ic"><?= icon($super ? 'crown' : 'snow', 22) ?></span><?php endif; ?>
+      <div><b><?= e($shop) ?></b><small><?= e($tag) ?></small></div>
       <button class="icon-btn only-m" data-close-side aria-label="Close menu"><?= icon('x') ?></button>
     </div>
     <nav class="nav">
@@ -101,9 +179,10 @@ function layout_start(string $title, string $active = '', array $opt = []): void
           <?php if ($key === 'claims' && ($nc['claims'] ?? 0) > 0): ?><em class="pill amber"><?= $nc['claims'] ?></em><?php endif; ?>
         </a>
       <?php endforeach; ?>
+      <button class="nav-install" id="installBtn" hidden><?= icon('download') ?><span>Install app</span></button>
     </nav>
     <div class="side-foot">
-      <a href="<?= e(url('profile')) ?>" class="me"><span class="avatar"><?= e(strtoupper(substr($u['username'] ?? '?', 0, 1))) ?></span><span><b><?= e($u['full_name'] ?: $u['username']) ?></b><small><?= e(ucfirst($u['user_type'])) ?></small></span></a>
+      <a href="<?= e(url('profile')) ?>" class="me"><span class="avatar"><?= e(strtoupper(substr($u['username'] ?? '?', 0, 1))) ?></span><span><b><?= e($u['full_name'] ?: $u['username']) ?></b><small><?= e($super ? 'Super admin' : ucfirst($u['user_type'])) ?></small></span></a>
       <a href="<?= e(url('logout')) ?>" class="icon-btn" title="Logout"><?= icon('logout') ?></a>
     </div>
   </aside>
@@ -118,11 +197,16 @@ function layout_start(string $title, string $active = '', array $opt = []): void
       <?php endif; ?>
       <h1><?= e($title) ?></h1>
       <div class="top-actions">
-        <a class="icon-btn only-d" href="<?= e(url('warranty-check')) ?>" title="Warranty check"><?= icon('search') ?></a>
-        <a class="icon-btn bell" href="<?= e(url('notifications')) ?>" title="Notifications"><?= icon('bell') ?><?php if ($nc['total'] > 0): ?><i><?= $nc['total'] > 99 ? '99+' : $nc['total'] ?></i><?php endif; ?></a>
-        <a class="btn primary only-d" href="<?= e(url('invoices/new')) ?>"><?= icon('plus', 18) ?> New Invoice</a>
+        <?php if ($super): ?>
+          <a class="btn primary only-d" href="<?= e(url('super/add')) ?>"><?= icon('plus', 18) ?> Add Shop</a>
+        <?php else: ?>
+          <a class="icon-btn" href="<?= e(url('warranty-check')) ?>" title="Warranty check"><?= icon('search') ?></a>
+          <a class="icon-btn bell" href="<?= e(url('notifications')) ?>" title="Notifications"><?= icon('bell') ?><?php if ($nc['total'] > 0): ?><i><?= $nc['total'] > 99 ? '99+' : $nc['total'] ?></i><?php endif; ?></a>
+          <a class="btn primary only-d" href="<?= e(url('invoices/new')) ?>"><?= icon('plus', 18) ?> New Invoice</a>
+        <?php endif; ?>
       </div>
     </header>
+    <?= subscription_banner() ?>
     <div class="content">
       <?php foreach (take_flashes() as [$t, $m]): ?>
         <div class="flash <?= e($t) ?>"><?= e($m) ?><button data-dismiss aria-label="Dismiss">×</button></div>
@@ -133,21 +217,28 @@ function layout_start(string $title, string $active = '', array $opt = []): void
 function layout_end(string $active = ''): void
 {
     $nc = notif_counts();
-    $tabs = [
+    $tabs = is_super() ? [
+        ['super', 'super', 'Overview', 'home'],
+        ['super-shops', 'super/shops', 'Shops', 'store'],
+        ['_new', 'super/add', '', 'plus'],
+        ['super-settings', 'super/settings', 'Settings', 'settings'],
+        ['_more', '#', 'More', 'more'],
+    ] : [
         ['dashboard', '', 'Home', 'home'],
         ['invoices', 'invoices', 'Invoices', 'file'],
         ['_new', 'invoices/new', '', 'plus'],
         ['services', 'services', 'Services', 'wrench'],
         ['_more', '#', 'More', 'more'],
     ];
+    $tabKeys = array_column($tabs, 0);
     ?>
     </div>
   </main>
 </div>
 <nav class="tabbar">
   <?php foreach ($tabs as [$key, $href, $label, $ic]):
-    if ($key === '_new') { echo '<a class="fab" href="' . e(url($href)) . '" aria-label="New invoice">' . icon('plus', 26) . '</a>'; continue; }
-    if ($key === '_more') { echo '<button data-open-side class="' . (!in_array($active, ['dashboard', 'invoices', 'services'], true) ? 'on' : '') . '">' . icon($ic, 22) . '<span>More</span></button>'; continue; } ?>
+    if ($key === '_new') { echo '<a class="fab" href="' . e(url($href)) . '" aria-label="New">' . icon('plus', 26) . '</a>'; continue; }
+    if ($key === '_more') { echo '<button data-open-side class="' . (!in_array($active, $tabKeys, true) ? 'on' : '') . '">' . icon($ic, 22) . '<span>More</span></button>'; continue; } ?>
     <a href="<?= e(url($href)) ?>" class="<?= $active === $key ? 'on' : '' ?>"><?= icon($ic, 22) ?><span><?= e($label) ?></span>
       <?php if ($key === 'services' && ($nc['overdue'] + $nc['today']) > 0): ?><i><?= $nc['overdue'] + $nc['today'] ?></i><?php endif; ?></a>
   <?php endforeach; ?>
@@ -168,7 +259,7 @@ function delete_btn(string $action, string $label = '', string $confirm = 'Delet
 function status_badge(string $s): string
 {
     $map = ['pending' => 'amber', 'done' => 'green', 'cancelled' => 'grey', 'open' => 'red', 'in_progress' => 'amber', 'resolved' => 'green', 'rejected' => 'grey',
-        'paid' => 'green', 'partial' => 'amber', 'unpaid' => 'red', 'in_stock' => 'green', 'sold' => 'blue', 'removed' => 'grey', 'active' => 'green', 'expired' => 'red', 'overdue' => 'red', 'today' => 'blue'];
+        'paid' => 'green', 'partial' => 'amber', 'unpaid' => 'red', 'in_stock' => 'green', 'sold' => 'blue', 'removed' => 'grey', 'active' => 'green', 'expired' => 'red', 'trial' => 'blue', 'suspended' => 'grey', 'overdue' => 'red', 'today' => 'blue'];
     return '<span class="badge ' . ($map[$s] ?? 'grey') . '">' . e(ucwords(str_replace('_', ' ', $s))) . '</span>';
 }
 function pay_status(array $inv): string

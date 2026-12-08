@@ -1,7 +1,11 @@
 <?php
-/** Public bill / quotation link sent by SMS:  /b/{token}  (no login needed) */
-$token = strtolower($seg[1] ?? '');
-$invId = preg_match('/^[a-f0-9]{16,32}$/', $token) ? (int)val("SELECT id FROM invoices WHERE public_token=?", [$token]) : 0;
+/** Public bill / quotation link sent by SMS:  /b/{shopId}-{token}  (old links /b/{token} belong to shop 1) */
+$code = strtolower($seg[1] ?? '');
+$invId = 0;
+if (preg_match('/^(?:(\d+)-)?([a-f0-9]{16,32})$/', $code, $m)) {
+    $t = set_tenant($m[1] !== '' ? (int)$m[1] : 1);
+    if ($t && $t['status'] !== 'suspended') $invId = (int)val("SELECT id FROM invoices WHERE public_token=?", [$m[2]]);
+}
 $inv = $invId ? load_invoice_public($invId) : null;
 if (!$inv) {
     http_response_code(404);

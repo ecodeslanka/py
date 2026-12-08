@@ -1,4 +1,9 @@
-# AC Shop Management System (PHP + MySQL)
+# AC Shop Cloud — AC Shop Management System as a SaaS (PHP + MySQL)
+
+Many shops on one installation. Each shop signs up on its own, gets a free trial, and has its own
+data, users, settings, logo and SMS gateway. A **Super Admin** (the platform owner) manages every shop:
+trial days, expiry dates, paid/suspended status, and can open any shop to help its owner.
+Works like a mobile app on phones (installable PWA, bottom tab bar, bottom-sheet popups, pull to refresh).
 
 Clean URLs — no `.php` in the address bar (`/invoices/view/5`, `/items`, `/reports/profit` …).
 
@@ -6,14 +11,52 @@ Clean URLs — no `.php` in the address bar (`/invoices/view/5`, `/items`, `/rep
 1. Copy the `ac-shop` folder into `htdocs` (or `public_html`).
 2. Open `config.php` and set your MySQL details (XAMPP default: user `root`, empty password).
 3. Open `http://localhost/ac-shop/` — the database and all tables are created automatically.
-   (Or import `database.sql` in phpMyAdmin first if you prefer.)
-4. Sign in with **admin / admin123** and change the password under *My Account*.
+   4. Sign in as the super admin: **superadmin / super123** — change the password under *My Account*.
+5. Set the default trial days and your support mobile / e-mail under *Platform Settings*.
+6. Share the sign-up link `https://your-domain/ac-shop/register` with shops.
+
+### Upgrading from the single-shop version
+Copy the new files over the old ones (keep your `config.php` and `uploads/`) and open the site.
+The existing data becomes **shop #1** (status *Active*, no expiry) — nothing is lost, its users keep
+their logins and old bill links (`/b/<code>`) keep working. A super admin account
+**superadmin / super123** is created; sign in with it and change the password.
 
 Requirements: PHP 8.0+, MySQL 5.7+/MariaDB 10.3+, Apache with `mod_rewrite` and `AllowOverride All`
 (XAMPP has this on by default). The `uploads/` folder must be writable.
 
 Nginx: add `location / { try_files $uri $uri/ /index.php?$query_string; }` and deny `/app`, `/pages`, `config.php`.
+The MySQL user needs permission to create tables (shops are created on sign-up).
 Quick test without Apache: `php -S localhost:8000 index.php`.
+
+## SaaS features
+- **Sign up** (`/register`): shop name, mobile, e-mail, owner name, username, password → the shop is created
+  with its own tables and starts a free trial (length set in *Platform Settings*). Can be switched off.
+- **Super Admin** (`/super`): overview (shops, on trial, paid, expired, expiring in 7 days), shop list with
+  search and filters, and per shop:
+  - change **trial days** (expiry = registration date + days), or set any **expiry date** / *never expires*
+  - quick **+7 / +14 / +30 / +90 days / +1 year**, or add / remove any number of days (optionally mark as paid)
+  - status **Trial / Active (paid) / Suspended**, plan name, max users, private notes
+  - **Open shop** — work inside a shop as its admin, then *Back to Super Admin*
+  - reset a shop user's password, enable/disable users, delete a shop with all its data
+  - history of every change (also in *Activity Log*)
+- When a trial or subscription ends (or the shop is suspended) its users see a renewal page with your
+  WhatsApp / phone / e-mail buttons; all other pages are locked until you extend it. Data is kept.
+- Shops see a "Free trial · N days left" strip and a *Subscription* page.
+- User names are unique across the whole platform; sign in with user name or the owner's e-mail.
+
+### How shop data is separated
+Platform tables: `tenants`, `users` (with `tenant_id`), `platform_settings`, `tenant_log`.
+Every shop has its own copy of the shop tables named `t<shopId>_…` (e.g. `t7_invoices`), created
+automatically. All queries go through `TenantPDO` (app/bootstrap.php), which points the shop tables to the
+signed-in shop's copy, so one shop can never see another shop's data. Uploads go to `uploads/t<shopId>/`.
+Works on normal shared hosting (one database, no extra privileges beyond creating tables).
+
+## Mobile app
+- Add to home screen / *Install app* (menu) — runs full-screen with its own icon (PWA: `manifest.webmanifest`, `sw.js`).
+  Service worker needs HTTPS (or localhost). Only CSS/JS/icons are cached; shop data never is.
+- Bottom tab bar with a centre + button, slide-out menu (swipe from the left edge), sticky top bar,
+  bottom-sheet popups, tables that turn into cards, loading bar, pull-to-refresh in the installed app,
+  offline page, safe-area support for notched phones.
 
 ## Modules
 - Shop settings: name, address, email, landline, mobile 1/2, WhatsApp, website, tagline, logo, invoice footer (bold/underline) or footer image
@@ -36,4 +79,4 @@ If you can't see the URL Message Key section, ask Dialog eSMS admin to enable "S
 
 Set **Public web address** (e.g. `https://www.yourshop.lk/ac-shop`) so the links in SMS open for customers. Links built from `localhost` only work inside your network.
 
-Staff users cannot open settings, users, SMS settings, profit/stock reports, or delete records.
+Shop staff users cannot open settings, users, SMS settings, profit/stock reports, or delete records.
