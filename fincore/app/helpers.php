@@ -54,7 +54,8 @@ function redirect_back(string $fallback = 'dashboard'): never
 {
     $ref = $_SERVER['HTTP_REFERER'] ?? '';
     // Only allow same-host relative redirects.
-    if ($ref !== '' && parse_url($ref, PHP_URL_HOST) === ($_SERVER['HTTP_HOST'] ?? '')) {
+    $port = parse_url($ref, PHP_URL_PORT);
+    if ($ref !== '' && parse_url($ref, PHP_URL_HOST) . ($port ? ':' . $port : '') === ($_SERVER['HTTP_HOST'] ?? '')) {
         header('Location: ' . $ref);
         exit;
     }

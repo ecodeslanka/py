@@ -225,7 +225,7 @@ if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) >
     http_response_code(413);
     flash('danger', 'The file is too large for this server (limit ' . $lim . ', upload ' . ini_get('upload_max_filesize') . '). '
         . ($route === 'admin/updates' ? 'Copy the ZIP into storage/updates/inbox with your hosting File Manager or FTP and pick it below, or raise the PHP limits.' : 'Use a smaller file.'));
-    redirect_back();
+    redirect_back($route === 'admin/updates' ? 'admin/updates' : 'dashboard');
 }
 if (is_post() && !Csrf::verify()) {
     if (str_starts_with($route, 'api/')) {
