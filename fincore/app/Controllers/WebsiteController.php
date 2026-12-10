@@ -11,11 +11,11 @@ use App\Services\SiteService;
 /** Platform admin > Website: settings, contact details, links, notices and screenshots of the public site (public/site). */
 final class WebsiteController extends Controller
 {
-    private const TABS = ['settings', 'notices', 'shots', 'links'];
+    private const TABS = ['requests', 'settings', 'notices', 'shots', 'links'];
 
     public function index(): void
     {
-        $tab = in_array(get('tab'), self::TABS, true) ? get('tab') : 'settings';
+        $tab = in_array(get('tab'), self::TABS, true) ? get('tab') : 'requests';
         if (is_post()) {
             try {
                 $tab = $this->handle((string)post('do'));
@@ -33,6 +33,9 @@ final class WebsiteController extends Controller
             'notices' => DB::all('SELECT * FROM site_notices ORDER BY id DESC'),
             'shots' => DB::all('SELECT * FROM site_shots ORDER BY sort, id'),
             'links' => DB::all('SELECT * FROM site_links ORDER BY place, sort, id'),
+            'reqStatus' => $rs = (array_key_exists((string)get('status'), SiteService::REQUEST_STATUS) || get('status') === 'all') ? (string)get('status') : 'open',
+            'requests' => DB::all('SELECT * FROM site_requests' . ($rs === 'all' ? '' : ($rs === 'open' ? " WHERE status IN ('new','contacted')" : ' WHERE status = ' . DB::pdo()->quote($rs))) . ' ORDER BY id DESC LIMIT 300'),
+            'newCount' => SiteService::newRequests(),
             'editNotice' => $tab === 'notices' && $edit ? DB::row('SELECT * FROM site_notices WHERE id = ?', [$edit]) : null,
             'editShot' => $tab === 'shots' && $edit ? DB::row('SELECT * FROM site_shots WHERE id = ?', [$edit]) : null,
             'editLink' => $tab === 'links' && $edit ? DB::row('SELECT * FROM site_links WHERE id = ?', [$edit]) : null,
@@ -68,7 +71,7 @@ final class WebsiteController extends Controller
         switch ($do) {
             case 'settings':
                 $before = SiteService::settings();
-                foreach (['site_enabled', 'site_home', 'site_show_demo', 'site_show_releases'] as $k) {
+                foreach (['site_enabled', 'site_home', 'site_show_releases'] as $k) {
                     Settings::setPlatform($k, post($k) ? '1' : '0');
                 }
                 $email = trim((string)post('site_email'));
@@ -82,6 +85,34 @@ final class WebsiteController extends Controller
                 Audit::log('website_settings', 'platform', null, $before, SiteService::settings());
                 flash('success', 'Website settings saved.');
                 return 'settings';
+
+            case 'request_update':
+                $id = (int)post('id');
+                $data = ['status' => array_key_exists(post('status'), SiteService::REQUEST_STATUS) ? post('status') : 'contacted', 'admin_note' => $this->text('admin_note', 500)];
+                DB::update('site_requests', $data, ['id' => $id]);
+                Audit::log('website_request', 'site_request', $id, null, $data);
+                flash('success', 'Request updated.');
+                return 'requests';
+
+            case 'request_company':
+                // Open "New company" filled in from the request; the admin completes and saves it there.
+                $r = DB::row('SELECT * FROM site_requests WHERE id = ?', [(int)post('id')]);
+                if ($r) {
+                    keep_old(['name' => $r['company'], 'phone' => $r['phone'], 'email' => $r['email'], 'address' => $r['city'], 'language' => $r['lang'],
+                        'admin_name' => $r['contact_name'], 'admin_email' => $r['email']]);
+                    if ($r['status'] === 'new') {
+                        DB::update('site_requests', ['status' => 'contacted'], ['id' => $r['id']]);
+                    }
+                    flash('info', 'Filled in from website request #' . $r['id'] . '. Check the details, choose a code, plan and admin login, then save. Afterwards mark the request "Account created".');
+                    redirect('admin/tenant_new');
+                }
+                return 'requests';
+
+            case 'request_delete':
+                DB::query('DELETE FROM site_requests WHERE id = ?', [(int)post('id')]);
+                Audit::log('website_request_delete', 'site_request', (int)post('id'));
+                flash('success', 'Request deleted.');
+                return 'requests';
 
             case 'notice_save':
                 $data = $this->langs('title', 200, true) + $this->langs('body', 2000, false) + [

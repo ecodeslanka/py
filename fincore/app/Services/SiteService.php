@@ -12,8 +12,7 @@ final class SiteService
     public const SETTINGS = [
         'site_enabled' => '1',       // website is open to visitors
         'site_home' => '0',          // visitors who open the FINCORE address see the website instead of the login page
-        'site_show_demo' => '1',     // show the demo company logins
-        'site_show_releases' => '1', // show the latest release notes from System updates
+        'site_show_releases' => '0', // show the latest release notes from System updates
         'site_phone' => '',
         'site_whatsapp' => '',
         'site_email' => '',
@@ -24,6 +23,7 @@ final class SiteService
     public const LANGS = ['en', 'si', 'ta'];
     public const NOTICE_KINDS = ['news' => 'News', 'update' => 'Update', 'offer' => 'Offer', 'important' => 'Important'];
     public const PLACES = ['header' => 'Top menu', 'hero' => 'Button on the first screen', 'footer' => 'Footer'];
+    public const REQUEST_STATUS = ['new' => 'New', 'contacted' => 'Contacted', 'account_created' => 'Account created', 'closed' => 'Closed'];
 
     public static function setting(string $key): string
     {
@@ -122,7 +122,6 @@ final class SiteService
         return [
             'version' => \App\Core\Migrator::codeVersion(),
             'login' => '../index.php?r=login',
-            'demo' => $s['site_show_demo'] === '1',
             'contact' => [
                 'phone' => $s['site_phone'], 'whatsapp' => $s['site_whatsapp'], 'email' => $s['site_email'],
                 'address' => $s['site_address'], 'hours' => $s['site_hours'], 'note' => $s['site_contact_note'],
@@ -133,6 +132,58 @@ final class SiteService
             'links' => $links,
             'releases' => array_values($releases),
         ];
+    }
+
+    /**
+     * Save an account request from the website form. Returns [ok, error-code]; error codes are
+     * 'missing', 'invalid_email', 'busy' (too many from this address) and 'closed'.
+     */
+    public static function saveRequest(array $in, string $ip): array
+    {
+        if (!self::enabled()) {
+            return [false, 'closed'];
+        }
+        $t = static fn(string $k, int $max) => mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($in[$k] ?? ''))), 0, $max);
+        $row = [
+            'company' => $t('company', 150), 'contact_name' => $t('name', 120), 'phone' => $t('phone', 30),
+            'email' => $t('email', 150) ?: null, 'city' => $t('city', 100) ?: null,
+            'branches' => ($b = (int)($in['branches'] ?? 0)) > 0 ? min($b, 9999) : null,
+            'message' => mb_substr(trim((string)($in['message'] ?? '')), 0, 2000) ?: null,
+            'lang' => in_array($in['lang'] ?? '', self::LANGS, true) ? $in['lang'] : 'en',
+            'ip' => mb_substr($ip, 0, 45),
+        ];
+        if ($row['company'] === '' || $row['contact_name'] === '' || !preg_match('/\d{7,}/', preg_replace('/\D/', '', $row['phone']))) {
+            return [false, 'missing'];
+        }
+        if ($row['email'] !== null && !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+            return [false, 'invalid_email'];
+        }
+        $recent = (int)DB::value('SELECT COUNT(*) FROM site_requests WHERE ip = ? AND created_at > NOW() - INTERVAL 1 HOUR', [$row['ip']]);
+        $today = (int)DB::value('SELECT COUNT(*) FROM site_requests WHERE created_at > NOW() - INTERVAL 1 DAY');
+        if ($recent >= 5 || $today >= 200) {
+            return [false, 'busy'];
+        }
+        $id = DB::insert('site_requests', $row);
+
+        // Tell the platform owner by email when SMTP is set up and a website email is given.
+        $to = self::setting('site_email');
+        if ($to !== '' && MailService::enabled(null)) {
+            $body = "New account request from the FINCORE website (#$id)\n\n"
+                . "Company: {$row['company']}\nName: {$row['contact_name']}\nPhone: {$row['phone']}\n"
+                . 'Email: ' . ($row['email'] ?? '-') . "\nTown/district: " . ($row['city'] ?? '-') . "\nBranches: " . ($row['branches'] ?? '-') . "\n"
+                . "Language: {$row['lang']}\n\n" . ($row['message'] ?? '') . "\n\nOpen FINCORE > Platform > Website > Requests to follow it up.";
+            MailService::send(null, $to, 'New FINCORE account request: ' . $row['company'], $body, 'site_request');
+        }
+        return [true, null];
+    }
+
+    public static function newRequests(): int
+    {
+        try {
+            return (int)DB::value("SELECT COUNT(*) FROM site_requests WHERE status = 'new'");
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 
     /** http(s), mailto:, tel:, a page anchor (#features) or a path on this server (/..., ../index.php...). */

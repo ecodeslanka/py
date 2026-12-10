@@ -21,7 +21,7 @@ Everyone uses **one central login**. Usernames are unique across the whole platf
 | **Administration** | Branches, users (per-user permission overrides, branch access), roles and permissions, company settings, audit log, subscription, support |
 | **SMS** | Dialog eSMS API v1.7 integration: login token cached for 12 hours, transaction IDs, campaign status checks, retries. Templates in English, Sinhala and Tamil; automatic messages; bulk sends |
 | **Platform (super admin)** | Companies, plans, invoices (marking one paid extends the subscription), announcements, support tickets, approved read-only support access, platform audit, system health, **system updates by ZIP upload** with release notes ("What's new") shown to every user, **email (SMTP)** configuration, the **product website** |
-| **Website** | Public product website at `/site` in English, Sinhala and Tamil, managed from Platform → Website: contact details, links, notices and screenshots |
+| **Website** | Public product website at `/site` in English, Sinhala and Tamil with an account request form, managed from Platform → Website: requests, contact details, links, notices and screenshots |
 
 Subscription states are enforced: **trial**, **active**, **payment_pending** (grace period), **expired** (read-only), **suspended** and **closed** (blocked).
 
@@ -116,11 +116,12 @@ The application is approved and disbursed like any other. The approver can lower
 
 ## Product website
 
-FINCORE comes with its own product website at **`/site`** (for example `https://app.example.lk/site/`). It is in English by default, with Sinhala and Tamil buttons at the top; `site/?lang=si` or `site/?lang=ta` opens it straight in that language. It explains every feature in plain words with real screenshots, shows loan options, reports, security, the field app, install steps, demo logins, a FAQ and the latest release notes, and its **Log in** buttons go to the FINCORE login.
+FINCORE comes with its own product website at **`/site`** (for example `https://app.example.lk/site/`). It is in English by default, with Sinhala and Tamil buttons at the top; `site/?lang=si` or `site/?lang=ta` opens it straight in that language. It is written for the lending companies you sell FINCORE accounts to: every feature in plain words with real screenshots, loan options, reports, security, the field app, a FAQ, and a **Get started** section with an account request form. Its **Log in** buttons go to the FINCORE login.
 
 The super admin manages it under **Platform → Website**:
 
-* **Settings & contact**: website on or off; *Show the website as the home page* (visitors who open the FINCORE address see the website first, staff press *Log in*); show or hide release notes and demo logins; phone, WhatsApp, email, address and open hours (the Contact section appears when one is filled).
+* **Requests**: account requests sent from the website form, with status and a private note; **Create company** opens the new-company form filled in from the request. New requests also appear on the platform dashboard and are emailed to the website email when SMTP is set up.
+* **Settings & contact**: website on or off; *Show the website as the home page* (visitors who open the FINCORE address see the website first, staff press *Log in*); show or hide release notes (off by default); phone, WhatsApp, email, address and open hours (the Contact section appears when one is filled).
 * **Notices**: news, updates, offers or important messages in English, Sinhala and Tamil (English is used where a translation is empty), with *show from / until* dates, an optional link and an optional bar at the top of the site.
 * **Screenshots**: replace any built-in picture (the screen tour uses them), change captions, add new computer or phone screenshots (JPG, PNG or WEBP up to 5 MB), hide them, or put the original back.
 * **Links**: extra links in the top menu, as a button on the first screen, or in the footer (Facebook, YouTube, price list, brochure ...).
@@ -191,7 +192,7 @@ fincore/
   cron/daily.php   daily maintenance job
   lang/            en, si, ta
   public/          web root (index.php front controller, assets, PWA manifest and service worker)
-  public/site/     product website (index.php, assets/, img/ built-in screenshots, shot.php for uploaded ones)
+  public/site/     product website (index.php, assets/, img/ built-in screenshots, shot.php for uploaded ones, request.php for the account form)
   storage/         documents, logs, cache, site (uploaded website pictures); not web-accessible
 ```
 

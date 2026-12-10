@@ -333,6 +333,60 @@ ta: {
 }
 };
 for (const l of Object.keys(X)) { Object.assign(T[l].t, X[l].t); const { t, ...rest } = X[l]; Object.assign(T[l], rest); }
+// Customer-facing wording: FINCORE is rented as an account the platform owner creates; nothing to install.
+const X2 = {
+en: {
+ t: {cta_try: "Ask for a free demo", chip3: "Nothing to install", end_p: "Tell us about your company. We will show you FINCORE and set up your account.", end_b: "Request an account", nav_start: "Get started",
+  contact_p: "Ask us about a demonstration, prices or an account.",
+  start_t: "Get started in three steps", start_p: "You don't need to install anything. We create your company's account, and your staff log in from any computer or phone.",
+  need: "All you need: a computer, tablet or phone with internet, and a web browser.",
+  form_t: "Ask for an account or a free demo", f_company: "Company name", f_person: "Your name", f_phone: "Phone", f_email: "Email (optional)", f_city: "Town or district", f_branches: "Number of branches", f_msg: "Message (optional)", f_send: "Send request"},
+ msg: {ok: "Thank you. We received your request and will contact you soon.", missing: "Please fill in the company name, your name and a phone number.", invalid_email: "Please check the email address.", busy: "We already received several requests from here. Please call us instead.", err: "Could not send. Please try again or call us."},
+ start: [["chat-dots", "Tell us about your company", "Fill in the form below, or call, WhatsApp or email us. We will show you FINCORE with sample data."], ["person-plus", "We create your account", "We set up your company, branches, staff logins and loan products."], ["box-arrow-in-right", "Log in and start lending", "Your staff log in with their own username, in the office or in the field. If you need help, contact us or use Support inside FINCORE."]],
+ fact3: ["0", "software to install: it runs in the web browser"],
+ feat: {buildings: ["buildings", "Your own company account", "We create your company's account with your name, branches and staff logins. Only your staff can see your data."], "cloud-arrow-down": ["cloud-check", "Nothing to install", "FINCORE opens in the web browser. New features and fixes arrive without any installing, and staff see what changed on the What's new page."]},
+ tour: ["reports", "Reports", "See how your business is doing", ["Portfolio at risk, collections, disbursements and income", "Filter by branch, officer or dates", "Print or download for Excel"]],
+ faq: {3: ["Can we have many branches?", "Yes. Your account can have several branches, each with its own staff and cash. Managers can see every branch; other staff see only their own. The number of branches and users depends on your plan."], 4: ["How are SMS messages sent?", "Through Dialog eSMS. Your company can use its own eSMS account and sender name; ask us about using ours."], 6: ["Do we need to install or update anything?", "No. FINCORE runs on our server and opens in a web browser. We add new features and fixes for you, and your staff see what changed on the What's new page after they log in."]},
+ faq2: ["Where is our data kept?", "On the FINCORE server, not on your computers. Your company's data is kept apart from other companies, and only your own staff can see it. Our support team can open it only after your company admin approves."]
+},
+si: {
+ t: {cta_try: "නොමිලේ demo එකක් ඉල්ලන්න", chip3: "ස්ථාපනය කිරීමට කිසිවක් නැත", end_p: "ඔබේ සමාගම ගැන අපට කියන්න. අපි FINCORE පෙන්වා ඔබේ ගිණුම සකසා දෙන්නෙමු.", end_b: "ගිණුමක් ඉල්ලන්න", nav_start: "අරඹන්න",
+  contact_p: "ප්‍රදර්ශනයක්, මිල ගණන් හෝ ගිණුමක් ගැන අපෙන් අසන්න.",
+  start_t: "පියවර තුනකින් අරඹන්න", start_p: "කිසිවක් ස්ථාපනය කිරීමට අවශ්‍ය නැත. අපි ඔබේ සමාගමේ ගිණුම සාදන අතර, ඔබේ කාර්ය මණ්ඩලය ඕනෑම පරිගණකයකින් හෝ දුරකථනයකින් පිවිසේ.",
+  need: "ඔබට අවශ්‍ය වන්නේ: අන්තර්ජාලය සහිත පරිගණකයක්, ටැබ්ලට් එකක් හෝ දුරකථනයක් සහ වෙබ් බ්‍රව්සරයක් පමණි.",
+  form_t: "ගිණුමක් හෝ නොමිලේ demo එකක් ඉල්ලන්න", f_company: "සමාගමේ නම", f_person: "ඔබේ නම", f_phone: "දුරකථනය", f_email: "Email (අවශ්‍ය නම්)", f_city: "නගරය හෝ දිස්ත්‍රික්කය", f_branches: "ශාඛා ගණන", f_msg: "පණිවිඩය (අවශ්‍ය නම්)", f_send: "ඉල්ලීම යවන්න"},
+ msg: {ok: "ස්තූතියි. ඔබේ ඉල්ලීම අපට ලැබුණි, ඉක්මනින් අපි ඔබව සම්බන්ධ කර ගන්නෙමු.", missing: "සමාගමේ නම, ඔබේ නම සහ දුරකථන අංකයක් පුරවන්න.", invalid_email: "Email ලිපිනය පරීක්ෂා කරන්න.", busy: "මෙතැනින් ඉල්ලීම් කිහිපයක් දැනටමත් ලැබී ඇත. කරුණාකර අපට කතා කරන්න.", err: "යැවීමට නොහැකි විය. නැවත උත්සාහ කරන්න හෝ අපට කතා කරන්න."},
+ start: [["chat-dots", "ඔබේ සමාගම ගැන අපට කියන්න", "පහත පෝරමය පුරවන්න, නැත්නම් අපට කතා කරන්න, WhatsApp හෝ email කරන්න. සාම්පල දත්ත සමඟ අපි FINCORE පෙන්වන්නෙමු."], ["person-plus", "අපි ඔබේ ගිණුම සාදමු", "ඔබේ සමාගම, ශාඛා, කාර්ය මණ්ඩල පිවිසුම් සහ ණය නිෂ්පාදන අපි සකසන්නෙමු."], ["box-arrow-in-right", "පිවිසී ණය දීම අරඹන්න", "ඔබේ කාර්ය මණ්ඩලය කාර්යාලයේ හෝ ක්ෂේත්‍රයේ සිට තමන්ගේම පරිශීලක නාමයෙන් පිවිසේ. උදව් අවශ්‍ය නම් අපව සම්බන්ධ කර ගන්න, නැත්නම් FINCORE තුළ Support භාවිත කරන්න."]],
+ fact3: ["0", "ස්ථාපනය කළ යුතු මෘදුකාංග: වෙබ් බ්‍රව්සරයේ ක්‍රියා කරයි"],
+ feat: {buildings: ["buildings", "ඔබේම සමාගම් ගිණුම", "ඔබේ නම, ශාඛා සහ කාර්ය මණ්ඩල පිවිසුම් සමඟ අපි ඔබේ සමාගමේ ගිණුම සාදමු. ඔබේ දත්ත දැකිය හැක්කේ ඔබේ කාර්ය මණ්ඩලයට පමණි."], "cloud-arrow-down": ["cloud-check", "ස්ථාපනය කිරීමට කිසිවක් නැත", "FINCORE වෙබ් බ්‍රව්සරයේ විවෘත වේ. නව විශේෂාංග සහ නිවැරදි කිරීම් කිසිවක් ස්ථාපනය නොකර ලැබෙන අතර, වෙනස් වූ දේ කාර්ය මණ්ඩලයට 'අලුත් දේ' පිටුවේ පෙනේ."]},
+ tour: ["reports", "වාර්තා", "ඔබේ ව්‍යාපාරය කෙසේ දැයි බලන්න", ["අවදානම් ණය කළඹ, එකතු කිරීම්, ණය ලබාදීම් සහ ආදායම", "ශාඛාව, නිලධාරියා හෝ දින අනුව පෙරහන් කරන්න", "මුද්‍රණය කරන්න හෝ Excel සඳහා බාගත කරන්න"]],
+ faq: {3: ["ශාඛා කිහිපයක් තිබිය හැකිද?", "ඔව්. ඔබේ ගිණුමට ශාඛා කිහිපයක් තිබිය හැකි අතර, එක් එක් ශාඛාවට තමන්ගේම කාර්ය මණ්ඩලය සහ මුදල් ඇත. කළමනාකරුවන්ට සියලු ශාඛා පෙනේ; අනෙක් අයට තමන්ගේ ශාඛාව පමණි. ශාඛා සහ පරිශීලක ගණන ඔබේ සැලැස්ම අනුව වේ."], 4: ["SMS යවන්නේ කෙසේද?", "Dialog eSMS හරහා. ඔබේ සමාගමට තමන්ගේම eSMS ගිණුම සහ යවන්නාගේ නම භාවිත කළ හැක; අපගේ ගිණුම භාවිත කිරීම ගැන අපෙන් අසන්න."], 6: ["අපට කිසිවක් ස්ථාපනය හෝ යාවත්කාලීන කිරීමට අවශ්‍යද?", "නැත. FINCORE අපගේ සේවාදායකයේ ක්‍රියා කරන අතර වෙබ් බ්‍රව්සරයේ විවෘත වේ. නව විශේෂාංග සහ නිවැරදි කිරීම් අපි එක් කරන අතර, වෙනස් වූ දේ පිවිසීමෙන් පසු 'අලුත් දේ' පිටුවේ ඔබේ කාර්ය මණ්ඩලයට පෙනේ."]},
+ faq2: ["අපගේ දත්ත තබා ඇත්තේ කොහේද?", "ඔබේ පරිගණකවල නොව FINCORE සේවාදායකයේ. ඔබේ සමාගමේ දත්ත අනෙක් සමාගම්වලින් වෙන් කර ඇති අතර, දැකිය හැක්කේ ඔබේම කාර්ය මණ්ඩලයට පමණි. අපගේ සහාය කණ්ඩායමට එය විවෘත කළ හැක්කේ ඔබේ සමාගම් පරිපාලක අනුමත කළ පසුව පමණි."]
+},
+ta: {
+ t: {cta_try: "இலவச demo கேளுங்கள்", chip3: "நிறுவ எதுவும் இல்லை", end_p: "உங்கள் நிறுவனம் பற்றிச் சொல்லுங்கள். FINCORE ஐக் காட்டி உங்கள் கணக்கை அமைத்துத் தருவோம்.", end_b: "கணக்கைக் கோருங்கள்", nav_start: "தொடங்குக",
+  contact_p: "செயல்விளக்கம், விலைகள் அல்லது கணக்கு பற்றி எங்களிடம் கேளுங்கள்.",
+  start_t: "மூன்று படிகளில் தொடங்குங்கள்", start_p: "எதையும் நிறுவத் தேவையில்லை. உங்கள் நிறுவனக் கணக்கை நாங்கள் உருவாக்குவோம்; உங்கள் ஊழியர்கள் எந்தக் கணினி அல்லது கைபேசியிலிருந்தும் உள்நுழையலாம்.",
+  need: "உங்களுக்குத் தேவையானது: இணைய இணைப்புள்ள கணினி, டேப்லெட் அல்லது கைபேசியும் ஒரு இணைய உலாவியும் மட்டுமே.",
+  form_t: "கணக்கு அல்லது இலவச demo கோருங்கள்", f_company: "நிறுவனப் பெயர்", f_person: "உங்கள் பெயர்", f_phone: "தொலைபேசி", f_email: "மின்னஞ்சல் (விருப்பம்)", f_city: "நகரம் அல்லது மாவட்டம்", f_branches: "கிளைகளின் எண்ணிக்கை", f_msg: "செய்தி (விருப்பம்)", f_send: "கோரிக்கையை அனுப்புக"},
+ msg: {ok: "நன்றி. உங்கள் கோரிக்கை கிடைத்தது; விரைவில் உங்களைத் தொடர்புகொள்வோம்.", missing: "நிறுவனப் பெயர், உங்கள் பெயர், தொலைபேசி எண்ணை நிரப்புங்கள்.", invalid_email: "மின்னஞ்சல் முகவரியைச் சரிபாருங்கள்.", busy: "இங்கிருந்து ஏற்கனவே பல கோரிக்கைகள் வந்துள்ளன. தயவுசெய்து எங்களை அழையுங்கள்.", err: "அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது எங்களை அழையுங்கள்."},
+ start: [["chat-dots", "உங்கள் நிறுவனம் பற்றிச் சொல்லுங்கள்", "கீழே உள்ள படிவத்தை நிரப்புங்கள், அல்லது அழையுங்கள், WhatsApp அல்லது மின்னஞ்சல் அனுப்புங்கள். மாதிரித் தரவுடன் FINCORE ஐக் காட்டுவோம்."], ["person-plus", "உங்கள் கணக்கை நாங்கள் உருவாக்குவோம்", "உங்கள் நிறுவனம், கிளைகள், ஊழியர் உள்நுழைவுகள், கடன் தயாரிப்புகளை நாங்கள் அமைப்போம்."], ["box-arrow-in-right", "உள்நுழைந்து கடன் வழங்கத் தொடங்குங்கள்", "உங்கள் ஊழியர்கள் அலுவலகத்திலோ களத்திலோ தங்கள் சொந்தப் பயனர்பெயருடன் உள்நுழைவர். உதவி தேவைப்பட்டால் எங்களைத் தொடர்புகொள்ளுங்கள் அல்லது FINCORE இல் உள்ள Support ஐப் பயன்படுத்துங்கள்."]],
+ fact3: ["0", "நிறுவ வேண்டிய மென்பொருள்: இணைய உலாவியில் இயங்கும்"],
+ feat: {buildings: ["buildings", "உங்கள் சொந்த நிறுவனக் கணக்கு", "உங்கள் பெயர், கிளைகள், ஊழியர் உள்நுழைவுகளுடன் உங்கள் நிறுவனக் கணக்கை நாங்கள் உருவாக்குவோம். உங்கள் தரவை உங்கள் ஊழியர்கள் மட்டுமே பார்க்க முடியும்."], "cloud-arrow-down": ["cloud-check", "நிறுவ எதுவும் இல்லை", "FINCORE இணைய உலாவியில் திறக்கும். புதிய அம்சங்களும் திருத்தங்களும் எதையும் நிறுவாமலே வரும்; மாறியவற்றை ஊழியர்கள் 'புதியவை' பக்கத்தில் பார்க்கலாம்."]},
+ tour: ["reports", "அறிக்கைகள்", "உங்கள் வணிகம் எப்படி உள்ளது என்று பாருங்கள்", ["ஆபத்திலுள்ள கடன் தொகுப்பு, வசூல், வழங்கல்கள், வருமானம்", "கிளை, அலுவலர் அல்லது திகதிகள் மூலம் வடிகட்டுங்கள்", "அச்சிடுங்கள் அல்லது Excel க்குப் பதிவிறக்குங்கள்"]],
+ faq: {3: ["பல கிளைகள் இருக்கலாமா?", "ஆம். உங்கள் கணக்கில் பல கிளைகள் இருக்கலாம்; ஒவ்வொன்றுக்கும் தனி ஊழியர்களும் பணமும் உண்டு. முகாமையாளர்கள் எல்லாக் கிளைகளையும் பார்ப்பர்; மற்றவர்கள் தங்கள் கிளையை மட்டும். கிளைகள், பயனர்களின் எண்ணிக்கை உங்கள் திட்டத்தைப் பொறுத்தது."], 4: ["SMS எப்படி அனுப்பப்படுகிறது?", "Dialog eSMS மூலம். உங்கள் நிறுவனம் தன் சொந்த eSMS கணக்கையும் அனுப்புநர் பெயரையும் பயன்படுத்தலாம்; எங்கள் கணக்கைப் பயன்படுத்துவது பற்றி எங்களிடம் கேளுங்கள்."], 6: ["நாங்கள் எதையாவது நிறுவ அல்லது புதுப்பிக்க வேண்டுமா?", "இல்லை. FINCORE எங்கள் சேவையகத்தில் இயங்கி இணைய உலாவியில் திறக்கும். புதிய அம்சங்களையும் திருத்தங்களையும் நாங்கள் சேர்க்கிறோம்; உள்நுழைந்த பின் 'புதியவை' பக்கத்தில் மாறியவற்றை ஊழியர்கள் பார்க்கலாம்."]},
+ faq2: ["எங்கள் தரவு எங்கே வைக்கப்படுகிறது?", "உங்கள் கணினிகளில் அல்ல, FINCORE சேவையகத்தில். உங்கள் நிறுவனத்தின் தரவு மற்ற நிறுவனங்களிலிருந்து தனியாக வைக்கப்படுகிறது; உங்கள் ஊழியர்கள் மட்டுமே அதைப் பார்க்க முடியும். உங்கள் நிறுவன நிர்வாகி அனுமதித்த பின்னரே எங்கள் உதவிக் குழு அதைத் திறக்க முடியும்."]
+}
+};
+for (const l of Object.keys(X2)) {
+  const d = T[l], x = X2[l];
+  Object.assign(d.t, x.t); d.msg = x.msg; d.start = x.start;
+  d.facts = d.facts.slice(); d.facts[3] = x.fact3;
+  d.feats = d.feats.map((f) => x.feat[f[0]] || f);
+  d.tours = d.tours.map((r) => (r[0] === 'platform' ? x.tour : r));
+  d.faqs = d.faqs.map((f, i) => x.faq[i] || f);
+  d.faqs2 = d.faqs2.slice(0, 2).concat([x.faq2]);
+}
 const S = window.SITE || {};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -368,8 +422,8 @@ function render(l) {
   $('sec').innerHTML = d.sec.map(([ic, t, p]) => `<div><i class="ic bi bi-${ic}"></i><p><b>${esc(t)}</b>${esc(p)}</p></div>`).join('');
   const gal = S.gallery && S.gallery.length ? S.gallery : d.gal.map(([img, c]) => ({ url: 'img/' + img + '.webp', phone: img.startsWith('m-'), cap: { [l]: c } }));
   $('gal').innerHTML = gal.map((g) => { const c = pick(g.cap, l); return `<figure class="${g.phone ? 'm' : ''}">${shotBtn(g.url, c, g.phone ? ' ph' : '')}<figcaption>${esc(c)}</figcaption></figure>`; }).join('');
-  $('req').innerHTML = d.req.map((x) => `<span>${esc(x)}</span>`).join('');
-  $('opts').innerHTML = d.opts.map(([e, t, s]) => `<div class="opt"><span class="easy">${esc(e)}</span><h3>${esc(t)}</h3><ol>${s.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
+  $('startSteps').innerHTML = d.start.map(([ic, t, p]) => `<div class="step"><h3><i class="bi bi-${ic}"></i>${esc(t)}</h3><p>${esc(p)}</p></div>`).join('');
+  if ($('reqMsg').dataset.k) $('reqMsg').textContent = d.msg[$('reqMsg').dataset.k] || d.msg.err;
   $('faqs').innerHTML = d.faqs.concat(d.faqs2).map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
 
   // From the system: notices, release notes, links, contact details
@@ -396,7 +450,6 @@ function render(l) {
   if (ct.note) $('contactNote').textContent = ct.note;
   $('contact').hidden = $('navContact').hidden = !items.length;
 
-  $('demoBox').hidden = S.demo === false;
   $('ver').textContent = S.version ? 'FINCORE ' + S.version : 'FINCORE';
   document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
   renderBar(l);
@@ -414,6 +467,28 @@ function renderBar(l) {
   $('bar').hidden = false;
 }
 $('barX').addEventListener('click', () => { barClosed = true; $('bar').hidden = true; try { localStorage.setItem('fincore_site_bar', String(barNotice.id)); } catch (e) {} });
+
+// Account request form -> request.php (saved for the platform admin under Website > Requests)
+const form = $('reqForm');
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const l = document.documentElement.lang in T ? document.documentElement.lang : 'en';
+  const msg = $('reqMsg'), btn = $('reqBtn');
+  const show = (k) => { msg.dataset.k = k; msg.className = k === 'ok' ? 'ok' : 'err'; msg.textContent = T[l].msg[k] || T[l].msg.err; };
+  const req = ['company', 'name', 'phone'];
+  let bad = false;
+  req.forEach((n) => { const el = form.elements[n]; const v = el.value.trim() !== ''; el.setAttribute('aria-invalid', String(!v)); if (!v) bad = true; });
+  if (bad) { show('missing'); form.querySelector('[aria-invalid=true]').focus(); return; }
+  const fd = new FormData(form); fd.append('lang', l);
+  btn.disabled = true;
+  try {
+    const r = await fetch(S.request || 'request.php', { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok) { form.reset(); show('ok'); } else { show(j.error && T[l].msg[j.error] ? j.error : 'err'); }
+  } catch (err) { show('err'); }
+  btn.disabled = false;
+});
+form.addEventListener('input', (e) => { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.value.trim()) e.target.setAttribute('aria-invalid', 'false'); });
 
 let lang = 'en';
 try { const s = localStorage.getItem('fincore_site_lang'); if (s && T[s]) lang = s; } catch (e) {}

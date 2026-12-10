@@ -205,3 +205,21 @@ dialog button{position:fixed;top:14px;right:14px;width:46px;height:46px;border-r
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.phone{animation:rise .9s ease-out both}@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* get started + request form */
+.gs{grid-template-columns:repeat(auto-fit,minmax(16em,1fr))}
+.gs .step h3{display:flex;gap:10px;align-items:center}
+.gs .step h3 i{color:var(--blue);font-size:22px}
+.need{display:flex;gap:10px;align-items:center;margin-top:22px;font-weight:600;color:var(--navy)}
+.need i{font-size:22px;color:var(--blue)}
+.reqf{margin-top:32px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px);box-shadow:0 14px 30px rgba(0,35,76,.06)}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px 18px;margin-top:16px}
+.fg label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--navy)}
+.fg .wide{grid-column:1/-1}
+.fg input,.fg textarea{font:inherit;font-size:16px;font-weight:400;color:var(--ink);border:1px solid #c5d3e6;border-radius:10px;padding:10px 12px;min-height:46px;background:#fff;width:100%}
+.fg input:focus,.fg textarea:focus{outline:3px solid color-mix(in srgb,var(--blue) 30%,transparent);border-color:var(--blue)}
+.fg [aria-invalid=true]{border-color:#c62828}
+.fg .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fs{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:18px}
+#reqMsg{font-weight:600}
+#reqMsg.ok{color:var(--green)}#reqMsg.err{color:#b71c1c}
+.btn[disabled]{opacity:.6;cursor:wait}

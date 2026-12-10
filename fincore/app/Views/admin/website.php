@@ -1,7 +1,7 @@
 <?php
 use App\Services\SiteService;
 
-$tabs = ['settings' => ['bi-gear', 'Settings & contact'], 'notices' => ['bi-megaphone', 'Notices'], 'shots' => ['bi-images', 'Screenshots'], 'links' => ['bi-link-45deg', 'Links']];
+$tabs = ['requests' => ['bi-inbox', 'Requests' . ($newCount ? ' (' . $newCount . ' new)' : '')], 'settings' => ['bi-gear', 'Settings & contact'], 'notices' => ['bi-megaphone', 'Notices'], 'shots' => ['bi-images', 'Screenshots'], 'links' => ['bi-link-45deg', 'Links']];
 $langNames = ['en' => 'English', 'si' => 'සිංහල', 'ta' => 'தமிழ்'];
 $chk = fn($v) => $v ? ' checked' : '';
 $val = fn(?array $r, string $k, $d = '') => e((string)($r[$k] ?? $d));
@@ -30,15 +30,45 @@ $tri = function (string $field, string $label, ?array $row, bool $area = false, 
 <?php endforeach; ?>
 </ul>
 
-<?php if ($tab === 'settings'): ?>
+<?php if ($tab === 'requests'): ?>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+ <span class="small text-muted">Account requests sent from the website form<?= $s['site_email'] !== '' ? ' (also emailed to ' . e($s['site_email']) . ' when email is set up)' : '' ?>.</span>
+ <form class="ms-auto d-flex gap-2" method="get"><input type="hidden" name="r" value="admin/website"><input type="hidden" name="tab" value="requests">
+  <select class="form-select form-select-sm" name="status" onchange="this.form.submit()"><?php foreach (['open' => 'New and contacted', 'all' => 'All'] + SiteService::REQUEST_STATUS as $k => $label): ?><option value="<?= e($k) ?>"<?= $reqStatus === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></form>
+</div>
+<div class="row g-3">
+<?php foreach ($requests as $r): $badge = ['new' => 'text-bg-warning', 'contacted' => 'text-bg-info', 'account_created' => 'text-bg-success', 'closed' => 'text-bg-secondary'][$r['status']] ?? 'text-bg-light'; ?>
+ <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+  <div class="d-flex gap-2 align-items-start"><div><strong><?= e($r['company']) ?></strong><div class="small text-muted"><?= e($r['created_at']) ?> · #<?= (int)$r['id'] ?> · <?= e(['en' => 'English', 'si' => 'සිංහල', 'ta' => 'தமிழ்'][$r['lang']] ?? $r['lang']) ?></div></div>
+   <span class="badge <?= $badge ?> ms-auto"><?= e(SiteService::REQUEST_STATUS[$r['status']] ?? $r['status']) ?></span></div>
+  <div class="small mt-2"><i class="bi bi-person"></i> <?= e($r['contact_name']) ?> · <i class="bi bi-telephone"></i> <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $r['phone'])) ?>"><?= e($r['phone']) ?></a>
+   <?php if ($r['email']): ?> · <i class="bi bi-envelope"></i> <a href="mailto:<?= e($r['email']) ?>"><?= e($r['email']) ?></a><?php endif; ?>
+   <?php if ($r['city']): ?> · <i class="bi bi-geo-alt"></i> <?= e($r['city']) ?><?php endif; ?>
+   <?php if ($r['branches']): ?> · <?= (int)$r['branches'] ?> branch<?= (int)$r['branches'] === 1 ? '' : 'es' ?><?php endif; ?></div>
+  <?php if ($r['message']): ?><div class="small border-start border-3 ps-2 mt-2" style="white-space:pre-line"><?= e($r['message']) ?></div><?php endif; ?>
+  <form method="post" class="d-flex flex-wrap gap-2 mt-3"><?= csrf_field() ?><input type="hidden" name="do" value="request_update"><input type="hidden" name="tab" value="requests"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+   <select class="form-select form-select-sm" name="status" style="max-width:11rem" aria-label="Status"><?php foreach (SiteService::REQUEST_STATUS as $k => $label): ?><option value="<?= e($k) ?>"<?= $r['status'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+   <input class="form-control form-control-sm" name="admin_note" value="<?= e((string)$r['admin_note']) ?>" maxlength="500" placeholder="Note (only you see this)" style="flex:1;min-width:10rem" aria-label="Note">
+   <button class="btn btn-sm btn-light">Save</button>
+  </form>
+ </div>
+ <div class="card-footer d-flex gap-2">
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="request_company"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-primary"><i class="bi bi-building-add"></i> Create company</button></form>
+  <form method="post" class="ms-auto" data-confirm="Delete this request?"><?= csrf_field() ?><input type="hidden" name="do" value="request_delete"><input type="hidden" name="tab" value="requests"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form>
+ </div></div></div>
+<?php endforeach; ?>
+<?php if (!$requests): ?><div class="col-12"><div class="card"><div class="card-body text-muted text-center py-4">No requests here yet. They appear when someone sends the <em>Ask for an account or a free demo</em> form on the website.</div></div></div><?php endif; ?>
+</div>
+
+<?php elseif ($tab === 'settings'): ?>
 <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="settings">
 <div class="row g-3">
  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Website</div><div class="card-body">
   <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="site_enabled" name="site_enabled" value="1"<?= $chk($s['site_enabled'] === '1') ?>><label class="form-check-label" for="site_enabled">Website is on</label></div>
   <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" role="switch" id="site_home" name="site_home" value="1"<?= $chk($s['site_home'] === '1') ?>><label class="form-check-label" for="site_home">Show the website as the home page</label></div>
   <div class="form-text mb-2">Visitors who open the FINCORE address see the website. Staff use its <strong>Log in</strong> button. Signed-in users still go straight to their dashboard.</div>
-  <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="site_show_releases" name="site_show_releases" value="1"<?= $chk($s['site_show_releases'] === '1') ?>><label class="form-check-label" for="site_show_releases">Show the latest release notes (from System updates)</label></div>
-  <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="site_show_demo" name="site_show_demo" value="1"<?= $chk($s['site_show_demo'] === '1') ?>><label class="form-check-label" for="site_show_demo">Show the demo company logins</label></div>
+  <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" role="switch" id="site_show_releases" name="site_show_releases" value="1"<?= $chk($s['site_show_releases'] === '1') ?>><label class="form-check-label" for="site_show_releases">Show the latest release notes (from System updates)</label></div>
+  <div class="form-text mb-3">Release notes are written for the platform admin, so they are off by default.</div>
   <div class="small text-muted">Website address: <code>site/</code> next to your FINCORE address. Add <code>?lang=si</code> or <code>?lang=ta</code> to open it in Sinhala or Tamil.</div>
  </div></div></div>
  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Contact details <span class="text-muted small">(the Contact section appears when any of these is filled)</span></div><div class="card-body row g-2">

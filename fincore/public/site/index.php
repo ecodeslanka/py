@@ -68,7 +68,7 @@ $heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
 <header><div class="hd">
  <a href="#top" aria-label="FINCORE"><img class="logo" src="../assets/img/logo-t.png" alt="FINCORE - Loan Management Software" width="130" height="46"></a>
  <nav class="links" id="nav" aria-label="Sections">
-  <a href="#features" data-i="nav_features">Features</a><a href="#tour" data-i="nav_tour">Tour</a><a href="#loans" data-i="nav_loans">Loan options</a><a href="#field" data-i="nav_field">Mobile app</a><a href="#reports" data-i="nav_reports">Reports</a><a href="#screens" data-i="nav_screens">Screenshots</a><a href="#news" data-i="nav_news" id="navNews">News</a><a href="#install" data-i="nav_install">Install</a><a href="#faq" data-i="nav_faq">FAQ</a><a href="#contact" data-i="nav_contact" id="navContact">Contact</a>
+  <a href="#features" data-i="nav_features">Features</a><a href="#tour" data-i="nav_tour">Tour</a><a href="#loans" data-i="nav_loans">Loan options</a><a href="#field" data-i="nav_field">Mobile app</a><a href="#reports" data-i="nav_reports">Reports</a><a href="#screens" data-i="nav_screens">Screenshots</a><a href="#news" data-i="nav_news" id="navNews">News</a><a href="#start" data-i="nav_start">Get started</a><a href="#faq" data-i="nav_faq">FAQ</a><a href="#contact" data-i="nav_contact" id="navContact">Contact</a>
  </nav>
  <div class="hdr">
   <div class="lang" role="group" aria-label="Language"><button data-l="en" aria-pressed="true">EN</button><button data-l="si" aria-pressed="false">සිං</button><button data-l="ta" aria-pressed="false">தமி</button></div>
@@ -81,8 +81,8 @@ $heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
  <div>
   <h1 data-i="hero_t">Loan management made simple for microfinance in Sri Lanka</h1>
   <p class="lead" data-i="hero_p">FINCORE runs your whole lending business in one place: customers, loans, center group collections, an offline mobile app for field officers, recovery, accounts, reports and SMS. Your staff can use it in English, Sinhala or Tamil.</p>
-  <div class="cta" id="cta"><a class="btn o" href="#install" id="ctaTry"><i class="bi bi-rocket-takeoff"></i><span data-i="cta_try">Try the demo</span></a><a class="btn g" href="#tour"><i class="bi bi-play-circle"></i><span data-i="cta_tour">See how it works</span></a></div>
-  <div class="chips"><span><i class="bi bi-translate"></i><span data-i="chip1">English · සිංහල · தமிழ்</span></span><span><i class="bi bi-wifi-off"></i><span data-i="chip2">Works offline in the field</span></span><span><i class="bi bi-buildings"></i><span data-i="chip3">Many companies, one system</span></span><span><i class="bi bi-chat-dots"></i><span data-i="chip4">Dialog eSMS built in</span></span></div>
+  <div class="cta" id="cta"><a class="btn o" href="#start" id="ctaTry"><i class="bi bi-rocket-takeoff"></i><span data-i="cta_try">Ask for a free demo</span></a><a class="btn g" href="#tour"><i class="bi bi-play-circle"></i><span data-i="cta_tour">See how it works</span></a></div>
+  <div class="chips"><span><i class="bi bi-translate"></i><span data-i="chip1">English · සිංහල · தமிழ்</span></span><span><i class="bi bi-wifi-off"></i><span data-i="chip2">Works offline in the field</span></span><span><i class="bi bi-cloud-check"></i><span data-i="chip3">Nothing to install</span></span><span><i class="bi bi-chat-dots"></i><span data-i="chip4">Dialog eSMS built in</span></span></div>
  </div>
  <div class="stage">
   <div class="laptop"><div class="dots"><i></i><i></i><i></i></div><img src="<?= e($hero) ?>" alt="FINCORE dashboard" width="1440" height="900"></div>
@@ -161,20 +161,25 @@ $heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
  <div class="news" id="newsWrap"><div id="noticeCol"><h3 data-i="not_t">Notices</h3><div id="notices"></div></div><div id="relCol"><h3 data-i="rel_t">What's new in FINCORE</h3><div id="rels"></div></div></div>
 </div></section>
 
-<section class="band soft" id="install"><div class="wrap">
- <h2 data-i="in_t">Install it your way</h2>
- <p class="lead" data-i="in_p">FINCORE needs ordinary web hosting: PHP 8.1 or newer and MySQL 5.7+ or MariaDB 10.4+, the kind most cPanel hosts offer. Use HTTPS so the mobile app can work offline.</p>
- <div class="req" id="req"></div>
- <div class="opts" id="opts"></div>
- <div id="demoBox">
-  <h3 style="margin-top:44px" data-i="demo_t">Try the demo companies</h3>
-  <p class="lead" data-i="demo_p">Install with demo data and log in as any of these users. Every demo password is Demo@1234.</p>
-  <div class="logins">
-   <div><b>Demo Micro Credit</b><span data-i="demo1">Centers with groups plus personal, business and daily loans</span><br><code>demo.admin</code><code>demo.cashier</code><code>demo.officer</code><code>demo.recovery</code><code>demo.accountant</code></div>
-   <div><b>Ruhunu Women's Microfinance</b><span data-i="demo2">Weekly center group loans, Sinhala screens</span><br><code>ruhunu.admin</code><code>ruhunu.officer</code><code>ruhunu.cashier</code></div>
-   <div><b>Lanka Business Credit</b><span data-i="demo3">Business, vehicle, gold and personal loans</span><br><code>lanka.admin</code><code>lanka.credit</code><code>lanka.collector</code></div>
+<section class="band soft" id="start"><div class="wrap">
+ <h2 data-i="start_t">Get started in three steps</h2>
+ <p class="lead" data-i="start_p">You don't need to install anything. We create your company's account, and your staff log in from any computer or phone.</p>
+ <div class="steps gs" id="startSteps"></div>
+ <p class="need"><i class="bi bi-laptop"></i><span data-i="need">All you need: a computer, tablet or phone with internet, and a web browser.</span></p>
+ <form class="reqf" id="reqForm" novalidate>
+  <h3 data-i="form_t">Ask for an account or a free demo</h3>
+  <div class="fg">
+   <label><span><span data-i="f_company">Company name</span> *</span><input name="company" maxlength="150" required autocomplete="organization"></label>
+   <label><span><span data-i="f_person">Your name</span> *</span><input name="name" maxlength="120" required autocomplete="name"></label>
+   <label><span><span data-i="f_phone">Phone</span> *</span><input name="phone" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel"></label>
+   <label><span data-i="f_email">Email (optional)</span><input name="email" type="email" maxlength="150" autocomplete="email"></label>
+   <label><span data-i="f_city">Town or district</span><input name="city" maxlength="100" autocomplete="address-level2"></label>
+   <label><span data-i="f_branches">Number of branches</span><input name="branches" type="number" min="1" max="9999" inputmode="numeric"></label>
+   <label class="wide"><span data-i="f_msg">Message (optional)</span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
+   <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
   </div>
- </div>
+  <div class="fs"><button class="btn o" type="submit" id="reqBtn"><i class="bi bi-send"></i><span data-i="f_send">Send request</span></button><p id="reqMsg" role="status" aria-live="polite"></p></div>
+ </form>
 </div></section>
 
 <section class="band" id="faq"><div class="wrap">
@@ -184,13 +189,13 @@ $heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
 
 <section class="band sky" id="contact" hidden><div class="wrap">
  <h2 data-i="contact_t">Talk to us</h2>
- <p class="lead" id="contactNote" data-i="contact_p">Ask for a demonstration, prices or help with installing FINCORE.</p>
+ <p class="lead" id="contactNote" data-i="contact_p">Ask us about a demonstration, prices or an account.</p>
  <div class="contact" id="contactBox"></div>
 </div></section>
 
 <section class="band end"><div class="wrap">
- <div><h2 data-i="end_t">Ready to run your loans on FINCORE?</h2><p class="lead" data-i="end_p">Install it on your own hosting in minutes, try the three demo companies, then add your own company.</p></div>
- <div class="cta"><a class="btn o" href="#install"><i class="bi bi-download"></i><span data-i="end_b">Get started</span></a><a class="btn w" href="../index.php?r=login"><i class="bi bi-box-arrow-in-right"></i><span data-i="login">Log in</span></a></div>
+ <div><h2 data-i="end_t">Ready to run your loans on FINCORE?</h2><p class="lead" data-i="end_p">Tell us about your company. We will show you FINCORE and set up your account.</p></div>
+ <div class="cta"><a class="btn o" href="#start"><i class="bi bi-send"></i><span data-i="end_b">Request an account</span></a><a class="btn w" href="../index.php?r=login"><i class="bi bi-box-arrow-in-right"></i><span data-i="login">Log in</span></a></div>
 </div></section>
 </main>
 

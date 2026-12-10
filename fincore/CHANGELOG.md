@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+- **Website for your customers**: the *Install it your way* section, demo logins and hosting details are gone. In their place a **Get started** section explains that there is nothing to install (we create the company's account, staff log in from any browser) with an **account request form** (company, name, phone, email, town, branches, message) in English, Sinhala and Tamil.
+- **Platform → Website → Requests**: every request from the form, with status (new, contacted, account created, closed) and a private note. **Create company** opens the new-company form already filled in from the request. New requests also show on the platform dashboard and are emailed to the website email address when SMTP is set up. The form is protected against robots (hidden field, same-site check, at most 5 requests an hour from one address).
+- Feature texts, FAQ and the screen tour now speak to customers (your own company account, nothing to install, many branches, where data is kept). Platform-admin screenshots and release notes are hidden from the website by default.
+
 ## 1.4.0
 
 - **Product website inside FINCORE** at `/site` (folder `public/site`): a bright, single-page site in English (default), Sinhala and Tamil with the full FINCORE logo, every feature explained in plain words, a tour of the main screens, loan options in detail, how a loan works step by step, the offline field app, who uses FINCORE, the reports included, security, a screenshot gallery, news, install options, demo logins, FAQ and contact details. Its **Log in** buttons open the FINCORE login, and the login page links back to the website.
