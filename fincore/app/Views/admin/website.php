@@ -143,7 +143,7 @@ $tri = function (string $field, string $label, ?array $row, bool $area = false, 
   <div class="card-footer p-2 d-flex flex-wrap gap-1">
    <a class="btn btn-sm btn-light py-0" href="<?= e(url('admin/website', ['tab' => 'shots', 'edit' => $r['id']])) ?>">Change</a>
    <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="shot_toggle"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-light py-0"><?= $r['active'] ? 'Hide' : 'Show' ?></button></form>
-   <?php if ($r['code'] && str_starts_with((string)$r['file'], 'up/')): ?><form method="post" data-confirm="Put back the original picture?"><?= csrf_field() ?><input type="hidden" name="do" value="shot_restore"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-light py-0">Original</button></form><?php endif; ?>
+   <?php if ($r['code'] && !str_starts_with((string)$r['file'], 'img/')): ?><form method="post" data-confirm="Put back the original picture?"><?= csrf_field() ?><input type="hidden" name="do" value="shot_restore"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-light py-0">Original</button></form><?php endif; ?>
    <?php if (!$r['code']): ?><form method="post" data-confirm="Delete this screenshot?"><?= csrf_field() ?><input type="hidden" name="do" value="shot_delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-light py-0 text-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?>
   </div>
  </div></div>

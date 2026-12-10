@@ -39,7 +39,9 @@ function url(string $route = '', array $params = []): string
 
 function asset(string $path): string
 {
-    return 'assets/' . ltrim($path, '/');
+    // Served from Cloudflare when Platform admin > Cloudflare CDN & R2 has published this version.
+    $cdn = \App\Services\CdnService::assetBase();
+    return ($cdn !== null ? $cdn . '/' : '') . 'assets/' . ltrim($path, '/');
 }
 
 function redirect(string $route, array $params = []): never

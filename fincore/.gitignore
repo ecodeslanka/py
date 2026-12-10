@@ -10,3 +10,4 @@ storage/cache/*
 /storage/installed.lock
 storage/site/*
 !storage/site/.gitkeep
+storage/keys/*

@@ -128,6 +128,26 @@ The super admin manages it under **Platform → Website**:
 
 The website text itself is in `public/site/assets/site.js`; the styles are in `public/site/assets/site.css`.
 
+## User manual (Help)
+
+Every user has a **User manual** in the menu, and a **?** button at the top of each page opens the chapter for that page (on a report it opens that report). The manual is in English, Sinhala and Tamil (it opens in the user's language; buttons at the top switch it) and explains each job step by step with screenshots: getting started, customers, centers and groups, loan products, applications and approval, custom loans, loans, payments and reversals, the field app and offline sync, recovery, accounting, **every report** (what it shows, the filters and how to read it), SMS and company administration. Staff only see chapters for the parts of the system their role can use. The platform admin also sees chapters on companies and plans, the website, updates and Cloudflare. There is a search box and a print button.
+
+* Text: `app/Help/en.php`, `si.php`, `ta.php` (same keys; anything not translated falls back to English). Chapter layout and which page opens which section: `app/Help/chapters.php`.
+* Screenshots: `public/assets/help/<lang>/<name>.webp`. Re-take them all from a running copy with the demo companies: `node tools/capture_help.js http://127.0.0.1:8080/` (needs Node with Playwright and PHP GD; `HELP_ONLY=pay,receipt` takes only some, `HELP_LANGS=si` one language).
+
+## Cloudflare CDN and R2 storage
+
+**Platform → Cloudflare CDN & R2** (super admin) connects FINCORE to Cloudflare R2:
+
+1. In Cloudflare create two R2 buckets: a **public** one (connect a custom domain such as `cdn.example.lk`, or allow its r2.dev address) and a **private** one (no public access). Create an R2 API token with *Object Read & Write* and note the account ID, access key ID and secret.
+2. Enter them on the page, **Save** and **Test connection** (writes, reads and deletes a small file in each bucket and checks the public address).
+3. **Publish files** copies styles, scripts, icons, logos, website pictures and manual screenshots to the public bucket under a folder named after the version (`1.5.0/assets/...`), sets the bucket CORS rule so icon fonts load, then **Serve from Cloudflare** makes every page load them from there. After a FINCORE update pages automatically use the local files again until you publish the new version (the platform dashboard reminds you). **Use this server again** switches it off.
+4. **Save new uploads in R2** sends new customer/loan documents to the private bucket and new website pictures to the public one. **Move to R2** / **Move back** move existing files in batches with a progress bar; each file is checked in R2 before the local copy is removed.
+5. Documents in R2 stay private: after the usual permission check, staff are redirected to a signed link that works for 5 minutes, and every download is still recorded in the audit log.
+6. Optional: a zone ID and an API token with *Cache Purge* enable **Clear Cloudflare cache**.
+
+The secret key and API token are stored encrypted with a key kept in `storage/keys/secret.key` (created automatically): keep the `storage/` folder in your backups. Another S3-compatible storage can be used by filling in *Other S3 endpoint*.
+
 ## Centers and group collection
 
 1. **Centers & groups → Centers → New center**: name, village, branch, field officer, meeting day and time. A first group (G1) is created automatically; add more groups on the center page.
@@ -176,7 +196,8 @@ The platform account (**Platform settings & SMS**, or `ESMS_USERNAME`, `ESMS_PAS
 * Passwords are hashed with `password_hash`. Logins are throttled per IP and username, and accounts lock after 5 failures. Optional TOTP two-factor authentication. The session ID is regenerated at login, and sessions time out after inactivity.
 * All forms (and AJAX/JSON calls) carry CSRF tokens. All SQL uses prepared statements. All output is escaped.
 * Every query is scoped to the user's company, and to their branches where relevant. A record from another company returns 404.
-* Uploads are checked by MIME type and size against a whitelist, stored outside `public/` under random names, and streamed only after a permission check.
+* Uploads are checked by MIME type and size against a whitelist, stored outside `public/` under random names (or in a private R2 bucket), and served only after a permission check.
+* Cloudflare keys are encrypted at rest (libsodium) with a key file outside the database.
 * Money is stored as `DECIMAL(15,2)` and calculated in integer cents, rounding half up.
 * The audit trail can only be added to. Financial records are corrected by reversal, never edited or deleted.
 
@@ -191,9 +212,10 @@ fincore/
   database         schema.sql, install.php, migrate.php, demo.php (demo companies), migrations/, ready-made .sql files
   cron/daily.php   daily maintenance job
   lang/            en, si, ta
-  public/          web root (index.php front controller, assets, PWA manifest and service worker)
+  public/          web root (index.php front controller, assets incl. assets/help manual screenshots, PWA manifest and service worker)
   public/site/     product website (index.php, assets/, img/ built-in screenshots, shot.php for uploaded ones, request.php for the account form)
-  storage/         documents, logs, cache, site (uploaded website pictures); not web-accessible
+  app/Help         user manual text (en, si, ta) and chapter layout
+  storage/         documents, logs, cache, site (uploaded website pictures), keys (encryption key); not web-accessible
 ```
 
 ## Screenshots

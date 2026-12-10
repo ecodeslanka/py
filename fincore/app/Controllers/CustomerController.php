@@ -294,6 +294,22 @@ final class CustomerController extends Controller
                 exit('Forbidden');
             }
         }
+        if (($d['storage'] ?? 'local') === 'r2') {
+            // Kept in the private R2 bucket: send the browser a link that works for 5 minutes.
+            if (get('inline') !== '1') {
+                Audit::log('document_downloaded', 'customer_document', $d['id']);
+            }
+            try {
+                $link = \App\Services\CdnService::documentLink($d, (bool)get('download'));
+            } catch (\Throwable $e) {
+                error_log('[cdn] ' . $e->getMessage());
+                http_response_code(503);
+                exit('The file storage is not available right now.');
+            }
+            header('Cache-Control: private, no-store');
+            header('Location: ' . $link);
+            exit;
+        }
         $path = Upload::path($this->tid(), $d['stored_name']);
         if (!is_file($path)) {
             http_response_code(404);

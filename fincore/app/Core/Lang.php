@@ -25,6 +25,16 @@ final class Lang
         return self::$current;
     }
 
+    /** A string in a given language (used by the user manual, which can be read in any language). */
+    public static function in(string $lang, string $key): string
+    {
+        static $files = [];
+        $lang = in_array($lang, ['en', 'si', 'ta'], true) ? $lang : 'en';
+        $files[$lang] ??= require FC_ROOT . '/lang/' . $lang . '.php';
+        $files['en'] ??= require FC_ROOT . '/lang/en.php';
+        return $files[$lang][$key] ?? $files['en'][$key] ?? $key;
+    }
+
     public static function get(string $key, array $vars = []): string
     {
         if (self::$current === null) {

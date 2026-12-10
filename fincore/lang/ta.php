@@ -15,6 +15,8 @@ return [
     'menu.centers' => 'மையங்கள்',
     'menu.center_meetings' => 'மையக் கூட்டங்கள்',
     'menu.center_collect' => 'மைய வசூல்',
+    'menu.help' => 'பயனர் கையேடு',
+    'menu.help_page' => 'இந்தப் பக்கத்திற்கான உதவி',
     'menu.whats_new' => 'புதியவை',
     'menu.updates' => 'கணினி புதுப்பிப்புகள்',
     'menu.email' => 'மின்னஞ்சல் (SMTP)',

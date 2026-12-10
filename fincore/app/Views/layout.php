@@ -18,10 +18,12 @@ $menu = $isSuper ? [
         ['admin/updates', 'bi-cloud-arrow-down', t('menu.updates'), true],
         ['admin/email', 'bi-envelope-at', t('menu.email'), true],
         ['admin/website', 'bi-globe2', 'Website', true],
+        ['admin/cdn', 'bi-cloud-haze2', 'Cloudflare CDN & R2', true],
         ['admin/demo', 'bi-database-fill-gear', 'Demo data', true],
         ['admin/health', 'bi-heart-pulse', 'System health', true],
         ['admin/audit', 'bi-shield-check', 'Platform audit', true],
         ['admin/settings', 'bi-gear', 'Platform settings & SMS', true],
+        ['help', 'bi-book', t('menu.help'), true],
     ]],
 ] : [
     [null, null, [['dashboard', 'bi-speedometer2', t('menu.dashboard'), can('dashboard.view')]]],
@@ -76,6 +78,7 @@ $menu = $isSuper ? [
         ['support', 'bi-life-preserver', t('menu.support'), true],
         ['whats-new', 'bi-stars', t('menu.whats_new'), true],
     ]],
+    [null, null, [['help', 'bi-book', t('menu.help'), true]]],
 ];
 $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '&status=' . $_GET['status'] : '');
 ?><!DOCTYPE html>
@@ -136,6 +139,8 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
         <?php endif; ?>
       </form>
       <div class="ms-auto d-flex align-items-center gap-2 flex-shrink-0 text-nowrap">
+        <?php $hp = $route === 'help' ? null : \App\Services\HelpService::forRoute($route, $_GET); ?>
+        <a class="btn btn-sm btn-light" href="<?= $hp ? url('help', ['page' => $hp[0]]) . '#s-' . e($hp[1]) : url('help') ?>" title="<?= e(t($hp ? 'menu.help_page' : 'menu.help')) ?>" aria-label="<?= e(t('menu.help')) ?>"><i class="bi bi-question-circle"></i></a>
         <div class="dropdown">
           <button class="btn btn-sm btn-light" data-bs-toggle="dropdown"><i class="bi bi-translate"></i> <?= strtoupper(e(Lang::current())) ?></button>
           <ul class="dropdown-menu dropdown-menu-end">

@@ -45,6 +45,8 @@ final class Upload
             'stored_name' => $name,
             'mime' => $mime,
             'size_bytes' => (int)$file['size'],
+            // kept here, or moved to the private Cloudflare R2 bucket when that is switched on
+            'storage' => \App\Services\CdnService::storeDocument($tenantId, $name, $mime),
         ];
     }
 

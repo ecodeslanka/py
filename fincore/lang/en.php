@@ -17,6 +17,8 @@ return [
     'menu.centers' => 'Centers',
     'menu.center_meetings' => 'Center meetings',
     'menu.center_collect' => 'Center collection',
+    'menu.help' => 'User manual',
+    'menu.help_page' => 'Help for this page',
     'menu.whats_new' => "What's new",
     'menu.updates' => 'System updates',
     'menu.email' => 'Email (SMTP)',

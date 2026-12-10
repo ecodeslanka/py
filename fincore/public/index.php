@@ -65,7 +65,10 @@ $routes = [
     'admin/email' => ['AdminController', 'email'],
     'admin/demo' => ['AdminController', 'demo'],
     'admin/website' => ['WebsiteController', 'index'],
+    'admin/cdn' => ['CdnController', 'index'],
+    'admin/cdn_step' => ['CdnController', 'step'],
     'whats-new' => ['AuthController', 'whatsNew'],
+    'help' => ['HelpController', 'index'],
     'settings/email' => ['OrgController', 'email'],
     // customers
     'customers' => ['CustomerController', 'index'],
@@ -230,7 +233,7 @@ if (Auth::check()) {
         View::render('errors/403', ['perm' => 'platform admin']);
         exit;
     }
-    $shared = ['logout', 'account', 'account/password', 'account/totp', 'lang', 'whats-new'];
+    $shared = ['logout', 'account', 'account/password', 'account/totp', 'lang', 'whats-new', 'help'];
     if (Auth::isSuper() && !$isAdminRoute && !in_array($route, $shared, true)) {
         redirect('admin');
     }
@@ -240,7 +243,7 @@ if (Auth::check()) {
         redirect('account');
     }
     // Suspended tenants: only billing/support/account
-    if (!Auth::isSuper() && Auth::tenantAccess() === 'blocked' && !in_array($route, ['billing', 'support', 'logout', 'account', 'account/password', 'lang'], true)) {
+    if (!Auth::isSuper() && Auth::tenantAccess() === 'blocked' && !in_array($route, ['billing', 'support', 'logout', 'account', 'account/password', 'lang', 'help'], true)) {
         redirect('billing');
     }
 }

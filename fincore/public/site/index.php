@@ -42,8 +42,10 @@ try {
 }
 $v = rawurlencode($site['version']);
 $json = json_encode($site, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-$hero = $site['shots']['dashboard'] ?? 'img/dashboard.webp';
-$heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
+$hero = $site['shots']['dashboard'] ?? $site['img'] . 'dashboard.webp';
+$heroPhone = $site['shots']['m-field-center'] ?? $site['img'] . 'm-field-center.webp';
+$A = e(\App\Services\SiteService::base('app'));   // ../assets/ or the CDN
+$SA = e(\App\Services\SiteService::base('site')); // assets/ or the CDN
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,18 +57,18 @@ $heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
 <meta property="og:title" content="FINCORE · Loan management software">
 <meta property="og:description" content="Customers, loans, center collections, an offline field app, recovery, accounting and SMS in English, Sinhala and Tamil.">
 <meta property="og:image" content="<?= e($hero) ?>">
-<link rel="icon" type="image/png" href="../assets/img/favicon.png">
+<link rel="icon" type="image/png" href="<?= $A ?>img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
-<link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
-<link href="assets/site.css?v=<?= $v ?>" rel="stylesheet">
+<link href="<?= $A ?>vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+<link href="<?= $SA ?>site.css?v=<?= $v ?>" rel="stylesheet">
 </head>
 <body>
 <div class="bar" id="bar" hidden><div class="wrap"><i class="bi bi-megaphone" aria-hidden="true"></i><p id="barText"></p><button id="barX" aria-label="Close"><i class="bi bi-x-lg"></i></button></div></div>
 
 <header><div class="hd">
- <a href="#top" aria-label="FINCORE"><img class="logo" src="../assets/img/logo-t.png" alt="FINCORE - Loan Management Software" width="130" height="46"></a>
+ <a href="#top" aria-label="FINCORE"><img class="logo" src="<?= $A ?>img/logo-t.png" alt="FINCORE - Loan Management Software" width="130" height="46"></a>
  <nav class="links" id="nav" aria-label="Sections">
   <a href="#features" data-i="nav_features">Features</a><a href="#tour" data-i="nav_tour">Tour</a><a href="#loans" data-i="nav_loans">Loan options</a><a href="#field" data-i="nav_field">Mobile app</a><a href="#reports" data-i="nav_reports">Reports</a><a href="#screens" data-i="nav_screens">Screenshots</a><a href="#news" data-i="nav_news" id="navNews">News</a><a href="#start" data-i="nav_start">Get started</a><a href="#faq" data-i="nav_faq">FAQ</a><a href="#contact" data-i="nav_contact" id="navContact">Contact</a>
  </nav>
@@ -200,7 +202,7 @@ $heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
 </main>
 
 <footer><div class="wrap">
- <img class="logo" src="../assets/img/logo-t.png" alt="FINCORE - Loan Management Software" width="180" height="64">
+ <img class="logo" src="<?= $A ?>img/logo-t.png" alt="FINCORE - Loan Management Software" width="180" height="64">
  <nav id="footLinks" aria-label="Links"></nav>
  <span><span data-i="foot">Loan management software for microfinance · English, Sinhala and Tamil</span> · <span id="ver"></span></span>
 </div></footer>
@@ -208,6 +210,6 @@ $heroPhone = $site['shots']['m-field-center'] ?? 'img/m-field-center.webp';
 <dialog id="lb"><button id="lbX" aria-label="Close"><i class="bi bi-x-lg"></i></button><img id="lbI" alt=""><p id="lbC"></p></dialog>
 
 <script>window.SITE = <?= $json ?>;</script>
-<script src="assets/site.js?v=<?= $v ?>"></script>
+<script src="<?= $SA ?>site.js?v=<?= $v ?>"></script>
 </body>
 </html>

@@ -51,13 +51,28 @@ final class SiteService
         if (str_starts_with($f, 'up/')) {
             return 'shot.php?f=' . rawurlencode(substr($f, 3)) . '&v=' . strtotime((string)$s['updated_at']);
         }
-        return $f;
+        if (str_starts_with($f, 'r2/')) {
+            return CdnService::sitePictureUrl(substr($f, 3)); // in the public R2 bucket
+        }
+        $cdn = CdnService::assetBase();
+        return $cdn !== null ? $cdn . '/site/' . $f : $f;
     }
 
     /** Address of a screenshot as the admin pages (public/) reach it. */
     public static function adminShotUrl(array $s): string
     {
-        return 'site/' . self::shotUrl($s);
+        $u = self::shotUrl($s);
+        return preg_match('#^https?://#', $u) ? $u : 'site/' . $u;
+    }
+
+    /** Base address of the website's own files (site/assets, ../assets) as public/site/ reaches them. */
+    public static function base(string $which): string
+    {
+        $cdn = CdnService::assetBase();
+        if ($which === 'site') {
+            return $cdn !== null ? $cdn . '/site/assets/' : 'assets/';
+        }
+        return $cdn !== null ? $cdn . '/assets/' : '../assets/';
     }
 
     private static function tr(array $row, string $field): array
@@ -121,6 +136,7 @@ final class SiteService
 
         return [
             'version' => \App\Core\Migrator::codeVersion(),
+            'img' => (CdnService::assetBase() !== null ? CdnService::assetBase() . '/site/' : '') . 'img/',
             'login' => '../index.php?r=login',
             'contact' => [
                 'phone' => $s['site_phone'], 'whatsapp' => $s['site_whatsapp'], 'email' => $s['site_email'],
@@ -230,7 +246,7 @@ final class SiteService
         if (!move_uploaded_file($file['tmp_name'], $dest) && !(PHP_SAPI === 'cli' && rename($file['tmp_name'], $dest))) {
             throw new \RuntimeException('Could not save the picture.');
         }
-        return 'up/' . $name;
+        return CdnService::storeSitePicture('up/' . $name);
     }
 
     /** Full path of an uploaded screenshot, or null if the name is not one of ours. */
@@ -247,6 +263,8 @@ final class SiteService
     {
         if (str_starts_with($file, 'up/') && ($p = self::uploadedPath(substr($file, 3)))) {
             @unlink($p);
+        } elseif (str_starts_with($file, 'r2/') && preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', substr($file, 3))) {
+            CdnService::deleteSitePicture(substr($file, 3));
         }
     }
 }

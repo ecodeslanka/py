@@ -393,7 +393,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const EN = {};
 document.querySelectorAll('[data-i]').forEach((el) => { EN[el.dataset.i] = el.innerHTML; });
 const NEW = { en: 'New', si: 'නව', ta: 'புதியது' };
-const shot = (code) => (S.shots && S.shots[code]) || ('img/' + code + '.webp');
+const shot = (code) => (S.shots && S.shots[code]) || ((S.img || 'img/') + code + '.webp');
 const pick = (o, l) => (o && (o[l] || o.en)) || '';
 const safeUrl = (u) => (/^(https?:|mailto:|tel:|#|\/|\.\.\/index\.php)/i.test(String(u || '')) ? String(u) : '');
 const ext = (u) => /^https?:/i.test(u);
@@ -420,7 +420,7 @@ function render(l) {
   $('roleRows').innerHTML = d.roles.map(([r, w]) => `<tr><td data-l="${esc(th[0])}">${esc(r)}</td><td data-l="${esc(th[1])}">${esc(w)}</td></tr>`).join('');
   $('reps').innerHTML = d.reps.map(([g, n, p]) => `<div class="rep"><span class="tag">${esc(g)}</span><b>${esc(n)}</b><p>${esc(p)}</p></div>`).join('');
   $('sec').innerHTML = d.sec.map(([ic, t, p]) => `<div><i class="ic bi bi-${ic}"></i><p><b>${esc(t)}</b>${esc(p)}</p></div>`).join('');
-  const gal = S.gallery && S.gallery.length ? S.gallery : d.gal.map(([img, c]) => ({ url: 'img/' + img + '.webp', phone: img.startsWith('m-'), cap: { [l]: c } }));
+  const gal = S.gallery && S.gallery.length ? S.gallery : d.gal.map(([img, c]) => ({ url: (S.img || 'img/') + img + '.webp', phone: img.startsWith('m-'), cap: { [l]: c } }));
   $('gal').innerHTML = gal.map((g) => { const c = pick(g.cap, l); return `<figure class="${g.phone ? 'm' : ''}">${shotBtn(g.url, c, g.phone ? ' ph' : '')}<figcaption>${esc(c)}</figcaption></figure>`; }).join('');
   $('startSteps').innerHTML = d.start.map(([ic, t, p]) => `<div class="step"><h3><i class="bi bi-${ic}"></i>${esc(t)}</h3><p>${esc(p)}</p></div>`).join('');
   if ($('reqMsg').dataset.k) $('reqMsg').textContent = d.msg[$('reqMsg').dataset.k] || d.msg.err;

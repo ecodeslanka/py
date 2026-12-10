@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- **User manual inside FINCORE** (menu → *User manual*, and a **?** button on every page that opens the right chapter): step-by-step instructions with screenshots in **English, Sinhala and Tamil** for every part of the system — getting started, customers, centers and groups, products, applications and approvals, custom loans, loans, payments and reversals, the field app and offline sync, recovery, accounting, SMS, company administration — and a section for **each of the 15 reports** (what it shows, filters, how to read it). Search, print, language switch, and chapters matched to each user's permissions. The platform admin also gets chapters on companies, plans, the website, updates and Cloudflare. About 210 screenshots, taken in each language (`tools/capture_help.js` re-takes them).
+- **Cloudflare CDN & R2** (Platform admin): connect R2 buckets, test the connection, publish styles, icons, logos, website pictures and manual screenshots to Cloudflare and serve every page from there (versioned folders, automatic fallback to local files after an update), save new uploads in R2, **move existing documents and website pictures to R2 and back** with a progress bar, and clear the Cloudflare cache. Customer documents stay in a private bucket and open through 5-minute signed links after the permission check; downloads are still audited. Keys are stored encrypted.
+- Fixed: four Sinhala menu names (centers) showed a raw `\u200d` code; the repayment preview boxes on the application form no longer squeeze into six narrow columns.
+
 ## 1.4.1
 
 - **Website for your customers**: the *Install it your way* section, demo logins and hosting details are gone. In their place a **Get started** section explains that there is nothing to install (we create the company's account, staff log in from any browser) with an **account request form** (company, name, phone, email, town, branches, message) in English, Sinhala and Tamil.
