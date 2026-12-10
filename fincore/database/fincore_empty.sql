@@ -1,7 +1,6 @@
--- FINCORE 1.3.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
+-- FINCORE 1.4.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
 -- Then copy config/config.local.example.php to config/config.local.php and enter the database details.
 -- Login: superadmin / Admin@12345 (you must change it at first login).
-/*M!999999\- enable the sandbox mode */ 
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -13,9 +12,10 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+DROP TABLE IF EXISTS `accounting_periods`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `accounting_periods` (
+CREATE TABLE `accounting_periods` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `period_start` date NOT NULL,
@@ -33,9 +33,10 @@ LOCK TABLES `accounting_periods` WRITE;
 /*!40000 ALTER TABLE `accounting_periods` DISABLE KEYS */;
 /*!40000 ALTER TABLE `accounting_periods` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `announcements`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `announcements` (
+CREATE TABLE `announcements` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(200) NOT NULL,
   `body` text NOT NULL,
@@ -49,9 +50,10 @@ LOCK TABLES `announcements` WRITE;
 /*!40000 ALTER TABLE `announcements` DISABLE KEYS */;
 /*!40000 ALTER TABLE `announcements` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `audit_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `audit_logs` (
+CREATE TABLE `audit_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned DEFAULT NULL,
   `user_id` int(10) unsigned DEFAULT NULL,
@@ -74,9 +76,10 @@ LOCK TABLES `audit_logs` WRITE;
 /*!40000 ALTER TABLE `audit_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `audit_logs` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `bank_reconciliations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `bank_reconciliations` (
+CREATE TABLE `bank_reconciliations` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `account_id` int(10) unsigned NOT NULL,
@@ -97,9 +100,10 @@ LOCK TABLES `bank_reconciliations` WRITE;
 /*!40000 ALTER TABLE `bank_reconciliations` DISABLE KEYS */;
 /*!40000 ALTER TABLE `bank_reconciliations` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `branches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `branches` (
+CREATE TABLE `branches` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `code` varchar(20) NOT NULL,
@@ -119,9 +123,10 @@ LOCK TABLES `branches` WRITE;
 /*!40000 ALTER TABLE `branches` DISABLE KEYS */;
 /*!40000 ALTER TABLE `branches` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `cash_reconciliations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `cash_reconciliations` (
+CREATE TABLE `cash_reconciliations` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned DEFAULT NULL,
@@ -143,9 +148,10 @@ LOCK TABLES `cash_reconciliations` WRITE;
 /*!40000 ALTER TABLE `cash_reconciliations` DISABLE KEYS */;
 /*!40000 ALTER TABLE `cash_reconciliations` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `center_collections`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `center_collections` (
+CREATE TABLE `center_collections` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `center_id` int(10) unsigned NOT NULL,
@@ -174,9 +180,10 @@ LOCK TABLES `center_collections` WRITE;
 /*!40000 ALTER TABLE `center_collections` DISABLE KEYS */;
 /*!40000 ALTER TABLE `center_collections` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `centers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `centers` (
+CREATE TABLE `centers` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned NOT NULL,
@@ -205,9 +212,10 @@ LOCK TABLES `centers` WRITE;
 /*!40000 ALTER TABLE `centers` DISABLE KEYS */;
 /*!40000 ALTER TABLE `centers` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `chart_of_accounts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `chart_of_accounts` (
+CREATE TABLE `chart_of_accounts` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `code` varchar(20) NOT NULL,
@@ -228,9 +236,10 @@ LOCK TABLES `chart_of_accounts` WRITE;
 /*!40000 ALTER TABLE `chart_of_accounts` DISABLE KEYS */;
 /*!40000 ALTER TABLE `chart_of_accounts` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `collateral_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `collateral_records` (
+CREATE TABLE `collateral_records` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `application_id` int(10) unsigned NOT NULL,
@@ -251,9 +260,10 @@ LOCK TABLES `collateral_records` WRITE;
 /*!40000 ALTER TABLE `collateral_records` DISABLE KEYS */;
 /*!40000 ALTER TABLE `collateral_records` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `collection_routes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `collection_routes` (
+CREATE TABLE `collection_routes` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned NOT NULL,
@@ -271,9 +281,10 @@ LOCK TABLES `collection_routes` WRITE;
 /*!40000 ALTER TABLE `collection_routes` DISABLE KEYS */;
 /*!40000 ALTER TABLE `collection_routes` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `collection_sync_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `collection_sync_logs` (
+CREATE TABLE `collection_sync_logs` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `user_id` int(10) unsigned NOT NULL,
@@ -293,9 +304,10 @@ LOCK TABLES `collection_sync_logs` WRITE;
 /*!40000 ALTER TABLE `collection_sync_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `collection_sync_logs` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `collection_visits`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `collection_visits` (
+CREATE TABLE `collection_visits` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `loan_id` int(10) unsigned NOT NULL,
@@ -318,9 +330,10 @@ LOCK TABLES `collection_visits` WRITE;
 /*!40000 ALTER TABLE `collection_visits` DISABLE KEYS */;
 /*!40000 ALTER TABLE `collection_visits` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `customer_documents`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `customer_documents` (
+CREATE TABLE `customer_documents` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `customer_id` int(10) unsigned DEFAULT NULL,
@@ -345,9 +358,10 @@ LOCK TABLES `customer_documents` WRITE;
 /*!40000 ALTER TABLE `customer_documents` DISABLE KEYS */;
 /*!40000 ALTER TABLE `customer_documents` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `customer_groups`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `customer_groups` (
+CREATE TABLE `customer_groups` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `center_id` int(10) unsigned NOT NULL,
@@ -368,9 +382,10 @@ LOCK TABLES `customer_groups` WRITE;
 /*!40000 ALTER TABLE `customer_groups` DISABLE KEYS */;
 /*!40000 ALTER TABLE `customer_groups` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `customer_notes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `customer_notes` (
+CREATE TABLE `customer_notes` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `customer_id` int(10) unsigned NOT NULL,
@@ -390,9 +405,10 @@ LOCK TABLES `customer_notes` WRITE;
 /*!40000 ALTER TABLE `customer_notes` DISABLE KEYS */;
 /*!40000 ALTER TABLE `customer_notes` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `customers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `customers` (
+CREATE TABLE `customers` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned NOT NULL,
@@ -447,9 +463,10 @@ LOCK TABLES `customers` WRITE;
 /*!40000 ALTER TABLE `customers` DISABLE KEYS */;
 /*!40000 ALTER TABLE `customers` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `email_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `email_logs` (
+CREATE TABLE `email_logs` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned DEFAULT NULL,
   `to_email` varchar(190) NOT NULL,
@@ -468,9 +485,10 @@ LOCK TABLES `email_logs` WRITE;
 /*!40000 ALTER TABLE `email_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `email_logs` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `expenses`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `expenses` (
+CREATE TABLE `expenses` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned DEFAULT NULL,
@@ -494,9 +512,10 @@ LOCK TABLES `expenses` WRITE;
 /*!40000 ALTER TABLE `expenses` DISABLE KEYS */;
 /*!40000 ALTER TABLE `expenses` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `guarantors`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `guarantors` (
+CREATE TABLE `guarantors` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `customer_id` int(10) unsigned DEFAULT NULL,
@@ -519,9 +538,10 @@ LOCK TABLES `guarantors` WRITE;
 /*!40000 ALTER TABLE `guarantors` DISABLE KEYS */;
 /*!40000 ALTER TABLE `guarantors` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `journal_entries`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `journal_entries` (
+CREATE TABLE `journal_entries` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned DEFAULT NULL,
@@ -546,9 +566,10 @@ LOCK TABLES `journal_entries` WRITE;
 /*!40000 ALTER TABLE `journal_entries` DISABLE KEYS */;
 /*!40000 ALTER TABLE `journal_entries` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `journal_lines`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `journal_lines` (
+CREATE TABLE `journal_lines` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `journal_id` int(10) unsigned NOT NULL,
@@ -569,9 +590,10 @@ LOCK TABLES `journal_lines` WRITE;
 /*!40000 ALTER TABLE `journal_lines` DISABLE KEYS */;
 /*!40000 ALTER TABLE `journal_lines` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_applications`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_applications` (
+CREATE TABLE `loan_applications` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned NOT NULL,
@@ -613,9 +635,10 @@ LOCK TABLES `loan_applications` WRITE;
 /*!40000 ALTER TABLE `loan_applications` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_applications` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_approvals`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_approvals` (
+CREATE TABLE `loan_approvals` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `application_id` int(10) unsigned NOT NULL,
@@ -638,9 +661,10 @@ LOCK TABLES `loan_approvals` WRITE;
 /*!40000 ALTER TABLE `loan_approvals` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_approvals` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_guarantors`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_guarantors` (
+CREATE TABLE `loan_guarantors` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `application_id` int(10) unsigned NOT NULL,
@@ -661,9 +685,10 @@ LOCK TABLES `loan_guarantors` WRITE;
 /*!40000 ALTER TABLE `loan_guarantors` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_guarantors` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_product_versions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_product_versions` (
+CREATE TABLE `loan_product_versions` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `product_id` int(10) unsigned NOT NULL,
@@ -715,9 +740,10 @@ LOCK TABLES `loan_product_versions` WRITE;
 /*!40000 ALTER TABLE `loan_product_versions` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_product_versions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_products`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_products` (
+CREATE TABLE `loan_products` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `code` varchar(20) NOT NULL,
@@ -740,9 +766,10 @@ LOCK TABLES `loan_products` WRITE;
 /*!40000 ALTER TABLE `loan_products` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_products` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_schedule_versions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_schedule_versions` (
+CREATE TABLE `loan_schedule_versions` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `loan_id` int(10) unsigned NOT NULL,
@@ -763,9 +790,10 @@ LOCK TABLES `loan_schedule_versions` WRITE;
 /*!40000 ALTER TABLE `loan_schedule_versions` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_schedule_versions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_schedules`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_schedules` (
+CREATE TABLE `loan_schedules` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `loan_id` int(10) unsigned NOT NULL,
@@ -798,9 +826,10 @@ LOCK TABLES `loan_schedules` WRITE;
 /*!40000 ALTER TABLE `loan_schedules` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_schedules` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loan_transactions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loan_transactions` (
+CREATE TABLE `loan_transactions` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned NOT NULL,
@@ -841,9 +870,10 @@ LOCK TABLES `loan_transactions` WRITE;
 /*!40000 ALTER TABLE `loan_transactions` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loan_transactions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `loans`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `loans` (
+CREATE TABLE `loans` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned NOT NULL,
@@ -891,9 +921,10 @@ LOCK TABLES `loans` WRITE;
 /*!40000 ALTER TABLE `loans` DISABLE KEYS */;
 /*!40000 ALTER TABLE `loans` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `login_attempts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `login_attempts` (
+CREATE TABLE `login_attempts` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `username` varchar(60) NOT NULL,
   `ip` varchar(45) NOT NULL,
@@ -909,9 +940,10 @@ LOCK TABLES `login_attempts` WRITE;
 /*!40000 ALTER TABLE `login_attempts` DISABLE KEYS */;
 /*!40000 ALTER TABLE `login_attempts` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `number_sequences`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `number_sequences` (
+CREATE TABLE `number_sequences` (
   `tenant_id` int(10) unsigned NOT NULL,
   `seq_key` varchar(30) NOT NULL,
   `next_value` bigint(20) unsigned NOT NULL DEFAULT 1,
@@ -923,9 +955,10 @@ LOCK TABLES `number_sequences` WRITE;
 /*!40000 ALTER TABLE `number_sequences` DISABLE KEYS */;
 /*!40000 ALTER TABLE `number_sequences` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `password_resets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `password_resets` (
+CREATE TABLE `password_resets` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(10) unsigned NOT NULL,
   `token_hash` char(64) NOT NULL,
@@ -942,9 +975,10 @@ LOCK TABLES `password_resets` WRITE;
 /*!40000 ALTER TABLE `password_resets` DISABLE KEYS */;
 /*!40000 ALTER TABLE `password_resets` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `payment_allocations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `payment_allocations` (
+CREATE TABLE `payment_allocations` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `txn_id` int(10) unsigned NOT NULL,
@@ -965,9 +999,10 @@ LOCK TABLES `payment_allocations` WRITE;
 /*!40000 ALTER TABLE `payment_allocations` DISABLE KEYS */;
 /*!40000 ALTER TABLE `payment_allocations` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `permissions` (
+CREATE TABLE `permissions` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `pkey` varchar(80) NOT NULL,
   `module` varchar(50) NOT NULL,
@@ -1020,9 +1055,10 @@ INSERT INTO `permissions` VALUES
 (38,'audit.view','admin','View audit log');
 /*!40000 ALTER TABLE `permissions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `platform_settings`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `platform_settings` (
+CREATE TABLE `platform_settings` (
   `skey` varchar(80) NOT NULL,
   `svalue` text DEFAULT NULL,
   PRIMARY KEY (`skey`)
@@ -1032,13 +1068,18 @@ CREATE TABLE IF NOT EXISTS `platform_settings` (
 LOCK TABLES `platform_settings` WRITE;
 /*!40000 ALTER TABLE `platform_settings` DISABLE KEYS */;
 INSERT INTO `platform_settings` VALUES
-('app_version','1.3.0'),
+('app_version','1.4.0'),
+('site_enabled','1'),
+('site_home','0'),
+('site_show_demo','1'),
+('site_show_releases','1'),
 ('sms_allow_platform','1');
 /*!40000 ALTER TABLE `platform_settings` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `recovery_actions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `recovery_actions` (
+CREATE TABLE `recovery_actions` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `case_id` int(10) unsigned DEFAULT NULL,
@@ -1062,9 +1103,10 @@ LOCK TABLES `recovery_actions` WRITE;
 /*!40000 ALTER TABLE `recovery_actions` DISABLE KEYS */;
 /*!40000 ALTER TABLE `recovery_actions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `recovery_cases`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `recovery_cases` (
+CREATE TABLE `recovery_cases` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `loan_id` int(10) unsigned NOT NULL,
@@ -1088,9 +1130,10 @@ LOCK TABLES `recovery_cases` WRITE;
 /*!40000 ALTER TABLE `recovery_cases` DISABLE KEYS */;
 /*!40000 ALTER TABLE `recovery_cases` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `reversal_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `reversal_requests` (
+CREATE TABLE `reversal_requests` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `txn_id` int(10) unsigned NOT NULL,
@@ -1110,9 +1153,10 @@ LOCK TABLES `reversal_requests` WRITE;
 /*!40000 ALTER TABLE `reversal_requests` DISABLE KEYS */;
 /*!40000 ALTER TABLE `reversal_requests` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `role_permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `role_permissions` (
+CREATE TABLE `role_permissions` (
   `role_id` int(10) unsigned NOT NULL,
   `permission_id` int(10) unsigned NOT NULL,
   PRIMARY KEY (`role_id`,`permission_id`),
@@ -1126,9 +1170,10 @@ LOCK TABLES `role_permissions` WRITE;
 /*!40000 ALTER TABLE `role_permissions` DISABLE KEYS */;
 /*!40000 ALTER TABLE `role_permissions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `roles` (
+CREATE TABLE `roles` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `name` varchar(80) NOT NULL,
@@ -1147,9 +1192,10 @@ LOCK TABLES `roles` WRITE;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `route_customers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `route_customers` (
+CREATE TABLE `route_customers` (
   `route_id` int(10) unsigned NOT NULL,
   `customer_id` int(10) unsigned NOT NULL,
   `sequence` int(11) NOT NULL DEFAULT 0,
@@ -1164,9 +1210,10 @@ LOCK TABLES `route_customers` WRITE;
 /*!40000 ALTER TABLE `route_customers` DISABLE KEYS */;
 /*!40000 ALTER TABLE `route_customers` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `schema_migrations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `schema_migrations` (
+CREATE TABLE `schema_migrations` (
   `migration` varchar(150) NOT NULL,
   `applied_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`migration`)
@@ -1176,14 +1223,111 @@ CREATE TABLE IF NOT EXISTS `schema_migrations` (
 LOCK TABLES `schema_migrations` WRITE;
 /*!40000 ALTER TABLE `schema_migrations` DISABLE KEYS */;
 INSERT INTO `schema_migrations` VALUES
-('001_centers_updates_email.php','2026-12-10 11:46:49'),
-('002_sms_per_company.php','2026-12-10 11:46:49'),
-('003_custom_loans.php','2026-12-10 11:46:49');
+('001_centers_updates_email.php','2026-12-10 12:45:14'),
+('002_sms_per_company.php','2026-12-10 12:45:14'),
+('003_custom_loans.php','2026-12-10 12:45:14'),
+('004_website.php','2026-12-10 12:45:14');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `site_links`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `sms_logs` (
+CREATE TABLE `site_links` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `label_en` varchar(80) NOT NULL,
+  `label_si` varchar(80) DEFAULT NULL,
+  `label_ta` varchar(80) DEFAULT NULL,
+  `url` varchar(255) NOT NULL,
+  `place` enum('header','hero','footer') NOT NULL DEFAULT 'footer',
+  `new_tab` tinyint(1) NOT NULL DEFAULT 1,
+  `sort` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `site_links` WRITE;
+/*!40000 ALTER TABLE `site_links` DISABLE KEYS */;
+/*!40000 ALTER TABLE `site_links` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `site_notices`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `site_notices` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `kind` enum('news','update','offer','important') NOT NULL DEFAULT 'news',
+  `title_en` varchar(200) NOT NULL,
+  `title_si` varchar(200) DEFAULT NULL,
+  `title_ta` varchar(200) DEFAULT NULL,
+  `body_en` text DEFAULT NULL,
+  `body_si` text DEFAULT NULL,
+  `body_ta` text DEFAULT NULL,
+  `link_url` varchar(255) DEFAULT NULL,
+  `show_bar` tinyint(1) NOT NULL DEFAULT 0,
+  `start_date` date DEFAULT NULL,
+  `end_date` date DEFAULT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `site_notices` WRITE;
+/*!40000 ALTER TABLE `site_notices` DISABLE KEYS */;
+INSERT INTO `site_notices` VALUES
+(1,'update','New in FINCORE 1.4: a website you manage from the system','FINCORE 1.4 හි නව: පද්ධතියෙන්ම කළමනාකරණය කරන වෙබ් අඩවිය','FINCORE 1.4 இல் புதியது: அமைப்பிலிருந்தே நிர்வகிக்கும் இணையதளம்','The platform admin can now change this website\'s links, contact details, notices and screenshots under Website in FINCORE.','වේදිකා පරිපාලකට දැන් FINCORE හි Website යටතේ මෙම වෙබ් අඩවියේ සබැඳි, සම්බන්ධතා විස්තර, දැන්වීම් සහ තිර රූප වෙනස් කළ හැක.','தள நிர்வாகி இப்போது FINCORE இல் Website பகுதியில் இந்த இணையதளத்தின் இணைப்புகள், தொடர்பு விவரங்கள், அறிவிப்புகள் மற்றும் திரைப்படங்களை மாற்றலாம்.',NULL,0,NULL,NULL,1,'2026-12-10 12:45:14');
+/*!40000 ALTER TABLE `site_notices` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `site_shots`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `site_shots` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(40) DEFAULT NULL,
+  `file` varchar(120) NOT NULL COMMENT 'img/<name> = bundled with the site, up/<name> = uploaded (storage/site)',
+  `kind` enum('desktop','phone') NOT NULL DEFAULT 'desktop',
+  `caption_en` varchar(160) NOT NULL,
+  `caption_si` varchar(160) DEFAULT NULL,
+  `caption_ta` varchar(160) DEFAULT NULL,
+  `in_gallery` tinyint(1) NOT NULL DEFAULT 1,
+  `sort` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_site_shot_code` (`code`)
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `site_shots` WRITE;
+/*!40000 ALTER TABLE `site_shots` DISABLE KEYS */;
+INSERT INTO `site_shots` VALUES
+(1,'dashboard','img/dashboard.webp','desktop','Dashboard','උපකරණ පුවරුව','முகப்புப் பலகை',1,10,1,'2026-12-10 12:45:14'),
+(2,'customer','img/customer.webp','desktop','Customer profile','පාරිභෝගික පැතිකඩ','வாடிக்கையாளர் விவரம்',1,20,1,'2026-12-10 12:45:14'),
+(3,'custom-loan','img/custom-loan.webp','desktop','New loan with custom terms','විශේෂ කොන්දේසි සහිත නව ණය','சிறப்பு நிபந்தனைகளுடன் புதிய கடன்',1,30,1,'2026-12-10 12:45:14'),
+(4,'application','img/application.webp','desktop','Application with checks','පරීක්ෂා සහිත අයදුම්පත','சோதனைகளுடன் விண்ணப்பம்',1,40,1,'2026-12-10 12:45:14'),
+(5,'loan','img/loan.webp','desktop','Loan account and schedule','ණය ගිණුම සහ සැලැස්ම','கடன் கணக்கும் அட்டவணையும்',1,50,1,'2026-12-10 12:45:14'),
+(6,'center','img/center.webp','desktop','Center with groups','කණ්ඩායම් සහිත මධ්‍යස්ථානය','குழுக்களுடன் மையம்',1,60,1,'2026-12-10 12:45:14'),
+(7,'center-collect','img/center-collect.webp','desktop','Center collection','මධ්‍යස්ථාන එකතුව','மைய வசூல்',1,70,1,'2026-12-10 12:45:14'),
+(8,'recovery','img/recovery.webp','desktop','Arrears and recovery','හිඟ සහ අයකර ගැනීම','நிலுவையும் மீட்பும்',1,80,1,'2026-12-10 12:45:14'),
+(9,'accounting','img/accounting.webp','desktop','Profit and loss','ලාභ අලාභ','இலாப நட்டம்',1,90,1,'2026-12-10 12:45:14'),
+(10,'reports','img/reports.webp','desktop','Portfolio at risk report','අවදානම් ණය කළඹ වාර්තාව','ஆபத்துக் கடன் தொகுப்பு அறிக்கை',1,100,1,'2026-12-10 12:45:14'),
+(11,'sms','img/sms.webp','desktop','SMS log','SMS ලොගය','SMS பதிவு',1,110,1,'2026-12-10 12:45:14'),
+(12,'sinhala','img/sinhala.webp','desktop','Sinhala dashboard','සිංහල උපකරණ පුවරුව','சிங்கள முகப்புப் பலகை',1,120,1,'2026-12-10 12:45:14'),
+(13,'platform','img/platform.webp','desktop','Companies (platform admin)','සමාගම් (වේදිකා පරිපාලනය)','நிறுவனங்கள் (தள நிர்வாகம்)',1,130,1,'2026-12-10 12:45:14'),
+(14,'updates','img/updates.webp','desktop','System updates','පද්ධති යාවත්කාලීන','அமைப்புப் புதுப்பிப்புகள்',1,140,1,'2026-12-10 12:45:14'),
+(15,'demo-data','img/demo-data.webp','desktop','Demo data','Demo දත්ත','Demo தரவு',1,150,1,'2026-12-10 12:45:14'),
+(16,'setup-wizard','img/setup-wizard.webp','desktop','Setup wizard','ස්ථාපන විශාරදයා','நிறுவல் வழிகாட்டி',1,160,1,'2026-12-10 12:45:14'),
+(17,'m-field','img/m-field.webp','phone','Field app: today\'s customers','ක්ෂේත්‍ර යෙදුම: අද පාරිභෝගිකයින්','களப் பயன்பாடு: இன்றைய வாடிக்கையாளர்கள்',1,170,1,'2026-12-10 12:45:14'),
+(18,'m-field-center','img/m-field-center.webp','phone','Field app: choose a center','ක්ෂේත්‍ර යෙදුම: මධ්‍යස්ථානය තෝරන්න','களப் பயன்பாடு: மையத்தைத் தேர்ந்தெடுங்கள்',0,180,1,'2026-12-10 12:45:14'),
+(19,'m-center-modal','img/m-center-modal.webp','phone','Center collection on the phone','දුරකථනයෙන් මධ්‍යස්ථාන එකතුව','கைபேசியில் மைய வசூல்',1,190,1,'2026-12-10 12:45:14'),
+(20,'m-dashboard','img/m-dashboard.webp','phone','Dashboard on the phone','දුරකථනයේ උපකරණ පුවරුව','கைபேசியில் முகப்புப் பலகை',1,200,1,'2026-12-10 12:45:14'),
+(21,'m-customers','img/m-customers.webp','phone','Customers on the phone','දුරකථනයේ පාරිභෝගිකයින්','கைபேசியில் வாடிக்கையாளர்கள்',1,210,1,'2026-12-10 12:45:14');
+/*!40000 ALTER TABLE `site_shots` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `sms_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sms_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned DEFAULT NULL,
   `customer_id` int(10) unsigned DEFAULT NULL,
@@ -1210,9 +1354,10 @@ LOCK TABLES `sms_logs` WRITE;
 /*!40000 ALTER TABLE `sms_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `sms_logs` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `sms_templates`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `sms_templates` (
+CREATE TABLE `sms_templates` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `event_key` varchar(40) NOT NULL,
@@ -1229,9 +1374,10 @@ LOCK TABLES `sms_templates` WRITE;
 /*!40000 ALTER TABLE `sms_templates` DISABLE KEYS */;
 /*!40000 ALTER TABLE `sms_templates` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `subscription_invoices`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `subscription_invoices` (
+CREATE TABLE `subscription_invoices` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `invoice_no` varchar(30) NOT NULL,
@@ -1255,9 +1401,10 @@ LOCK TABLES `subscription_invoices` WRITE;
 /*!40000 ALTER TABLE `subscription_invoices` DISABLE KEYS */;
 /*!40000 ALTER TABLE `subscription_invoices` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `subscription_plans`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `subscription_plans` (
+CREATE TABLE `subscription_plans` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
   `billing_cycle` enum('monthly','quarterly','annual','custom') NOT NULL DEFAULT 'monthly',
@@ -1277,14 +1424,15 @@ CREATE TABLE IF NOT EXISTS `subscription_plans` (
 LOCK TABLES `subscription_plans` WRITE;
 /*!40000 ALTER TABLE `subscription_plans` DISABLE KEYS */;
 INSERT INTO `subscription_plans` VALUES
-(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-10 11:46:49'),
-(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-10 11:46:49'),
-(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-10 11:46:49');
+(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-10 12:45:14'),
+(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-10 12:45:14'),
+(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-10 12:45:14');
 /*!40000 ALTER TABLE `subscription_plans` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `support_access`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `support_access` (
+CREATE TABLE `support_access` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `super_user_id` int(10) unsigned NOT NULL,
@@ -1303,9 +1451,10 @@ LOCK TABLES `support_access` WRITE;
 /*!40000 ALTER TABLE `support_access` DISABLE KEYS */;
 /*!40000 ALTER TABLE `support_access` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `support_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `support_requests` (
+CREATE TABLE `support_requests` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned NOT NULL,
   `user_id` int(10) unsigned NOT NULL,
@@ -1324,9 +1473,10 @@ LOCK TABLES `support_requests` WRITE;
 /*!40000 ALTER TABLE `support_requests` DISABLE KEYS */;
 /*!40000 ALTER TABLE `support_requests` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `system_updates`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `system_updates` (
+CREATE TABLE `system_updates` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `version` varchar(20) NOT NULL,
   `from_version` varchar(20) DEFAULT NULL,
@@ -1345,20 +1495,22 @@ CREATE TABLE IF NOT EXISTS `system_updates` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_upd_version` (`version`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `system_updates` WRITE;
 /*!40000 ALTER TABLE `system_updates` DISABLE KEYS */;
 INSERT INTO `system_updates` VALUES
-(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:46:49','2026-12-10 11:46:49'),
-(2,'1.2.0','1.1.0','Own SMS account per company, richer demo data','- Every company can use its own Dialog eSMS account (username, password, sender mask) with sending status and monthly counts.\n- The platform admin can set a company\'s SMS account from the company page and can require every company to use its own account.\n- Three demo companies with customers, centers, groups, loans, payments, recovery cases and SMS history; demo data can be created, refreshed or removed from Platform -> Demo data.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:46:49','2026-12-10 11:46:49'),
-(3,'1.3.0','1.2.0','Custom loans without a product, better mobile layout','- New loan application: choose \"Custom loan - enter terms\" to set the interest method, rate, fees and penalty for one customer without creating a loan product. Custom loans go through the normal approval and disbursement.\n- New permission \"Create loans with custom terms\" (company admin, branch manager and loan officer by default).\n- Filter bars, page headers, buttons and tables fit better on phones and tablets.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:46:49','2026-12-10 11:46:49');
+(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 12:45:14','2026-12-10 12:45:14'),
+(2,'1.2.0','1.1.0','Own SMS account per company, richer demo data','- Every company can use its own Dialog eSMS account (username, password, sender mask) with sending status and monthly counts.\n- The platform admin can set a company\'s SMS account from the company page and can require every company to use its own account.\n- Three demo companies with customers, centers, groups, loans, payments, recovery cases and SMS history; demo data can be created, refreshed or removed from Platform -> Demo data.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 12:45:14','2026-12-10 12:45:14'),
+(3,'1.3.0','1.2.0','Custom loans without a product, better mobile layout','- New loan application: choose \"Custom loan - enter terms\" to set the interest method, rate, fees and penalty for one customer without creating a loan product. Custom loans go through the normal approval and disbursement.\n- New permission \"Create loans with custom terms\" (company admin, branch manager and loan officer by default).\n- Filter bars, page headers, buttons and tables fit better on phones and tablets.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 12:45:14','2026-12-10 12:45:14'),
+(4,'1.4.0','1.3.0','Product website inside FINCORE','- New public website at /site in English, Sinhala and Tamil, with feature details, screenshots, loan options, reports and FAQ.\n- Platform admin > Website: turn the site on or off, show it as the home page, add links and contact details, publish notices and replace screenshots.\n- The website shows the latest release notes and links straight to the FINCORE login.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 12:45:14','2026-12-10 12:45:14');
 /*!40000 ALTER TABLE `system_updates` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `tenant_settings`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `tenant_settings` (
+CREATE TABLE `tenant_settings` (
   `tenant_id` int(10) unsigned NOT NULL,
   `skey` varchar(80) NOT NULL,
   `svalue` text DEFAULT NULL,
@@ -1371,9 +1523,10 @@ LOCK TABLES `tenant_settings` WRITE;
 /*!40000 ALTER TABLE `tenant_settings` DISABLE KEYS */;
 /*!40000 ALTER TABLE `tenant_settings` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `tenants`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `tenants` (
+CREATE TABLE `tenants` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `code` varchar(20) NOT NULL,
   `name` varchar(150) NOT NULL,
@@ -1401,9 +1554,10 @@ LOCK TABLES `tenants` WRITE;
 /*!40000 ALTER TABLE `tenants` DISABLE KEYS */;
 /*!40000 ALTER TABLE `tenants` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `user_branches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `user_branches` (
+CREATE TABLE `user_branches` (
   `user_id` int(10) unsigned NOT NULL,
   `branch_id` int(10) unsigned NOT NULL,
   PRIMARY KEY (`user_id`,`branch_id`),
@@ -1417,9 +1571,10 @@ LOCK TABLES `user_branches` WRITE;
 /*!40000 ALTER TABLE `user_branches` DISABLE KEYS */;
 /*!40000 ALTER TABLE `user_branches` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `user_permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `user_permissions` (
+CREATE TABLE `user_permissions` (
   `user_id` int(10) unsigned NOT NULL,
   `permission_id` int(10) unsigned NOT NULL,
   `allow` tinyint(1) NOT NULL DEFAULT 1,
@@ -1434,9 +1589,10 @@ LOCK TABLES `user_permissions` WRITE;
 /*!40000 ALTER TABLE `user_permissions` DISABLE KEYS */;
 /*!40000 ALTER TABLE `user_permissions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE IF NOT EXISTS `users` (
+CREATE TABLE `users` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(10) unsigned DEFAULT NULL,
   `role_id` int(10) unsigned DEFAULT NULL,
@@ -1470,7 +1626,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,NULL,NULL,'superadmin','$2y$10$6nFIEObdSDGH47/AOcUeeeoUAQbRGKSQguQ/d0kMLGlCkKK4NRhse','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-10 11:46:49',NULL);
+(1,NULL,NULL,'superadmin','$2y$10$Jv847.2NqiJTcj2VEjFGK.O71yHXfd.1Ilt9Zt6EKHDFINxO1WyUq','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-10 12:45:14',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

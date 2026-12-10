@@ -8,3 +8,5 @@ storage/cache/*
 /fincore-update-*.zip
 /storage/updates/
 /storage/installed.lock
+storage/site/*
+!storage/site/.gitkeep

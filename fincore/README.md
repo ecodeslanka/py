@@ -20,7 +20,8 @@ Everyone uses **one central login**. Usernames are unique across the whole platf
 | **Reports** | 15 operational reports (including center portfolio and center collection batches). Each can be filtered by branch, officer and date, and exported to CSV (exports are permission-controlled and audited) |
 | **Administration** | Branches, users (per-user permission overrides, branch access), roles and permissions, company settings, audit log, subscription, support |
 | **SMS** | Dialog eSMS API v1.7 integration: login token cached for 12 hours, transaction IDs, campaign status checks, retries. Templates in English, Sinhala and Tamil; automatic messages; bulk sends |
-| **Platform (super admin)** | Companies, plans, invoices (marking one paid extends the subscription), announcements, support tickets, approved read-only support access, platform audit, system health, **system updates by ZIP upload** with release notes ("What's new") shown to every user, **email (SMTP)** configuration |
+| **Platform (super admin)** | Companies, plans, invoices (marking one paid extends the subscription), announcements, support tickets, approved read-only support access, platform audit, system health, **system updates by ZIP upload** with release notes ("What's new") shown to every user, **email (SMTP)** configuration, the **product website** |
+| **Website** | Public product website at `/site` in English, Sinhala and Tamil, managed from Platform → Website: contact details, links, notices and screenshots |
 
 Subscription states are enforced: **trial**, **active**, **payment_pending** (grace period), **expired** (read-only), **suspended** and **closed** (blocked).
 
@@ -113,6 +114,19 @@ On **New loan application**, pick **★ Custom loan – enter terms (no product)
 
 The application is approved and disbursed like any other. The approver can lower the amount or term but not raise them. The terms are stored with the application (inside a hidden *Custom loan* product that does not appear on the products page), so schedules, receipts, penalties, reports and accounting all work as usual. Only roles with the permission **Create loans with custom terms** see the option: company admin, branch manager and loan officer by default (Roles & permissions).
 
+## Product website
+
+FINCORE comes with its own product website at **`/site`** (for example `https://app.example.lk/site/`). It is in English by default, with Sinhala and Tamil buttons at the top; `site/?lang=si` or `site/?lang=ta` opens it straight in that language. It explains every feature in plain words with real screenshots, shows loan options, reports, security, the field app, install steps, demo logins, a FAQ and the latest release notes, and its **Log in** buttons go to the FINCORE login.
+
+The super admin manages it under **Platform → Website**:
+
+* **Settings & contact**: website on or off; *Show the website as the home page* (visitors who open the FINCORE address see the website first, staff press *Log in*); show or hide release notes and demo logins; phone, WhatsApp, email, address and open hours (the Contact section appears when one is filled).
+* **Notices**: news, updates, offers or important messages in English, Sinhala and Tamil (English is used where a translation is empty), with *show from / until* dates, an optional link and an optional bar at the top of the site.
+* **Screenshots**: replace any built-in picture (the screen tour uses them), change captions, add new computer or phone screenshots (JPG, PNG or WEBP up to 5 MB), hide them, or put the original back.
+* **Links**: extra links in the top menu, as a button on the first screen, or in the footer (Facebook, YouTube, price list, brochure ...).
+
+The website text itself is in `public/site/assets/site.js`; the styles are in `public/site/assets/site.css`.
+
 ## Centers and group collection
 
 1. **Centers & groups → Centers → New center**: name, village, branch, field officer, meeting day and time. A first group (G1) is created automatically; add more groups on the center page.
@@ -177,7 +191,8 @@ fincore/
   cron/daily.php   daily maintenance job
   lang/            en, si, ta
   public/          web root (index.php front controller, assets, PWA manifest and service worker)
-  storage/         documents, logs, cache (not web-accessible)
+  public/site/     product website (index.php, assets/, img/ built-in screenshots, shot.php for uploaded ones)
+  storage/         documents, logs, cache, site (uploaded website pictures); not web-accessible
 ```
 
 ## Screenshots

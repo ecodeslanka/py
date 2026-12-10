@@ -1,274 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FINCORE loan software</title>
-<meta name="claude:search" content="Product website for FINCORE, a microfinance and loan management system for Sri Lankan lenders. It explains every feature in plain words with real screenshots: customers, loans, custom loans, center group collection, an offline mobile field app, recovery, accounting, reports, SMS and multi-company administration. Readers can switch between English, Sinhala and Tamil. Also known as a SaaS landing page or brochure site.">
-<meta name="description" content="FINCORE: loan management for microfinance companies in Sri Lanka. Customers, loans, center collections, offline field app, recovery, accounting and SMS, in English, Sinhala and Tamil.">
-<link rel="icon" href="img/logo-word-t.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
-<link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
-<style>
-/* VOICE  product site for loan companies: confident, plain, practical
-   IDEA   the FINCORE app itself: office screen and the officer's phone side by side, in the brand's navy and orange
-   PICTURE real screenshots in a laptop frame with the offline field app on a phone in front
-   COLOUR white ground, FINCORE navy #10264B fields, orange #F7931E accent, violet #6750C8 support; night #0b1424
-   TYPE   Plus Jakarta Sans for Latin, Noto Sans Sinhala / Tamil for the local scripts
-   LAYOUT navy hero with title over the device picture; feature grid; alternating screen tours; steps; install; FAQ */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1424);--ink:light-dark(#14213a,#e7ecf6);--mute:light-dark(#55627a,#9fb0cc);--soft:light-dark(#f2f5fb,#111d33);--line:light-dark(#dfe5ef,#22314d);--navy:#10264B;--orange:#F7931E;--violet:#6750C8;--blue:#244E91;--card:light-dark(#ffffff,#13203a)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans","Noto Sans Sinhala","Noto Sans Tamil",system-ui,sans-serif;overflow-x:clip}
-:lang(si) body,html:lang(si) body{font-family:"Noto Sans Sinhala","Plus Jakarta Sans",system-ui,sans-serif;line-height:1.75}
-html:lang(ta) body{font-family:"Noto Sans Tamil","Plus Jakarta Sans",system-ui,sans-serif;line-height:1.75}
-img{max-width:100%;height:auto;display:block}
-a{color:inherit}
-.wrap{max-width:1240px;margin:0 auto}
-.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
-h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0;text-wrap:balance}
-h2{font-size:clamp(28px,3.6vw,40px);font-weight:800}
-h3{font-size:19px;font-weight:700}
-p{margin:0}
-.lead{font-size:clamp(16px,1.6vw,18px);color:var(--mute);max-width:62ch;margin-top:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;font-size:15px;white-space:nowrap}
-.btn.o{background:var(--orange);color:#1b1200}
-.btn.o:hover{background:#ffa53d}
-.btn.g{border-color:rgba(255,255,255,.5);color:#fff}
-.btn.g:hover{background:rgba(255,255,255,.1)}
-.btn:focus-visible,.lang button:focus-visible,summary:focus-visible,.shot:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-/* header */
-header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.hd{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
-.logo{height:30px;width:auto}
-:root[data-theme=dark] .logo{filter:brightness(0) invert(1)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo{filter:brightness(0) invert(1)}}
-nav.links{display:flex;gap:4px;flex:1;justify-content:center}
-nav.links a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:8px 10px;border-radius:8px;color:var(--mute);white-space:nowrap}
-nav.links a:hover{color:var(--ink);background:var(--soft)}
-.lang{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
-.lang button{border:0;background:transparent;color:var(--ink);font-family:inherit;font-weight:600;font-size:14px;line-height:1;padding:0 12px;min-height:38px;cursor:pointer}
-.lang button[aria-pressed=true]{background:var(--navy);color:#fff}
-@media(max-width:980px){.hd{flex-wrap:wrap;gap:8px}nav.links{order:3;flex-basis:100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -6px}.lang{margin-left:auto}}
-/* hero */
-.hero{background:radial-gradient(900px 420px at 85% 10%,rgba(103,80,200,.45),transparent 70%),radial-gradient(700px 380px at 0% 100%,rgba(247,147,30,.18),transparent 70%),var(--navy);color:#fff}
-.hero .wrap{display:grid;gap:40px}
-.hero h1{font-size:clamp(34px,5vw,56px);font-weight:800;max-width:17ch}
-.hero .lead{color:#c9d5ec}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.chips>span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1);color:#e6ecf8;display:inline-flex;gap:6px;align-items:center}
-.stage{position:relative;padding-bottom:30px}
-.laptop{background:#0a1730;border-radius:14px 14px 4px 4px;padding:10px 10px 0;box-shadow:0 30px 60px rgba(0,0,0,.35);border:1px solid #2a3f66}
-.laptop .bar{display:flex;gap:6px;padding:0 4px 8px}
-.laptop .bar i{width:10px;height:10px;border-radius:50%;background:#3b4f75}
-.laptop img{border-radius:6px 6px 0 0;width:100%}
-.base{height:14px;background:linear-gradient(#c5cede,#8e9ab3);border-radius:0 0 18px 18px;margin:0 -3%}
-.phone{position:absolute;right:-1%;bottom:0;width:min(25%,210px);background:#05070c;border-radius:30px;padding:8px;box-shadow:0 24px 50px rgba(0,0,0,.45);border:1px solid #333}
-.phone img{border-radius:23px}
-.badge-off{position:absolute;right:calc(min(25%,210px) + 2%);bottom:26%;background:#fff;color:var(--navy);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;box-shadow:0 14px 30px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;max-width:46%}
-.badge-off b{color:#1a8f4c}
-@media(min-width:1000px){.hero .wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
-@media(max-width:600px){.phone{width:30%;right:0;border-radius:20px;padding:5px}.phone img{border-radius:16px}.badge-off{display:none}.btn{white-space:normal;line-height:1.3;padding-block:8px}}
-h1,h2,h3{overflow-wrap:break-word}
-/* facts */
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:-1px}
-.facts div{background:var(--card);padding:20px}
-.facts b{display:block;font-size:22px;color:var(--orange);margin-bottom:2px}
-.facts span{color:var(--mute);font-size:14px}
-/* feature grid */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:32px}
-.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
-.f i{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:10px;background:color-mix(in srgb,var(--violet) 14%,transparent);color:var(--violet);font-size:20px;margin-bottom:12px}
-.f:nth-child(3n+2) i{background:color-mix(in srgb,var(--orange) 16%,transparent);color:#c46a00}
-.f:nth-child(3n) i{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
-:root[data-theme=dark] .f i{color:#c9bfff}
-.f p{color:var(--mute);font-size:15px;margin-top:6px}
-.f .new{font-size:11px;font-weight:700;background:var(--orange);color:#1b1200;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
-/* tour */
-.soft{background:var(--soft)}
-.tour{display:grid;gap:clamp(40px,6vw,80px);margin-top:40px}
-.row{display:grid;gap:28px;align-items:center}
-@media(min-width:900px){.row{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.row:nth-child(even) .txt{order:2}}
-.row ul{padding:0;margin:16px 0 0;list-style:none;display:grid;gap:10px}
-.row li{padding-left:30px;position:relative}
-.row li::before{content:"\F26A";font-family:bootstrap-icons;position:absolute;left:0;top:0;color:#1a8f4c;font-size:18px}
-.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--violet);margin-bottom:8px}
-:root[data-theme=dark] .tag{color:#b9adff}
-.shot{display:block;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);box-shadow:0 18px 40px rgba(16,38,75,.12);cursor:zoom-in;width:100%}
-.shot.ph{max-width:300px;margin:0 auto;border-radius:26px;border:8px solid #05070c}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-/* steps */
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:32px;counter-reset:s}
-.step{border-top:4px solid var(--navy);background:var(--card);border-radius:0 0 12px 12px;padding:18px;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.step:nth-child(even){border-top-color:var(--orange)}
-.step::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;margin-bottom:10px}
-:root[data-theme=dark] .step::before{background:var(--orange);color:#1b1200}
-.step p{color:var(--mute);font-size:15px;margin-top:6px}
-/* field app */
-.navy{background:var(--navy);color:#fff}
-.navy .lead{color:#c9d5ec}
-.fapp{display:grid;gap:32px;margin-top:32px}
-@media(min-width:960px){.fapp{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}}
-.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
-.phones .shot{border:6px solid #05070c;border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
-.lists{display:grid;gap:18px}
-.box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:20px}
-.box h3{display:flex;gap:10px;align-items:center}
-.box ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;color:#dbe3f3}
-.box .note{margin-top:12px;font-size:14px;color:#ffd7a3}
-/* roles table */
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;margin-top:28px;font-size:15px}
-th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--mute);font-weight:700}
-td:first-child{font-weight:700;white-space:nowrap}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--soft);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{white-space:normal}}
-/* gallery */
-.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px;margin-top:28px}
-.gal figure{flex:0 0 min(78vw,520px);scroll-snap-align:start;margin:0}
-.gal figure.m{flex-basis:min(42vw,200px)}
-.gal figcaption{font-size:14px;color:var(--mute);margin-top:8px}
-.galnav{display:flex;gap:8px;justify-content:flex-end;margin-top:-8px}
-.galnav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
-/* install */
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:16px;margin-top:32px}
-.opt{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
-.opt ol{padding-left:20px;margin:10px 0 0;display:grid;gap:6px;color:var(--mute);font-size:15px}
-.opt .easy{font-size:12px;font-weight:700;color:#1a8f4c;display:block;margin-bottom:6px}
-.logins{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px;margin-top:20px}
-.logins div{border:1px dashed var(--line);border-radius:12px;padding:16px;font-size:14px}
-.logins b{display:block;font-size:16px;margin-bottom:4px}
-.logins code{display:inline-block;margin:3px 3px 0 0}
-/* faq */
-details{border-bottom:1px solid var(--line);padding:6px 0}
-summary{cursor:pointer;font-weight:700;font-size:17px;padding:12px 0;list-style:none;display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center}
-summary::after{content:"+";font-size:24px;color:var(--orange);flex:none}
-details[open] summary::after{content:"\2212"}
-details p{color:var(--mute);padding:0 0 14px;max-width:75ch}
-.faqw{max-width:860px;margin-top:20px}
-/* closing */
-.end{background:linear-gradient(120deg,var(--navy),#1d3a73 60%,var(--violet));color:#fff;text-align:left}
-.end .wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
-footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
-footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
-/* lightbox */
-dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
-dialog::backdrop{background:rgba(5,10,20,.85)}
-dialog img{max-height:86vh;width:auto;border-radius:10px;margin:0 auto}
-dialog p{color:#fff;text-align:center;margin-top:10px;font-size:15px}
-dialog button{position:fixed;top:14px;right:14px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer}
-@media(prefers-reduced-motion:no-preference){.phone{animation:rise .9s ease-out both}@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
-</head>
-<body>
-<header><div class="hd">
- <a href="#top" aria-label="FINCORE"><img class="logo" src="img/logo-word-t.png" alt="FINCORE" width="157" height="30"></a>
- <nav class="links" aria-label="Sections">
-  <a href="#features" data-i="nav_features">Features</a><a href="#tour" data-i="nav_tour">Tour</a><a href="#how" data-i="nav_how">How it works</a><a href="#field" data-i="nav_field">Mobile app</a><a href="#screens" data-i="nav_screens">Screenshots</a><a href="#install" data-i="nav_install">Install</a><a href="#faq" data-i="nav_faq">FAQ</a>
- </nav>
- <div class="lang" role="group" aria-label="Language"><button id="l-en" data-l="en" aria-pressed="true">EN</button><button id="l-si" data-l="si" aria-pressed="false">සිං</button><button id="l-ta" data-l="ta" aria-pressed="false">தமி</button></div>
-</div></header>
-
-<section class="hero band" id="top"><div class="wrap">
- <div>
-  <h1 data-i="hero_t">Loan management made simple for microfinance in Sri Lanka</h1>
-  <p class="lead" data-i="hero_p">FINCORE runs your whole lending business in one place: customers, loans, center group collections, an offline mobile app for field officers, recovery, accounts, reports and SMS. Your staff can use it in English, Sinhala or Tamil.</p>
-  <div class="cta"><a class="btn o" href="#install"><i class="bi bi-rocket-takeoff"></i><span data-i="cta_try">Try the demo</span></a><a class="btn g" href="#tour"><i class="bi bi-play-circle"></i><span data-i="cta_tour">See how it works</span></a></div>
-  <div class="chips"><span><i class="bi bi-translate"></i><span data-i="chip1">English · සිංහල · தமிழ்</span></span><span><i class="bi bi-wifi-off"></i><span data-i="chip2">Works offline in the field</span></span><span><i class="bi bi-buildings"></i><span data-i="chip3">Many companies, one system</span></span><span><i class="bi bi-chat-dots"></i><span data-i="chip4">Dialog eSMS built in</span></span></div>
- </div>
- <div class="stage">
-  <div class="laptop"><div class="bar"><i></i><i></i><i></i></div><img src="img/dashboard.webp" alt="FINCORE dashboard" width="1440" height="900"></div>
-  <div class="base"></div>
-  <div class="badge-off"><i class="bi bi-cloud-check" style="font-size:20px;color:#1a8f4c"></i><span data-i="hero_badge">Collected offline at the center meeting, <b>synced</b> when back in signal</span></div>
-  <div class="phone"><img src="img/m-field-center.webp" alt="Field collection app on a phone" width="585" height="1266"></div>
- </div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
- <div class="facts" id="facts"></div>
-</div></section>
-
-<section class="band" id="features" style="padding-top:20px"><div class="wrap">
- <h2 data-i="feat_t">Everything a loan company needs</h2>
- <p class="lead" data-i="feat_p">From the first customer registration to the last receipt, each step is in FINCORE. Here is what it does, in plain words.</p>
- <div class="grid" id="feats"></div>
-</div></section>
-
-<section class="band soft" id="tour"><div class="wrap">
- <h2 data-i="tour_t">A tour of the main screens</h2>
- <p class="lead" data-i="tour_p">These are real screens with sample data. Click any picture to see it larger.</p>
- <div class="tour" id="tours"></div>
-</div></section>
-
-<section class="band" id="how"><div class="wrap">
- <h2 data-i="how_t">How it works, step by step</h2>
- <p class="lead" data-i="how_p">This is the normal life of a loan in FINCORE. Each step is done by the right person and recorded with their name and time.</p>
- <div class="steps" id="steps"></div>
-</div></section>
-
-<section class="band navy" id="field"><div class="wrap">
- <h2 data-i="fa_t">The mobile app for field officers, even without signal</h2>
- <p class="lead" data-i="fa_p">Officers collect at the customer's door or at the center meeting on their phone. Nothing to download from an app store: open FINCORE in the phone's browser and add it to the home screen.</p>
- <div class="fapp">
-  <div class="phones" id="phones"></div>
-  <div class="lists">
-   <div class="box"><h3><i class="bi bi-phone"></i><span data-i="fa_s_t">Set up the phone (once)</span></h3><ol id="fa_setup"></ol></div>
-   <div class="box"><h3><i class="bi bi-arrow-repeat"></i><span data-i="fa_d_t">Every day</span></h3><ol id="fa_day"></ol><p class="note" data-i="fa_note">Each entry has its own ID, so it is posted only once even if the signal drops during sync. Entries wait safely on the phone until they are sent.</p></div>
-  </div>
- </div>
-</div></section>
-
-<section class="band" id="roles"><div class="wrap">
- <h2 data-i="roles_t">Who uses FINCORE</h2>
- <p class="lead" data-i="roles_p">Every staff member logs in with their own username and sees only what their role allows, only for their branches.</p>
- <div class="scroll"><table class="stack"><thead><tr><th data-i="th_role">Role</th><th data-i="th_does">What they do</th></tr></thead><tbody id="roleRows"></tbody></table></div>
-</div></section>
-
-<section class="band soft" id="screens"><div class="wrap">
- <h2 data-i="gal_t">Screenshots</h2>
- <p class="lead" data-i="gal_p">Swipe or use the arrows. Click a picture to open it full size.</p>
- <div class="gal" id="gal" tabindex="0" aria-label="Screenshots"></div>
- <div class="galnav"><button id="gPrev" aria-label="Previous"><i class="bi bi-arrow-left"></i></button><button id="gNext" aria-label="Next"><i class="bi bi-arrow-right"></i></button></div>
-</div></section>
-
-<section class="band" id="install"><div class="wrap">
- <h2 data-i="in_t">Install it your way</h2>
- <p class="lead" data-i="in_p">FINCORE needs ordinary web hosting: PHP 8.1 or newer and MySQL 5.7+ or MariaDB 10.4+, the kind most cPanel hosts offer. Use HTTPS so the mobile app can work offline.</p>
- <div class="opts" id="opts"></div>
- <h3 style="margin-top:44px" data-i="demo_t">Try the demo companies</h3>
- <p class="lead" data-i="demo_p">Install with demo data and log in as any of these users. Every demo password is Demo@1234.</p>
- <div class="logins">
-  <div><b>Demo Micro Credit</b><span data-i="demo1">Centers with groups plus personal, business and daily loans</span><br><code>demo.admin</code><code>demo.cashier</code><code>demo.officer</code><code>demo.recovery</code><code>demo.accountant</code></div>
-  <div><b>Ruhunu Women's Microfinance</b><span data-i="demo2">Weekly center group loans, Sinhala screens</span><br><code>ruhunu.admin</code><code>ruhunu.officer</code><code>ruhunu.cashier</code></div>
-  <div><b>Lanka Business Credit</b><span data-i="demo3">Business, vehicle, gold and personal loans</span><br><code>lanka.admin</code><code>lanka.credit</code><code>lanka.collector</code></div>
- </div>
-</div></section>
-
-<section class="band soft" id="faq"><div class="wrap">
- <h2 data-i="faq_t">Questions people ask</h2>
- <div class="faqw" id="faqs"></div>
-</div></section>
-
-<section class="band end"><div class="wrap">
- <div><h2 data-i="end_t">Ready to run your loans on FINCORE?</h2><p class="lead" style="color:#d7def0" data-i="end_p">Install it on your own hosting in minutes, try the three demo companies, then add your own company.</p></div>
- <a class="btn o" href="#install"><i class="bi bi-download"></i><span data-i="end_b">Get started</span></a>
-</div></section>
-
-<footer><div class="wrap">
- <img class="logo" src="img/logo-word-t.png" alt="FINCORE" width="157" height="30">
- <span data-i="foot">FINCORE 1.3.0 · Loan management software for microfinance · English, Sinhala and Tamil</span>
-</div></footer>
-
-<dialog id="lb"><button id="lbX" aria-label="Close"><i class="bi bi-x-lg"></i></button><img id="lbI" alt=""><p id="lbC"></p></dialog>
-
-<script>
+/* FINCORE website text (English, Sinhala, Tamil) and page script. Data from the system arrives in window.SITE. */
 {
 const T = {
 en: {
@@ -441,49 +171,266 @@ ta: {
   foot: "FINCORE 1.3.0 · நுண்நிதிக்கான கடன் முகாமைத்துவ மென்பொருள் · ஆங்கிலம், சிங்களம், தமிழ்"}
 }
 };
+const X = {
+en: {
+ t: {nav_loans: "Loan options", nav_reports: "Reports", nav_news: "News", nav_contact: "Contact", login: "Log in",
+  loans_t: "Loan options in detail", loans_p: "Each loan product sets these rules once. Officers then only pick the product, the amount and the term. For one special customer you can type the terms on the application instead.",
+  rep_t: "Reports included", rep_p: "Every report can be filtered by branch, officer or dates, printed, or downloaded as a CSV file for Excel.",
+  sec_t: "Safe and under control", sec_p: "Money needs checks. FINCORE keeps a record of who did what and stops mistakes before they reach the books.",
+  news_t: "News and updates", news_p: "Notices from the FINCORE team and what changed in the latest versions.", not_t: "Notices", rel_t: "What's new in FINCORE",
+  contact_t: "Talk to us", contact_p: "Ask for a demonstration, prices or help with installing FINCORE.",
+  foot: "Loan management software for microfinance · English, Sinhala and Tamil"},
+ kinds: {news: "News", update: "Update", offer: "Offer", important: "Important"}, more: "Read more", ver: "Version",
+ c: {phone: "Phone", wa: "WhatsApp", email: "Email", addr: "Address", hours: "Open hours"},
+ loans: [
+  ["percent", "Interest methods", ["Flat rate: interest on the full amount for the whole term", "Reducing balance: interest only on what is still owed", "Bullet: interest each period, the capital at the end", "Rate per year or per month"]],
+  ["calendar3", "Repayment plans", ["Daily, weekly, every two weeks or monthly instalments", "First instalment one period after payout, or on a fixed day of the month", "Lowest and highest amount and term for each product", "Ages allowed for the borrower"]],
+  ["receipt", "Fees", ["Processing fee as a fixed amount or a percentage", "Service, documentation and insurance fees", "Take fees from the payout, add them to the loan, or collect them separately"]],
+  ["hourglass-split", "Late payment penalties", ["Penalty as a percentage per month or a fixed amount per day", "Grace days before a penalty starts", "Payments clear penalty, fees, interest, then capital, in the order you choose"]],
+  ["person-check", "Approval and security", ["One or more approval levels, with an amount limit for each approver", "Number of guarantors and documents each product needs", "Collateral records with their value"]],
+  ["arrow-left-right", "After the payout", ["Part payments and payments in advance", "Early settlement, with an extra charge if you want one", "Reschedule a loan and keep its history", "Write-offs and receipt reversals with approval"]]
+ ],
+ reps: [
+  ["Customers", "Customer register", "All customers with status, branch and number of active loans"],
+  ["Lending", "Application pipeline", "Applications by status, product and officer"],
+  ["Lending", "Disbursements", "Loans paid out in a period"],
+  ["Lending", "Loan portfolio", "Active loans with capital, interest and total still owed"],
+  ["Lending", "Portfolio quality (PAR)", "Portfolio at risk by branch and product"],
+  ["Collections", "Collections", "Receipts in a period, split into capital, interest, fees and penalty"],
+  ["Collections", "Daily collection summary", "Collections per day and per collector"],
+  ["Collections", "Expected vs collected", "What fell due in the period and how much came in"],
+  ["Recovery", "Arrears", "Overdue loans with days late and amount"],
+  ["Recovery", "Recovery activity", "Follow-ups, promises to pay and what happened"],
+  ["Control", "Reversals and write-offs", "Reversed receipts and written-off loans"],
+  ["Finance", "Income", "Interest, fee, penalty and other income by month"],
+  ["Centers", "Center portfolio", "Members, loans, amount owed, arrears and collections per center"],
+  ["Centers", "Center collection batches", "Center collections posted by cashiers and the field app"],
+  ["Control", "Officer performance", "Payouts, collections and arrears by officer"],
+  ["Finance", "Trial balance, profit and loss, balance sheet", "From the accounts, for any period"]
+ ],
+ sec: [
+  ["person-badge", "Roles and permissions", "Each user gets a role with exact permissions. You can make your own roles."],
+  ["diagram-2", "Branch limits", "Staff see only the customers and loans of their own branches."],
+  ["key", "Two-step login", "Users can turn on a code from an authenticator app as a second step."],
+  ["check2-all", "Approvals", "Loans need approval, and receipt reversals need a second person to approve them."],
+  ["journal-check", "Audit log", "Every change is written with the user, the time and the old and new values. Nobody can edit it."],
+  ["clock-history", "Automatic sign-out", "Sessions end after two hours without use. Passwords are never stored as plain text."],
+  ["file-earmark-lock", "Private documents", "Customer documents are kept outside the public web folder."],
+  ["headset", "Support with permission", "The platform admin can open a company only after that company approves it, and every page they open is logged."]
+ ],
+ req: ["PHP 8.1 or newer", "MySQL 5.7+ or MariaDB 10.4+", "HTTPS (free SSL is fine)", "Chrome, Edge, Safari and Firefox", "Phones, tablets and computers"],
+ faqs2: [
+  ["Can I use it on a phone or tablet?", "Yes. Every screen fits phones and tablets, and field officers can add FINCORE to the home screen like an app."],
+  ["Does it print receipts and agreements?", "Yes: payment receipts, loan agreements, payout vouchers, customer statements and center collection sheets, ready for an ordinary printer."],
+  ["Where is our data kept?", "On your own hosting, in your own database. You can back it up whenever you like. Each company's data is kept apart from the others."]
+ ]
+},
+si: {
+ t: {nav_loans: "ණය විකල්ප", nav_reports: "වාර්තා", nav_news: "පුවත්", nav_contact: "සම්බන්ධ වන්න", login: "ඇතුල් වන්න",
+  loans_t: "ණය විකල්ප විස්තරාත්මකව", loans_p: "සෑම ණය නිෂ්පාදනයක්ම මෙම නීති එක් වරක් සකසයි. ඉන්පසු නිලධාරීන් නිෂ්පාදනය, මුදල සහ කාලය පමණක් තෝරයි. එක් විශේෂ පාරිභෝගිකයෙකු සඳහා අයදුම්පතේම කොන්දේසි ටයිප් කළ හැක.",
+  rep_t: "ඇතුළත් වාර්තා", rep_p: "සෑම වාර්තාවක්ම ශාඛාව, නිලධාරියා හෝ දින අනුව පෙරහන් කර, මුද්‍රණය කර, හෝ Excel සඳහා CSV ගොනුවක් ලෙස බාගත කළ හැක.",
+  sec_t: "ආරක්ෂිතයි, පාලනය යටතේයි", sec_p: "මුදල් සඳහා පරීක්ෂා අවශ්‍යයි. කවුරුන් කුමක් කළාද යන්න FINCORE සටහන් කර තබන අතර වැරදි ගිණුම් පොත්වලට යාමට පෙර නවත්වයි.",
+  news_t: "පුවත් සහ යාවත්කාලීන", news_p: "FINCORE කණ්ඩායමේ දැන්වීම් සහ නවතම අනුවාදවල වෙනස් වූ දේ.", not_t: "දැන්වීම්", rel_t: "FINCORE හි අලුත් දේ",
+  contact_t: "අප හා කතා කරන්න", contact_p: "ප්‍රදර්ශනයක්, මිල ගණන් හෝ FINCORE ස්ථාපනය සඳහා උදව් ඉල්ලන්න.",
+  foot: "ක්ෂුද්‍ර මූල්‍ය සඳහා ණය කළමනාකරණ මෘදුකාංගය · ඉංග්‍රීසි, සිංහල සහ දෙමළ"},
+ kinds: {news: "පුවත්", update: "යාවත්කාලීන", offer: "දීමනාව", important: "වැදගත්"}, more: "තව කියවන්න", ver: "අනුවාදය",
+ c: {phone: "දුරකථනය", wa: "WhatsApp", email: "විද්‍යුත් තැපෑල", addr: "ලිපිනය", hours: "විවෘත වේලාවන්"},
+ loans: [
+  ["percent", "පොලී ක්‍රම", ["ස්ථාවර (flat) අනුපාතය: සම්පූර්ණ කාලය පුරා මුළු මුදලටම පොලිය", "හීන වන ශේෂය: තවමත් ගෙවිය යුතු මුදලට පමණක් පොලිය", "Bullet: සෑම වාරයකම පොලිය, අවසානයේ මුල් මුදල", "වාර්ෂික හෝ මාසික අනුපාතය"]],
+  ["calendar3", "ආපසු ගෙවීමේ සැලසුම්", ["දෛනික, සතිපතා, සති දෙකකට වරක් හෝ මාසික වාරික", "පළමු වාරිකය ණය දීමෙන් එක් වාරයකට පසු, හෝ මාසයේ නියමිත දිනයක", "එක් එක් නිෂ්පාදනයට අවම සහ උපරිම මුදල සහ කාලය", "ණය ගැනුම්කරුට අවසර ඇති වයස"]],
+  ["receipt", "ගාස්තු", ["සැකසුම් ගාස්තුව ස්ථාවර මුදලක් හෝ ප්‍රතිශතයක් ලෙස", "සේවා, ලේඛන සහ රක්ෂණ ගාස්තු", "ගාස්තු ණය මුදලින් අඩු කිරීම, ණයට එකතු කිරීම හෝ වෙනම අය කිරීම"]],
+  ["hourglass-split", "ප්‍රමාද ගෙවීම් දඩ", ["මාසිකව ප්‍රතිශතයක් හෝ දිනකට ස්ථාවර මුදලක් ලෙස දඩය", "දඩය ආරම්භ වීමට පෙර සහන දින", "ගෙවීම් දඩය, ගාස්තු, පොලිය, ඉන්පසු මුල් මුදල ලෙස ඔබ තෝරන පිළිවෙලට"]],
+  ["person-check", "අනුමැතිය සහ ඇපකරය", ["අනුමත කිරීමේ මට්ටම් එකක් හෝ කිහිපයක්, එක් එක් අනුමත කරන්නාට මුදල් සීමාවක්", "නිෂ්පාදනයකට අවශ්‍ය ඇපකරුවන් සහ ලේඛන ගණන", "වටිනාකම සමඟ ඇපකර (collateral) සටහන්"]],
+  ["arrow-left-right", "ණය දීමෙන් පසු", ["කොටස් ගෙවීම් සහ කල්තියා ගෙවීම්", "අවශ්‍ය නම් අමතර ගාස්තුවක් සමඟ කල්තියා පියවීම", "ඉතිහාසය රැකගෙන ණය නැවත සැලසුම් කිරීම", "අනුමැතිය සහිතව කපා හැරීම් සහ රිසිට්පත් ආපසු හැරවීම්"]]
+ ],
+ reps: [
+  ["පාරිභෝගිකයින්", "පාරිභෝගික ලේඛනය", "තත්ත්වය, ශාඛාව සහ සක්‍රිය ණය ගණන සමඟ සියලු පාරිභෝගිකයින්"],
+  ["ණය දීම", "අයදුම්පත් ප්‍රගතිය", "තත්ත්වය, නිෂ්පාදනය සහ නිලධාරියා අනුව අයදුම්පත්"],
+  ["ණය දීම", "ණය ලබාදීම්", "කාල සීමාවක් තුළ ලබා දුන් ණය"],
+  ["ණය දීම", "ණය කළඹ", "මුල් මුදල, පොලිය සහ තවමත් ගෙවිය යුතු මුළු මුදල සමඟ සක්‍රිය ණය"],
+  ["ණය දීම", "කළඹේ ගුණාත්මකභාවය (PAR)", "ශාඛාව සහ නිෂ්පාදනය අනුව අවදානම් ණය කළඹ"],
+  ["එකතු කිරීම්", "එකතු කිරීම්", "කාල සීමාවක රිසිට්පත්, මුල් මුදල, පොලිය, ගාස්තු සහ දඩ ලෙස බෙදා"],
+  ["එකතු කිරීම්", "දෛනික එකතු කිරීම් සාරාංශය", "දිනකට සහ එකතු කරන්නෙකුට එකතු කිරීම්"],
+  ["එකතු කිරීම්", "අපේක්ෂිත සහ එකතු කළ", "කාල සීමාවේ ගෙවිය යුතු වූ දේ සහ ලැබුණු මුදල"],
+  ["අයකර ගැනීම", "හිඟ", "ප්‍රමාද දින සහ මුදල සමඟ කල් ඉකුත් වූ ණය"],
+  ["අයකර ගැනීම", "අයකර ගැනීමේ ක්‍රියාකාරකම්", "පසු විපරම්, ගෙවීමේ පොරොන්දු සහ ප්‍රතිඵල"],
+  ["පාලනය", "ආපසු හැරවීම් සහ කපා හැරීම්", "ආපසු හැරවූ රිසිට්පත් සහ කපා හැරි ණය"],
+  ["මූල්‍ය", "ආදායම", "මාසය අනුව පොලී, ගාස්තු, දඩ සහ වෙනත් ආදායම"],
+  ["මධ්‍යස්ථාන", "මධ්‍යස්ථාන කළඹ", "එක් එක් මධ්‍යස්ථානයේ සාමාජිකයින්, ණය, ගෙවිය යුතු මුදල, හිඟ සහ එකතු කිරීම්"],
+  ["මධ්‍යස්ථාන", "මධ්‍යස්ථාන එකතු කිරීම් කාණ්ඩ", "අයකැමියන් සහ ක්ෂේත්‍ර යෙදුම මගින් පළ කළ මධ්‍යස්ථාන එකතු කිරීම්"],
+  ["පාලනය", "නිලධාරී කාර්ය සාධනය", "නිලධාරියා අනුව ණය ලබාදීම්, එකතු කිරීම් සහ හිඟ"],
+  ["මූල්‍ය", "පරීක්ෂණ ශේෂය, ලාභ අලාභ, ශේෂ පත්‍රය", "ගිණුම්වලින්, ඕනෑම කාල සීමාවක් සඳහා"]
+ ],
+ sec: [
+  ["person-badge", "භූමිකා සහ අවසර", "සෑම පරිශීලකයෙකුටම නිශ්චිත අවසර සහිත භූමිකාවක් ලැබේ. ඔබට ඔබේම භූමිකා සෑදිය හැක."],
+  ["diagram-2", "ශාඛා සීමා", "කාර්ය මණ්ඩලයට පෙනෙන්නේ ඔවුන්ගේම ශාඛාවල පාරිභෝගිකයින් සහ ණය පමණි."],
+  ["key", "පියවර දෙකේ පිවිසුම", "පරිශීලකයින්ට දෙවන පියවරක් ලෙස authenticator යෙදුමක කේතයක් සක්‍රිය කළ හැක."],
+  ["check2-all", "අනුමැතිය", "ණය සඳහා අනුමැතිය අවශ්‍යයි. රිසිට්පත් ආපසු හැරවීම දෙවන පුද්ගලයෙකු අනුමත කළ යුතුයි."],
+  ["journal-check", "විගණන ලොගය", "සෑම වෙනසක්ම පරිශීලකයා, වේලාව සහ පැරණි හා නව අගයන් සමඟ ලියැවේ. කිසිවෙකුට එය වෙනස් කළ නොහැක."],
+  ["clock-history", "ස්වයංක්‍රීය පිටවීම", "භාවිතයක් නොමැතිව පැය දෙකකට පසු සැසිය අවසන් වේ. මුරපද කිසිවිටෙක සරල පෙළ ලෙස ගබඩා නොවේ."],
+  ["file-earmark-lock", "පෞද්ගලික ලේඛන", "පාරිභෝගික ලේඛන පොදු වෙබ් ෆෝල්ඩරයෙන් පිටත තබා ඇත."],
+  ["headset", "අවසරය සහිත සහාය", "වේදිකා පරිපාලකට සමාගමක් විවෘත කළ හැක්කේ එම සමාගම අනුමත කළ පසුව පමණි. ඔවුන් විවෘත කරන සෑම පිටුවක්ම සටහන් වේ."]
+ ],
+ req: ["PHP 8.1 හෝ ඊට නව", "MySQL 5.7+ හෝ MariaDB 10.4+", "HTTPS (නොමිලේ SSL ප්‍රමාණවත්)", "Chrome, Edge, Safari සහ Firefox", "දුරකථන, ටැබ්ලට් සහ පරිගණක"],
+ faqs2: [
+  ["දුරකථනයක හෝ ටැබ්ලට් එකක භාවිත කළ හැකිද?", "ඔව්. සෑම තිරයක්ම දුරකථන සහ ටැබ්ලට් වලට ගැළපේ. ක්ෂේත්‍ර නිලධාරීන්ට FINCORE යෙදුමක් ලෙස මුල් තිරයට එක් කළ හැක."],
+  ["රිසිට්පත් සහ ගිවිසුම් මුද්‍රණය කරයිද?", "ඔව්: ගෙවීම් රිසිට්පත්, ණය ගිවිසුම්, ණය දීමේ වවුචර්, පාරිභෝගික ප්‍රකාශන සහ මධ්‍යස්ථාන එකතු කිරීම් පත්‍රිකා, සාමාන්‍ය මුද්‍රණ යන්ත්‍රයකට සූදානම්."],
+  ["අපගේ දත්ත තබා ඇත්තේ කොහේද?", "ඔබේම hosting හි, ඔබේම දත්ත සමුදායේ. ඕනෑම වේලාවක backup කළ හැක. එක් එක් සමාගමේ දත්ත අනෙක් ඒවායින් වෙන් කර තබයි."]
+ ]
+},
+ta: {
+ t: {nav_loans: "கடன் வகைகள்", nav_reports: "அறிக்கைகள்", nav_news: "செய்திகள்", nav_contact: "தொடர்பு", login: "உள்நுழைக",
+  loans_t: "கடன் விருப்பங்கள் விரிவாக", loans_p: "ஒவ்வொரு கடன் தயாரிப்பும் இந்த விதிகளை ஒருமுறை அமைக்கிறது. பின்னர் அலுவலர்கள் தயாரிப்பு, தொகை, காலம் ஆகியவற்றை மட்டும் தேர்வு செய்வர். ஒரு சிறப்பு வாடிக்கையாளருக்கு விண்ணப்பத்திலேயே நிபந்தனைகளைத் தட்டச்சு செய்யலாம்.",
+  rep_t: "உள்ளடங்கிய அறிக்கைகள்", rep_p: "ஒவ்வொரு அறிக்கையையும் கிளை, அலுவலர் அல்லது திகதிகள் மூலம் வடிகட்டலாம், அச்சிடலாம், அல்லது Excel க்கான CSV கோப்பாகப் பதிவிறக்கலாம்.",
+  sec_t: "பாதுகாப்பானது, கட்டுப்பாட்டில் உள்ளது", sec_p: "பணத்துக்குச் சோதனைகள் தேவை. யார் என்ன செய்தார்கள் என்பதை FINCORE பதிவு செய்து, தவறுகள் கணக்குப் புத்தகங்களை அடையும் முன் தடுக்கிறது.",
+  news_t: "செய்திகளும் புதுப்பிப்புகளும்", news_p: "FINCORE குழுவின் அறிவிப்புகளும் சமீபத்திய பதிப்புகளில் மாறியவையும்.", not_t: "அறிவிப்புகள்", rel_t: "FINCORE இல் புதியவை",
+  contact_t: "எங்களுடன் பேசுங்கள்", contact_p: "செயல்விளக்கம், விலைகள் அல்லது FINCORE நிறுவுவதற்கான உதவியைக் கேளுங்கள்.",
+  foot: "நுண்நிதிக்கான கடன் முகாமைத்துவ மென்பொருள் · ஆங்கிலம், சிங்களம், தமிழ்"},
+ kinds: {news: "செய்தி", update: "புதுப்பிப்பு", offer: "சலுகை", important: "முக்கியம்"}, more: "மேலும் படிக்க", ver: "பதிப்பு",
+ c: {phone: "தொலைபேசி", wa: "WhatsApp", email: "மின்னஞ்சல்", addr: "முகவரி", hours: "திறந்திருக்கும் நேரம்"},
+ loans: [
+  ["percent", "வட்டி முறைகள்", ["நிலையான (flat) வீதம்: முழுக் காலத்துக்கும் முழுத் தொகைக்கு வட்டி", "குறையும் மீதி: இன்னும் செலுத்த வேண்டிய தொகைக்கு மட்டும் வட்டி", "Bullet: ஒவ்வொரு தவணையிலும் வட்டி, இறுதியில் முதல்", "ஆண்டு அல்லது மாத வீதம்"]],
+  ["calendar3", "திருப்பிச் செலுத்தும் திட்டங்கள்", ["தினசரி, வாராந்த, இரு வாரத்துக்கு ஒருமுறை அல்லது மாதாந்த தவணைகள்", "முதல் தவணை வழங்கலுக்கு ஒரு தவணைக் காலத்தின் பின், அல்லது மாதத்தின் நிலையான நாளில்", "ஒவ்வொரு தயாரிப்புக்கும் குறைந்த மற்றும் அதிகபட்சத் தொகையும் காலமும்", "கடன் பெறுபவருக்கு அனுமதிக்கப்பட்ட வயது"]],
+  ["receipt", "கட்டணங்கள்", ["செயலாக்கக் கட்டணம் நிலையான தொகையாக அல்லது சதவீதமாக", "சேவை, ஆவண மற்றும் காப்புறுதிக் கட்டணங்கள்", "கட்டணங்களை வழங்கும் தொகையிலிருந்து கழித்தல், கடனுடன் சேர்த்தல் அல்லது தனியாக அறவிடல்"]],
+  ["hourglass-split", "தாமத அபராதங்கள்", ["மாதத்துக்கு சதவீதமாக அல்லது நாளுக்கு நிலையான தொகையாக அபராதம்", "அபராதம் தொடங்குமுன் சலுகை நாட்கள்", "செலுத்தல்கள் அபராதம், கட்டணம், வட்டி, பின்னர் முதல் என நீங்கள் தேர்ந்தெடுக்கும் வரிசையில்"]],
+  ["person-check", "அனுமதியும் பிணையும்", ["ஒன்று அல்லது பல அனுமதி நிலைகள், ஒவ்வொரு அனுமதியாளருக்கும் தொகை வரம்பு", "ஒரு தயாரிப்புக்குத் தேவையான பிணையாளர்கள் மற்றும் ஆவணங்களின் எண்ணிக்கை", "மதிப்புடன் பிணைப்பொருள் பதிவுகள்"]],
+  ["arrow-left-right", "கடன் வழங்கிய பின்", ["பகுதிச் செலுத்தல்களும் முற்கூட்டிய செலுத்தல்களும்", "விரும்பினால் கூடுதல் கட்டணத்துடன் முன்கூட்டியே தீர்த்தல்", "வரலாற்றை வைத்துக்கொண்டு கடனை மறுஅட்டவணைப்படுத்தல்", "அனுமதியுடன் தள்ளுபடிகளும் பற்றுச்சீட்டு மீளப்பெறல்களும்"]]
+ ],
+ reps: [
+  ["வாடிக்கையாளர்கள்", "வாடிக்கையாளர் பதிவேடு", "நிலை, கிளை மற்றும் செயலில் உள்ள கடன்களின் எண்ணிக்கையுடன் அனைத்து வாடிக்கையாளர்களும்"],
+  ["கடன் வழங்கல்", "விண்ணப்ப நிலைமை", "நிலை, தயாரிப்பு மற்றும் அலுவலர் வாரியாக விண்ணப்பங்கள்"],
+  ["கடன் வழங்கல்", "கடன் வழங்கல்கள்", "ஒரு காலப்பகுதியில் வழங்கப்பட்ட கடன்கள்"],
+  ["கடன் வழங்கல்", "கடன் தொகுப்பு", "முதல், வட்டி மற்றும் இன்னும் செலுத்த வேண்டிய மொத்தத்துடன் செயலில் உள்ள கடன்கள்"],
+  ["கடன் வழங்கல்", "தொகுப்புத் தரம் (PAR)", "கிளை மற்றும் தயாரிப்பு வாரியாக ஆபத்திலுள்ள கடன் தொகுப்பு"],
+  ["வசூல்", "வசூல்கள்", "ஒரு காலப்பகுதியின் பற்றுச்சீட்டுகள், முதல், வட்டி, கட்டணம், அபராதம் எனப் பிரித்து"],
+  ["வசூல்", "தினசரி வசூல் சுருக்கம்", "நாள் மற்றும் வசூலிப்பவர் வாரியாக வசூல்"],
+  ["வசூல்", "எதிர்பார்த்தது vs வசூலித்தது", "காலப்பகுதியில் செலுத்த வேண்டியதும் வந்து சேர்ந்ததும்"],
+  ["மீட்பு", "நிலுவைகள்", "தாமத நாட்கள் மற்றும் தொகையுடன் தவணை தவறிய கடன்கள்"],
+  ["மீட்பு", "மீட்புச் செயற்பாடுகள்", "பின்தொடர்வுகள், செலுத்தும் வாக்குறுதிகள் மற்றும் முடிவுகள்"],
+  ["கட்டுப்பாடு", "மீளப்பெறல்களும் தள்ளுபடிகளும்", "மீளப்பெறப்பட்ட பற்றுச்சீட்டுகளும் தள்ளுபடி செய்யப்பட்ட கடன்களும்"],
+  ["நிதி", "வருமானம்", "மாத வாரியாக வட்டி, கட்டண, அபராத மற்றும் பிற வருமானம்"],
+  ["மையங்கள்", "மையத் தொகுப்பு", "ஒவ்வொரு மையத்தின் உறுப்பினர்கள், கடன்கள், நிலுவைத் தொகை மற்றும் வசூல்"],
+  ["மையங்கள்", "மைய வசூல் தொகுதிகள்", "காசாளர்களும் களப் பயன்பாடும் பதிவு செய்த மைய வசூல்கள்"],
+  ["கட்டுப்பாடு", "அலுவலர் செயல்திறன்", "அலுவலர் வாரியாக வழங்கல்கள், வசூல்கள் மற்றும் நிலுவைகள்"],
+  ["நிதி", "சோதனை மீதி, இலாப நட்டம், ஐந்தொகை", "கணக்குகளிலிருந்து, எந்தக் காலப்பகுதிக்கும்"]
+ ],
+ sec: [
+  ["person-badge", "பாத்திரங்களும் அனுமதிகளும்", "ஒவ்வொரு பயனருக்கும் துல்லியமான அனுமதிகளுடன் ஒரு பாத்திரம். உங்கள் சொந்தப் பாத்திரங்களையும் உருவாக்கலாம்."],
+  ["diagram-2", "கிளை வரம்புகள்", "ஊழியர்கள் தங்கள் கிளைகளின் வாடிக்கையாளர்களையும் கடன்களையும் மட்டுமே பார்ப்பர்."],
+  ["key", "இரு-படி உள்நுழைவு", "பயனர்கள் இரண்டாவது படியாக authenticator பயன்பாட்டின் குறியீட்டை இயக்கலாம்."],
+  ["check2-all", "அனுமதிகள்", "கடன்களுக்கு அனுமதி தேவை. பற்றுச்சீட்டு மீளப்பெறலை இரண்டாவது நபர் அனுமதிக்க வேண்டும்."],
+  ["journal-check", "தணிக்கைப் பதிவு", "ஒவ்வொரு மாற்றமும் பயனர், நேரம், பழைய மற்றும் புதிய மதிப்புகளுடன் பதியப்படும். யாரும் அதைத் திருத்த முடியாது."],
+  ["clock-history", "தானியங்கி வெளியேற்றம்", "பயன்பாடின்றி இரண்டு மணி நேரத்தில் அமர்வு முடியும். கடவுச்சொற்கள் ஒருபோதும் வெற்று உரையாகச் சேமிக்கப்படுவதில்லை."],
+  ["file-earmark-lock", "தனிப்பட்ட ஆவணங்கள்", "வாடிக்கையாளர் ஆவணங்கள் பொது இணையக் கோப்புறைக்கு வெளியே வைக்கப்படுகின்றன."],
+  ["headset", "அனுமதியுடன் உதவி", "நிறுவனம் அனுமதித்த பின்னரே தள நிர்வாகி அதைத் திறக்க முடியும். திறக்கும் ஒவ்வொரு பக்கமும் பதியப்படும்."]
+ ],
+ req: ["PHP 8.1 அல்லது புதியது", "MySQL 5.7+ அல்லது MariaDB 10.4+", "HTTPS (இலவச SSL போதும்)", "Chrome, Edge, Safari, Firefox", "கைபேசிகள், டேப்லெட்டுகள், கணினிகள்"],
+ faqs2: [
+  ["கைபேசி அல்லது டேப்லெட்டில் பயன்படுத்தலாமா?", "ஆம். ஒவ்வொரு திரையும் கைபேசிகளுக்கும் டேப்லெட்டுகளுக்கும் பொருந்தும். கள அலுவலர்கள் FINCORE ஐ ஒரு பயன்பாடு போல முகப்புத் திரையில் சேர்க்கலாம்."],
+  ["பற்றுச்சீட்டுகளையும் ஒப்பந்தங்களையும் அச்சிடுமா?", "ஆம்: செலுத்தல் பற்றுச்சீட்டுகள், கடன் ஒப்பந்தங்கள், வழங்கல் வவுச்சர்கள், வாடிக்கையாளர் கூற்றுகள் மற்றும் மைய வசூல் தாள்கள், சாதாரண அச்சுப்பொறிக்குத் தயார்."],
+  ["எங்கள் தரவு எங்கே வைக்கப்படுகிறது?", "உங்கள் சொந்த hosting இல், உங்கள் சொந்த தரவுத்தளத்தில். எப்போது வேண்டுமானாலும் backup எடுக்கலாம். ஒவ்வொரு நிறுவனத்தின் தரவும் மற்றவற்றிலிருந்து தனியாக வைக்கப்படுகிறது."]
+ ]
+}
+};
+for (const l of Object.keys(X)) { Object.assign(T[l].t, X[l].t); const { t, ...rest } = X[l]; Object.assign(T[l], rest); }
+const S = window.SITE || {};
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EN = {};
 document.querySelectorAll('[data-i]').forEach((el) => { EN[el.dataset.i] = el.innerHTML; });
 const NEW = { en: 'New', si: 'නව', ta: 'புதியது' };
-const isM = (k) => k.startsWith('m-');
+const shot = (code) => (S.shots && S.shots[code]) || ('img/' + code + '.webp');
+const pick = (o, l) => (o && (o[l] || o.en)) || '';
+const safeUrl = (u) => (/^(https?:|mailto:|tel:|#|\/|\.\.\/index\.php)/i.test(String(u || '')) ? String(u) : '');
+const ext = (u) => /^https?:/i.test(u);
+const linkA = (k, l, cls) => { const u = safeUrl(k.url); return u ? `<a${cls ? ` class="${cls}"` : ''} href="${esc(u)}"${k.tab && ext(u) ? ' target="_blank" rel="noopener"' : ''}>${esc(pick(k.label, l))}</a>` : ''; };
+const shotBtn = (src, cap, cls) => `<button class="shot${cls || ''}" data-src="${esc(src)}" data-cap="${esc(cap)}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"${cls ? ' width="585" height="1266"' : ' width="1440" height="900"'}></button>`;
+const links = S.links || [];
+const notices = S.notices || [];
+const rels = S.releases || [];
+const ct = S.contact || {};
+
 function render(l) {
   const d = T[l];
   document.documentElement.lang = l;
   document.querySelectorAll('[data-i]').forEach((el) => { const k = el.dataset.i; el.innerHTML = (d.t && d.t[k]) || T.en.t[k] || EN[k]; });
   $('facts').innerHTML = d.facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
-  $('feats').innerHTML = d.feats.map(([ic, t, p, n]) => `<div class="f"><i class="bi bi-${ic}"></i><h3>${esc(t)}${n ? `<span class="new">${NEW[l]}</span>` : ''}</h3><p>${esc(p)}</p></div>`).join('');
-  $('tours').innerHTML = d.tours.map(([img, tag, t, pts]) => `<div class="row"><div class="txt"><span class="tag">${esc(tag)}</span><h2 style="font-size:clamp(24px,2.6vw,32px)">${esc(t)}</h2><ul>${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><button class="shot" data-img="${img}" data-cap="${esc(t)}"><img src="img/${img}.webp" alt="${esc(t)}" loading="lazy" width="1440" height="900"></button></div>`).join('');
+  $('feats').innerHTML = d.feats.map(([ic, t, p, n]) => `<div class="f"><i class="ic bi bi-${ic}"></i><h3>${esc(t)}${n ? `<span class="new">${NEW[l]}</span>` : ''}</h3><p>${esc(p)}</p></div>`).join('');
+  $('tours').innerHTML = d.tours.map(([img, tag, t, pts]) => `<div class="row"><div class="txt"><span class="tag">${esc(tag)}</span><h2 style="font-size:clamp(24px,2.6vw,32px)">${esc(t)}</h2><ul class="ticks">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>${shotBtn(shot(img), t)}</div>`).join('');
+  $('loanCards').innerHTML = d.loans.map(([ic, t, pts]) => `<div class="card"><h3><i class="ic bi bi-${ic}"></i>${esc(t)}</h3><ul class="ticks">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
   $('steps').innerHTML = d.steps.map(([t, p]) => `<div class="step"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join('');
-  $('phones').innerHTML = d.phones.map(([img, c]) => `<figure style="margin:0"><button class="shot" data-img="${img}" data-cap="${esc(c)}"><img src="img/${img}.webp" alt="${esc(c)}" loading="lazy" width="585" height="1266"></button><figcaption style="font-size:14px;color:#c9d5ec;margin-top:8px;text-align:center">${esc(c)}</figcaption></figure>`).join('');
+  $('phones').innerHTML = d.phones.map(([img, c]) => `<figure style="margin:0">${shotBtn(shot(img), c, ' ph')}<figcaption>${esc(c)}</figcaption></figure>`).join('');
   $('fa_setup').innerHTML = d.setup.map((x) => `<li>${esc(x)}</li>`).join('');
   $('fa_day').innerHTML = d.day.map((x) => `<li>${esc(x)}</li>`).join('');
   const th = [(d.t && d.t.th_role) || 'Role', (d.t && d.t.th_does) || 'What they do'];
   $('roleRows').innerHTML = d.roles.map(([r, w]) => `<tr><td data-l="${esc(th[0])}">${esc(r)}</td><td data-l="${esc(th[1])}">${esc(w)}</td></tr>`).join('');
-  $('gal').innerHTML = d.gal.map(([img, c]) => `<figure class="${isM(img) ? 'm' : ''}"><button class="shot${isM(img) ? ' ph' : ''}" data-img="${img}" data-cap="${esc(c)}"><img src="img/${img}.webp" alt="${esc(c)}" loading="lazy"></button><figcaption>${esc(c)}</figcaption></figure>`).join('');
+  $('reps').innerHTML = d.reps.map(([g, n, p]) => `<div class="rep"><span class="tag">${esc(g)}</span><b>${esc(n)}</b><p>${esc(p)}</p></div>`).join('');
+  $('sec').innerHTML = d.sec.map(([ic, t, p]) => `<div><i class="ic bi bi-${ic}"></i><p><b>${esc(t)}</b>${esc(p)}</p></div>`).join('');
+  const gal = S.gallery && S.gallery.length ? S.gallery : d.gal.map(([img, c]) => ({ url: 'img/' + img + '.webp', phone: img.startsWith('m-'), cap: { [l]: c } }));
+  $('gal').innerHTML = gal.map((g) => { const c = pick(g.cap, l); return `<figure class="${g.phone ? 'm' : ''}">${shotBtn(g.url, c, g.phone ? ' ph' : '')}<figcaption>${esc(c)}</figcaption></figure>`; }).join('');
+  $('req').innerHTML = d.req.map((x) => `<span>${esc(x)}</span>`).join('');
   $('opts').innerHTML = d.opts.map(([e, t, s]) => `<div class="opt"><span class="easy">${esc(e)}</span><h3>${esc(t)}</h3><ol>${s.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
-  $('faqs').innerHTML = d.faqs.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+  $('faqs').innerHTML = d.faqs.concat(d.faqs2).map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+
+  // From the system: notices, release notes, links, contact details
+  $('notices').innerHTML = notices.map((n) => { const u = safeUrl(n.url); return `<div class="ncard ${esc(n.kind)}"><div class="meta"><span class="kind">${esc(d.kinds[n.kind] || n.kind)}</span><span>${esc(n.date)}</span></div><b>${esc(pick(n.title, l))}</b>${pick(n.body, l) ? `<p>${esc(pick(n.body, l))}</p>` : ''}${u ? `<a href="${esc(u)}"${ext(u) ? ' target="_blank" rel="noopener"' : ''}>${esc(d.more)} →</a>` : ''}</div>`; }).join('');
+  $('rels').innerHTML = rels.map((r) => `<div class="ncard update rel"><div class="meta"><span class="kind">${esc(d.ver)} ${esc(r.v)}</span><span>${esc(r.date)}</span></div><b>${esc(r.title)}</b><ul class="ticks">${r.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  $('noticeCol').hidden = !notices.length; $('relCol').hidden = !rels.length;
+  $('newsWrap').classList.toggle('two', notices.length > 0 && rels.length > 0);
+  $('news').hidden = $('navNews').hidden = !notices.length && !rels.length;
+
+  const nav = $('nav'); nav.querySelectorAll('.x').forEach((a) => a.remove());
+  nav.insertAdjacentHTML('beforeend', links.filter((k) => k.place === 'header').map((k) => linkA(k, l, 'x')).join(''));
+  const cta = $('cta'); cta.querySelectorAll('.x').forEach((a) => a.remove());
+  cta.insertAdjacentHTML('beforeend', links.filter((k) => k.place === 'hero').map((k) => linkA(k, l, 'btn g x')).join(''));
+  $('footLinks').innerHTML = links.filter((k) => k.place === 'footer').map((k) => linkA(k, l)).join('') + `<a href="../index.php?r=login">${esc(d.t.login)}</a>`;
+
+  const c = d.c, items = [];
+  const wa = String(ct.whatsapp || '').replace(/[^0-9]/g, '');
+  if (ct.phone) items.push(`<a href="tel:${esc(String(ct.phone).replace(/[^0-9+]/g, ''))}"><i class="ic bi bi-telephone"></i><span><small>${esc(c.phone)}</small><b>${esc(ct.phone)}</b></span></a>`);
+  if (wa) items.push(`<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"><i class="ic bi bi-whatsapp"></i><span><small>${esc(c.wa)}</small><b>${esc(ct.whatsapp)}</b></span></a>`);
+  if (ct.email) items.push(`<a href="mailto:${esc(ct.email)}"><i class="ic bi bi-envelope"></i><span><small>${esc(c.email)}</small><b>${esc(ct.email)}</b></span></a>`);
+  if (ct.address) items.push(`<div><i class="ic bi bi-geo-alt"></i><span><small>${esc(c.addr)}</small><b>${esc(ct.address)}</b></span></div>`);
+  if (ct.hours) items.push(`<div><i class="ic bi bi-clock"></i><span><small>${esc(c.hours)}</small><b>${esc(ct.hours)}</b></span></div>`);
+  $('contactBox').innerHTML = items.join('');
+  if (ct.note) $('contactNote').textContent = ct.note;
+  $('contact').hidden = $('navContact').hidden = !items.length;
+
+  $('demoBox').hidden = S.demo === false;
+  $('ver').textContent = S.version ? 'FINCORE ' + S.version : 'FINCORE';
   document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
+  renderBar(l);
   try { localStorage.setItem('fincore_site_lang', l); } catch (e) {}
 }
+
+// Notice bar: the newest notice marked "show at the top"; closing it hides that notice on this browser.
+const barNotice = notices.find((n) => n.bar);
+let barClosed = false;
+try { barClosed = !!barNotice && localStorage.getItem('fincore_site_bar') === String(barNotice.id); } catch (e) {}
+function renderBar(l) {
+  if (!barNotice || barClosed) { $('bar').hidden = true; return; }
+  const u = safeUrl(barNotice.url);
+  $('barText').innerHTML = `<b>${esc(pick(barNotice.title, l))}</b>` + (u ? ` <a href="${esc(u)}"${ext(u) ? ' target="_blank" rel="noopener"' : ''}>${esc(T[l].more)} →</a>` : ` <a href="#news">${esc(T[l].more)} →</a>`);
+  $('bar').hidden = false;
+}
+$('barX').addEventListener('click', () => { barClosed = true; $('bar').hidden = true; try { localStorage.setItem('fincore_site_bar', String(barNotice.id)); } catch (e) {} });
+
 let lang = 'en';
 try { const s = localStorage.getItem('fincore_site_lang'); if (s && T[s]) lang = s; } catch (e) {}
 const q = new URLSearchParams(location.search).get('lang'); if (q && T[q]) lang = q;
 render(lang);
 document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => render(b.dataset.l)));
+
 const lb = $('lb');
 document.addEventListener('click', (e) => {
   const s = e.target.closest('.shot'); if (!s) return;
-  $('lbI').src = 'img/' + s.dataset.img + '.webp'; $('lbI').alt = s.dataset.cap; $('lbC').textContent = s.dataset.cap;
+  $('lbI').src = s.dataset.src; $('lbI').alt = s.dataset.cap; $('lbC').textContent = s.dataset.cap;
   if (lb.showModal) lb.showModal(); else lb.setAttribute('open', '');
 });
 $('lbX').addEventListener('click', () => lb.close());
 lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
-const gal = $('gal');
-const step = (dir) => gal.scrollBy({ left: dir * Math.max(240, gal.clientWidth * 0.8), behavior: 'smooth' });
+const galEl = $('gal');
+const step = (dir) => galEl.scrollBy({ left: dir * Math.max(240, galEl.clientWidth * 0.8), behavior: 'smooth' });
 $('gPrev').addEventListener('click', () => step(-1)); $('gNext').addEventListener('click', () => step(1));
-gal.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+galEl.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
 }
-</script>
-</body>
-</html>

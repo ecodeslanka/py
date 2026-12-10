@@ -6,7 +6,7 @@ DirectoryIndex index.php
 <FilesMatch "\.(php)$">
   Require all denied
 </FilesMatch>
-<FilesMatch "^(index|install)\.php$">
+<FilesMatch "^(index|install|shot)\.php$">
   Require all granted
 </FilesMatch>
 AddType application/manifest+json .webmanifest

@@ -64,6 +64,7 @@ $routes = [
     'admin/migrate' => ['AdminController', 'migrate'],
     'admin/email' => ['AdminController', 'email'],
     'admin/demo' => ['AdminController', 'demo'],
+    'admin/website' => ['WebsiteController', 'index'],
     'whats-new' => ['AuthController', 'whatsNew'],
     'settings/email' => ['OrgController', 'email'],
     // customers
@@ -177,6 +178,11 @@ $routes = [
 
 $route = (string)($_GET['r'] ?? '');
 if ($route === '') {
+    // Visitors who are not signed in can see the product website first (Platform admin > Website).
+    if (!Auth::check() && \App\Services\SiteService::enabled() && \App\Services\SiteService::setting('site_home') === '1') {
+        header('Location: site/');
+        exit;
+    }
     $route = Auth::check() ? (Auth::isSuper() ? 'admin' : 'dashboard') : 'login';
 }
 

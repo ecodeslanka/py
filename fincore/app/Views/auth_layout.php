@@ -21,6 +21,7 @@
     <?php endforeach; ?>
     <?= $content ?>
     <div class="text-center mt-3 small">
+      <?php if (\App\Core\Installer::isInstalled() && \App\Services\SiteService::enabled()): ?><a href="site/?lang=<?= e(Lang::current()) ?>"><i class="bi bi-globe2"></i> FINCORE website</a><br><?php endif; ?>
       <a href="<?= url('lang', ['l' => 'en']) ?>">English</a> · <a href="<?= url('lang', ['l' => 'si']) ?>">සිංහල</a> · <a href="<?= url('lang', ['l' => 'ta']) ?>">தமிழ்</a>
     </div>
   </div>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- **Product website inside FINCORE** at `/site` (folder `public/site`): a bright, single-page site in English (default), Sinhala and Tamil with the full FINCORE logo, every feature explained in plain words, a tour of the main screens, loan options in detail, how a loan works step by step, the offline field app, who uses FINCORE, the reports included, security, a screenshot gallery, news, install options, demo logins, FAQ and contact details. Its **Log in** buttons open the FINCORE login, and the login page links back to the website.
+- **Platform → Website** (super admin): turn the site on or off; make it the home page for visitors who are not signed in; add **contact details** (phone, WhatsApp, email, address, open hours); add **links** to the top menu, the first screen or the footer (Facebook, price list, video ...); publish **notices** (news, update, offer, important) in three languages with dates and an optional bar at the top of the site; **replace or add screenshots** with captions in three languages, or hide them. The site also shows the latest release notes from System updates.
+- Uploaded website pictures are kept in `storage/site` and served by `site/shot.php`, so system updates never overwrite them.
+- Ready-made `fincore_demo.sql` / `fincore_empty.sql` rebuilt for 1.4.0 (also import cleanly into MySQL).
+
 ## 1.3.0
 
 - **Custom loans without a product**: on a new application choose *Custom loan – enter terms* and set the interest method, rate, fees, penalty, grace days, early settlement charge and guarantors for that customer, with a live repayment preview. Custom loans use the normal approval, disbursement, receipts and accounting. New permission *Create loans with custom terms* (company admin, branch manager and loan officer by default).
