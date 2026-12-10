@@ -29,6 +29,15 @@
    <input class="form-control mb-2" type="file" name="package" accept=".zip,application/zip" required>
    <button class="btn btn-primary"><i class="bi bi-upload"></i> Upload &amp; check</button></form>
   <p class="small text-muted mt-2 mb-0">The ZIP must contain <code>fincore-update.json</code> (version, title, notes) and a <code>files/</code> folder. It is checked before anything is changed: only newer versions, only application folders (never <code>storage/</code> or <code>config.local.php</code>), no links or "../" paths. Server limits: upload <?= e($limits['upload_max_filesize']) ?>, post <?= e($limits['post_max_size']) ?>. Build a package with <code>php tools/make_update.php</code>.</p>
+  <hr>
+  <div class="small fw-semibold mb-1"><i class="bi bi-folder2-open"></i> ZIP too large to upload?</div>
+  <p class="small text-muted mb-2">Copy it with your hosting File Manager or FTP into <code>storage/updates/inbox/</code>, then click <span class="fw-semibold">Check</span> next to it here.</p>
+  <?php if (empty($inbox)): ?><div class="small text-muted fst-italic">No ZIP files in the folder.</div><?php endif; ?>
+  <?php foreach ($inbox ?? [] as $f): ?>
+   <form method="post" class="d-flex align-items-center gap-2 border rounded p-2 mb-1"><?= csrf_field() ?><input type="hidden" name="do" value="inbox"><input type="hidden" name="name" value="<?= e($f['name']) ?>">
+    <i class="bi bi-file-earmark-zip"></i><span class="small text-truncate flex-grow-1"><?= e($f['name']) ?> <span class="text-muted">(<?= number_format($f['size'] / 1048576, 1) ?> MB)</span></span>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-check2-circle"></i> Check</button></form>
+  <?php endforeach; ?>
  </div></div></div>
  <div class="col-lg-6"><div class="card h-100"><div class="card-header"><i class="bi bi-megaphone"></i> Publish a release note (What's new)</div><div class="card-body">
   <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="note">

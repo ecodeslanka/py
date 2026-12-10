@@ -728,7 +728,7 @@ return [
                     'Tick the confirmation and press `Install now` (changed files are backed up automatically). Users see a short maintenance page while it installs; the database is updated automatically.',
                     'Companies see the release notes under What\'s new.',
                 ],
-                'tips' => ['If Cloudflare CDN is on, publish the files for the new version afterwards (see the Cloudflare chapter).'],
+                'tips' => ['If Cloudflare CDN is on, publish the files for the new version afterwards (see the Cloudflare chapter).', 'If the ZIP is too large to upload, copy it into `storage/updates/inbox/` with your hosting File Manager or FTP, then click `Check` next to it on the Updates page.'],
             ],
             'email' => [
                 't' => 'Platform email (SMTP)',

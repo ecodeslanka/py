@@ -382,6 +382,10 @@ final class AdminController extends Controller
                     $id = UpdateService::upload($_FILES['package'] ?? []);
                     flash('success', 'Package checked and uploaded. Review it and click "Install".');
                     redirect('admin/updates', ['id' => $id]);
+                } elseif ($do === 'inbox') {
+                    $id = UpdateService::fromInbox((string)post('name'));
+                    flash('success', 'Package checked. Review it and click "Install".');
+                    redirect('admin/updates', ['id' => $id]);
                 } elseif ($do === 'apply') {
                     $id = (int)post('id');
                     if (post('confirm') !== '1') {
@@ -445,7 +449,7 @@ final class AdminController extends Controller
         }
         $limits = ['upload_max_filesize' => ini_get('upload_max_filesize'), 'post_max_size' => ini_get('post_max_size'), 'zip' => class_exists(\ZipArchive::class)];
         $this->render('admin/updates', ['title' => 'System updates', 'rows' => $rows, 'sel' => $sel, 'preview' => $preview, 'current' => \App\Core\Migrator::currentVersion(),
-            'pending' => \App\Core\Migrator::pending(), 'limits' => $limits, 'maintenance' => UpdateService::inMaintenance()]);
+            'pending' => \App\Core\Migrator::pending(), 'limits' => $limits, 'inbox' => UpdateService::inbox(), 'maintenance' => UpdateService::inMaintenance()]);
     }
 
     /** Second step of an install: runs in a fresh request so the new code performs the migrations. */

@@ -216,6 +216,17 @@ if (!in_array($route, $public, true) && !Auth::check()) {
     }
     redirect('login');
 }
+// A POST larger than post_max_size arrives with empty $_POST/$_FILES: say so instead of "form expired".
+if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    $lim = ini_get('post_max_size');
+    if (str_starts_with($route, 'api/')) {
+        json_response(['ok' => false, 'error' => 'Request too large (server limit ' . $lim . ')'], 413);
+    }
+    http_response_code(413);
+    flash('danger', 'The file is too large for this server (limit ' . $lim . ', upload ' . ini_get('upload_max_filesize') . '). '
+        . ($route === 'admin/updates' ? 'Copy the ZIP into storage/updates/inbox with your hosting File Manager or FTP and pick it below, or raise the PHP limits.' : 'Use a smaller file.'));
+    redirect_back();
+}
 if (is_post() && !Csrf::verify()) {
     if (str_starts_with($route, 'api/')) {
         json_response(['ok' => false, 'error' => 'Invalid CSRF token'], 419);

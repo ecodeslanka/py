@@ -185,6 +185,32 @@ final class UpdateService
         return self::register($file['tmp_name'], basename((string)$file['name']), true);
     }
 
+    /** ZIP files copied to storage/updates/inbox by FTP or File Manager (for packages above the upload limit). */
+    public static function inbox(): array
+    {
+        $out = [];
+        foreach (glob(self::dir('inbox') . '/*.zip') ?: [] as $f) {
+            $out[] = ['name' => basename($f), 'size' => (int)filesize($f), 'time' => (int)filemtime($f)];
+        }
+        return $out;
+    }
+
+    /** Check and register a package from the inbox; the inbox copy is removed once registered. */
+    public static function fromInbox(string $name): int
+    {
+        $name = basename($name);
+        $path = self::dir('inbox') . '/' . $name;
+        if (!preg_match('/^[\w.\-]+\.zip$/', $name) || !is_file($path) || is_link($path)) {
+            throw new \RuntimeException('Package not found in storage/updates/inbox.');
+        }
+        if (filesize($path) > self::MAX_BYTES) {
+            throw new \RuntimeException('Package is larger than 64 MB.');
+        }
+        $id = self::register($path, $name);
+        @unlink($path);
+        return $id;
+    }
+
     public static function register(string $path, string $name, bool $move = false): int
     {
         [$m, $files, $deletes] = self::inspect($path);

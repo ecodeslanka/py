@@ -174,7 +174,7 @@ php tools/make_update.php --version=1.2.0 --title="New features" --notes-file=no
 
 Options come before file paths. Database changes go in `database/migrations/NNN_name.sql` or `.php` (each runs once). Command-line alternatives: `php database/update.php package.zip`, `php database/update.php --rollback=<id>` and `php database/migrate.php`.
 
-The web server needs write access to the application folders for web updates, and `upload_max_filesize` / `post_max_size` large enough for the package (`public/.htaccess` and `public/.user.ini` raise them to 64 MB).
+The web server needs write access to the application folders for web updates, and `upload_max_filesize` / `post_max_size` large enough for the package (`public/.htaccess` and `public/.user.ini` raise them to 64 MB). If the host ignores those files, copy the ZIP into `storage/updates/inbox/` (File Manager or FTP) and click **Check** next to it on the Updates page.
 
 **Upgrading an existing 1.0.0 installation** (which has no updater yet): copy the new files over the old ones (keep `config/config.local.php` and `storage/`), then run `php database/migrate.php`. From 1.1.0 on, updates can be uploaded as ZIP files.
 
