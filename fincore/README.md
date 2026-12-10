@@ -102,3 +102,9 @@ fincore/
   public/          web root (index.php front controller, assets, PWA manifest and service worker)
   storage/         documents, logs, cache (not web-accessible)
 ```
+
+## Screenshots
+
+![Dashboard](docs/screenshots/dashboard.png)
+![Loan account](docs/screenshots/loan.png)
+![Field collection (mobile)](docs/screenshots/field-mobile.png)
