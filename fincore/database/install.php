@@ -3,7 +3,7 @@
  * FINCORE installer (CLI).
  *
  *   php database/install.php                       # create tables, permissions, plans, super admin
- *   php database/install.php --demo                # ...and a demo company with sample data
+ *   php database/install.php --demo                # ...and three demo companies with sample data
  *   php database/install.php --super-pass=Secret123
  *
  * Safe to re-run: tables use IF NOT EXISTS and seeds are idempotent.
@@ -33,7 +33,7 @@ if (!$hadSuper) {
     echo "  - login: username '$superUser' password '$pass'  (change it after first login)\n";
 }
 if (isset($opts['demo'])) {
-    echo "  - demo logins (password Demo@1234): demo.admin, demo.manager, demo.officer, demo.credit, demo.collector, demo.recovery, demo.cashier, demo.accountant, demo.auditor\n";
+    echo "  - every demo user's password is Demo@1234. More logins: php database/demo.php --list\n";
 }
 Installer::writeLock();
 echo "Done.\n";

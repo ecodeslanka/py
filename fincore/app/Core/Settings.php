@@ -22,7 +22,7 @@ final class Settings
         'ageing_bands'         => '1-7,8-30,31-60,61-90,91+',
         'reminder_days_before' => '2',
         'sms_enabled'          => '0',
-        'sms_use_platform'     => '1',
+        'sms_use_platform'     => '0',      // each company uses its own eSMS account by default
         'sms_username'         => '',
         'sms_password'         => '',
         'sms_mask'             => '',
@@ -58,6 +58,16 @@ final class Settings
     {
         DB::query('INSERT INTO tenant_settings (tenant_id, skey, svalue) VALUES (?,?,?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)', [$tenantId, $key, $value]);
         unset(self::$cache[$tenantId]);
+    }
+
+    /** Drop cached settings (all companies, or one). */
+    public static function forget(?int $tenantId = null): void
+    {
+        if ($tenantId === null) {
+            self::$cache = [];
+        } else {
+            unset(self::$cache[$tenantId]);
+        }
     }
 
     public static function platform(string $key, ?string $default = null): ?string

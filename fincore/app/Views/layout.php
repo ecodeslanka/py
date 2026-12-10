@@ -17,6 +17,7 @@ $menu = $isSuper ? [
         ['admin/announcements', 'bi-megaphone', 'Announcements', true],
         ['admin/updates', 'bi-cloud-arrow-down', t('menu.updates'), true],
         ['admin/email', 'bi-envelope-at', t('menu.email'), true],
+        ['admin/demo', 'bi-database-fill-gear', 'Demo data', true],
         ['admin/health', 'bi-heart-pulse', 'System health', true],
         ['admin/audit', 'bi-shield-check', 'Platform audit', true],
         ['admin/settings', 'bi-gear', 'Platform settings & SMS', true],

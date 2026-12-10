@@ -162,7 +162,7 @@ final class SmsService
         }
         $cred = self::credentials($log['tenant_id'] ? (int)$log['tenant_id'] : null);
         if (!$cred['enabled'] || $cred['username'] === '' || $cred['password'] === '') {
-            DB::update('sms_logs', ['status' => 'skipped', 'provider_response' => 'SMS gateway not configured', 'attempts' => $log['attempts'] + 1], ['id' => $logId]);
+            DB::update('sms_logs', ['status' => 'skipped', 'provider_response' => $cred['reason'] ?? 'SMS gateway not configured', 'attempts' => $log['attempts'] + 1], ['id' => $logId]);
             return false;
         }
         $txnId = self::transactionId($logId);
@@ -227,6 +227,52 @@ final class SmsService
         return (int)(date('ymdHis') . str_pad((string)($logId % 1000000), 6, '0', STR_PAD_LEFT));
     }
 
+    /** May companies send through the platform eSMS account? (Platform setting; otherwise every company uses its own account.) */
+    public static function platformSharingAllowed(): bool
+    {
+        return \App\Core\Settings::platform('sms_allow_platform', '1') === '1';
+    }
+
+    /**
+     * Save a company's own eSMS account from a form (used by the company's SMS settings and by the super admin).
+     * A blank password keeps the stored one; changing the username or password drops the cached token.
+     */
+    public static function saveAccount(int $tenantId, array $in): void
+    {
+        $usePlatform = ($in['sms_use_platform'] ?? '0') === '1' && self::platformSharingAllowed() ? '1' : '0';
+        Settings::set($tenantId, 'sms_use_platform', $usePlatform);
+        Settings::set($tenantId, 'sms_enabled', !empty($in['sms_enabled']) ? '1' : '0');
+        Settings::set($tenantId, 'sms_mask', mb_substr(trim((string)($in['sms_mask'] ?? '')), 0, 11));
+        $user = mb_substr(trim((string)($in['sms_username'] ?? '')), 0, 100);
+        if ($user !== (string)Settings::get($tenantId, 'sms_username')) {
+            Settings::set($tenantId, 'sms_username', $user);
+            Settings::set($tenantId, 'sms_token', '');
+        }
+        if ((string)($in['sms_password'] ?? '') !== '') {
+            Settings::set($tenantId, 'sms_password', (string)$in['sms_password']);
+            Settings::set($tenantId, 'sms_token', '');
+        }
+    }
+
+    /** Summary of a company's SMS account for status displays. */
+    public static function accountStatus(int $tenantId): array
+    {
+        $c = self::credentials($tenantId);
+        $own = $c['scope'] === 'tenant';
+        return [
+            'mode' => $own ? 'own' : 'platform',
+            'enabled' => Settings::get($tenantId, 'sms_enabled') === '1' && $c['enabled'],
+            'configured' => $c['username'] !== '' && $c['password'] !== '',
+            'username' => $c['username'],
+            'mask' => $c['mask'],
+            'wallet' => $own ? Settings::get($tenantId, 'sms_wallet_balance', '') : null,
+            'token_until' => $own && (int)Settings::get($tenantId, 'sms_token_exp', '0') > time() ? date('Y-m-d H:i', (int)Settings::get($tenantId, 'sms_token_exp')) : null,
+            'reason' => $c['reason'] ?? null,
+            'sent_month' => (int)DB::value("SELECT COUNT(*) FROM sms_logs WHERE tenant_id = ? AND status = 'sent' AND created_at >= ?", [$tenantId, date('Y-m-01')]),
+            'failed_month' => (int)DB::value("SELECT COUNT(*) FROM sms_logs WHERE tenant_id = ? AND status IN ('failed','skipped') AND created_at >= ?", [$tenantId, date('Y-m-01')]),
+        ];
+    }
+
     public static function credentials(?int $tenantId): array
     {
         $platform = [
@@ -248,6 +294,10 @@ final class SmsService
                 'scope' => 'tenant',
                 'tenant_id' => $tenantId,
             ];
+        }
+        if ($tenantId && !self::platformSharingAllowed()) {
+            // Each company must use its own eSMS account.
+            return ['enabled' => false, 'reason' => 'This company has no own eSMS account configured'] + $platform;
         }
         if ($tenantId && Settings::get($tenantId, 'sms_mask')) {
             $platform['mask'] = (string)Settings::get($tenantId, 'sms_mask');

@@ -60,7 +60,10 @@ final class AdminController extends Controller
         }
         $rows = DB::all("SELECT t.*, p.name plan, (SELECT COUNT(*) FROM users u WHERE u.tenant_id = t.id AND u.status = 'active') users,
                 (SELECT COUNT(*) FROM branches b WHERE b.tenant_id = t.id AND b.status = 'active') branches,
-                (SELECT MAX(u.last_login_at) FROM users u WHERE u.tenant_id = t.id) last_login
+                (SELECT MAX(u.last_login_at) FROM users u WHERE u.tenant_id = t.id) last_login,
+                (SELECT svalue FROM tenant_settings ts WHERE ts.tenant_id = t.id AND ts.skey = 'sms_use_platform') sms_platform,
+                (SELECT svalue FROM tenant_settings ts WHERE ts.tenant_id = t.id AND ts.skey = 'sms_username') sms_user,
+                (SELECT COUNT(*) FROM sms_logs sl WHERE sl.tenant_id = t.id AND sl.status = 'sent' AND sl.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) sms_month
             FROM tenants t LEFT JOIN subscription_plans p ON p.id = t.plan_id WHERE $where ORDER BY t.name", $params);
         $this->render('admin/tenants', ['title' => 'Tenants', 'rows' => $rows, 'statuses' => self::STATUSES]);
     }
@@ -103,6 +106,14 @@ final class AdminController extends Controller
                 DB::update('tenants', $data, ['id' => $t['id']]);
                 Audit::log('tenant_subscription', 'tenant', (int)$t['id'], $t, $data, (int)$t['id']);
                 flash('success', 'Subscription updated.');
+            } elseif ($do === 'sms') {
+                SmsService::saveAccount((int)$t['id'], $_POST);
+                Audit::log('tenant_sms_account', 'tenant', (int)$t['id'], null, ['own' => post('sms_use_platform') !== '1', 'username' => post('sms_username'), 'enabled' => post('sms_enabled') ? 1 : 0], (int)$t['id']);
+                flash('success', 'SMS account saved for ' . $t['name'] . '.');
+            } elseif ($do === 'sms_test') {
+                $id = SmsService::send((int)$t['id'], (string)post('test_mobile'), 'FINCORE test message for ' . $t['name'], 'custom');
+                $log = DB::row('SELECT status, provider_response FROM sms_logs WHERE id = ?', [$id]);
+                flash($log['status'] === 'sent' ? 'success' : 'danger', $log['status'] === 'sent' ? 'Test SMS sent from the company account.' : 'Test failed: ' . mb_substr((string)$log['provider_response'], 0, 300));
             } elseif ($do === 'invoice') {
                 $start = $this->d((string)post('period_start')) ?? today();
                 $plan = DB::row('SELECT * FROM subscription_plans WHERE id = ?', [$t['plan_id']]);
@@ -127,7 +138,13 @@ final class AdminController extends Controller
         $admins = DB::all("SELECT u.id, u.username, u.full_name, u.email, u.status, u.last_login_at FROM users u JOIN roles r ON r.id = u.role_id WHERE u.tenant_id = ? AND r.slug = 'company_admin'", [$t['id']]);
         $invoices = DB::all('SELECT * FROM subscription_invoices WHERE tenant_id = ? ORDER BY id DESC', [$t['id']]);
         $access = DB::all('SELECT sa.*, u.full_name super_name FROM support_access sa JOIN users u ON u.id = sa.super_user_id WHERE sa.tenant_id = ? ORDER BY sa.id DESC LIMIT 10', [$t['id']]);
-        $this->render('admin/tenant', ['title' => $t['name'], 't' => $t, 'usage' => $usage, 'admins' => $admins, 'invoices' => $invoices, 'access' => $access, 'statuses' => self::STATUSES,
+        $sms = SmsService::accountStatus((int)$t['id']);
+        $sms['use_platform'] = Settings::get((int)$t['id'], 'sms_use_platform');
+        $sms['has_password'] = (string)Settings::get((int)$t['id'], 'sms_password') !== '';
+        $sms['own_username'] = (string)Settings::get((int)$t['id'], 'sms_username');
+        $sms['own_mask'] = (string)Settings::get((int)$t['id'], 'sms_mask');
+        $sms['switch'] = Settings::get((int)$t['id'], 'sms_enabled') === '1';
+        $this->render('admin/tenant', ['title' => $t['name'], 't' => $t, 'usage' => $usage, 'sms' => $sms, 'allowPlatform' => SmsService::platformSharingAllowed(), 'admins' => $admins, 'invoices' => $invoices, 'access' => $access, 'statuses' => self::STATUSES,
             'plans' => array_column(DB::all('SELECT id, name FROM subscription_plans ORDER BY name'), 'name', 'id')]);
     }
 
@@ -299,6 +316,7 @@ final class AdminController extends Controller
                 redirect('admin/settings');
             }
             Settings::setPlatform('sms_enabled', post('sms_enabled') ? '1' : '0');
+            Settings::setPlatform('sms_allow_platform', post('sms_allow_platform') ? '1' : '0');
             Settings::setPlatform('sms_mask', mb_substr(trim((string)post('sms_mask')), 0, 11));
             if (trim((string)post('sms_username')) !== (string)Settings::platform('sms_username')) {
                 Settings::setPlatform('sms_username', trim((string)post('sms_username')));
@@ -315,7 +333,7 @@ final class AdminController extends Controller
             redirect('admin/settings');
         }
         $s = [];
-        foreach (['sms_enabled', 'sms_username', 'sms_mask', 'support_email', 'support_phone', 'sms_wallet_balance', 'sms_token_exp'] as $k) {
+        foreach (['sms_enabled', 'sms_allow_platform', 'sms_username', 'sms_mask', 'support_email', 'support_phone', 'sms_wallet_balance', 'sms_token_exp'] as $k) {
             $s[$k] = Settings::platform($k);
         }
         $this->render('admin/settings', ['title' => 'Platform settings', 's' => $s, 'hasPassword' => (string)Settings::platform('sms_password') !== '' || (string)config('sms.password') !== '']);
@@ -467,6 +485,43 @@ final class AdminController extends Controller
             flash('danger', 'Migration failed: ' . $e->getMessage());
         }
         redirect('admin/updates');
+    }
+
+    // ------------------------------------------------------------------ demo data
+    public function demo(): void
+    {
+        if (is_post()) {
+            $do = (string)post('do');
+            $codes = post('code') === 'ALL' ? array_keys(\App\Services\DemoService::COMPANIES) : [(string)post('code')];
+            try {
+                $done = [];
+                foreach ($codes as $code) {
+                    if (!isset(\App\Services\DemoService::COMPANIES[$code])) {
+                        throw new \RuntimeException('Unknown demo company.');
+                    }
+                    $exists = (bool)DB::value('SELECT id FROM tenants WHERE code = ?', [$code]);
+                    if ($do === 'remove') {
+                        \App\Services\DemoService::remove($code);
+                    } elseif ($do === 'reset' || ($do === 'create' && $exists)) {
+                        if ($do === 'create') {
+                            continue;
+                        }
+                        \App\Services\DemoService::reset($code);
+                    } elseif ($do === 'create') {
+                        \App\Services\DemoService::create($code);
+                    } else {
+                        throw new \RuntimeException('Unknown action.');
+                    }
+                    $done[] = $code;
+                }
+                Audit::log('demo_' . $do, 'platform', null, null, ['companies' => $done]);
+                flash('success', $done ? ucfirst($do === 'remove' ? 'removed' : ($do === 'reset' ? 'refreshed' : 'created')) . ': ' . implode(', ', $done) . '.' : 'Nothing to do: the demo companies already exist.');
+            } catch (\Throwable $e) {
+                flash('danger', 'Demo data: ' . $e->getMessage());
+            }
+            redirect('admin/demo');
+        }
+        $this->render('admin/demo', ['title' => 'Demo data', 'status' => \App\Services\DemoService::status()]);
     }
 
     // ------------------------------------------------------------------ email (SMTP)

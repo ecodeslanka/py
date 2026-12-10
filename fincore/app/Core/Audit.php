@@ -6,8 +6,14 @@ namespace App\Core;
 /** Append-only audit trail. There is no update/delete path for audit rows in the application. */
 final class Audit
 {
+    /** True while sample (demo) data is generated: those generated steps are not real user actions. */
+    public static bool $muted = false;
+
     public static function log(string $action, ?string $entity = null, $entityId = null, $before = null, $after = null, ?int $tenantId = null): void
     {
+        if (self::$muted) {
+            return;
+        }
         try {
             DB::insert('audit_logs', [
                 'tenant_id'   => $tenantId ?? Auth::tenantIdOrNull(),

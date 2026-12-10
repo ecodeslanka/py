@@ -172,25 +172,16 @@ final class SmsController extends Controller
                 }
                 redirect('sms/settings');
             }
-            foreach (['sms_enabled', 'sms_on_payment', 'sms_on_disbursement', 'sms_on_approval', 'sms_due_reminder', 'sms_overdue_notice'] as $k) {
+            foreach (['sms_on_payment', 'sms_on_disbursement', 'sms_on_approval', 'sms_due_reminder', 'sms_overdue_notice'] as $k) {
                 Settings::set($tid, $k, post($k) ? '1' : '0');
             }
-            Settings::set($tid, 'sms_use_platform', post('sms_use_platform') === '0' ? '0' : '1');
-            Settings::set($tid, 'sms_mask', mb_substr(trim((string)post('sms_mask')), 0, 11));
-            $user = trim((string)post('sms_username'));
-            if ($user !== Settings::get($tid, 'sms_username')) {
-                Settings::set($tid, 'sms_username', mb_substr($user, 0, 100));
-                Settings::set($tid, 'sms_token', '');
-            }
-            if ((string)post('sms_password') !== '') { // blank keeps the stored password
-                Settings::set($tid, 'sms_password', (string)post('sms_password'));
-                Settings::set($tid, 'sms_token', '');
-            }
+            SmsService::saveAccount($tid, $_POST);
             Audit::log('sms_settings_update', 'tenant', $tid, null, ['enabled' => post('sms_enabled') ? 1 : 0, 'own_account' => post('sms_use_platform') === '0', 'mask' => post('sms_mask')]);
             flash('success', 'SMS settings saved.');
             redirect('sms/settings');
         }
         $s = Settings::all($tid) + Settings::DEFAULTS;
-        $this->render('sms/settings', ['title' => 'SMS settings', 's' => $s, 'hasPassword' => ($s['sms_password'] ?? '') !== '']);
+        $this->render('sms/settings', ['title' => 'SMS settings', 's' => $s, 'hasPassword' => ($s['sms_password'] ?? '') !== '',
+            'allowPlatform' => SmsService::platformSharingAllowed(), 'status' => SmsService::accountStatus($tid)]);
     }
 }

@@ -1,4 +1,4 @@
--- FINCORE 1.1.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
+-- FINCORE 1.2.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
 -- Then copy config/config.local.example.php to config/config.local.php and enter the database details.
 -- Login: superadmin / Admin@12345 (you must change it at first login).
 /*M!999999\- enable the sandbox mode */ 
@@ -1030,7 +1030,8 @@ CREATE TABLE IF NOT EXISTS `platform_settings` (
 LOCK TABLES `platform_settings` WRITE;
 /*!40000 ALTER TABLE `platform_settings` DISABLE KEYS */;
 INSERT INTO `platform_settings` VALUES
-('app_version','1.1.0');
+('app_version','1.2.0'),
+('sms_allow_platform','1');
 /*!40000 ALTER TABLE `platform_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1173,7 +1174,8 @@ CREATE TABLE IF NOT EXISTS `schema_migrations` (
 LOCK TABLES `schema_migrations` WRITE;
 /*!40000 ALTER TABLE `schema_migrations` DISABLE KEYS */;
 INSERT INTO `schema_migrations` VALUES
-('001_centers_updates_email.php','2026-12-10 11:16:18');
+('001_centers_updates_email.php','2026-12-10 11:31:38'),
+('002_sms_per_company.php','2026-12-10 11:31:38');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1272,9 +1274,9 @@ CREATE TABLE IF NOT EXISTS `subscription_plans` (
 LOCK TABLES `subscription_plans` WRITE;
 /*!40000 ALTER TABLE `subscription_plans` DISABLE KEYS */;
 INSERT INTO `subscription_plans` VALUES
-(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-10 11:16:18'),
-(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-10 11:16:18'),
-(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-10 11:16:18');
+(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-10 11:31:38'),
+(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-10 11:31:38'),
+(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-10 11:31:38');
 /*!40000 ALTER TABLE `subscription_plans` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1340,13 +1342,14 @@ CREATE TABLE IF NOT EXISTS `system_updates` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_upd_version` (`version`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `system_updates` WRITE;
 /*!40000 ALTER TABLE `system_updates` DISABLE KEYS */;
 INSERT INTO `system_updates` VALUES
-(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:16:18','2026-12-10 11:16:18');
+(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:31:38','2026-12-10 11:31:38'),
+(2,'1.2.0','1.1.0','Own SMS account per company, richer demo data','- Every company can use its own Dialog eSMS account (username, password, sender mask) with sending status and monthly counts.\n- The platform admin can set a company\'s SMS account from the company page and can require every company to use its own account.\n- Three demo companies with customers, centers, groups, loans, payments, recovery cases and SMS history; demo data can be created, refreshed or removed from Platform -> Demo data.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:31:38','2026-12-10 11:31:38');
 /*!40000 ALTER TABLE `system_updates` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1463,7 +1466,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,NULL,NULL,'superadmin','$2y$10$pTObDIcSOeSyHzOFtAp29eN9N82d48KTooseE8obyIt2tBX.kTc2i','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-10 11:16:18',NULL);
+(1,NULL,NULL,'superadmin','$2y$10$CXncX9fWjEspxv0UFngyCepqH.q2AWXOfUnNbBVSP8AAIz0qfiWia','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-10 11:31:38',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

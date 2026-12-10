@@ -12,7 +12,7 @@ final class Auth
 {
     private static ?array $user = null;
 
-    /** Set by the web setup wizard while it seeds data with no logged-in user (same as CLI jobs). */
+    /** Set while the installer or the demo-data builder seeds data: branch limits of any logged-in user do not apply. */
     public static bool $systemContext = false;
     private static bool $loaded = false;
 
@@ -272,8 +272,8 @@ final class Auth
     /** Branch ids the user may access, or null for all branches in the tenant. */
     public static function branchIds(): ?array
     {
-        if (self::user() === null && (PHP_SAPI === 'cli' || self::$systemContext)) {
-            return null; // system context (installer / cron jobs)
+        if (self::$systemContext || (self::user() === null && PHP_SAPI === 'cli')) {
+            return null; // system context (installer, demo data builder, cron jobs)
         }
         $u = self::user();
         if ($u === null) {

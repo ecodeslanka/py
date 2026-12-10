@@ -150,18 +150,11 @@ final class Installer
         } else {
             $log('Platform admin already exists (kept)');
         }
-        if ($demo && !DB::value("SELECT id FROM tenants WHERE code = 'DEMO'")) {
-            Auth::$systemContext = true;
-            ob_start();
-            try {
-                DB::transaction(function () {
-                    require FC_ROOT . '/database/demo_seed.php';
-                });
-            } finally {
-                ob_end_clean();
-                Auth::$systemContext = false;
+        if ($demo) {
+            foreach (\App\Services\DemoService::createAll() as $code) {
+                $p = \App\Services\DemoService::COMPANIES[$code];
+                $log("Demo company \"{$p['name']}\" created (login {$p['prefix']}.admin / " . \App\Services\DemoService::PASSWORD . ')');
             }
-            $log('Demo company "Demo Micro Credit" created with sample customers and loans');
         }
     }
 }

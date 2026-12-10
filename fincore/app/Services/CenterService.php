@@ -115,7 +115,7 @@ final class CenterService
     }
 
     /** Find or create the batch for a key (used by the cashier screen and by field-app sync). */
-    public static function openBatch(int $tenantId, array $center, string $date, string $key, string $source, ?string $note = null, ?int $attendance = null): int
+    public static function openBatch(int $tenantId, array $center, string $date, string $key, string $source, ?string $note = null, ?int $attendance = null, ?int $collectedBy = null): int
     {
         $id = DB::value('SELECT id FROM center_collections WHERE tenant_id = ? AND idempotency_key = ?', [$tenantId, $key]);
         if ($id) {
@@ -124,7 +124,7 @@ final class CenterService
         try {
             return DB::insert('center_collections', [
                 'tenant_id' => $tenantId, 'center_id' => $center['id'], 'branch_id' => $center['branch_id'],
-                'batch_no' => Sequence::next($tenantId, 'center_batch', 'CC'), 'collection_date' => $date, 'collected_by' => Auth::id(),
+                'batch_no' => Sequence::next($tenantId, 'center_batch', 'CC'), 'collection_date' => $date, 'collected_by' => $collectedBy ?? Auth::id(),
                 'source' => $source, 'note' => $note, 'attendance' => $attendance, 'idempotency_key' => $key,
             ]);
         } catch (\PDOException $e) {

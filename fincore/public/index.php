@@ -63,6 +63,7 @@ $routes = [
     'admin/update_finish' => ['AdminController', 'updateFinish'],
     'admin/migrate' => ['AdminController', 'migrate'],
     'admin/email' => ['AdminController', 'email'],
+    'admin/demo' => ['AdminController', 'demo'],
     'whats-new' => ['AuthController', 'whatsNew'],
     'settings/email' => ['OrgController', 'email'],
     // customers

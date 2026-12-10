@@ -1,10 +1,15 @@
 <div class="fc-page-head"><h1>SMS gateway settings</h1><span class="fc-sub">Dialog eSMS (e-sms.dialog.lk) · tokens are cached for 12 hours and login is called only when needed</span></div>
 <?php include __DIR__ . '/_tabs.php'; ?>
+<div class="alert <?= $status['enabled'] && $status['configured'] ? 'alert-success' : 'alert-warning' ?> py-2 small">
+ <i class="bi bi-chat-dots"></i> <?= $status['mode'] === 'own' ? 'Using your company\'s own eSMS account' . ($status['username'] ? ' <strong>' . e($status['username']) . '</strong>' : '') : 'Using the FINCORE platform eSMS account' ?>
+ · <?= $status['enabled'] && $status['configured'] ? 'sending is ON' : 'sending is OFF' . ($status['reason'] ? ' (' . e($status['reason']) . ')' : (!$status['configured'] ? ' (account not configured)' : '')) ?>
+ · this month: <?= (int)$status['sent_month'] ?> sent, <?= (int)$status['failed_month'] ?> failed/skipped<?= $status['wallet'] !== null && $status['wallet'] !== '' ? ' · wallet balance at last login: ' . e($status['wallet']) : '' ?><?= $status['token_until'] ? ' · logged in until ' . e($status['token_until']) : '' ?>
+</div>
 <div class="row g-3"><div class="col-lg-7"><form method="post" class="card"><?= csrf_field() ?><div class="card-body">
  <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="sms_enabled" value="1" id="en" <?= $s['sms_enabled'] === '1' ? 'checked' : '' ?>><label class="form-check-label fw-semibold" for="en">Enable automatic customer SMS</label></div>
  <label class="form-label">Account</label>
- <div class="form-check"><input class="form-check-input" type="radio" name="sms_use_platform" value="1" id="up1" <?= $s['sms_use_platform'] !== '0' ? 'checked' : '' ?>><label class="form-check-label" for="up1">Use the FINCORE platform eSMS account</label></div>
- <div class="form-check mb-2"><input class="form-check-input" type="radio" name="sms_use_platform" value="0" id="up0" <?= $s['sms_use_platform'] === '0' ? 'checked' : '' ?>><label class="form-check-label" for="up0">Use our own Dialog eSMS account</label></div>
+ <?php if ($allowPlatform): ?><div class="form-check"><input class="form-check-input" type="radio" name="sms_use_platform" value="1" id="up1" <?= $s['sms_use_platform'] === '1' ? 'checked' : '' ?>><label class="form-check-label" for="up1">Use the FINCORE platform eSMS account</label></div><?php endif; ?>
+ <div class="form-check mb-2"><input class="form-check-input" type="radio" name="sms_use_platform" value="0" id="up0" <?= $s['sms_use_platform'] !== '1' || !$allowPlatform ? 'checked' : '' ?>><label class="form-check-label" for="up0">Use our own Dialog eSMS account<?= $allowPlatform ? '' : ' (required)' ?></label></div>
  <div class="row g-2"><div class="col-md-4"><label class="form-label">eSMS username</label><input class="form-control" name="sms_username" value="<?= e($s['sms_username']) ?>" autocomplete="off"></div>
  <div class="col-md-4"><label class="form-label">eSMS password</label><input class="form-control" type="password" name="sms_password" autocomplete="new-password" placeholder="<?= $hasPassword ? '•••••• (unchanged)' : '' ?>"></div>
  <div class="col-md-4"><label class="form-label">Sender mask</label><input class="form-control" name="sms_mask" maxlength="11" value="<?= e($s['sms_mask']) ?>" placeholder="Approved mask, max 11"></div></div>

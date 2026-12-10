@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- **Own SMS account per company**: every company has its own Dialog eSMS username, password and sender mask (new companies default to their own account). The super admin can set and test a company's account from the tenant page, sees each company's SMS account and monthly sends in the tenants list, and can stop companies from sending through the shared platform account. Existing companies keep the platform account until changed.
+- **Three demo companies**: Demo Micro Credit (mixed lending), Ruhunu Women's Microfinance (center-based group loans, Sinhala) and Lanka Business Credit (individual business, vehicle and gold loans). Each has branches, staff, realistic customers, centers and groups, loans with good, late, bad and settled payers, center collection batches, pending applications, recovery cases and promises to pay, expenses and sample SMS history.
+- **Demo data page** (Platform → Demo data) and `php database/demo.php` to create, refresh (dates moved to today) or remove the demo companies. Refresh runs in one transaction, so a failure leaves the old data in place.
+- Ready-made `fincore_demo.sql` / `fincore_empty.sql` rebuilt for 1.2.0.
+
 ## 1.1.0
 
 - **Centers & customer groups**: centers (kendras) with meeting day/time, officer and leader; groups inside centers with group leaders; customers assigned to a center and group from the customer form or the center page.

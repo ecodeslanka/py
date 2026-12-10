@@ -41,7 +41,7 @@ Pick whichever way is easiest for you. All three give the same result.
 3. Point the website at the `fincore/public` folder. If your host can't do that, upload `fincore` into `public_html` as it is: the included `.htaccess` serves everything from `public/` and keeps the other folders hidden.
 4. Open the site in your browser. It opens the **setup wizard** (`install.php`) automatically:
    * **Step 1:** server check, then enter the database host (usually `localhost`), name, user and password and press *Test connection*.
-   * **Step 2:** choose the super admin username and password, tick **Install demo data** if you want a sample company to try, and press *Install*.
+   * **Step 2:** choose the super admin username and password, tick **Install demo data** if you want three sample companies to try, and press *Install*.
    * **Step 3:** done. The wizard saves `config/config.local.php` for you. If the server can't write that file, it shows the text to paste into it. The wizard then locks itself.
 
 ![Setup wizard](docs/screenshots/setup-wizard.png)
@@ -49,12 +49,12 @@ Pick whichever way is easiest for you. All three give the same result.
 ### Option 2 — Import a ready-made database and edit the config file
 
 1. Create the database in your hosting panel and open phpMyAdmin → **Import**, then choose one of:
-   * `database/fincore_demo.sql`: everything plus a demo company with customers, centers and loans.
+   * `database/fincore_demo.sql`: everything plus three demo companies with customers, centers, loans and SMS history.
    * `database/fincore_empty.sql`: everything, no sample data.
 
    Both create the login **`superadmin` / `Admin@12345`**, and FINCORE makes you change that password at the first login.
 2. Copy `config/config.local.example.php` to `config/config.local.php` and enter your database name, user and password.
-3. Open the site and log in. Demo data dates are from the day the file was made, so some demo loans will show as overdue.
+3. Open the site and log in. Demo data dates are from the day the file was made; log in as `superadmin` and use **Demo data → Refresh all** to move them to today.
 
 ### Option 3 — Command line
 
@@ -83,22 +83,29 @@ FINCORE_ENV=development php -S 127.0.0.1:8080 -t public
 php tests/calculator_test.php      # calculation engine and NIC tests
 ```
 
-### Demo logins (demo data)
+### Demo companies and logins
 
-| User | Role |
-|---|---|
-| `superadmin` / password given to the installer | Platform super admin |
-| `demo.admin` | Company admin |
-| `demo.manager` | Branch manager |
-| `demo.officer` | Loan officer |
-| `demo.credit` | Credit / approval officer |
-| `demo.collector` | Collection officer (try **Field collection** on a phone) |
-| `demo.recovery` | Recovery officer (field app → pick a center → **Collect center**) |
-| `demo.cashier` | Cashier |
-| `demo.accountant` | Accountant |
-| `demo.auditor` | Auditor (read only) |
+The demo data has three companies, each with its own branches, staff, customers (valid NIC numbers and mobile numbers), loans with good, late, bad and settled payers, pending applications, recovery cases, expenses and sample SMS history:
 
-All demo company users have the password `Demo@1234`.
+| Company | What it shows | Logins |
+|---|---|---|
+| **Demo Micro Credit** (`DEMO`) | Mixed lender: 4 centers with groups plus personal, business and daily loans; Kurunegala and Kuliyapitiya | `demo.admin`, `demo.manager`, `demo.officer`, `demo.officer2`, `demo.credit`, `demo.collector`, `demo.recovery` (field app → pick a center → **Collect center**), `demo.cashier`, `demo.accountant`, `demo.auditor` (read only) |
+| **Ruhunu Women's Microfinance** (`RUHUNU`) | Pure center-based weekly group lending to women; Matara and Galle; Sinhala interface | `ruhunu.admin`, `ruhunu.manager`, `ruhunu.officer`, `ruhunu.officer2`, `ruhunu.recovery`, `ruhunu.cashier` |
+| **Lanka Business Credit** (`LANKA`) | Individual business, vehicle, gold and personal loans; Colombo, Gampaha and Jaffna; collection route | `lanka.admin`, `lanka.manager`, `lanka.officer`, `lanka.credit`, `lanka.collector`, `lanka.cashier`, `lanka.accountant` |
+
+All demo users have the password `Demo@1234`. The platform admin is `superadmin` with the password given to the installer.
+
+**Create, refresh or remove demo data** as super admin under **Platform → Demo data**, or from the command line:
+
+```bash
+php database/demo.php --list                    # companies, counts and logins
+php database/demo.php                           # create any demo company that is missing
+php database/demo.php --reset                   # rebuild all demo companies with dates relative to today
+php database/demo.php --reset --company=RUHUNU  # just one
+php database/demo.php --remove                  # delete the demo companies (real companies are never touched)
+```
+
+Each meeting's center payments are grouped into center collection batches, and today's instalments are left open so the cashier and field collection screens have work to show.
 
 ## Centers and group collection
 
@@ -136,7 +143,12 @@ The web server needs write access to the application folders for web updates, an
 
 ## SMS (Dialog eSMS)
 
-Enter the platform account under **Platform settings & SMS**, or set `ESMS_USERNAME`, `ESMS_PASSWORD` and `ESMS_MASK`. A company can use its own eSMS account under **SMS & notifications → Gateway settings**. FINCORE calls `/api/v1/login` only when it has no token or the token has expired, and logs in again automatically on error code 100.
+**Each company has its own eSMS account.** New companies use their own account by default:
+
+* The company admin enters the eSMS username, password and sender mask under **SMS & notifications → Gateway settings**, or
+* the super admin sets it for them under **Tenants → (company) → SMS account**, with a *Send test* button. The tenants list shows which account each company uses and how many messages it sent this month.
+
+The platform account (**Platform settings & SMS**, or `ESMS_USERNAME`, `ESMS_PASSWORD`, `ESMS_MASK`) can be shared with companies that choose *Use the platform account*. Switch off **Allow companies to send through this platform account** to make every company use its own account; companies without one then send nothing and their SMS log says why. Companies that existed before 1.2.0 keep using the platform account until you change them. Each company's login token is cached separately. FINCORE calls `/api/v1/login` only when it has no token or the token has expired, and logs in again automatically on error code 100.
 
 ## Security notes
 
@@ -152,10 +164,10 @@ Enter the platform account under **Platform settings & SMS**, or set `ESMS_USERN
 ```
 fincore/
   app/Core         framework pieces (DB, Auth, CSRF, Money, NIC, TOTP, Settings, ...)
-  app/Services     LoanCalculator, LoanService, AccountingService, SmsService, TenantService
+  app/Services     LoanCalculator, LoanService, AccountingService, SmsService, TenantService, CenterService, DemoService, ...
   app/Controllers  one controller per module
   app/Views        PHP templates (Bootstrap 5, served locally from public/assets/vendor)
-  database         schema.sql, install.php, demo_seed.php
+  database         schema.sql, install.php, migrate.php, demo.php (demo companies), migrations/, ready-made .sql files
   cron/daily.php   daily maintenance job
   lang/            en, si, ta
   public/          web root (index.php front controller, assets, PWA manifest and service worker)
