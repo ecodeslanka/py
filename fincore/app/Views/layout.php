@@ -15,6 +15,8 @@ $menu = $isSuper ? [
         ['admin/invoices', 'bi-receipt', 'Invoices & payments', true],
         ['admin/support', 'bi-life-preserver', 'Support requests', true],
         ['admin/announcements', 'bi-megaphone', 'Announcements', true],
+        ['admin/updates', 'bi-cloud-arrow-down', t('menu.updates'), true],
+        ['admin/email', 'bi-envelope-at', t('menu.email'), true],
         ['admin/health', 'bi-heart-pulse', 'System health', true],
         ['admin/audit', 'bi-shield-check', 'Platform audit', true],
         ['admin/settings', 'bi-gear', 'Platform settings & SMS', true],
@@ -24,6 +26,11 @@ $menu = $isSuper ? [
     [t('menu.crm'), 'crm', [
         ['customers', 'bi-people', t('menu.customers'), can('customers.view')],
         ['customers/new', 'bi-person-plus', t('menu.new_customer'), can('customers.create')],
+    ]],
+    [t('menu.centers_group'), 'centers', [
+        ['centers', 'bi-houses', t('menu.centers'), can('centers.view')],
+        ['centers/meetings', 'bi-calendar-day', t('menu.center_meetings'), can('centers.view')],
+        ['centers/collect', 'bi-collection', t('menu.center_collect'), can('centers.collect') && can('payments.create')],
     ]],
     [t('menu.lending'), 'lending', [
         ['products', 'bi-sliders', t('menu.products'), can('products.view')],
@@ -61,9 +68,11 @@ $menu = $isSuper ? [
         ['roles', 'bi-key', t('menu.roles'), can('users.manage')],
         ['settings', 'bi-gear', t('menu.settings'), can('settings.manage')],
         ['sms', 'bi-chat-dots', t('menu.sms'), can('sms.manage')],
+        ['settings/email', 'bi-envelope-at', t('menu.email'), can('settings.manage')],
         ['audit', 'bi-shield-check', t('menu.audit'), can('audit.view')],
         ['billing', 'bi-credit-card', t('menu.billing'), can('settings.manage')],
         ['support', 'bi-life-preserver', t('menu.support'), true],
+        ['whats-new', 'bi-stars', t('menu.whats_new'), true],
     ]],
 ];
 $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '&status=' . $_GET['status'] : '');
@@ -106,7 +115,7 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
           </div>
       <?php endforeach; ?>
     </nav>
-    <div class="fc-sidebar-foot">FINCORE v1.0 · <?= e(t('app.subtitle')) ?></div>
+    <div class="fc-sidebar-foot"><a class="text-reset text-decoration-none" href="<?= url('whats-new') ?>">FINCORE v<?= e(\App\Core\Migrator::currentVersion()) ?></a> · <?= e(t('app.subtitle')) ?></div>
   </aside>
   <div class="fc-main">
     <header class="fc-topbar">
@@ -148,6 +157,13 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
     <main class="fc-content">
       <?php if (Auth::inSupportMode()): ?><div class="alert alert-warning py-2"><i class="bi bi-eye"></i> Support mode (read-only) for <strong><?= e($u['tenant']['name'] ?? '') ?></strong>. All actions are audited.</div><?php endif; ?>
       <?php if (!$isSuper && Auth::tenantAccess() === 'readonly'): ?><div class="alert alert-danger py-2"><i class="bi bi-lock"></i> Your subscription has expired or payment is overdue. The system is in read-only mode. <a href="<?= url('billing') ?>">View subscription</a></div><?php endif; ?>
+      <?php if (!$isSuper && !Auth::inSupportMode() && $route !== 'whats-new'): $unseen = \App\Services\UpdateService::unseenFor($u['last_seen_version'] ?? null); if ($unseen): ?>
+        <div class="alert alert-primary py-2 d-flex align-items-center gap-2 flex-wrap"><i class="bi bi-stars"></i>
+          <span><strong>FINCORE <?= e($unseen[0]['version']) ?></strong> · <?= e($unseen[0]['title']) ?></span>
+          <a class="btn btn-sm btn-primary ms-auto" href="<?= url('whats-new') ?>"><?= e(t('menu.whats_new')) ?></a>
+          <form method="post" action="<?= url('whats-new') ?>" class="m-0"><?= csrf_field() ?><button class="btn btn-sm btn-light" title="Dismiss"><i class="bi bi-x-lg"></i></button></form>
+        </div>
+      <?php endif; endif; ?>
       <?php foreach (flashes() as $f): ?>
         <div class="alert alert-<?= e($f['type']) ?> alert-dismissible fade show py-2" role="alert"><?= e($f['msg']) ?><button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button></div>
       <?php endforeach; ?>

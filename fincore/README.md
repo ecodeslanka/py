@@ -11,21 +11,22 @@ Everyone uses **one central login**. Usernames are unique across the whole platf
 | **Dashboard** | Customer, loan, approval, disbursement, collection, arrears, income and expense figures; collection, disbursement and portfolio-quality charts; branch and officer performance |
 | **Customers (CRM)** | Sri Lankan NIC validation (old and new format, with date of birth and gender read from the number), duplicate checks, documents stored outside the web root, notes, guarantor history, SMS history |
 | **Loan products** | Product builder with flat, reducing-balance and bullet interest; daily, weekly, fortnightly and monthly repayments; fees (upfront, financed or separate); penalties; settlement rules; allocation order; approval levels. Each change creates a new product version |
+| **Centers & groups** | Center-based microfinance: centers (kendras) with a meeting day, time and officer; customer groups inside each center with group leaders; members registered straight into a center and group. **Center collection** loads a whole center with every member's installment pre-filled and posts all payments in one submit as a batch (safe against double submits), with printable meeting sheets and batch summaries |
 | **Applications** | Eligibility checks, guarantors and collateral, a live schedule preview, multi-level approvals with approval limits, maker-checker, and return or request-info actions |
 | **Loans** | Disbursement that can't be posted twice; versioned repayment schedules; repayments that can't be posted twice, allocated in the product's order; receipts in English, Sinhala and Tamil; early settlement with future interest waived; rescheduling; write-off; reversals that need a second person to approve (nothing is ever deleted) |
-| **Collections** | Due and collection sheet, mobile field-collection app that works offline (PWA) and syncs safely, routes, end-of-day cash reconciliation, offline sync queue |
+| **Collections** | Due and collection sheet, mobile field-collection app that works offline (PWA) and syncs safely (field and recovery officers can pick a center and collect the whole center at the meeting), routes, end-of-day cash reconciliation, offline sync queue |
 | **Recovery** | Arrears ageing bands and portfolio at risk, recovery cases, follow-ups, promises to pay (kept or broken detected automatically) |
 | **Accounting** | Double-entry ledger. Every loan event posts journals automatically. Also expenses, transfers, manual journals, month closing, cashbook/ledger, trial balance, P&L, balance sheet, bank reconciliation, and a check that the loan sub-ledger matches the ledger |
-| **Reports** | 13 operational reports. Each can be filtered by branch, officer and date, and exported to CSV (exports are permission-controlled and audited) |
+| **Reports** | 15 operational reports (including center portfolio and center collection batches). Each can be filtered by branch, officer and date, and exported to CSV (exports are permission-controlled and audited) |
 | **Administration** | Branches, users (per-user permission overrides, branch access), roles and permissions, company settings, audit log, subscription, support |
 | **SMS** | Dialog eSMS API v1.7 integration: login token cached for 12 hours, transaction IDs, campaign status checks, retries. Templates in English, Sinhala and Tamil; automatic messages; bulk sends |
-| **Platform (super admin)** | Companies, plans, invoices (marking one paid extends the subscription), announcements, support tickets, approved read-only support access, platform audit, system health |
+| **Platform (super admin)** | Companies, plans, invoices (marking one paid extends the subscription), announcements, support tickets, approved read-only support access, platform audit, system health, **system updates by ZIP upload** with release notes ("What's new") shown to every user, **email (SMTP)** configuration |
 
 Subscription states are enforced: **trial**, **active**, **payment_pending** (grace period), **expired** (read-only), **suspended** and **closed** (blocked).
 
 ## Requirements
 
-* PHP 8.1+ with `pdo_mysql`, `mbstring`, `fileinfo`, `curl`
+* PHP 8.1+ with `pdo_mysql`, `mbstring`, `fileinfo`, `curl`, `zip` (system updates), `openssl` (SMTP over TLS)
 * MySQL 8 or MariaDB 10.6+
 * Apache (`public/.htaccess` included) or Nginx
 
@@ -69,11 +70,46 @@ php tests/calculator_test.php      # calculation engine and NIC tests
 | `demo.officer` | Loan officer |
 | `demo.credit` | Credit / approval officer |
 | `demo.collector` | Collection officer (try **Field collection** on a phone) |
+| `demo.recovery` | Recovery officer (field app → pick a center → **Collect center**) |
 | `demo.cashier` | Cashier |
 | `demo.accountant` | Accountant |
 | `demo.auditor` | Auditor (read only) |
 
 All demo company users have the password `Demo@1234`.
+
+## Centers and group collection
+
+1. **Centers & groups → Centers → New center**: name, village, branch, field officer, meeting day and time. A first group (G1) is created automatically; add more groups on the center page.
+2. Put customers into a center: choose the center and group on the customer form, or use **Add member** on the center page (search by customer number, NIC or mobile).
+3. **Cashier**: Centers & groups → **Center collection** → pick the center (centers meeting today are highlighted). Every member's installment is pre-filled (arrears + this week's installment). Change any amount, untick absent members, and press **Post center collection**. Each member gets a normal receipt; all of them are grouped in one batch (CC-000001) with a printable summary for signatures.
+4. **Field / recovery officer (mobile app)**: Collections → Field collection → choose the center → **Collect center**. Enter the amounts at the meeting (works offline); they sync automatically and arrive as one center batch.
+5. **Center meetings** lists today's meetings with expected vs collected amounts and a printable meeting sheet for each center.
+
+## System updates (ZIP upload, super admin)
+
+**Platform → System updates** installs a new FINCORE version from a ZIP package:
+
+1. Upload the package. It is checked first: it must be newer than the installed version, may only contain application folders (`app/`, `public/`, `lang/`, `database/`, `cron/`, `config/`, `tools/`, `docs/`), never `storage/` or `config/config.local.php`, and no links or `../` paths.
+2. Review the file list and release notes, then **Install**. FINCORE backs up every file it will replace, switches to maintenance mode (users see a short "being updated" page), copies the files, runs the database migrations with the new code and records the new version.
+3. Every user sees a **What's new** banner with the release notes until they open or dismiss it. Company admins can also be emailed.
+4. **Roll back files** restores the backed-up files if needed (database changes are kept, so take a database backup before installing).
+
+Build a package from the source tree:
+
+```bash
+php tools/make_update.php --version=1.1.1 --title="Bug fixes" --notes="- Fixed X\n- Added Y" app/Controllers/LoanController.php lang/
+php tools/make_update.php --version=1.2.0 --title="New features" --notes-file=notes.txt --since=v1.1.0   # files changed since a git tag
+```
+
+Options come before file paths. Database changes go in `database/migrations/NNN_name.sql` or `.php` (each runs once). Command-line alternatives: `php database/update.php package.zip`, `php database/update.php --rollback=<id>` and `php database/migrate.php`.
+
+The web server needs write access to the application folders for web updates, and `upload_max_filesize` / `post_max_size` large enough for the package (`public/.htaccess` and `public/.user.ini` raise them to 64 MB).
+
+**Upgrading an existing 1.0.0 installation** (which has no updater yet): copy the new files over the old ones (keep `config/config.local.php` and `storage/`), then run `php database/migrate.php`. From 1.1.0 on, updates can be uploaded as ZIP files.
+
+## Email (SMTP)
+
+**Platform → Email (SMTP)**: host, port, security (STARTTLS 587 / SSL 465), username, password, sender address and name, plus a test send and a log of sent emails. Used for password-reset links, update notices and company notifications. Each company can set its own sender name and reply-to, or its own SMTP server, under **Administration → Email (SMTP)**. No external mail library is needed.
 
 ## SMS (Dialog eSMS)
 
@@ -104,6 +140,8 @@ fincore/
 ```
 
 ## Screenshots
+
+![Center collection](docs/screenshots/center-collection.png)
 
 ![Dashboard](docs/screenshots/dashboard.png)
 ![Loan account](docs/screenshots/loan.png)

@@ -481,6 +481,9 @@ final class LoanService
             $jid = $txn['journal_id'] ? AccountingService::reverse($tenantId, (int)$txn['journal_id'], $date, 'Receipt ' . $txn['txn_no'] . ' reversed') : null;
             DB::update('loan_transactions', ['journal_id' => $jid], ['id' => $revId]);
             DB::update('loan_transactions', ['is_reversed' => 1], ['id' => $txn['id']]);
+            if (!empty($txn['collection_batch_id'])) {
+                CenterService::recalc((int)$txn['collection_batch_id']);
+            }
             DB::update('reversal_requests', ['status' => 'approved', 'decided_by' => Auth::id(), 'decided_at' => date('Y-m-d H:i:s')], ['id' => $requestId]);
             if ($loan['status'] === 'settled') {
                 DB::update('loans', ['status' => 'active', 'settled_on' => null], ['id' => $loan['id']]);

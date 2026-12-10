@@ -136,10 +136,28 @@ $route = DB::insert('collection_routes', ['tenant_id' => $tid, 'branch_id' => $h
 foreach (array_slice($custIds, 0, 6) as $i => $c) {
     DB::insert('route_customers', ['route_id' => $route, 'customer_id' => $c, 'sequence' => $i + 1]);
 }
+// Centers & customer groups (center-based microfinance)
+$recovery = $mk('demo.recovery', 'Ruwan Bandara', 'recovery_officer', [$ho]);
+$hoCust = array_map('intval', array_column(DB::all('SELECT id FROM customers WHERE tenant_id = ? AND branch_id = ? ORDER BY id', [$tid, $ho]), 'id'));
+$centerDefs = [
+    ['CTR-0001', 'Wewagama Kantha Samithiya', 'Wewagama', (int)date('N'), '09:30:00', $collector],
+    ['CTR-0002', 'Pothuhera Diriya Kendraya', 'Pothuhera', ((int)date('N') % 7) + 1, '15:00:00', $recovery],
+];
+foreach ($centerDefs as $ci => [$code, $name, $village, $day, $time, $off]) {
+    $cid = DB::insert('centers', ['tenant_id' => $tid, 'branch_id' => $ho, 'code' => $code, 'name' => $name, 'village' => $village, 'address' => $village . ' community hall',
+        'meeting_day' => $day, 'meeting_time' => $time, 'officer_id' => $off, 'leader_name' => 'Center leader ' . ($ci + 1), 'leader_phone' => '07100000' . ($ci + 10)]);
+    $g1 = DB::insert('customer_groups', ['tenant_id' => $tid, 'center_id' => $cid, 'code' => 'G1', 'name' => 'Group 1']);
+    $g2 = DB::insert('customer_groups', ['tenant_id' => $tid, 'center_id' => $cid, 'code' => 'G2', 'name' => 'Group 2']);
+    foreach (array_slice($hoCust, $ci * 4, 4) as $k => $custId) {
+        DB::update('customers', ['center_id' => $cid, 'group_id' => $k < 2 ? $g1 : $g2], ['id' => $custId]);
+    }
+}
+DB::query("INSERT IGNORE INTO number_sequences (tenant_id, seq_key, next_value) VALUES (?, 'center', 3)", [$tid]);
+
 // A sample expense
 $exp = (int)DB::value("SELECT id FROM chart_of_accounts WHERE tenant_id = ? AND code = '5010'", [$tid]);
 $jid = AccountingService::post($tid, $ho, date('Y-m-d', strtotime('-10 days')), 'Office rent', 'expense', null, [[$exp, Money::toCents('45000'), 0, 'Rent'], [$bank, 0, Money::toCents('45000'), 'Rent']]);
 DB::insert('expenses', ['tenant_id' => $tid, 'branch_id' => $ho, 'expense_date' => date('Y-m-d', strtotime('-10 days')), 'account_id' => $exp, 'paid_from_account_id' => $bank, 'amount' => '45000.00', 'payee' => 'Landlord', 'description' => 'Office rent', 'journal_id' => $jid]);
 
 echo "  - demo company 'Demo Micro Credit' created. Logins (password Demo@1234):\n";
-echo "      demo.admin, demo.manager, demo.officer, demo.credit, demo.collector, demo.cashier, demo.accountant, demo.auditor\n";
+echo "      demo.admin, demo.manager, demo.officer, demo.credit, demo.collector, demo.recovery, demo.cashier, demo.accountant, demo.auditor\n";

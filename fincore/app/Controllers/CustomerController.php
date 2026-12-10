@@ -16,7 +16,7 @@ final class CustomerController extends Controller
 {
     private const FIELDS = ['title', 'full_name', 'initials', 'preferred_name', 'name_local', 'id_type', 'nic', 'dob', 'gender', 'mobile', 'mobile2', 'email', 'language',
         'perm_address', 'curr_address', 'district', 'ds_division', 'gn_division', 'occupation', 'employer', 'monthly_income', 'monthly_expenses',
-        'emergency_name', 'emergency_phone', 'emergency_relation', 'status', 'branch_id', 'officer_id', 'sms_opt_in'];
+        'emergency_name', 'emergency_phone', 'emergency_relation', 'status', 'branch_id', 'officer_id', 'center_id', 'group_id', 'sms_opt_in'];
 
     public const DISTRICTS = ['Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha', 'Hambantota', 'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar', 'Matale', 'Matara', 'Monaragala', 'Mullaitivu', 'Nuwara Eliya', 'Polonnaruwa', 'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya'];
 
@@ -73,7 +73,7 @@ final class CustomerController extends Controller
         if (is_post()) {
             $this->save(null);
         }
-        $this->render('customers/form', ['title' => t('menu.new_customer'), 'c' => ['branch_id' => Auth::user()['primary_branch_id'], 'officer_id' => Auth::id(), 'language' => 'en', 'id_type' => 'nic', 'status' => 'active', 'sms_opt_in' => 1] + array_fill_keys(self::FIELDS, ''), 'branches' => $this->branchOptions(), 'officers' => $this->officers()]);
+        $this->render('customers/form', ['title' => t('menu.new_customer'), 'c' => ['branch_id' => Auth::user()['primary_branch_id'], 'officer_id' => Auth::id(), 'language' => 'en', 'id_type' => 'nic', 'status' => 'active', 'sms_opt_in' => 1, 'center_id' => get_int('center_id') ?: null] + array_fill_keys(self::FIELDS, ''), 'branches' => $this->branchOptions(), 'officers' => $this->officers()] + $this->centerData());
     }
 
     public function edit(): void
@@ -83,7 +83,17 @@ final class CustomerController extends Controller
         if (is_post()) {
             $this->save($c);
         }
-        $this->render('customers/form', ['title' => 'Edit customer', 'c' => $c, 'branches' => $this->branchOptions(), 'officers' => $this->officers()]);
+        $this->render('customers/form', ['title' => 'Edit customer', 'c' => $c, 'branches' => $this->branchOptions(), 'officers' => $this->officers()] + $this->centerData());
+    }
+
+    /** Centers and their groups the user can assign customers to. */
+    private function centerData(): array
+    {
+        [$w, $p] = Auth::branchScope('ce.branch_id');
+        $centers = DB::all("SELECT ce.id, ce.code, ce.name, ce.branch_id FROM centers ce WHERE ce.tenant_id = ? AND ce.status = 'active' AND $w ORDER BY ce.name", array_merge([$this->tid()], $p));
+        $ids = array_column($centers, 'id');
+        $groups = $ids ? DB::all("SELECT id, center_id, code, name FROM customer_groups WHERE status = 'active' AND center_id IN (" . implode(',', array_map('intval', $ids)) . ') ORDER BY code') : [];
+        return ['centers' => $centers, 'groups' => $groups];
     }
 
     private function save(?array $existing): void
@@ -114,6 +124,19 @@ final class CustomerController extends Controller
         }
         if ($d['officer_id'] && !DB::value('SELECT id FROM users WHERE id = ? AND tenant_id = ?', [$d['officer_id'], $tid])) {
             $d['officer_id'] = null;
+        }
+        $d['center_id'] = $d['center_id'] ? (int)$d['center_id'] : null;
+        $d['group_id'] = $d['group_id'] ? (int)$d['group_id'] : null;
+        if ($d['center_id']) {
+            $ctr = DB::row("SELECT id, branch_id FROM centers WHERE id = ? AND tenant_id = ? AND status = 'active'", [$d['center_id'], $tid]);
+            if (!$ctr || !Auth::canAccessBranch($ctr['branch_id'])) {
+                $errors[] = 'Select a valid center.';
+            } elseif ((int)$ctr['branch_id'] !== (int)$d['branch_id']) {
+                $errors[] = 'The center belongs to a different branch than the customer.';
+            }
+        }
+        if ($d['group_id'] && (!$d['center_id'] || !DB::value('SELECT id FROM customer_groups WHERE id = ? AND center_id = ? AND tenant_id = ?', [$d['group_id'], $d['center_id'], $tid]))) {
+            $d['group_id'] = null;
         }
         foreach (['monthly_income', 'monthly_expenses'] as $m) {
             if ($d[$m] !== null && !is_numeric(str_replace(',', '', $d[$m]))) {
@@ -219,6 +242,8 @@ final class CustomerController extends Controller
         $c = $this->findOr404('customers', get_int('id'));
         $c['branch_name'] = DB::value('SELECT name FROM branches WHERE id = ?', [$c['branch_id']]);
         $c['officer_name'] = DB::value('SELECT full_name FROM users WHERE id = ?', [$c['officer_id']]);
+        $c['center'] = $c['center_id'] ? DB::row('SELECT id, code, name FROM centers WHERE id = ?', [$c['center_id']]) : null;
+        $c['group_name'] = $c['group_id'] ? DB::value('SELECT name FROM customer_groups WHERE id = ?', [$c['group_id']]) : null;
         $loans = DB::all('SELECT l.*, p.name product FROM loans l JOIN loan_product_versions v ON v.id = l.product_version_id JOIN loan_products p ON p.id = v.product_id WHERE l.tenant_id = ? AND l.customer_id = ? ORDER BY l.id DESC', [$tid, $c['id']]);
         foreach ($loans as &$l) {
             $l['pos'] = LoanService::position((int)$l['id']);

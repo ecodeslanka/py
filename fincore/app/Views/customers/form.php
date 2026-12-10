@@ -63,6 +63,8 @@ $isNew = empty($c['id']);
    <fieldset><legend>Assignment</legend>
     <label class="form-label req">Branch</label><select class="form-select mb-2" name="branch_id" required><?= options($branches, old('branch_id', $c['branch_id'])) ?></select>
     <label class="form-label">Responsible officer</label><select class="form-select mb-2" name="officer_id"><?= options($officers, old('officer_id', $c['officer_id']), true) ?></select>
+    <label class="form-label">Center</label><select class="form-select mb-2" name="center_id" id="centerSel"><option value="">-- No center --</option><?php foreach ($centers as $ce): ?><option value="<?= (int)$ce['id'] ?>" data-branch="<?= (int)$ce['branch_id'] ?>" <?= (int)old('center_id', $c['center_id']) === (int)$ce['id'] ? 'selected' : '' ?>><?= e($ce['code'] . ' · ' . $ce['name']) ?></option><?php endforeach; ?></select>
+    <label class="form-label">Group</label><select class="form-select mb-2" name="group_id" id="groupSel" data-selected="<?= (int)old('group_id', $c['group_id']) ?>"></select>
     <label class="form-label">Status</label><select class="form-select" name="status"><?= options(['active' => 'Active', 'inactive' => 'Inactive', 'blacklisted' => 'Blacklisted'], old('status', $c['status'])) ?></select>
    </fieldset>
   </div></div>
@@ -98,3 +100,18 @@ push_script('<script>
 })();
 </script>');
 ?>
+<?php push_script('<script>window.FC_GROUPS = ' . json_encode($groups, JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>' . <<<'JS'
+<script>
+(() => {
+  const cs = document.getElementById('centerSel'), gs = document.getElementById('groupSel'), bs = document.querySelector('select[name=branch_id]');
+  if (!cs) return;
+  function fill() {
+    const sel = gs.value || gs.dataset.selected; gs.innerHTML = '<option value="">-- No group --</option>';
+    (window.FC_GROUPS || []).filter(g => String(g.center_id) === cs.value).forEach(g => { const o = new Option(g.code + ' · ' + g.name, g.id); if (String(g.id) === String(sel)) o.selected = true; gs.add(o); });
+    gs.dataset.selected = '';
+  }
+  cs.addEventListener('change', () => { const o = cs.selectedOptions[0]; if (o && o.dataset.branch && bs) bs.value = o.dataset.branch; fill(); });
+  fill();
+})();
+</script>
+JS); ?>

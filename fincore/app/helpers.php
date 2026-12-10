@@ -165,6 +165,7 @@ function status_badge(string $status): string
         'reversed' => 'dark', 'posted' => 'success', 'kept' => 'success', 'high' => 'danger', 'medium' => 'warning', 'escalated' => 'danger',
         'dispute' => 'warning', 'hardship' => 'info', 'duplicate' => 'secondary', 'resolved' => 'info', 'skipped' => 'secondary', 'unpaid' => 'warning', 'void' => 'secondary',
         'requested' => 'info', 'answered' => 'info', 'promise' => 'info', 'refused' => 'danger', 'trial_expired' => 'danger',
+        'applied' => 'success', 'uploaded' => 'info', 'rolled_back' => 'warning', 'note' => 'primary', 'disabled' => 'secondary',
     ];
     $c = $map[$status] ?? 'light';
     $label = ucwords(str_replace('_', ' ', $status));

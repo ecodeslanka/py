@@ -32,6 +32,8 @@ final class Settings
         'sms_due_reminder'     => '1',
         'sms_overdue_notice'   => '1',
         'receipt_footer'       => 'Thank you for your payment.',
+        'email_enabled'        => '1',
+        'email_own_smtp'       => '0',
     ];
 
     public static function get(int $tenantId, string $key, ?string $default = null): ?string

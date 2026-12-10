@@ -13,6 +13,13 @@ return [
     'logout' => 'Sign out',
     'my_account' => 'My account',
     // menu
+    'menu.centers_group' => 'Centers & groups',
+    'menu.centers' => 'Centers',
+    'menu.center_meetings' => 'Center meetings',
+    'menu.center_collect' => 'Center collection',
+    'menu.whats_new' => "What's new",
+    'menu.updates' => 'System updates',
+    'menu.email' => 'Email (SMTP)',
     'menu.dashboard' => 'Dashboard',
     'menu.crm' => 'Customers',
     'menu.customers' => 'Customer list',

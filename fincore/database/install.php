@@ -16,7 +16,9 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/../app/bootstrap.php';
 
 use App\Core\DB;
+use App\Core\Migrator;
 use App\Core\Permissions;
+use App\Core\Settings;
 use App\Services\TenantService;
 
 $opts = getopt('', ['demo', 'super-user::', 'super-pass::']);
@@ -32,6 +34,12 @@ echo "  - schema ready\n";
 
 Permissions::sync();
 echo "  - permissions synced (" . count(Permissions::ALL) . ")\n";
+
+foreach (Migrator::run() as $m) {
+    echo "  - migration $m\n";
+}
+Settings::setPlatform('app_version', Migrator::codeVersion());
+echo "  - version " . Migrator::codeVersion() . "\n";
 
 if (!DB::value('SELECT COUNT(*) FROM subscription_plans')) {
     DB::insert('subscription_plans', ['name' => 'Starter', 'billing_cycle' => 'monthly', 'cycle_months' => 1, 'price' => '7500.00', 'max_users' => 5, 'max_branches' => 1, 'max_storage_mb' => 1024, 'trial_days' => 14, 'features' => 'Core lending, SMS']);

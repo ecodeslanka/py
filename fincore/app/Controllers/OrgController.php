@@ -257,7 +257,7 @@ final class OrgController extends Controller
                 'phone' => mb_substr((string)post('phone'), 0, 30) ?: null, 'email' => filter_var(post('email'), FILTER_VALIDATE_EMAIL) ?: null,
                 'default_language' => in_array(post('default_language'), ['en', 'si', 'ta'], true) ? post('default_language') : 'en'];
             DB::update('tenants', $company, ['id' => $tid]);
-            $safe = fn(array $a) => array_diff_key($a, array_flip(['sms_password', 'sms_token', 'sms_token_exp']));
+            $safe = fn(array $a) => array_diff_key($a, array_flip(['sms_password', 'sms_token', 'sms_token_exp', 'smtp_password']));
             $before = $safe(Settings::all($tid));
             foreach ($keys as $k) {
                 $v = trim((string)post($k, ''));
@@ -283,6 +283,36 @@ final class OrgController extends Controller
             redirect('settings');
         }
         $this->render('org/settings', ['title' => t('menu.settings'), 't' => DB::row('SELECT * FROM tenants WHERE id = ?', [$tid]), 's' => Settings::all($tid) + Settings::DEFAULTS]);
+    }
+
+    // ------------------------------------------------------------------ email
+    public function email(): void
+    {
+        Auth::require('settings.manage');
+        $tid = $this->tid();
+        if (is_post()) {
+            if (post('do') === 'test') {
+                [$ok, $err] = \App\Services\MailService::send($tid, (string)post('test_email'), 'FINCORE email test', "This is a test email from FINCORE for your company.\n\nIf you received it, email notifications are working.", 'test');
+                flash($ok ? 'success' : 'danger', $ok ? 'Test email sent.' : 'Test failed: ' . $err);
+                redirect('settings/email');
+            }
+            Settings::set($tid, 'email_enabled', post('email_enabled') ? '1' : '0');
+            Settings::set($tid, 'email_from_name', mb_substr(trim(str_replace(["\r", "\n"], ' ', (string)post('email_from_name'))), 0, 100));
+            Settings::set($tid, 'email_reply_to', filter_var(trim((string)post('email_reply_to')), FILTER_VALIDATE_EMAIL) ?: '');
+            Settings::set($tid, 'email_own_smtp', post('email_own_smtp') ? '1' : '0');
+            if (post('email_own_smtp')) {
+                AdminController::saveSmtp(fn($k, $v) => Settings::set($tid, $k, $v));
+            }
+            Audit::log('email_settings', 'tenant', $tid, null, ['enabled' => post('email_enabled') ? 1 : 0, 'own_smtp' => post('email_own_smtp') ? 1 : 0, 'host' => post('smtp_host')]);
+            flash('success', 'Email settings saved.');
+            redirect('settings/email');
+        }
+        $s = Settings::all($tid);
+        foreach (\App\Services\MailService::KEYS as $k) {
+            $s[$k] = (string)($s[$k] ?? '');
+        }
+        $logs = DB::all('SELECT * FROM email_logs WHERE tenant_id = ? ORDER BY id DESC LIMIT 30', [$tid]);
+        $this->render('org/email', ['title' => t('menu.email'), 's' => $s, 'platformReady' => \App\Services\MailService::enabled(), 'logs' => $logs]);
     }
 
     // ------------------------------------------------------------------ audit

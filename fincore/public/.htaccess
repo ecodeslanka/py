@@ -10,3 +10,12 @@ DirectoryIndex index.php
   Require all granted
 </Files>
 AddType application/manifest+json .webmanifest
+# Allow system-update ZIP uploads (Admin -> System updates)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 64M
+  php_value post_max_size 70M
+</IfModule>
+<IfModule mod_php8.c>
+  php_value upload_max_filesize 64M
+  php_value post_max_size 70M
+</IfModule>

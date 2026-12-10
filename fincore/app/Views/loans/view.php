@@ -4,7 +4,7 @@ $tab = get('tab', 'schedule');
 $cur = null; foreach ($versions as $v) if ((int)$v['id'] === (int)$vid) $cur = $v;
 ?>
 <div class="fc-page-head">
- <div><h1>Loan <?= e($l['loan_no']) ?></h1><span class="fc-sub"><a href="<?= url('customers/view', ['id' => $l['customer_id']]) ?>"><?= e($l['full_name']) ?></a> · <?= e($l['customer_no']) ?> · <?= e($l['product_name']) ?> v<?= (int)$l['version_no'] ?> · <?= e($l['branch_name']) ?> · App <a href="<?= url('applications/view', ['id' => $l['application_id']]) ?>"><?= e($l['application_no']) ?></a></span></div>
+ <div><h1>Loan <?= e($l['loan_no']) ?></h1><span class="fc-sub"><a href="<?= url('customers/view', ['id' => $l['customer_id']]) ?>"><?= e($l['full_name']) ?></a> · <?= e($l['customer_no']) ?> · <?= e($l['product_name']) ?> v<?= (int)$l['version_no'] ?> · <?= e($l['branch_name']) ?><?php if ($l['center_id']): ?> · Center <a href="<?= url('centers/view', ['id' => $l['center_id']]) ?>"><?= e($l['center_name']) ?></a><?= $l['group_name'] ? ' / ' . e($l['group_name']) : '' ?><?php endif; ?> · App <a href="<?= url('applications/view', ['id' => $l['application_id']]) ?>"><?= e($l['application_no']) ?></a></span></div>
  <?= status_badge($l['status']) ?><?php if ($pos['days_overdue'] > 0 && $l['status'] === 'active'): ?><span class="badge text-bg-danger"><?= (int)$pos['days_overdue'] ?> days overdue</span><?php endif; ?>
  <div class="fc-actions">
   <?php if (in_array($l['status'], ['active', 'written_off'], true) && can('payments.create')): ?><a class="btn btn-sm btn-success" href="<?= url('loans/pay', ['id' => $l['id']]) ?>"><i class="bi bi-wallet2"></i> Receive payment</a><?php endif; ?>

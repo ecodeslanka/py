@@ -47,6 +47,7 @@ $arrears = array_sum(array_map(fn($l) => $l['status'] === 'active' ? $l['pos']['
       <dt>Monthly income / expenses</dt><dd><?= money($c['monthly_income']) ?> / <?= money($c['monthly_expenses']) ?></dd>
       <dt>Emergency contact</dt><dd><?= e($c['emergency_name']) ?> <?= e($c['emergency_phone']) ?> <?= $c['emergency_relation'] ? '(' . e($c['emergency_relation']) . ')' : '' ?></dd>
       <dt>Branch / officer</dt><dd><?= e($c['branch_name']) ?> · <?= e($c['officer_name']) ?></dd>
+      <dt>Center / group</dt><dd><?php if ($c['center']): ?><a href="<?= url('centers/view', ['id' => $c['center']['id']]) ?>"><?= e($c['center']['code'] . ' · ' . $c['center']['name']) ?></a><?= $c['group_name'] ? ' · ' . e($c['group_name']) : '' ?><?php else: ?>—<?php endif; ?></dd>
       <dt>Registered</dt><dd><?= e($c['created_at']) ?></dd>
     </dl></div>
   </div>

@@ -8,7 +8,9 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Core\Money;
 use App\Core\Settings;
+use App\Services\MailService;
 use App\Services\SmsService;
+use App\Services\UpdateService;
 use App\Services\TenantService;
 
 /**
@@ -333,6 +335,10 @@ final class AdminController extends Controller
             ['Free disk', is_dir($storage) ? round(disk_free_space($storage) / 1073741824, 1) . ' GB' : '-', is_dir($storage) && disk_free_space($storage) > 1073741824],
             ['HTTPS enforced', config('force_https') ? 'yes' : 'no (set FINCORE_FORCE_HTTPS=1 in production)', (bool)config('force_https')],
             ['Environment', (string)config('env'), config('env') === 'production'],
+            ['App version', \App\Core\Migrator::currentVersion() . (\App\Core\Migrator::pending() ? ' · ' . count(\App\Core\Migrator::pending()) . ' pending migration(s)' : ''), !\App\Core\Migrator::pending()],
+            ['ZIP (system updates)', class_exists(\ZipArchive::class) ? 'loaded' : 'missing', class_exists(\ZipArchive::class)],
+            ['App files writable (updates)', is_writable(FC_ROOT . '/app') && is_writable(FC_ROOT . '/public') ? 'yes' : 'no - updates must be copied manually', is_writable(FC_ROOT . '/app') && is_writable(FC_ROOT . '/public')],
+            ['Email (SMTP)', \App\Services\MailService::enabled() ? 'configured' : 'not configured', \App\Services\MailService::enabled()],
             ['Daily job last run', (string)(Settings::platform('cron_last_run') ?: 'never'), Settings::platform('cron_last_run') && strtotime((string)Settings::platform('cron_last_run')) > time() - 26 * 3600],
         ];
         $stats = [
@@ -346,5 +352,163 @@ final class AdminController extends Controller
         $log = $storage . '/logs/php-error.log';
         $tail = is_file($log) ? array_slice(file($log, FILE_IGNORE_NEW_LINES) ?: [], -30) : [];
         $this->render('admin/health', ['title' => 'System health', 'checks' => $checks, 'stats' => $stats, 'tail' => $tail]);
+    }
+
+    // ------------------------------------------------------------------ system updates
+    public function updates(): void
+    {
+        if (is_post()) {
+            $do = (string)post('do');
+            try {
+                if ($do === 'upload') {
+                    $id = UpdateService::upload($_FILES['package'] ?? []);
+                    flash('success', 'Package checked and uploaded. Review it and click "Install".');
+                    redirect('admin/updates', ['id' => $id]);
+                } elseif ($do === 'apply') {
+                    $id = (int)post('id');
+                    if (post('confirm') !== '1') {
+                        throw new \RuntimeException('Tick the confirmation box to install the update.');
+                    }
+                    UpdateService::applyFiles($id);
+                    // Next request runs the migrations with the freshly installed code.
+                    $_SESSION['update_finish'] = ['id' => $id, 'token' => bin2hex(random_bytes(16)), 'notify' => post('notify') ? 1 : 0];
+                    redirect('admin/update_finish', ['token' => $_SESSION['update_finish']['token']]);
+                } elseif ($do === 'finish') {
+                    // Recovery: files are installed but the database step did not run (e.g. the browser was closed).
+                    $ran = UpdateService::finish((int)post('id'));
+                    flash('success', 'Update completed.' . ($ran ? ' Migrations: ' . implode(', ', $ran) : ''));
+                } elseif ($do === 'rollback') {
+                    UpdateService::rollback((int)post('id'));
+                    flash('success', 'Files restored from the backup. Database changes made by the update were kept.');
+                } elseif ($do === 'delete') {
+                    $u = DB::row("SELECT * FROM system_updates WHERE id = ? AND status IN ('uploaded','failed','rolled_back')", [(int)post('id')]);
+                    if ($u) {
+                        @unlink(UpdateService::dir() . '/package-' . $u['id'] . '.zip');
+                        DB::query('DELETE FROM system_updates WHERE id = ?', [$u['id']]);
+                        Audit::log('update_deleted', 'system_update', $u['id'], null, ['version' => $u['version']]);
+                        flash('success', 'Uploaded package removed.');
+                    }
+                } elseif ($do === 'note') {
+                    $id = (int)post('id');
+                    $ver = trim((string)post('version'));
+                    $title = mb_substr(trim((string)post('title')), 0, 200);
+                    if (!UpdateService::isValidVersion($ver) || $title === '') {
+                        throw new \RuntimeException('Version (e.g. 1.1.1) and title are required.');
+                    }
+                    $data = ['version' => $ver, 'title' => $title, 'notes' => mb_substr((string)post('notes'), 0, 20000)];
+                    if ($id) {
+                        DB::update('system_updates', $data, ['id' => $id]);
+                    } else {
+                        $id = DB::insert('system_updates', $data + ['status' => 'release_note', 'applied_at' => date('Y-m-d H:i:s'), 'applied_by' => Auth::id(), 'from_version' => \App\Core\Migrator::currentVersion()]);
+                    }
+                    Audit::log('release_note_saved', 'system_update', $id, null, ['version' => $ver]);
+                    if (post('notify')) {
+                        $n = UpdateService::notifyAdmins(DB::row('SELECT * FROM system_updates WHERE id = ?', [$id]));
+                        flash('info', "Release note emailed to $n admin(s).");
+                    }
+                    flash('success', 'Release note saved. Users will see it under "What\'s new".');
+                }
+            } catch (\RuntimeException $e) {
+                flash('danger', $e->getMessage());
+            }
+            redirect('admin/updates');
+        }
+        $rows = DB::all('SELECT s.*, u.username applied_by_name FROM system_updates s LEFT JOIN users u ON u.id = COALESCE(s.applied_by, s.uploaded_by) ORDER BY s.id DESC');
+        $sel = get_int('id') ? DB::row('SELECT * FROM system_updates WHERE id = ?', [get_int('id')]) : null;
+        $preview = null;
+        if ($sel && in_array($sel['status'], ['uploaded', 'failed'], true) && !$sel['backup_path']) {
+            try {
+                [$m, $files, $deletes] = UpdateService::inspect(UpdateService::dir() . '/package-' . $sel['id'] . '.zip');
+                $preview = ['files' => array_keys($files), 'deletes' => $deletes, 'unwritable' => UpdateService::unwritable(array_merge(array_keys($files), $deletes)),
+                    'migrations' => array_values(array_filter(array_keys($files), fn($f) => str_starts_with($f, 'database/migrations/')))];
+            } catch (\RuntimeException $e) {
+                $preview = ['error' => $e->getMessage()];
+            }
+        }
+        $limits = ['upload_max_filesize' => ini_get('upload_max_filesize'), 'post_max_size' => ini_get('post_max_size'), 'zip' => class_exists(\ZipArchive::class)];
+        $this->render('admin/updates', ['title' => 'System updates', 'rows' => $rows, 'sel' => $sel, 'preview' => $preview, 'current' => \App\Core\Migrator::currentVersion(),
+            'pending' => \App\Core\Migrator::pending(), 'limits' => $limits, 'maintenance' => UpdateService::inMaintenance()]);
+    }
+
+    /** Second step of an install: runs in a fresh request so the new code performs the migrations. */
+    public function updateFinish(): void
+    {
+        $f = $_SESSION['update_finish'] ?? null;
+        if (!$f || !hash_equals((string)$f['token'], (string)get('token'))) {
+            flash('danger', 'This update step has expired. Check the update list.');
+            redirect('admin/updates');
+        }
+        unset($_SESSION['update_finish']);
+        try {
+            $ran = UpdateService::finish((int)$f['id']);
+            $u = DB::row('SELECT * FROM system_updates WHERE id = ?', [$f['id']]);
+            flash('success', "FINCORE updated to {$u['version']}." . ($ran ? ' Database migrations: ' . implode(', ', $ran) . '.' : ''));
+            if ($f['notify']) {
+                $n = UpdateService::notifyAdmins($u);
+                flash('info', "Update notice emailed to $n admin(s).");
+            }
+        } catch (\RuntimeException $e) {
+            flash('danger', $e->getMessage());
+        }
+        redirect('admin/updates');
+    }
+
+    /** Run pending migrations (e.g. after files were copied by hand). */
+    public function migrate(): void
+    {
+        $this->requirePost();
+        try {
+            \App\Core\Permissions::sync();
+            $ran = \App\Core\Migrator::run();
+            Settings::setPlatform('app_version', \App\Core\Migrator::codeVersion());
+            Audit::log('migrations_run', 'platform', null, null, ['ran' => $ran]);
+            flash('success', $ran ? 'Applied: ' . implode(', ', $ran) : 'Nothing to migrate.');
+        } catch (\Throwable $e) {
+            flash('danger', 'Migration failed: ' . $e->getMessage());
+        }
+        redirect('admin/updates');
+    }
+
+    // ------------------------------------------------------------------ email (SMTP)
+    public function email(): void
+    {
+        if (is_post()) {
+            if (post('do') === 'test') {
+                [$ok, $err] = MailService::send(null, (string)post('test_email'), 'FINCORE email test', "This is a test email from FINCORE.\n\nIf you received it, outgoing email (SMTP) is working.", 'test');
+                flash($ok ? 'success' : 'danger', $ok ? 'Test email sent.' : 'Test failed: ' . $err);
+                redirect('admin/email');
+            }
+            $before = [];
+            foreach (MailService::KEYS as $k) {
+                $before[$k] = Settings::platform($k);
+            }
+            self::saveSmtp(fn($k, $v) => Settings::setPlatform($k, $v));
+            Audit::log('email_settings', 'platform', null, array_diff_key($before, ['smtp_password' => 1]), ['host' => post('smtp_host'), 'enabled' => post('smtp_enabled') ? 1 : 0]);
+            flash('success', 'Email settings saved.');
+            redirect('admin/email');
+        }
+        $s = [];
+        foreach (MailService::KEYS as $k) {
+            $s[$k] = (string)Settings::platform($k, '');
+        }
+        $logs = DB::all('SELECT e.*, t.name tenant_name FROM email_logs e LEFT JOIN tenants t ON t.id = e.tenant_id ORDER BY e.id DESC LIMIT 50');
+        $this->render('admin/email', ['title' => 'Email (SMTP)', 's' => $s, 'logs' => $logs]);
+    }
+
+    /** Validate and store SMTP fields from POST through the given setter (platform or tenant). */
+    public static function saveSmtp(callable $set): void
+    {
+        $set('smtp_enabled', post('smtp_enabled') ? '1' : '0');
+        $set('smtp_host', mb_substr(preg_replace('/[^a-zA-Z0-9.\-]/', '', (string)post('smtp_host')), 0, 150));
+        $port = (int)post('smtp_port');
+        $set('smtp_port', (string)($port > 0 && $port < 65536 ? $port : 587));
+        $set('smtp_encryption', in_array(post('smtp_encryption'), ['tls', 'ssl', 'none'], true) ? (string)post('smtp_encryption') : 'tls');
+        $set('smtp_username', mb_substr(trim((string)post('smtp_username')), 0, 150));
+        if ((string)post('smtp_password') !== '') {
+            $set('smtp_password', (string)post('smtp_password'));
+        }
+        $set('smtp_from_email', filter_var(trim((string)post('smtp_from_email')), FILTER_VALIDATE_EMAIL) ?: '');
+        $set('smtp_from_name', mb_substr(trim(str_replace(["\r", "\n"], ' ', (string)post('smtp_from_name'))), 0, 100));
+        $set('smtp_reply_to', filter_var(trim((string)post('smtp_reply_to')), FILTER_VALIDATE_EMAIL) ?: '');
     }
 }

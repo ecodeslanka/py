@@ -53,6 +53,12 @@ $routes = [
     'admin/audit' => ['AdminController', 'audit'],
     'admin/settings' => ['AdminController', 'settings'],
     'admin/health' => ['AdminController', 'health'],
+    'admin/updates' => ['AdminController', 'updates'],
+    'admin/update_finish' => ['AdminController', 'updateFinish'],
+    'admin/migrate' => ['AdminController', 'migrate'],
+    'admin/email' => ['AdminController', 'email'],
+    'whats-new' => ['AuthController', 'whatsNew'],
+    'settings/email' => ['OrgController', 'email'],
     // customers
     'customers' => ['CustomerController', 'index'],
     'customers/new' => ['CustomerController', 'create'],
@@ -105,6 +111,17 @@ $routes = [
     'collections/sync_log' => ['CollectionController', 'syncLog'],
     'api/field_data' => ['CollectionController', 'apiFieldData'],
     'api/sync' => ['CollectionController', 'apiSync'],
+    // centers & groups
+    'centers' => ['CenterController', 'index'],
+    'centers/edit' => ['CenterController', 'edit'],
+    'centers/view' => ['CenterController', 'show'],
+    'centers/group' => ['CenterController', 'group'],
+    'centers/member' => ['CenterController', 'member'],
+    'centers/meetings' => ['CenterController', 'meetings'],
+    'centers/collect' => ['CenterController', 'collect'],
+    'centers/batch' => ['CenterController', 'batch'],
+    'centers/sheet' => ['CenterController', 'sheet'],
+    'api/center_groups' => ['CenterController', 'apiGroups'],
     // recovery
     'recovery' => ['RecoveryController', 'index'],
     'recovery/case' => ['RecoveryController', 'caseView'],
@@ -160,6 +177,17 @@ if ($route === '') {
 $u = Auth::user();
 Lang::set($_SESSION['lang'] ?? ($u['language'] ?? 'en'));
 
+// Maintenance mode while a system update is being installed: only platform admins get through.
+if (\App\Services\UpdateService::inMaintenance() && !Auth::isSuper() && !in_array($route, ['login', 'login/totp', 'logout'], true)) {
+    http_response_code(503);
+    header('Retry-After: 120');
+    if (str_starts_with($route, 'api/')) {
+        json_response(['ok' => false, 'error' => 'FINCORE is being updated. Please try again in a few minutes.'], 503);
+    }
+    View::render('errors/maintenance', [], 'auth_layout');
+    exit;
+}
+
 $public = ['login', 'login/totp', 'password/forgot', 'password/reset', 'lang'];
 if (!isset($routes[$route])) {
     http_response_code(404);
@@ -189,7 +217,7 @@ if (Auth::check()) {
         View::render('errors/403', ['perm' => 'platform admin']);
         exit;
     }
-    $shared = ['logout', 'account', 'account/password', 'account/totp', 'lang'];
+    $shared = ['logout', 'account', 'account/password', 'account/totp', 'lang', 'whats-new'];
     if (Auth::isSuper() && !$isAdminRoute && !in_array($route, $shared, true)) {
         redirect('admin');
     }

@@ -67,9 +67,10 @@ final class LoanController extends Controller
         $l = $this->findOr404('loans', $id);
         $extra = DB::row('SELECT c.full_name, c.customer_no, c.nic, c.mobile, c.perm_address, c.curr_address, c.language, b.name branch_name, b.address branch_address, b.phone branch_phone,
                 p.name product_name, p.code product_code, v.version_no, v.allow_partial, v.allow_advance, v.early_settlement_pct, v.allow_reschedule, v.penalty_type, v.penalty_rate, v.grace_days, v.allocation_order,
-                u.full_name officer_name, a.application_no
+                u.full_name officer_name, a.application_no, c.center_id, ce.name center_name, g.name group_name
             FROM loans l JOIN customers c ON c.id = l.customer_id JOIN branches b ON b.id = l.branch_id JOIN loan_product_versions v ON v.id = l.product_version_id
-            JOIN loan_products p ON p.id = v.product_id LEFT JOIN users u ON u.id = l.officer_id JOIN loan_applications a ON a.id = l.application_id WHERE l.id = ?', [$id]);
+            JOIN loan_products p ON p.id = v.product_id LEFT JOIN users u ON u.id = l.officer_id JOIN loan_applications a ON a.id = l.application_id
+            LEFT JOIN centers ce ON ce.id = c.center_id LEFT JOIN customer_groups g ON g.id = c.group_id WHERE l.id = ?', [$id]);
         return $l + $extra;
     }
 

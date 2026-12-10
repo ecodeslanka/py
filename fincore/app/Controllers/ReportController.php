@@ -27,6 +27,8 @@ final class ReportController extends Controller
         'recovery'      => ['Recovery activity', 'Recovery', 'Follow-ups, promises to pay and their outcome', ['branch', 'date']],
         'reversals'     => ['Reversals & write-offs', 'Control', 'Reversed receipts and written-off loans', ['branch', 'date']],
         'income'        => ['Income', 'Finance', 'Interest, fee, penalty and other income by month', ['branch', 'date']],
+        'centers'       => ['Center portfolio', 'Centers', 'Members, loans, outstanding, arrears and collections per center', ['branch', 'officer', 'date']],
+        'center_batches' => ['Center collection batches', 'Centers', 'Center (group) collections posted by cashiers and the field app', ['branch', 'date']],
         'officers'      => ['Officer performance', 'Control', 'Disbursements, collections and arrears by officer', ['branch', 'date']],
     ];
 
@@ -257,5 +259,33 @@ final class ReportController extends Controller
         $rows = array_values(array_filter($rows, fn($r) => $r['disbursed_count'] || (float)$r['collected'] || $r['active_loans']));
         $n = ['disbursed_amount', 'collected', 'arrears'];
         return [['Officer', 'Loans disbursed', 'Amount disbursed', 'Collected', 'Active loans', 'Overdue loans', 'Arrears'], $rows, $n, self::totals($rows, $n)];
+    }
+
+    private function r_centers(array $f): array
+    {
+        [$w, $p] = $this->scope($f, 'ce.branch_id', 'ce.officer_id');
+        $rows = DB::all("SELECT ce.code, ce.name, b.name branch, u.full_name officer,
+                (SELECT COUNT(*) FROM customer_groups g WHERE g.center_id = ce.id AND g.status = 'active') groups_n,
+                (SELECT COUNT(*) FROM customers c WHERE c.center_id = ce.id AND c.deleted_at IS NULL AND c.status = 'active') members,
+                (SELECT COUNT(*) FROM loans l JOIN customers c ON c.id = l.customer_id WHERE c.center_id = ce.id AND l.status = 'active') active_loans,
+                (SELECT COALESCE(SUM(s.principal_due - s.principal_paid),0) FROM loan_schedules s JOIN loan_schedule_versions sv ON sv.id = s.version_id AND sv.is_current = 1
+                   JOIN loans l ON l.id = s.loan_id JOIN customers c ON c.id = l.customer_id WHERE c.center_id = ce.id AND l.status = 'active') principal_outstanding,
+                (SELECT COUNT(*) FROM loans l JOIN customers c ON c.id = l.customer_id WHERE c.center_id = ce.id AND l.status = 'active' AND l.days_overdue > 0) overdue_loans,
+                (SELECT COALESCE(SUM(l.arrears_amount),0) FROM loans l JOIN customers c ON c.id = l.customer_id WHERE c.center_id = ce.id AND l.status = 'active') arrears,
+                (SELECT COALESCE(SUM(t.amount),0) FROM loan_transactions t JOIN loans l ON l.id = t.loan_id JOIN customers c ON c.id = l.customer_id
+                   WHERE c.center_id = ce.id AND t.txn_type IN ('repayment','settlement','recovery','reversal') AND t.txn_date BETWEEN ? AND ?) collected
+            FROM centers ce JOIN branches b ON b.id = ce.branch_id LEFT JOIN users u ON u.id = ce.officer_id
+            WHERE ce.tenant_id = ? AND $w ORDER BY b.name, ce.name", array_merge([$f['from'], $f['to'], $f['tid']], $p));
+        $n = ['principal_outstanding', 'arrears', 'collected'];
+        return [['Code', 'Center', 'Branch', 'Officer', 'Groups', 'Members', 'Active loans', 'Principal outstanding', 'Overdue loans', 'Arrears', 'Collected (period)'], $rows, $n, self::totals($rows, $n)];
+    }
+
+    private function r_center_batches(array $f): array
+    {
+        [$w, $p] = $this->scope($f, 'cc.branch_id');
+        $rows = DB::all("SELECT cc.batch_no, cc.collection_date, ce.name center, u.full_name collected_by, cc.source, cc.items_count, cc.failed_count, cc.attendance, cc.total_amount
+            FROM center_collections cc JOIN centers ce ON ce.id = cc.center_id LEFT JOIN users u ON u.id = cc.collected_by
+            WHERE cc.tenant_id = ? AND cc.collection_date BETWEEN ? AND ? AND $w ORDER BY cc.collection_date DESC, cc.id DESC", array_merge([$f['tid'], $f['from'], $f['to']], $p));
+        return [['Batch', 'Date', 'Center', 'Collected by', 'Source', 'Receipts', 'Not posted', 'Attendance', 'Total'], $rows, ['total_amount'], self::totals($rows, ['total_amount'])];
     }
 }

@@ -71,11 +71,16 @@ final class CollectionController extends Controller
         $uid = Auth::id();
         [$w, $p] = Auth::branchScope('l.branch_id');
         $mine = get('scope', 'mine') !== 'branch';
-        $cond = $mine ? ' AND (l.officer_id = ? OR l.customer_id IN (SELECT rc.customer_id FROM route_customers rc JOIN collection_routes r ON r.id = rc.route_id WHERE r.officer_id = ? AND r.tenant_id = ?))' : '';
-        $params = array_merge([$tid], $p, $mine ? [$uid, $uid, $tid] : []);
+        // "Mine" = loans I manage, customers on my routes, and members of centers I run (field and recovery officers).
+        $cond = $mine ? ' AND (l.officer_id = ? OR l.customer_id IN (SELECT rc.customer_id FROM route_customers rc JOIN collection_routes r ON r.id = rc.route_id WHERE r.officer_id = ? AND r.tenant_id = ?) OR ce.officer_id = ?)' : '';
+        $params = array_merge([$tid], $p, $mine ? [$uid, $uid, $tid, $uid] : []);
         $loans = DB::all("SELECT l.id, l.loan_no, l.days_overdue, c.full_name, c.customer_no, c.mobile, c.curr_address, c.nic,
+                c.center_id, ce.code center_code, ce.name center_name, ce.meeting_day, ce.meeting_time, g.code group_code, g.name group_name,
                 (SELECT MIN(rc.sequence) FROM route_customers rc WHERE rc.customer_id = c.id) seq
-            FROM loans l JOIN customers c ON c.id = l.customer_id WHERE l.tenant_id = ? AND l.status = 'active' AND $w $cond ORDER BY seq IS NULL, seq, c.full_name LIMIT 500", $params);
+            FROM loans l JOIN customers c ON c.id = l.customer_id
+            LEFT JOIN centers ce ON ce.id = c.center_id AND ce.status = 'active' LEFT JOIN customer_groups g ON g.id = c.group_id
+            WHERE l.tenant_id = ? AND l.status = 'active' AND $w $cond ORDER BY seq IS NULL, seq, ce.name, g.code, c.full_name LIMIT 1000", $params);
+        $centers = [];
         $out = [];
         foreach ($loans as $l) {
             $pos = LoanService::position((int)$l['id']);
@@ -84,10 +89,16 @@ final class CollectionController extends Controller
                 'mobile' => $l['mobile'], 'address' => $l['curr_address'], 'days_overdue' => (int)$l['days_overdue'],
                 'due_now' => Money::fromCents($pos['due_now']), 'arrears' => Money::fromCents($pos['arrears']), 'outstanding' => Money::fromCents($pos['total']),
                 'next_due' => $pos['next_due'], 'next_due_amount' => Money::fromCents($pos['next_due_amount']),
+                'center_id' => $l['center_id'] && $l['center_name'] ? (int)$l['center_id'] : null, 'group' => $l['group_name'],
             ];
+            if ($l['center_id'] && $l['center_name']) {
+                $centers[(int)$l['center_id']] ??= ['id' => (int)$l['center_id'], 'code' => $l['center_code'], 'name' => $l['center_name'],
+                    'meeting_day' => $l['meeting_day'] ? (int)$l['meeting_day'] : null, 'meeting_time' => $l['meeting_time'] ? substr($l['meeting_time'], 0, 5) : null];
+            }
         }
+        usort($centers, fn($a, $b) => [($a['meeting_day'] ?? 9) !== (int)date('N'), $a['name']] <=> [($b['meeting_day'] ?? 9) !== (int)date('N'), $b['name']]);
         $collected = DB::value("SELECT COALESCE(SUM(amount),0) FROM loan_transactions WHERE tenant_id = ? AND received_by = ? AND txn_date = ? AND txn_type IN ('repayment','settlement','recovery') AND is_reversed = 0", [$tid, $uid, today()]);
-        json_response(['ok' => true, 'generated_at' => date('c'), 'date' => today(), 'officer' => Auth::user()['full_name'], 'csrf' => \App\Core\Csrf::token(), 'collected_today' => $collected, 'loans' => $out]);
+        json_response(['ok' => true, 'generated_at' => date('c'), 'date' => today(), 'officer' => Auth::user()['full_name'], 'csrf' => \App\Core\Csrf::token(), 'collected_today' => $collected, 'loans' => $out, 'centers' => array_values($centers), 'can_pay' => Auth::can('payments.create')]);
     }
 
     /**
@@ -142,6 +153,10 @@ final class CollectionController extends Controller
                         'notes' => mb_substr((string)($it['note'] ?? ''), 0, 200) ?: null,
                     ]);
                     $status = $existing ? 'duplicate' : 'synced';
+                    // Center (group) collection from the app: group the receipts of one meeting into a batch.
+                    if (!empty($it['center_batch'])) {
+                        \App\Services\CenterService::attach($tid, $txnId, $loanId, (string)$it['center_batch'], $date);
+                    }
                 }
                 // Visit outcome (paid / promise / not home ...) is always recorded when provided.
                 $outcome = $it['outcome'] ?? ($type === 'payment' ? 'paid' : null);

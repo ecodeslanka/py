@@ -1,0 +1,11 @@
+<div class="fc-page-head d-flex justify-content-between align-items-end flex-wrap gap-2"><div><h1><?= e(t('menu.center_meetings')) ?></h1><span class="fc-sub"><?= e($dayName) ?> <?= e($date) ?></span></div>
+<form class="d-flex gap-1" method="get"><input type="hidden" name="r" value="centers/meetings"><input class="form-control form-control-sm" type="date" name="date" value="<?= e($date) ?>">
+<div class="form-check ms-2 mt-1"><input class="form-check-input" type="checkbox" name="mine" value="1" id="mine" <?= get('mine') ? 'checked' : '' ?>><label class="form-check-label small" for="mine">My centers</label></div><button class="btn btn-sm btn-primary"><?= e(t('common.filter')) ?></button></form></div>
+<div class="card"><div class="table-wrap"><table class="table table-hover align-middle mb-0"><thead><tr><th>Time</th><th>Center</th><th>Officer</th><th class="num">Loans</th><th class="num">Expected</th><th class="num">Collected</th><th></th></tr></thead><tbody>
+<?php $te = $tc = 0; foreach ($centers as $ce): $te += $ce['expected']; $tc += $ce['collected']; ?><tr>
+ <td><?= e(substr((string)$ce['meeting_time'], 0, 5)) ?></td><td><a href="<?= url('centers/view', ['id' => $ce['id']]) ?>"><?= e($ce['name']) ?></a><div class="small text-muted"><?= e($ce['code']) ?> · <?= e($ce['village']) ?> · <?= e($ce['branch_name']) ?></div></td>
+ <td><?= e($ce['officer_name']) ?></td><td class="num"><?= (int)$ce['loans'] ?></td><td class="num"><?= money($ce['expected']) ?></td><td class="num text-success"><?= $ce['collected'] ? money($ce['collected']) : '' ?></td>
+ <td class="text-end text-nowrap"><a class="btn btn-sm btn-light py-0" target="_blank" href="<?= url('centers/sheet', ['id' => $ce['id'], 'date' => $date]) ?>"><i class="bi bi-printer"></i></a>
+ <?php if (can('centers.collect') && can('payments.create')): ?><a class="btn btn-sm btn-success py-0" href="<?= url('centers/collect', ['id' => $ce['id'], 'date' => $date <= today() ? $date : today()]) ?>">Collect</a><?php endif; ?></td></tr><?php endforeach; ?>
+<?php if (!$centers): ?><tr><td colspan="7" class="text-muted">No center meetings on this day.</td></tr><?php endif; ?>
+</tbody><?php if ($centers): ?><tfoot><tr class="fw-bold"><td colspan="4">Total</td><td class="num"><?= money($te) ?></td><td class="num"><?= money($tc) ?></td><td></td></tr></tfoot><?php endif; ?></table></div></div>

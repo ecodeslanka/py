@@ -5,3 +5,5 @@ storage/logs/*
 !storage/logs/.gitkeep
 storage/cache/*
 !storage/cache/.gitkeep
+/fincore-update-*.zip
+/storage/updates/

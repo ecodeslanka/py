@@ -1,0 +1,10 @@
+<?php /* expects $s (smtp settings) */ ?>
+ <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="smtp_enabled" value="1" id="smtpOn" <?= ($s['smtp_enabled'] ?? '') === '1' ? 'checked' : '' ?>><label class="form-check-label fw-semibold" for="smtpOn">Send email through this SMTP server</label></div></div>
+ <div class="col-md-6"><label class="form-label">SMTP host</label><input class="form-control" name="smtp_host" value="<?= e($s['smtp_host'] ?? '') ?>" placeholder="smtp.gmail.com"></div>
+ <div class="col-md-3"><label class="form-label">Port</label><input class="form-control" type="number" name="smtp_port" value="<?= e(($s['smtp_port'] ?? '') ?: '587') ?>"></div>
+ <div class="col-md-3"><label class="form-label">Security</label><select class="form-select" name="smtp_encryption"><?= options(['tls' => 'STARTTLS (587)', 'ssl' => 'SSL/TLS (465)', 'none' => 'None (25)'], ($s['smtp_encryption'] ?? '') ?: 'tls') ?></select></div>
+ <div class="col-md-6"><label class="form-label">Username</label><input class="form-control" name="smtp_username" value="<?= e($s['smtp_username'] ?? '') ?>" autocomplete="off"></div>
+ <div class="col-md-6"><label class="form-label">Password / app password</label><input class="form-control" type="password" name="smtp_password" autocomplete="new-password" placeholder="<?= ($s['smtp_password'] ?? '') !== '' ? '•••••• (unchanged)' : '' ?>"></div>
+ <div class="col-md-4"><label class="form-label">From email</label><input class="form-control" type="email" name="smtp_from_email" value="<?= e($s['smtp_from_email'] ?? '') ?>" placeholder="no-reply@yourdomain.lk"></div>
+ <div class="col-md-4"><label class="form-label">From name</label><input class="form-control" name="smtp_from_name" value="<?= e($s['smtp_from_name'] ?? '') ?>" placeholder="FINCORE"></div>
+ <div class="col-md-4"><label class="form-label">Reply-to (optional)</label><input class="form-control" type="email" name="smtp_reply_to" value="<?= e($s['smtp_reply_to'] ?? '') ?>"></div>

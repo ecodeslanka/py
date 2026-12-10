@@ -96,7 +96,8 @@ final class AuthController extends Controller
                 $base = config('app_url') ?: ((($_SERVER['HTTPS'] ?? '') === 'on' ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/'));
                 $link = $base . '/index.php?r=password/reset&token=' . $token;
                 if ($u['email']) {
-                    @mail($u['email'], 'FINCORE password reset', "A password reset was requested for your FINCORE account ({$u['username']}).\n\nReset link (valid 1 hour):\n$link\n\nIf you did not request this, ignore this message.");
+                    \App\Services\MailService::send($u['tenant_id'] ? (int)$u['tenant_id'] : null, $u['email'], 'FINCORE password reset',
+                        "Hello {$u['full_name']},\n\nA password reset was requested for your FINCORE account ({$u['username']}).\n\nReset link (valid 1 hour):\n$link\n\nIf you did not request this, ignore this message.", 'password_reset');
                 }
                 if ($u['phone'] && $u['tenant_id']) {
                     SmsService::send((int)$u['tenant_id'], $u['phone'], 'FINCORE password reset code link: ' . $link);
@@ -198,5 +199,25 @@ final class AuthController extends Controller
             flash('danger', 'Invalid code. Check the time on your phone and try again.');
         }
         redirect('account');
+    }
+
+    /** Release notes ("What's new"). Opening the page or dismissing the banner marks them as seen. */
+    public function whatsNew(): void
+    {
+        $rows = DB::all("SELECT version, title, notes, applied_at FROM system_updates WHERE status IN ('applied','release_note') ORDER BY applied_at DESC, id DESC LIMIT 50");
+        $latest = null;
+        foreach ($rows as $r) {
+            if ($latest === null || version_compare($r['version'], $latest, '>')) {
+                $latest = $r['version'];
+            }
+        }
+        $u = Auth::user();
+        if ($latest && $u && !Auth::inSupportMode() && ($u['last_seen_version'] ?? null) !== $latest) {
+            DB::update('users', ['last_seen_version' => $latest], ['id' => $u['id']]);
+        }
+        if (is_post()) {
+            redirect_back();
+        }
+        View::render('whats_new', ['title' => t('menu.whats_new'), 'rows' => $rows, 'current' => \App\Core\Migrator::currentVersion()]);
     }
 }
