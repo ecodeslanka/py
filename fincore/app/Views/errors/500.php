@@ -1,0 +1,1 @@
+<div class="text-center py-5"><h1 class="display-6 text-navy">Something went wrong</h1><p class="text-muted">The error has been logged. Please try again.</p><?php if (!empty($error)): ?><pre class="text-start small bg-light p-2"><?= e($error) ?></pre><?php endif; ?><a class="btn btn-primary btn-sm" href="index.php">Go to dashboard</a></div>

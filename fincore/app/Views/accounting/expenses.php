@@ -1,0 +1,14 @@
+<?php $tot = 0; foreach ($rows as $r) { if ($r['jstatus'] !== 'reversed') { $tot += \App\Core\Money::toCents($r['amount']); } } ?>
+<div class="fc-page-head"><h1><?= e(t('menu.expenses')) ?></h1><span class="fc-sub">Each expense posts Dr expense / Cr cash or bank. Reverse via its journal.</span></div>
+<div class="row g-3"><div class="col-lg-8">
+<?php $branchOpts = $branches; $route = 'accounting/expenses'; $branches = []; include __DIR__ . '/_dates.php'; ?>
+<div class="card"><div class="table-wrap"><table class="table table-sm table-hover"><thead><tr><th>Date</th><th>Account</th><th>Payee / description</th><th>Paid from</th><th>Branch</th><th class="num">Amount</th><th></th></tr></thead><tbody>
+<?php foreach ($rows as $r): ?><tr class="<?= $r['jstatus'] === 'reversed' ? 'text-decoration-line-through text-muted' : '' ?>"><td><?= e($r['expense_date']) ?></td><td><?= e($r['account']) ?></td><td><?= e($r['payee']) ?> <span class="small text-muted"><?= e($r['description']) ?> <?= e($r['reference']) ?></span></td><td class="small"><?= e($r['paid_from']) ?></td><td class="small"><?= e($r['branch']) ?></td><td class="num"><?= money($r['amount']) ?></td><td><?php if ($r['journal_id']): ?><a class="small" href="<?= url('accounting/journal', ['id' => $r['journal_id']]) ?>">journal</a><?php endif; ?></td></tr><?php endforeach; ?>
+<tr class="total"><td colspan="5">Total</td><td class="num"><?= money($tot) ?></td><td></td></tr></tbody></table></div></div></div>
+<?php if (can('accounting.post')): ?><div class="col-lg-4"><div class="card"><div class="card-header">Record expense</div><div class="card-body"><form method="post" data-once><?= csrf_field() ?>
+ <label class="form-label req">Expense account</label><select class="form-select mb-2" name="account_id" required><?= options($expenseAccounts, null, true) ?></select>
+ <div class="row g-2"><div class="col-6"><label class="form-label req">Amount</label><input class="form-control" name="amount" required inputmode="decimal"></div><div class="col-6"><label class="form-label req">Date</label><input class="form-control" type="date" name="date" value="<?= today() ?>" max="<?= today() ?>"></div></div>
+ <label class="form-label mt-2 req">Paid from</label><select class="form-select mb-2" name="paid_from_account_id"><?= options($cashAccounts) ?></select>
+ <label class="form-label">Branch</label><select class="form-select mb-2" name="branch_id"><?= options($branchOpts, null, true, 'Company level') ?></select>
+ <label class="form-label">Payee</label><input class="form-control mb-2" name="payee"><label class="form-label">Reference / bill no</label><input class="form-control mb-2" name="reference"><label class="form-label">Description</label><input class="form-control mb-2" name="description">
+ <button class="btn btn-primary w-100">Save expense</button></form></div></div></div><?php endif; ?></div>

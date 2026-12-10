@@ -1,0 +1,1 @@
+<ul class="nav nav-tabs mb-3"><?php foreach (['sms' => 'Message log', 'sms/send' => 'Send SMS', 'sms/templates' => 'Templates', 'sms/settings' => 'Gateway settings'] as $k => $v): ?><li class="nav-item"><a class="nav-link <?= ($_GET['r'] ?? '') === $k ? 'active' : '' ?>" href="<?= url($k) ?>"><?= $v ?></a></li><?php endforeach; ?></ul>

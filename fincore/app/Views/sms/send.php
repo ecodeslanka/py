@@ -1,0 +1,14 @@
+<div class="fc-page-head"><h1>Send SMS</h1><span class="fc-sub">Customers who opted out of SMS are excluded automatically</span></div>
+<?php include __DIR__ . '/_tabs.php'; ?>
+<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-body">
+<form method="get" class="row g-2 mb-3"><input type="hidden" name="r" value="sms/send"><div class="col-7"><select class="form-select form-select-sm" name="audience" onchange="this.form.submit()"><?= options($audiences, $audience) ?></select></div>
+<?php if ($audience !== 'single'): ?><div class="col-5"><select class="form-select form-select-sm" name="branch" onchange="this.form.submit()"><?= options($branches, $branch ?: '', true, 'All branches') ?></select></div><?php endif; ?></form>
+<form method="post" data-once data-confirm="<?= $audience === 'single' ? 'Send this message?' : 'Send to ' . count($recipients) . ' customer(s)?' ?>"><?= csrf_field() ?><input type="hidden" name="do" value="send"><input type="hidden" name="audience" value="<?= e($audience) ?>"><input type="hidden" name="branch" value="<?= (int)$branch ?>">
+<?php if ($audience === 'single'): ?><label class="form-label req">Mobile number</label><input class="form-control mb-2" name="mobile" required placeholder="07XXXXXXXX"><?php else: ?><div class="alert alert-info py-2 small"><?= count($recipients) ?> recipient(s) selected.</div><?php endif; ?>
+<label class="form-label req">Message</label><textarea class="form-control sms-body" name="message" rows="5" maxlength="640" required></textarea><div class="form-text sms-count"></div>
+<div class="form-text">Variables: {customer_name} {loan_no} {amount} (arrears) {days} {company}</div>
+<button class="btn btn-primary mt-2" <?= $audience !== 'single' && !$recipients ? 'disabled' : '' ?>><i class="bi bi-send"></i> Send</button></form></div></div></div>
+<?php if ($audience !== 'single'): ?><div class="col-lg-6"><div class="card"><div class="card-header">Recipients</div><div class="table-wrap" style="max-height:420px;overflow:auto"><table class="table table-sm"><tbody>
+<?php foreach ($recipients as $r): ?><tr><td><?= e($r['full_name']) ?></td><td class="font-monospace small"><?= e($r['mobile']) ?></td><td class="small"><?= e($r['loan_no']) ?></td><td class="num small"><?= (float)$r['arrears_amount'] ? money($r['arrears_amount']) : '' ?></td></tr><?php endforeach; ?>
+<?php if (!$recipients): ?><tr><td class="text-muted">No matching customers.</td></tr><?php endif; ?></tbody></table></div></div></div><?php endif; ?></div>
+<?php push_script('<script>document.querySelectorAll(".sms-body").forEach(t=>{const c=t.parentNode.querySelector(".sms-count");const f=()=>{const uni=/[^\x00-\x7F]/.test(t.value);c.textContent=t.value.length+" chars · ~"+Math.max(1,Math.ceil(t.value.length/(uni?70:160)))+" SMS"+(uni?" (unicode)":"");};t.addEventListener("input",f);f();});</script>'); ?>

@@ -1,0 +1,7 @@
+<div class="fc-page-head"><h1><?= e(t('menu.payment')) ?></h1><span class="fc-sub">Search by customer number, NIC, mobile, loan number or receipt reference</span></div>
+<form class="filter-bar d-flex gap-2" method="get"><input type="hidden" name="r" value="payments">
+ <input class="form-control" name="q" value="<?= e($q) ?>" autofocus placeholder="e.g. LN-000012, CUS-000034, 198512345678, 0771234567, RCP-000101"><button class="btn btn-primary"><i class="bi bi-search"></i></button></form>
+<?php if ($q !== ''): ?><div class="card"><div class="table-wrap"><table class="table table-hover"><thead><tr><th>Loan</th><th>Customer</th><th>NIC</th><th>Mobile</th><th class="num">Due now</th><th class="num">Outstanding</th><th></th></tr></thead><tbody>
+<?php foreach ($rows as $r): ?><tr><td><?= e($r['loan_no']) ?> <?= status_badge($r['status']) ?></td><td><?= e($r['full_name']) ?> <span class="text-muted small"><?= e($r['customer_no']) ?></span></td><td><?= e($r['nic']) ?></td><td><?= e($r['mobile']) ?></td>
+ <td class="num <?= $r['pos']['arrears'] ? 'text-danger' : '' ?>"><?= money($r['pos']['due_now']) ?></td><td class="num"><?= money($r['pos']['total']) ?></td><td><a class="btn btn-sm btn-success" href="<?= url('loans/pay', ['id' => $r['id']]) ?>">Receive</a></td></tr><?php endforeach; ?>
+<?php if (!$rows): ?><tr><td colspan="7" class="text-muted"><?= e(t('common.no_records')) ?></td></tr><?php endif; ?></tbody></table></div></div><?php endif; ?>

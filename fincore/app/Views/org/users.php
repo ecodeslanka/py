@@ -1,0 +1,7 @@
+<?php $active = count(array_filter($rows, fn($r) => $r['status'] === 'active')); ?>
+<div class="fc-page-head d-flex justify-content-between"><div><h1><?= e(t('menu.users')) ?></h1><span class="fc-sub"><?= $active ?> active user(s) · plan limit <?= (int)($plan['max_users'] ?? 0) ?: 'unlimited' ?> · usernames are unique across the platform</span></div>
+<a class="btn btn-primary btn-sm align-self-end" href="<?= url('users/edit') ?>"><i class="bi bi-person-plus"></i> New user</a></div>
+<div class="card"><div class="table-wrap"><table class="table table-hover"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Branches</th><th>Contact</th><th>MFA</th><th>Last login</th><th>Status</th></tr></thead><tbody>
+<?php foreach ($rows as $r): ?><tr><td><a href="<?= url('users/edit', ['id' => $r['id']]) ?>"><?= e($r['full_name']) ?></a><div class="small text-muted"><?= e($r['employment_status']) ?></div></td><td class="font-monospace small"><?= e($r['username']) ?></td><td><?= e($r['role']) ?></td><td class="small"><?= e($r['branch_codes']) ?></td><td class="small"><?= e($r['phone']) ?> <?= e($r['email']) ?></td>
+<td><?= $r['totp_enabled'] ? '<i class="bi bi-shield-lock-fill text-success"></i>' : '' ?></td><td class="small"><?= e($r['last_login_at']) ?></td><td><?= status_badge($r['locked_until'] && $r['locked_until'] > date('Y-m-d H:i:s') ? 'locked' : $r['status']) ?></td></tr><?php endforeach; ?>
+</tbody></table></div></div>

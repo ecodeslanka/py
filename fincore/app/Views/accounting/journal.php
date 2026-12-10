@@ -1,0 +1,11 @@
+<div class="fc-page-head"><h1>Journal <?= e($j['journal_no']) ?> <?= status_badge($j['status']) ?></h1><span class="fc-sub"><?= e($j['entry_date']) ?> · <?= e($j['branch'] ?: 'Head office / company') ?> · by <?= e($j['by_name'] ?: 'system') ?> · <?= e($j['created_at']) ?></span></div>
+<div class="card mb-3"><div class="card-body"><p class="mb-2"><?= e($j['description']) ?></p>
+<?php if ($j['reversal_of']): ?><p class="small">Reversal of <a href="<?= url('accounting/journal', ['id' => $j['reversal_of']]) ?>">journal #<?= (int)$j['reversal_of'] ?></a></p><?php endif; ?>
+<?php if ($reversedBy): ?><p class="small text-danger">Reversed by <a href="<?= url('accounting/journal', ['id' => $reversedBy['id']]) ?>"><?= e($reversedBy['journal_no']) ?></a></p><?php endif; ?>
+<?php if ($sourceLink): ?><p class="small"><a href="<?= $sourceLink ?>">View source loan transaction</a></p><?php endif; ?>
+<table class="table table-sm"><thead><tr><th>Account</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>
+<?php $d = $c = 0; foreach ($lines as $l): $d += \App\Core\Money::toCents($l['debit']); $c += \App\Core\Money::toCents($l['credit']); ?><tr><td><a href="<?= url('accounting/ledger', ['account' => $l['account_id']]) ?>"><?= e($l['code'] . ' · ' . $l['name']) ?></a></td><td class="small"><?= e($l['memo']) ?></td><td class="num"><?= (float)$l['debit'] ? money($l['debit']) : '' ?></td><td class="num"><?= (float)$l['credit'] ? money($l['credit']) : '' ?></td></tr><?php endforeach; ?>
+<tr class="total"><td colspan="2">Total</td><td class="num"><?= money($d) ?></td><td class="num"><?= money($c) ?></td></tr></tbody></table>
+<?php if ($j['status'] === 'posted' && in_array($j['source_type'], ['manual', 'expense', 'transfer'], true) && can('accounting.post')): ?>
+<form method="post" action="<?= url('accounting/journal_reverse') ?>" class="d-flex gap-2 mt-2" data-confirm="Post a reversal entry for this journal?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$j['id'] ?>"><input class="form-control form-control-sm" name="reason" placeholder="Reason for reversal" required><button class="btn btn-sm btn-outline-danger text-nowrap">Reverse journal</button></form><?php endif; ?>
+</div></div>

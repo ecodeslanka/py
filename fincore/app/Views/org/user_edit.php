@@ -1,0 +1,26 @@
+<?php use App\Core\Permissions; $v = fn($k, $d = '') => old($k, $u[$k] ?? $d); $selB = (array)old('branches', $ub); $groups = []; foreach (Permissions::ALL as $k => [$mod, $desc]) { $groups[$mod][$k] = $desc; } ?>
+<div class="fc-page-head"><h1><?= $u ? e($u['full_name']) : 'New user' ?></h1><span class="fc-sub"><?= $u ? 'Username <span class="font-monospace">' . e($u['username']) . '</span> · last login ' . e($u['last_login_at'] ?: 'never') : 'Create a staff login' ?></span></div>
+<form method="post"><?= csrf_field() ?>
+<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-header">Profile & access</div><div class="card-body"><div class="row g-2">
+ <?php if (!$u): ?><div class="col-6"><label class="form-label req">Username</label><input class="form-control" name="username" required value="<?= e(old('username')) ?>" autocomplete="off"></div>
+ <div class="col-6"><label class="form-label req">Temporary password</label><input class="form-control" name="password" required type="text" autocomplete="new-password" placeholder="min 8, letters + numbers"></div><?php endif; ?>
+ <div class="col-12"><label class="form-label req">Full name</label><input class="form-control" name="full_name" required value="<?= e($v('full_name')) ?>"></div>
+ <div class="col-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="<?= e($v('email')) ?>"></div><div class="col-6"><label class="form-label">Phone</label><input class="form-control" name="phone" value="<?= e($v('phone')) ?>"></div>
+ <div class="col-6"><label class="form-label req">Role</label><select class="form-select" name="role_id" required><?= options(array_column($roles, 'name', 'id'), $v('role_id'), true) ?></select></div>
+ <div class="col-6"><label class="form-label">Language</label><select class="form-select" name="language"><?= options(['en' => 'English', 'si' => 'සිංහල', 'ta' => 'தமிழ்'], $v('language', 'en')) ?></select></div>
+ <div class="col-6"><label class="form-label">Employment status</label><input class="form-control" name="employment_status" value="<?= e($v('employment_status')) ?>" placeholder="Permanent / probation / contract"></div>
+ <div class="col-6"><label class="form-label">Reports to</label><select class="form-select" name="reports_to"><?= options($officers, $v('reports_to'), true) ?></select></div>
+ <div class="col-6"><label class="form-label">Status</label><select class="form-select" name="status"><?= options(['active' => 'Active', 'inactive' => 'Inactive'], $v('status', 'active') === 'locked' ? 'active' : $v('status', 'active')) ?></select></div>
+ <div class="col-12"><label class="form-label req">Branches</label><div class="d-flex flex-wrap gap-3"><?php foreach ($branchesAll as $b): ?><div class="form-check"><input class="form-check-input" type="checkbox" name="branches[]" value="<?= (int)$b['id'] ?>" id="b<?= (int)$b['id'] ?>" <?= in_array((int)$b['id'], array_map('intval', $selB), true) ? 'checked' : '' ?>><label class="form-check-label" for="b<?= (int)$b['id'] ?>"><?= e($b['code'] . ' · ' . $b['name']) ?></label></div><?php endforeach; ?></div>
+ <div class="form-text">Roles marked "all branches" (e.g. Company Admin, Accountant) see every branch regardless.</div></div>
+</div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Permission overrides <span class="small text-muted">(optional - leave as "role default")</span></div><div class="card-body" style="max-height:520px;overflow:auto">
+<?php foreach ($groups as $mod => $items): ?><div class="fw-semibold small text-uppercase text-muted mt-2"><?= e($mod) ?></div><?php foreach ($items as $k => $desc): $cur = old('perm', $ov)[$k] ?? ''; ?>
+ <div class="d-flex justify-content-between align-items-center border-bottom py-1"><span class="small"><?= e($desc) ?> <span class="text-muted font-monospace">(<?= e($k) ?>)</span></span><select class="form-select form-select-sm w-auto" name="perm[<?= e($k) ?>]"><?= options(['' => 'Role default', 'allow' => 'Allow', 'deny' => 'Deny'], $cur) ?></select></div><?php endforeach; endforeach; ?>
+</div></div></div></div>
+<button class="btn btn-primary mt-3">Save user</button> <a class="btn btn-light mt-3" href="<?= url('users') ?>">Back</a></form>
+<?php if ($u): ?><div class="card mt-3"><div class="card-header">Security actions</div><div class="card-body d-flex flex-wrap gap-3">
+ <form method="post" class="d-flex gap-2"><?= csrf_field() ?><input type="hidden" name="do" value="reset_password"><input class="form-control form-control-sm" name="new_password" placeholder="New temporary password" required autocomplete="new-password"><button class="btn btn-sm btn-outline-primary text-nowrap">Reset password</button></form>
+ <?php if ($u['totp_enabled']): ?><form method="post" data-confirm="Reset two-factor authentication for this user?"><?= csrf_field() ?><input type="hidden" name="do" value="reset_mfa"><button class="btn btn-sm btn-outline-warning">Reset MFA</button></form><?php endif; ?>
+ <?php if ($u['locked_until'] || $u['status'] === 'locked' || $u['failed_attempts']): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="unlock"><button class="btn btn-sm btn-outline-success">Unlock account</button></form><?php endif; ?>
+</div></div><?php endif; ?>

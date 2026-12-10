@@ -1,0 +1,14 @@
+{
+  "name": "FINCORE Loan Management",
+  "short_name": "FINCORE",
+  "description": "Microfinance & loan management - field collection",
+  "start_url": "index.php?r=collections/field",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F6FA",
+  "theme_color": "#10264B",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

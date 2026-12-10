@@ -1,0 +1,1 @@
+<div class="text-center py-5"><h1 class="display-6 text-navy">Not found</h1><p class="text-muted">The page or record does not exist, or you do not have access to it.</p><a class="btn btn-primary btn-sm" href="index.php">Go to dashboard</a></div>

@@ -1,0 +1,5 @@
+<div class="fc-page-head"><h1>System health</h1></div>
+<div class="row g-3"><div class="col-lg-7"><div class="card"><div class="table-wrap"><table class="table table-sm"><tbody>
+<?php foreach ($checks as [$l, $v, $ok]): ?><tr><td><?= e($l) ?></td><td class="small"><?= e($v) ?></td><td><?= $ok ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-exclamation-triangle-fill text-warning"></i>' ?></td></tr><?php endforeach; ?></tbody></table></div></div></div>
+<div class="col-lg-5"><div class="card"><div class="table-wrap"><table class="table table-sm"><tbody><?php foreach ($stats as $k => $v): ?><tr><td><?= e($k) ?></td><td class="num fw-semibold"><?= e($v) ?></td></tr><?php endforeach; ?></tbody></table></div></div></div>
+<div class="col-12"><div class="card"><div class="card-header">Recent error log</div><div class="card-body"><pre class="small mb-0" style="max-height:300px;overflow:auto;white-space:pre-wrap"><?= $tail ? e(implode("\n", $tail)) : 'No errors logged.' ?></pre></div></div></div></div>

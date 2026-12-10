@@ -1,0 +1,22 @@
+<div class="fc-page-head"><h1><?= e(t('menu.settings')) ?></h1><span class="fc-sub">Company code <strong><?= e($t['code']) ?></strong> · SMS settings are under <a href="<?= url('sms/settings') ?>">SMS & notifications</a></span></div>
+<form method="post"><?= csrf_field() ?><div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-header">Company profile</div><div class="card-body row g-2">
+ <div class="col-12"><label class="form-label req">Display name</label><input class="form-control" name="name" required value="<?= e($t['name']) ?>"></div>
+ <div class="col-12"><label class="form-label">Legal name</label><input class="form-control" name="legal_name" value="<?= e($t['legal_name']) ?>"></div>
+ <div class="col-6"><label class="form-label">Registration no</label><input class="form-control" name="registration_no" value="<?= e($t['registration_no']) ?>"></div>
+ <div class="col-6"><label class="form-label">Default language</label><select class="form-select" name="default_language"><?= options(['en' => 'English', 'si' => 'සිංහල', 'ta' => 'தமிழ்'], $t['default_language']) ?></select></div>
+ <div class="col-12"><label class="form-label">Address</label><input class="form-control" name="address" value="<?= e($t['address']) ?>"></div>
+ <div class="col-6"><label class="form-label">Phone</label><input class="form-control" name="phone" value="<?= e($t['phone']) ?>"></div><div class="col-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="<?= e($t['email']) ?>"></div>
+ <div class="col-12"><label class="form-label">Receipt footer</label><input class="form-control" name="receipt_footer" value="<?= e($s['receipt_footer']) ?>"></div>
+</div></div></div>
+<div class="col-lg-6"><div class="card mb-3"><div class="card-header">Numbering prefixes</div><div class="card-body row g-2">
+ <?php foreach (['prefix_customer' => 'Customer', 'prefix_application' => 'Application', 'prefix_loan' => 'Loan', 'prefix_receipt' => 'Receipt', 'prefix_journal' => 'Journal'] as $k => $l): ?><div class="col"><label class="form-label"><?= $l ?></label><input class="form-control" name="<?= $k ?>" value="<?= e($s[$k]) ?>" maxlength="8"></div><?php endforeach; ?>
+</div></div>
+<div class="card"><div class="card-header">Controls</div><div class="card-body row g-2">
+ <div class="col-6"><label class="form-label">NIC validation</label><select class="form-select" name="nic_validation"><?= options(['strict' => 'Strict - block invalid NIC', 'warn' => 'Warn only', 'off' => 'Off'], $s['nic_validation']) ?></select></div>
+ <div class="col-6"><label class="form-label">Auto-approve reversals up to</label><input class="form-control" name="reversal_threshold" value="<?= e($s['reversal_threshold']) ?>"><div class="form-text">0 = every reversal needs a second approver.</div></div>
+ <div class="col-12"><label class="form-label">Duplicate customer checks</label><div class="d-flex gap-3"><?php foreach (['dup_match_nic' => 'NIC', 'dup_match_mobile' => 'Mobile', 'dup_match_name' => 'Name + DOB'] as $k => $l): ?><div class="form-check"><input class="form-check-input" type="checkbox" name="<?= $k ?>" value="1" id="<?= $k ?>" <?= $s[$k] === '1' ? 'checked' : '' ?>><label class="form-check-label" for="<?= $k ?>"><?= $l ?></label></div><?php endforeach; ?></div></div>
+ <div class="col-8"><label class="form-label">Arrears ageing bands (days)</label><input class="form-control" name="ageing_bands" value="<?= e($s['ageing_bands']) ?>"><div class="form-text">e.g. 1-7,8-30,31-60,61-90,91+</div></div>
+ <div class="col-4"><label class="form-label">Reminder days before due</label><input class="form-control" type="number" min="0" max="15" name="reminder_days_before" value="<?= e($s['reminder_days_before']) ?>"></div>
+</div></div></div></div>
+<button class="btn btn-primary mt-3">Save settings</button></form>

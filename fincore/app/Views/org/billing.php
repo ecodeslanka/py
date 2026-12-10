@@ -1,0 +1,14 @@
+<?php $pct = fn($a, $b) => $b ? min(100, round($a * 100 / $b)) : 0; ?>
+<div class="fc-page-head"><h1><?= e(t('menu.billing')) ?></h1><span class="fc-sub"><?= e($t['name']) ?> · company code <?= e($t['code']) ?></span></div>
+<?php if ($access === 'blocked'): ?><div class="alert alert-danger">Your account is <strong><?= e(str_replace('_', ' ', $t['status'])) ?></strong>. Access to company data is blocked until the subscription is renewed. Please contact FINCORE support.</div>
+<?php elseif ($access === 'readonly'): ?><div class="alert alert-warning">Your subscription has expired or payment is overdue. The system is read-only until payment is received.</div><?php endif; ?>
+<div class="row g-3"><div class="col-lg-5"><div class="card"><div class="card-header">Subscription</div><div class="card-body"><table class="table table-sm table-borderless mb-0">
+ <tr><th>Status</th><td><?= status_badge($t['status']) ?></td></tr><tr><th>Plan</th><td><?= e($t['plan_name']) ?> · <?= money($t['price']) ?> / <?= e($t['billing_cycle']) ?></td></tr>
+ <tr><th>Period</th><td><?= e($t['subscription_start']) ?> → <?= e($t['subscription_end']) ?></td></tr><tr><th>Grace period</th><td><?= (int)$t['grace_days'] ?> days</td></tr></table></div></div>
+<div class="card mt-3"><div class="card-header">Usage</div><div class="card-body">
+<?php foreach ([['Active users', $usage['users'], (int)$t['max_users']], ['Branches', $usage['branches'], (int)$t['max_branches']], ['Document storage (MB)', $usage['storage_mb'], (int)$t['max_storage_mb']]] as [$l, $a, $b]): ?>
+ <div class="small d-flex justify-content-between"><span><?= $l ?></span><span><?= e($a) ?> / <?= $b ?: '∞' ?></span></div><div class="progress mb-2" style="height:6px"><div class="progress-bar <?= $pct($a, $b) > 90 ? 'bg-danger' : '' ?>" style="width:<?= $pct($a, $b) ?>%"></div></div><?php endforeach; ?></div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header">Invoices</div><div class="table-wrap"><table class="table table-sm"><thead><tr><th>Invoice</th><th>Period</th><th>Due</th><th class="num">Amount</th><th>Status</th><th>Paid</th></tr></thead><tbody>
+<?php foreach ($invoices as $i): ?><tr><td><?= e($i['invoice_no']) ?></td><td class="small"><?= e($i['period_start']) ?> → <?= e($i['period_end']) ?></td><td><?= e($i['due_date']) ?></td><td class="num"><?= money($i['amount']) ?></td><td><?= status_badge($i['status']) ?></td><td class="small"><?= e($i['paid_at']) ?> <?= e($i['payment_ref']) ?></td></tr><?php endforeach; ?>
+<?php if (!$invoices): ?><tr><td colspan="6" class="text-muted">No invoices yet.</td></tr><?php endif; ?></tbody></table></div></div>
+<p class="small text-muted mt-2">To renew or change your plan, contact FINCORE through <a href="<?= url('support') ?>">Support</a>. Payments are confirmed by the FINCORE platform team.</p></div></div>

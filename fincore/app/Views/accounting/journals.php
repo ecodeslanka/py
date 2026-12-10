@@ -1,0 +1,9 @@
+<div class="fc-page-head d-flex justify-content-between"><div><h1><?= e(t('menu.journals')) ?></h1><span class="fc-sub">Posted journals are never edited or deleted - corrections are reversal entries</span></div>
+<?php if (can('accounting.post')): ?><a class="btn btn-primary btn-sm align-self-end" href="<?= url('accounting/journal_new') ?>"><i class="bi bi-plus"></i> Manual journal</a><?php endif; ?></div>
+<form class="filter-bar row g-2" method="get"><input type="hidden" name="r" value="accounting/journals">
+ <div class="col-auto"><input class="form-control form-control-sm" type="date" name="from" value="<?= e($from) ?>"></div><div class="col-auto"><input class="form-control form-control-sm" type="date" name="to" value="<?= e($to) ?>"></div>
+ <div class="col-auto"><select class="form-select form-select-sm" name="source"><?= options($sources, get('source'), true, 'All sources') ?></select></div>
+ <div class="col"><input class="form-control form-control-sm" name="q" value="<?= e(get('q')) ?>" placeholder="Journal no or description"></div><div class="col-auto"><button class="btn btn-sm btn-primary"><?= e(t('common.filter')) ?></button></div></form>
+<div class="card"><div class="table-wrap"><table class="table table-sm table-hover"><thead><tr><th>Date</th><th>Journal</th><th>Description</th><th>Source</th><th class="num">Amount</th><th>Status</th><th>By</th></tr></thead><tbody>
+<?php foreach ($rows as $r): ?><tr><td><?= e($r['entry_date']) ?></td><td><a href="<?= url('accounting/journal', ['id' => $r['id']]) ?>"><?= e($r['journal_no']) ?></a></td><td><?= e($r['description']) ?></td><td class="small"><?= e($r['source_type']) ?></td><td class="num"><?= money($r['total']) ?></td><td><?= status_badge($r['status']) ?></td><td class="small"><?= e($r['by_name']) ?></td></tr><?php endforeach; ?>
+<?php if (!$rows): ?><tr><td colspan="7" class="text-muted"><?= e(t('common.no_records')) ?></td></tr><?php endif; ?></tbody></table></div></div>

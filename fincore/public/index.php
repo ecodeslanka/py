@@ -1,0 +1,223 @@
+<?php
+/**
+ * FINCORE front controller - single central URL for every company and user.
+ */
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Lang;
+use App\Core\View;
+
+// Security headers
+header('X-Frame-Options: SAMEORIGIN');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: geolocation=(self), camera=(), microphone=()');
+if (config('force_https')) {
+    if (($_SERVER['HTTPS'] ?? '') !== 'on' && ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') !== 'https') {
+        header('Location: https://' . ($_SERVER['HTTP_HOST'] ?? '') . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
+        exit;
+    }
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
+
+Auth::startSession();
+
+$routes = [
+    // auth
+    'login' => ['AuthController', 'login'],
+    'login/totp' => ['AuthController', 'totp'],
+    'logout' => ['AuthController', 'logout'],
+    'password/forgot' => ['AuthController', 'forgot'],
+    'password/reset' => ['AuthController', 'reset'],
+    'account' => ['AuthController', 'account'],
+    'account/password' => ['AuthController', 'changePassword'],
+    'account/totp' => ['AuthController', 'setupTotp'],
+    'lang' => ['AuthController', 'lang'],
+    // dashboard
+    'dashboard' => ['DashboardController', 'index'],
+    // super admin
+    'admin' => ['AdminController', 'dashboard'],
+    'admin/tenants' => ['AdminController', 'tenants'],
+    'admin/tenant' => ['AdminController', 'tenant'],
+    'admin/tenant_new' => ['AdminController', 'tenantNew'],
+    'admin/tenant_status' => ['AdminController', 'tenantStatus'],
+    'admin/plans' => ['AdminController', 'plans'],
+    'admin/invoices' => ['AdminController', 'invoices'],
+    'admin/announcements' => ['AdminController', 'announcements'],
+    'admin/support' => ['AdminController', 'support'],
+    'admin/support_access' => ['AdminController', 'supportAccess'],
+    'admin/audit' => ['AdminController', 'audit'],
+    'admin/settings' => ['AdminController', 'settings'],
+    'admin/health' => ['AdminController', 'health'],
+    // customers
+    'customers' => ['CustomerController', 'index'],
+    'customers/new' => ['CustomerController', 'create'],
+    'customers/edit' => ['CustomerController', 'edit'],
+    'customers/view' => ['CustomerController', 'view'],
+    'customers/upload' => ['CustomerController', 'upload'],
+    'customers/doc' => ['CustomerController', 'doc'],
+    'customers/verify_doc' => ['CustomerController', 'verifyDoc'],
+    'customers/note' => ['CustomerController', 'note'],
+    'customers/dupcheck' => ['CustomerController', 'dupCheck'],
+    'customers/search' => ['CustomerController', 'search'],
+    // products
+    'products' => ['ProductController', 'index'],
+    'products/new' => ['ProductController', 'create'],
+    'products/edit' => ['ProductController', 'edit'],
+    'products/view' => ['ProductController', 'view'],
+    'products/status' => ['ProductController', 'status'],
+    // applications
+    'applications' => ['ApplicationController', 'index'],
+    'applications/new' => ['ApplicationController', 'create'],
+    'applications/edit' => ['ApplicationController', 'edit'],
+    'applications/view' => ['ApplicationController', 'view'],
+    'applications/action' => ['ApplicationController', 'action'],
+    'applications/guarantor' => ['ApplicationController', 'guarantor'],
+    'applications/collateral' => ['ApplicationController', 'collateral'],
+    'applications/upload' => ['ApplicationController', 'upload'],
+    'applications/preview' => ['ApplicationController', 'preview'],
+    'calculator' => ['ApplicationController', 'calculator'],
+    // loans
+    'loans' => ['LoanController', 'index'],
+    'loans/view' => ['LoanController', 'view'],
+    'loans/disburse' => ['LoanController', 'disburse'],
+    'loans/pay' => ['LoanController', 'pay'],
+    'loans/receipt' => ['LoanController', 'receipt'],
+    'loans/settle' => ['LoanController', 'settle'],
+    'loans/reschedule' => ['LoanController', 'reschedule'],
+    'loans/writeoff' => ['LoanController', 'writeoff'],
+    'loans/statement' => ['LoanController', 'statement'],
+    'loans/agreement' => ['LoanController', 'agreement'],
+    'loans/voucher' => ['LoanController', 'voucher'],
+    'loans/reverse' => ['LoanController', 'reverse'],
+    'reversals' => ['LoanController', 'reversals'],
+    'payments' => ['LoanController', 'paymentSearch'],
+    // collections
+    'collections' => ['CollectionController', 'index'],
+    'collections/field' => ['CollectionController', 'field'],
+    'collections/routes' => ['CollectionController', 'routes'],
+    'collections/route' => ['CollectionController', 'route'],
+    'collections/reconcile' => ['CollectionController', 'reconcile'],
+    'collections/sync_log' => ['CollectionController', 'syncLog'],
+    'api/field_data' => ['CollectionController', 'apiFieldData'],
+    'api/sync' => ['CollectionController', 'apiSync'],
+    // recovery
+    'recovery' => ['RecoveryController', 'index'],
+    'recovery/case' => ['RecoveryController', 'caseView'],
+    'recovery/open' => ['RecoveryController', 'open'],
+    'recovery/action' => ['RecoveryController', 'action'],
+    'recovery/update' => ['RecoveryController', 'update'],
+    // accounting
+    'accounting' => ['AccountingController', 'accounts'],
+    'accounting/account_save' => ['AccountingController', 'accountSave'],
+    'accounting/journals' => ['AccountingController', 'journals'],
+    'accounting/journal' => ['AccountingController', 'journal'],
+    'accounting/journal_new' => ['AccountingController', 'journalNew'],
+    'accounting/journal_reverse' => ['AccountingController', 'journalReverse'],
+    'accounting/expenses' => ['AccountingController', 'expenses'],
+    'accounting/transfer' => ['AccountingController', 'transfer'],
+    'accounting/periods' => ['AccountingController', 'periods'],
+    'accounting/ledger' => ['AccountingController', 'ledger'],
+    'accounting/trial_balance' => ['AccountingController', 'trialBalance'],
+    'accounting/pl' => ['AccountingController', 'profitLoss'],
+    'accounting/balance_sheet' => ['AccountingController', 'balanceSheet'],
+    'accounting/bank_recon' => ['AccountingController', 'bankRecon'],
+    'accounting/reconcile_loans' => ['AccountingController', 'reconcileLoans'],
+    // reports
+    'reports' => ['ReportController', 'index'],
+    'reports/view' => ['ReportController', 'show'],
+    // organisation
+    'branches' => ['OrgController', 'branches'],
+    'users' => ['OrgController', 'users'],
+    'users/edit' => ['OrgController', 'userEdit'],
+    'roles' => ['OrgController', 'roles'],
+    'roles/edit' => ['OrgController', 'roleEdit'],
+    'settings' => ['OrgController', 'settings'],
+    'audit' => ['OrgController', 'audit'],
+    'billing' => ['OrgController', 'billing'],
+    'support' => ['OrgController', 'support'],
+    'support/access' => ['OrgController', 'supportAccess'],
+    'support/exit' => ['OrgController', 'exitSupport'],
+    // sms
+    'sms' => ['SmsController', 'index'],
+    'sms/templates' => ['SmsController', 'templates'],
+    'sms/send' => ['SmsController', 'send'],
+    'sms/settings' => ['SmsController', 'settings'],
+    'sms/retry' => ['SmsController', 'retry'],
+    'sms/status' => ['SmsController', 'status'],
+];
+
+$route = (string)($_GET['r'] ?? '');
+if ($route === '') {
+    $route = Auth::check() ? (Auth::isSuper() ? 'admin' : 'dashboard') : 'login';
+}
+
+// Language: user preference, else session choice, else English
+$u = Auth::user();
+Lang::set($_SESSION['lang'] ?? ($u['language'] ?? 'en'));
+
+$public = ['login', 'login/totp', 'password/forgot', 'password/reset', 'lang'];
+if (!isset($routes[$route])) {
+    http_response_code(404);
+    View::render('errors/404', [], Auth::check() ? 'layout' : 'auth_layout');
+    exit;
+}
+if (!in_array($route, $public, true) && !Auth::check()) {
+    if (str_starts_with($route, 'api/')) {
+        json_response(['ok' => false, 'error' => 'Not authenticated'], 401);
+    }
+    redirect('login');
+}
+if (is_post() && !Csrf::verify()) {
+    if (str_starts_with($route, 'api/')) {
+        json_response(['ok' => false, 'error' => 'Invalid CSRF token'], 419);
+    }
+    http_response_code(419);
+    flash('danger', 'Your form expired. Please try again.');
+    redirect_back();
+}
+
+// Platform admins only reach admin routes (unless in approved support mode); tenants never reach admin routes.
+if (Auth::check()) {
+    $isAdminRoute = str_starts_with($route, 'admin');
+    if ($isAdminRoute && !Auth::isSuper()) {
+        http_response_code(403);
+        View::render('errors/403', ['perm' => 'platform admin']);
+        exit;
+    }
+    $shared = ['logout', 'account', 'account/password', 'account/totp', 'lang'];
+    if (Auth::isSuper() && !$isAdminRoute && !in_array($route, $shared, true)) {
+        redirect('admin');
+    }
+    // Forced password change
+    if (($u['must_change_password'] ?? 0) && !in_array($route, ['account', 'account/password', 'logout', 'lang'], true)) {
+        flash('warning', 'Please set a new password before continuing.');
+        redirect('account');
+    }
+    // Suspended tenants: only billing/support/account
+    if (!Auth::isSuper() && Auth::tenantAccess() === 'blocked' && !in_array($route, ['billing', 'support', 'logout', 'account', 'account/password', 'lang'], true)) {
+        redirect('billing');
+    }
+}
+
+// Every page a platform admin opens in (read-only) support mode is recorded in the company's audit trail.
+if (Auth::inSupportMode() && !is_post()) {
+    \App\Core\Audit::log('support_view', $route, isset($_GET['id']) ? (int)$_GET['id'] : null, null, ['query' => array_diff_key($_GET, ['r' => 1])]);
+}
+
+[$class, $method] = $routes[$route];
+$fqcn = 'App\\Controllers\\' . $class;
+try {
+    (new $fqcn())->$method();
+} catch (\Throwable $e) {
+    error_log('[' . $route . '] ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+    if (str_starts_with($route, 'api/')) {
+        json_response(['ok' => false, 'error' => config('env') === 'development' ? $e->getMessage() : 'Server error'], 500);
+    }
+    http_response_code(500);
+    View::render('errors/500', ['error' => config('env') === 'development' ? $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() : null], Auth::check() ? 'layout' : 'auth_layout');
+}

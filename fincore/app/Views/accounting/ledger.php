@@ -1,0 +1,8 @@
+<?php use App\Core\Money; $route = 'accounting/ledger'; $extra = '<div class="col-md-4"><label class="small">Account</label><select class="form-select form-select-sm" name="account">' . options($accounts, $a['id']) . '</select></div>'; ?>
+<div class="fc-page-head"><h1><?= $a['is_cash_bank'] ? 'Cashbook' : 'Ledger' ?>: <?= e($a['code'] . ' · ' . $a['name']) ?></h1><span class="fc-sub"><?= e($from) ?> to <?= e($to) ?></span></div>
+<?php include __DIR__ . '/_dates.php'; ?>
+<div class="card"><div class="table-wrap"><table class="table table-sm table-hover"><thead><tr><th>Date</th><th>Journal</th><th>Description</th><th>Branch</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody>
+<tr class="table-light"><td><?= e($from) ?></td><td></td><td>Opening balance</td><td></td><td></td><td></td><td class="num fw-semibold"><?= money($open) ?></td></tr>
+<?php $td = $tc = 0; foreach ($lines as $l): $td += Money::toCents($l['debit']); $tc += Money::toCents($l['credit']); ?><tr><td><?= e($l['entry_date']) ?></td><td><a href="<?= url('accounting/journal', ['id' => $l['jid']]) ?>"><?= e($l['journal_no']) ?></a></td><td><?= e($l['description']) ?><?= $l['memo'] ? ' <span class="small text-muted">' . e($l['memo']) . '</span>' : '' ?></td><td class="small"><?= e($l['branch']) ?></td>
+<td class="num"><?= (float)$l['debit'] ? money($l['debit']) : '' ?></td><td class="num"><?= (float)$l['credit'] ? money($l['credit']) : '' ?></td><td class="num"><?= money($l['running']) ?></td></tr><?php endforeach; ?>
+<tr class="total"><td colspan="4">Closing balance</td><td class="num"><?= money($td) ?></td><td class="num"><?= money($tc) ?></td><td class="num"><?= money($close) ?></td></tr></tbody></table></div></div>

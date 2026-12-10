@@ -1,0 +1,1 @@
+<div class="text-center py-5"><h1 class="display-6 text-navy">Access denied</h1><p class="text-muted">You do not have permission for this action<?= isset($perm) ? ' (' . e($perm) . ')' : '' ?>. Contact your company administrator.</p><a class="btn btn-primary btn-sm" href="index.php">Go to dashboard</a></div>

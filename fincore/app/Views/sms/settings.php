@@ -1,0 +1,16 @@
+<div class="fc-page-head"><h1>SMS gateway settings</h1><span class="fc-sub">Dialog eSMS (e-sms.dialog.lk) · tokens are cached for 12 hours and login is called only when needed</span></div>
+<?php include __DIR__ . '/_tabs.php'; ?>
+<div class="row g-3"><div class="col-lg-7"><form method="post" class="card"><?= csrf_field() ?><div class="card-body">
+ <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="sms_enabled" value="1" id="en" <?= $s['sms_enabled'] === '1' ? 'checked' : '' ?>><label class="form-check-label fw-semibold" for="en">Enable automatic customer SMS</label></div>
+ <label class="form-label">Account</label>
+ <div class="form-check"><input class="form-check-input" type="radio" name="sms_use_platform" value="1" id="up1" <?= $s['sms_use_platform'] !== '0' ? 'checked' : '' ?>><label class="form-check-label" for="up1">Use the FINCORE platform eSMS account</label></div>
+ <div class="form-check mb-2"><input class="form-check-input" type="radio" name="sms_use_platform" value="0" id="up0" <?= $s['sms_use_platform'] === '0' ? 'checked' : '' ?>><label class="form-check-label" for="up0">Use our own Dialog eSMS account</label></div>
+ <div class="row g-2"><div class="col-md-4"><label class="form-label">eSMS username</label><input class="form-control" name="sms_username" value="<?= e($s['sms_username']) ?>" autocomplete="off"></div>
+ <div class="col-md-4"><label class="form-label">eSMS password</label><input class="form-control" type="password" name="sms_password" autocomplete="new-password" placeholder="<?= $hasPassword ? '•••••• (unchanged)' : '' ?>"></div>
+ <div class="col-md-4"><label class="form-label">Sender mask</label><input class="form-control" name="sms_mask" maxlength="11" value="<?= e($s['sms_mask']) ?>" placeholder="Approved mask, max 11"></div></div>
+ <div class="form-text mb-3">The sender mask must be approved for the eSMS account; leave blank to use the account default.</div>
+ <label class="form-label">Automatic messages</label>
+ <?php foreach (['sms_on_payment' => 'Payment received confirmation', 'sms_on_disbursement' => 'Loan disbursed', 'sms_on_approval' => 'Application approved', 'sms_due_reminder' => 'Upcoming instalment reminders (daily job)', 'sms_overdue_notice' => 'Overdue notices (daily job)'] as $k => $l): ?><div class="form-check"><input class="form-check-input" type="checkbox" name="<?= $k ?>" value="1" id="<?= $k ?>" <?= $s[$k] === '1' ? 'checked' : '' ?>><label class="form-check-label" for="<?= $k ?>"><?= $l ?></label></div><?php endforeach; ?>
+ <button class="btn btn-primary mt-3">Save settings</button></div></form></div>
+<div class="col-lg-5"><div class="card"><div class="card-header">Send a test message</div><div class="card-body"><form method="post" class="d-flex gap-2"><?= csrf_field() ?><input type="hidden" name="do" value="test"><input class="form-control" name="test_mobile" placeholder="07XXXXXXXX" required><button class="btn btn-outline-primary text-nowrap">Send test</button></form>
+<p class="small text-muted mt-3 mb-0">Error codes from eSMS: 100 invalid token (FINCORE logs in again automatically), 101 bad parameters, 102 account error, 103 logic error, 104 transaction ID already used, 999 server error.</p></div></div></div></div>
