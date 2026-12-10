@@ -7,3 +7,4 @@ storage/cache/*
 !storage/cache/.gitkeep
 /fincore-update-*.zip
 /storage/updates/
+/storage/installed.lock

@@ -6,9 +6,9 @@ DirectoryIndex index.php
 <FilesMatch "\.(php)$">
   Require all denied
 </FilesMatch>
-<Files "index.php">
+<FilesMatch "^(index|install)\.php$">
   Require all granted
-</Files>
+</FilesMatch>
 AddType application/manifest+json .webmanifest
 # Allow system-update ZIP uploads (Admin -> System updates)
 <IfModule mod_php.c>

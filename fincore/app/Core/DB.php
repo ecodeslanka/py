@@ -27,6 +27,12 @@ final class DB
         return self::$pdo;
     }
 
+    /** Drop the connection (used by the setup wizard after changing settings). */
+    public static function reset(): void
+    {
+        self::$pdo = null;
+    }
+
     public static function query(string $sql, array $params = []): PDOStatement
     {
         $st = self::pdo()->prepare($sql);

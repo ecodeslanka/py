@@ -11,6 +11,9 @@ namespace App\Core;
 final class Auth
 {
     private static ?array $user = null;
+
+    /** Set by the web setup wizard while it seeds data with no logged-in user (same as CLI jobs). */
+    public static bool $systemContext = false;
     private static bool $loaded = false;
 
     public static function startSession(): void
@@ -269,7 +272,7 @@ final class Auth
     /** Branch ids the user may access, or null for all branches in the tenant. */
     public static function branchIds(): ?array
     {
-        if (self::user() === null && PHP_SAPI === 'cli') {
+        if (self::user() === null && (PHP_SAPI === 'cli' || self::$systemContext)) {
             return null; // system context (installer / cron jobs)
         }
         $u = self::user();

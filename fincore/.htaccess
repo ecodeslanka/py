@@ -1,0 +1,10 @@
+# For shared hosting where the website folder cannot point at fincore/public:
+# every request is served from public/, so app/, config/, database/ and storage/ stay hidden.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^$ public/ [L]
+  RewriteRule ^((?!public/).*)$ public/$1 [L,NC]
+</IfModule>
+<IfModule !mod_rewrite.c>
+  Require all denied
+</IfModule>

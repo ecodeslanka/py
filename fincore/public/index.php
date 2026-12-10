@@ -24,6 +24,12 @@ if (config('force_https')) {
     header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 }
 
+// First run: send the browser to the setup wizard until FINCORE is installed.
+if (!\App\Core\Installer::isInstalled()) {
+    header('Location: install.php');
+    exit;
+}
+
 Auth::startSession();
 
 $routes = [

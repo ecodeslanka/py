@@ -32,25 +32,48 @@ Subscription states are enforced: **trial**, **active**, **payment_pending** (gr
 
 ## Install
 
+Pick whichever way is easiest for you. All three give the same result.
+
+### Option 1 — Setup wizard in the browser (easiest, no command line)
+
+1. Upload the `fincore` folder to your server (for example with cPanel File Manager: upload `fincore.zip` and extract it).
+2. Create an empty MySQL database and a database user in your hosting panel (cPanel → MySQL Databases), and give the user all privileges on it.
+3. Point the website at the `fincore/public` folder. If your host can't do that, upload `fincore` into `public_html` as it is: the included `.htaccess` serves everything from `public/` and keeps the other folders hidden.
+4. Open the site in your browser. It opens the **setup wizard** (`install.php`) automatically:
+   * **Step 1:** server check, then enter the database host (usually `localhost`), name, user and password and press *Test connection*.
+   * **Step 2:** choose the super admin username and password, tick **Install demo data** if you want a sample company to try, and press *Install*.
+   * **Step 3:** done. The wizard saves `config/config.local.php` for you. If the server can't write that file, it shows the text to paste into it. The wizard then locks itself.
+
+![Setup wizard](docs/screenshots/setup-wizard.png)
+
+### Option 2 — Import a ready-made database and edit the config file
+
+1. Create the database in your hosting panel and open phpMyAdmin → **Import**, then choose one of:
+   * `database/fincore_demo.sql`: everything plus a demo company with customers, centers and loans.
+   * `database/fincore_empty.sql`: everything, no sample data.
+
+   Both create the login **`superadmin` / `Admin@12345`**, and FINCORE makes you change that password at the first login.
+2. Copy `config/config.local.example.php` to `config/config.local.php` and enter your database name, user and password.
+3. Open the site and log in. Demo data dates are from the day the file was made, so some demo loans will show as overdue.
+
+### Option 3 — Command line
+
 ```bash
-# 1. Database
 mysql -u root -e "CREATE DATABASE fincore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
   CREATE USER 'fincore'@'localhost' IDENTIFIED BY 'change-me';
   GRANT ALL ON fincore.* TO 'fincore'@'localhost';"
-
-# 2. Configuration: environment variables (preferred) or config/config.local.php
-export DB_HOST=127.0.0.1 DB_NAME=fincore DB_USER=fincore DB_PASS=change-me
-export FINCORE_ENV=production FINCORE_FORCE_HTTPS=1
-
-# 3. Create tables, permissions, plans and the super admin (add --demo for sample data)
-php database/install.php --super-user=superadmin --super-pass='Choose-A-Strong-Pass1'
-
-# 4. Web server document root -> fincore/public
-#    storage/ must be writable by the web server and must NOT be web-accessible.
-
-# 5. Daily job (penalties, arrears, reminders, overdue notices, subscription states, SMS retries)
-30 5 * * * php /var/www/fincore/cron/daily.php >> /var/www/fincore/storage/logs/cron.log 2>&1
+cp config/config.local.example.php config/config.local.php    # then edit the db settings
+#   (or use environment variables: DB_HOST DB_NAME DB_USER DB_PASS FINCORE_ENV FINCORE_FORCE_HTTPS)
+php database/install.php --super-user=superadmin --super-pass='Choose-A-Strong-Pass1'   # add --demo for sample data
 ```
+
+### After installing
+
+* `storage/` must be writable by the web server and must **not** be reachable from the web.
+* Run the daily job once a day (penalties, arrears, reminders, overdue notices, subscription states, SMS retries). In cPanel → Cron Jobs:
+  `30 5 * * * php /home/USER/fincore/cron/daily.php >> /home/USER/fincore/storage/logs/cron.log 2>&1`
+* Set up SMS under **Platform settings & SMS** and email under **Email (SMTP)**.
+* To reinstall, delete `storage/installed.lock` and use an empty database.
 
 Local development:
 
@@ -60,7 +83,7 @@ FINCORE_ENV=development php -S 127.0.0.1:8080 -t public
 php tests/calculator_test.php      # calculation engine and NIC tests
 ```
 
-### Demo logins (`--demo`)
+### Demo logins (demo data)
 
 | User | Role |
 |---|---|
