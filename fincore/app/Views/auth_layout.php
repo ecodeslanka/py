@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
 <link href="<?= asset('vendor/bootstrap/bootstrap.min.css') ?>" rel="stylesheet">
 <link href="<?= asset('vendor/bootstrap-icons/bootstrap-icons.min.css') ?>" rel="stylesheet">
-<link href="<?= asset('css/app.css') ?>?v=1" rel="stylesheet">
+<link href="<?= asset('css/app.css') ?>?v=<?= e(\App\Core\Migrator::codeVersion()) ?>" rel="stylesheet">
 </head>
 <body class="lang-<?= e(Lang::current()) ?>">
 <div class="auth-wrap">

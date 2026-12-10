@@ -19,6 +19,7 @@ final class Permissions
         'applications.view'     => ['applications', 'View loan applications'],
         'applications.create'   => ['applications', 'Create / submit applications'],
         'applications.approve'  => ['applications', 'Approve / reject applications'],
+        'applications.custom'   => ['applications', 'Create loans with custom terms (no loan product)'],
         'loans.view'            => ['loans', 'View loans'],
         'loans.disburse'        => ['loans', 'Disburse loans'],
         'loans.reschedule'      => ['loans', 'Reschedule / restructure loans'],
@@ -49,8 +50,8 @@ final class Permissions
     /** slug => [name, all_branches, approval_limit, permissions ('*' = all)] */
     public const ROLE_TEMPLATES = [
         'company_admin'  => ['Company Admin', 1, '0', ['*']],
-        'branch_manager' => ['Branch Manager', 0, '500000', ['dashboard.view', 'customers.view', 'customers.create', 'customers.edit', 'customers.documents', 'customers.notes_restricted', 'guarantors.manage', 'products.view', 'applications.view', 'applications.create', 'applications.approve', 'loans.view', 'loans.disburse', 'loans.reschedule', 'payments.create', 'payments.reverse', 'payments.approve_reversal', 'collections.field', 'collections.routes', 'collections.reconcile', 'recovery.view', 'recovery.manage', 'reports.view', 'reports.export', 'accounting.view', 'centers.view', 'centers.manage', 'centers.collect']],
-        'loan_officer'   => ['Loan Officer', 0, '0', ['dashboard.view', 'customers.view', 'customers.create', 'customers.edit', 'customers.documents', 'guarantors.manage', 'products.view', 'applications.view', 'applications.create', 'loans.view', 'payments.create', 'collections.field', 'recovery.view', 'centers.view', 'centers.manage', 'centers.collect']],
+        'branch_manager' => ['Branch Manager', 0, '500000', ['dashboard.view', 'customers.view', 'customers.create', 'customers.edit', 'customers.documents', 'customers.notes_restricted', 'guarantors.manage', 'products.view', 'applications.view', 'applications.create', 'applications.custom', 'applications.approve', 'loans.view', 'loans.disburse', 'loans.reschedule', 'payments.create', 'payments.reverse', 'payments.approve_reversal', 'collections.field', 'collections.routes', 'collections.reconcile', 'recovery.view', 'recovery.manage', 'reports.view', 'reports.export', 'accounting.view', 'centers.view', 'centers.manage', 'centers.collect']],
+        'loan_officer'   => ['Loan Officer', 0, '0', ['dashboard.view', 'customers.view', 'customers.create', 'customers.edit', 'customers.documents', 'guarantors.manage', 'products.view', 'applications.view', 'applications.create', 'applications.custom', 'loans.view', 'payments.create', 'collections.field', 'recovery.view', 'centers.view', 'centers.manage', 'centers.collect']],
         'credit_officer' => ['Credit / Approval Officer', 0, '250000', ['dashboard.view', 'customers.view', 'customers.documents', 'products.view', 'applications.view', 'applications.approve', 'loans.view', 'recovery.view', 'reports.view', 'centers.view']],
         'collection_officer' => ['Collection Officer', 0, '0', ['dashboard.view', 'customers.view', 'loans.view', 'payments.create', 'collections.field', 'recovery.view', 'centers.view', 'centers.collect']],
         'cashier'        => ['Cashier', 0, '0', ['dashboard.view', 'customers.view', 'loans.view', 'loans.disburse', 'payments.create', 'payments.reverse', 'collections.reconcile', 'reports.view', 'centers.view', 'centers.collect']],

@@ -3,7 +3,7 @@
 <title><?= e($title ?? 'Document') ?></title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
 <link href="<?= asset('vendor/bootstrap/bootstrap.min.css') ?>" rel="stylesheet">
-<link href="<?= asset('css/app.css') ?>?v=1" rel="stylesheet">
+<link href="<?= asset('css/app.css') ?>?v=<?= e(\App\Core\Migrator::codeVersion()) ?>" rel="stylesheet">
 <style>body{background:#eef1f6} .print-doc{margin:16px auto} @media print{body{background:#fff}.print-doc{border:0;margin:0;max-width:none}}</style>
 </head><body class="lang-<?= e(Lang::current()) ?>">
 <div class="no-print text-center p-2 d-flex justify-content-center gap-2 flex-wrap">

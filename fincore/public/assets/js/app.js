@@ -9,6 +9,12 @@
     });
   }
 
+  // Keep dates, times and reference numbers (2026-12-10, LN-000036, CUS-000012) on one line in tables
+  const oneLine = /^(\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?|[A-Z]{2,5}-\d{3,}|\d{1,2}:\d{2}(:\d{2})?)$/;
+  document.querySelectorAll('.table td, .table td > a, .table td > span').forEach((el) => {
+    if (el.children.length === 0 && oneLine.test(el.textContent.trim())) el.classList.add('nowrap');
+  });
+
   // Confirmation prompts
   document.querySelectorAll('[data-confirm]').forEach((el) => {
     if (el.tagName !== 'FORM') el.addEventListener('click', (e) => { if (!confirm(el.dataset.confirm)) e.preventDefault(); });

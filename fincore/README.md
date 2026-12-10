@@ -12,7 +12,7 @@ Everyone uses **one central login**. Usernames are unique across the whole platf
 | **Customers (CRM)** | Sri Lankan NIC validation (old and new format, with date of birth and gender read from the number), duplicate checks, documents stored outside the web root, notes, guarantor history, SMS history |
 | **Loan products** | Product builder with flat, reducing-balance and bullet interest; daily, weekly, fortnightly and monthly repayments; fees (upfront, financed or separate); penalties; settlement rules; allocation order; approval levels. Each change creates a new product version |
 | **Centers & groups** | Center-based microfinance: centers (kendras) with a meeting day, time and officer; customer groups inside each center with group leaders; members registered straight into a center and group. **Center collection** loads a whole center with every member's installment pre-filled and posts all payments in one submit as a batch (safe against double submits), with printable meeting sheets and batch summaries |
-| **Applications** | Eligibility checks, guarantors and collateral, a live schedule preview, multi-level approvals with approval limits, maker-checker, and return or request-info actions |
+| **Applications** | Eligibility checks, guarantors and collateral, a live schedule preview, multi-level approvals with approval limits, maker-checker, and return or request-info actions. **Custom loans**: choose *Custom loan – enter terms* instead of a product to set the interest method, rate, fees, penalty and guarantors for one customer |
 | **Loans** | Disbursement that can't be posted twice; versioned repayment schedules; repayments that can't be posted twice, allocated in the product's order; receipts in English, Sinhala and Tamil; early settlement with future interest waived; rescheduling; write-off; reversals that need a second person to approve (nothing is ever deleted) |
 | **Collections** | Due and collection sheet, mobile field-collection app that works offline (PWA) and syncs safely (field and recovery officers can pick a center and collect the whole center at the meeting), routes, end-of-day cash reconciliation, offline sync queue |
 | **Recovery** | Arrears ageing bands and portfolio at risk, recovery cases, follow-ups, promises to pay (kept or broken detected automatically) |
@@ -106,6 +106,12 @@ php database/demo.php --remove                  # delete the demo companies (rea
 ```
 
 Each meeting's center payments are grouped into center collection batches, and today's instalments are left open so the cashier and field collection screens have work to show.
+
+## Custom loans (no product)
+
+On **New loan application**, pick **★ Custom loan – enter terms (no product)** in the product list. A *Custom loan terms* card opens for the interest method (flat, reducing or bullet), rate per year or month, processing, document, service and insurance fees, how fees are collected, the late penalty, grace days, early settlement charge, guarantors required, and the reason for the custom terms. The repayment preview updates as you type.
+
+The application is approved and disbursed like any other. The approver can lower the amount or term but not raise them. The terms are stored with the application (inside a hidden *Custom loan* product that does not appear on the products page), so schedules, receipts, penalties, reports and accounting all work as usual. Only roles with the permission **Create loans with custom terms** see the option: company admin, branch manager and loan officer by default (Roles & permissions).
 
 ## Centers and group collection
 

@@ -45,7 +45,8 @@ a { color: var(--fc-blue); }
 .fc-main { flex: 1; margin-left: var(--fc-sidebar-w); min-width: 0; }
 .fc-topbar { height: var(--fc-topbar-h); background: #fff; border-bottom: 1px solid #e3e8f0; display: flex; align-items: center; gap: 12px; padding: 0 16px; position: sticky; top: 0; z-index: 1030; }
 .fc-org { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fc-quicksearch { flex: 0 1 380px; }
+.fc-quicksearch { flex: 0 1 380px; min-width: 0; }
+.fc-topbar .btn { white-space: nowrap; }
 .fc-content { padding: 16px; }
 
 @media (max-width: 991.98px) {
@@ -80,8 +81,11 @@ a { color: var(--fc-blue); }
 .table { font-size: 12px; margin-bottom: 0; --bs-table-hover-bg: #f3f6fc; }
 .table th { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: #5b6880; font-weight: 600; background: #f8fafd; white-space: nowrap; }
 .table td, .table th { padding: 6px 8px; vertical-align: middle; }
-.table-sticky thead th { position: sticky; top: var(--fc-topbar-h); z-index: 2; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Sticky table header: sticks to the top of its own scroll box (never overlaps rows) */
+.table-sticky thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 #e3e8f0; }
+@media (min-width: 992px) { .table-wrap:has(> .table-sticky) { max-height: calc(100vh - 190px); overflow: auto; } }
+.nowrap, .table td.nowrap { white-space: nowrap; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 tfoot td, tr.total td { font-weight: 700; background: #f8fafd; }
 
@@ -97,6 +101,42 @@ fieldset legend { font-size: 13.5px; font-weight: 600; color: var(--fc-navy); bo
 .nav-tabs .nav-link { font-size: 12.5px; padding: 6px 12px; }
 .filter-bar { background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
 .filter-bar .form-control, .filter-bar .form-select { min-width: 120px; }
+.filter-bar.d-flex { flex-wrap: wrap; align-items: center; }
+.filter-bar label { white-space: nowrap; }
+
+/* Release-note banner */
+.fc-release { display: flex; align-items: center; gap: 8px; }
+.fc-release .fc-release-text { flex: 1 1 auto; min-width: 0; }
+
+/* Phones: filter bars fill the width - search on its own row, selects two per row, buttons share a row */
+@media (max-width: 575.98px) {
+  .filter-bar { padding: 8px; }
+  .filter-bar.d-flex, .filter-bar.row { display: flex; flex-wrap: wrap !important; gap: 6px !important; margin-left: 0; margin-right: 0; --bs-gutter-x: 0; --bs-gutter-y: 0; }
+  .filter-bar > *, .filter-bar.row > [class*="col"] { flex: 1 1 calc(50% - 6px) !important; max-width: none !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  .filter-bar.row > [class*="col"] { padding: 0 !important; }
+  .filter-bar .form-control, .filter-bar .form-select { min-width: 0; max-width: none !important; width: 100% !important; }
+  .filter-bar > input[type="text"], .filter-bar > input[type="search"], .filter-bar > input:not([type]),
+  .filter-bar > :has(> input[type="text"]:not([readonly])), .filter-bar > :has(> input[type="search"]), .filter-bar > :has(> input:not([type])) { flex-basis: 100% !important; }
+  .filter-bar > .btn, .filter-bar > a.btn, .filter-bar > :has(> .btn):not(:has(input, select)) { flex: 1 1 0 !important; }
+  .filter-bar > :has(> .btn):not(:has(input, select)) { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-bar > :has(> .btn):not(:has(input, select)) > .btn { flex: 1 1 auto; }
+  .filter-bar .btn { white-space: nowrap; }
+  /* one search box + button (e.g. Receive payment): keep them on one row */
+  .filter-bar.d-flex:not(:has(select)):not(:has(input:not([type="hidden"]) ~ input:not([type="hidden"]))) > input { flex: 1 1 0 !important; }
+  .filter-bar.d-flex:not(:has(select)):not(:has(input:not([type="hidden"]) ~ input:not([type="hidden"]))) > .btn { flex: 0 0 auto !important; }
+  .filter-bar .form-control, .filter-bar .form-select, .filter-bar .btn { min-height: 36px; font-size: 13px; }
+  .fc-page-head h1 { font-size: 17px; }
+  .fc-page-head .fc-actions { margin-left: 0; width: 100%; }
+  .fc-page-head .fc-actions > .btn, .fc-page-head .fc-actions > a.btn, .fc-page-head .fc-actions > form { flex: 1 1 auto; }
+  .fc-page-head .fc-actions > form > .btn { width: 100%; }
+  .fc-release { font-size: 12px; padding: 6px 8px !important; }
+  .fc-release .btn { padding: 2px 8px; font-size: 12px; }
+  .nav-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .nav-tabs .nav-link { white-space: nowrap; }
+  .kpi .kpi-value { font-size: 19px; }
+  .card-header { padding: 8px 10px; }
+  .card-body { padding: 10px; }
+}
 
 /* Auth pages */
 .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(1200px 500px at 10% -10%, rgba(103,80,200,.18), transparent), radial-gradient(900px 500px at 110% 110%, rgba(247,147,30,.14), transparent), var(--fc-bg); padding: 20px; }

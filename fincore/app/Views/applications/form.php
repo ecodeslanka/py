@@ -17,6 +17,7 @@
   <div class="card mb-3"><div class="card-header">Loan request</div><div class="card-body"><div class="row g-2">
    <div class="col-12"><label class="form-label req">Loan product</label><select class="form-select" name="product_id" id="productId" required>
      <option value="">-- Select --</option>
+     <?php if (can('applications.custom')): ?><option value="custom" <?= (string)$o('product_id') === 'custom' ? 'selected' : '' ?>>★ Custom loan – enter terms (no product)</option><?php endif; ?>
      <?php foreach ($products as $p): ?><option value="<?= (int)$p['product_id'] ?>" data-min="<?= e($p['min_amount']) ?>" data-max="<?= e($p['max_amount']) ?>" data-def="<?= e($p['default_amount']) ?>" data-tmin="<?= (int)$p['min_term'] ?>" data-tmax="<?= (int)$p['max_term'] ?>" data-freq="<?= e($p['frequencies']) ?>" data-rate="<?= e((float)$p['interest_rate']) ?>" data-rp="<?= e($p['rate_period']) ?>" data-method="<?= e($p['interest_method']) ?>" <?= (string)$o('product_id') === (string)$p['product_id'] ? 'selected' : '' ?>><?= e($p['name']) ?> (<?= e($p['code']) ?>)</option><?php endforeach; ?>
    </select><div class="form-text" id="prodInfo"></div></div>
    <div class="col-md-5"><label class="form-label req">Amount</label><input class="form-control" name="requested_amount" id="amount" value="<?= e($o('requested_amount')) ?>" required inputmode="decimal"></div>
@@ -27,7 +28,27 @@
    <div class="col-md-6"><label class="form-label">Monthly expenses</label><input class="form-control" name="monthly_expenses" value="<?= e($o('monthly_expenses')) ?>" inputmode="decimal"></div>
    <div class="col-12"><label class="form-label">Officer assessment / site visit notes</label><textarea class="form-control" name="assessment_notes" rows="3"><?= e($o('assessment_notes')) ?></textarea></div>
   </div></div></div>
-  <div class="d-flex gap-2">
+  <?php if (can('applications.custom')): $co = fn($k) => old($k, $custom[$k] ?? ''); ?>
+  <div class="card mb-3 border-primary<?= (string)$o('product_id') === 'custom' ? '' : ' d-none' ?>" id="customCard"><div class="card-header">Custom loan terms</div><div class="card-body"><div class="row g-2">
+   <div class="col-12 small text-muted">For one customer, without creating a loan product. The loan still goes through approval before disbursement.</div>
+   <div class="col-sm-6"><label class="form-label req">Interest method</label><select class="form-select" name="c_method" data-c><?= options(['flat' => 'Flat rate', 'reducing' => 'Reducing balance', 'bullet' => 'Bullet (interest each period, principal at end)'], $co('c_method')) ?></select></div>
+   <div class="col-7 col-sm-3"><label class="form-label req">Interest rate %</label><input class="form-control" name="c_rate" value="<?= e($co('c_rate')) ?>" inputmode="decimal" data-c></div>
+   <div class="col-5 col-sm-3"><label class="form-label">Per</label><select class="form-select" name="c_rate_period" data-c><?= options(['annual' => 'Year', 'monthly' => 'Month'], $co('c_rate_period')) ?></select></div>
+   <div class="col-7 col-sm-4"><label class="form-label">Processing fee</label><input class="form-control" name="c_fee" value="<?= e($co('c_fee')) ?>" inputmode="decimal" data-c></div>
+   <div class="col-5 col-sm-3"><label class="form-label">Fee type</label><select class="form-select" name="c_fee_type" data-c><?= options(['percent' => '% of loan', 'fixed' => 'Fixed Rs.'], $co('c_fee_type')) ?></select></div>
+   <div class="col-sm-5"><label class="form-label">Fees are</label><select class="form-select" name="c_fee_collection" data-c><?= options(['upfront' => 'Deducted at disbursement', 'financed' => 'Added to instalments', 'separate' => 'Paid separately'], $co('c_fee_collection')) ?></select></div>
+   <div class="col-4"><label class="form-label">Document fee</label><input class="form-control" name="c_doc_fee" value="<?= e($co('c_doc_fee')) ?>" inputmode="decimal" data-c></div>
+   <div class="col-4"><label class="form-label">Service fee</label><input class="form-control" name="c_service_fee" value="<?= e($co('c_service_fee')) ?>" inputmode="decimal" data-c></div>
+   <div class="col-4"><label class="form-label">Insurance</label><input class="form-control" name="c_insurance_fee" value="<?= e($co('c_insurance_fee')) ?>" inputmode="decimal" data-c></div>
+   <div class="col-sm-5"><label class="form-label">Late penalty</label><select class="form-select" name="c_penalty_type" id="cPenType"><?= options(['none' => 'No penalty', 'percent_month' => '% per month on overdue', 'fixed_day' => 'Fixed Rs. per day'], $co('c_penalty_type')) ?></select></div>
+   <div class="col-6 col-sm-4"><label class="form-label">Penalty rate</label><input class="form-control" name="c_penalty_rate" id="cPenRate" value="<?= e($co('c_penalty_rate')) ?>" inputmode="decimal"></div>
+   <div class="col-6 col-sm-3"><label class="form-label">Grace days</label><input class="form-control" type="number" min="0" max="90" name="c_grace" value="<?= e($co('c_grace')) ?>"></div>
+   <div class="col-6"><label class="form-label">Early settlement charge %</label><input class="form-control" name="c_early_pct" value="<?= e($co('c_early_pct')) ?>" inputmode="decimal"></div>
+   <div class="col-6"><label class="form-label">Guarantors required</label><input class="form-control" type="number" min="0" max="5" name="c_guarantors" value="<?= e($co('c_guarantors')) ?>"></div>
+   <div class="col-12"><label class="form-label">Reason for custom terms</label><input class="form-control" name="c_notes" value="<?= e($co('c_notes')) ?>" placeholder="e.g. Special rate approved by the manager for a long-standing customer"></div>
+  </div></div></div>
+  <?php endif; ?>
+  <div class="d-flex flex-wrap gap-2">
    <button class="btn btn-light" name="submit_action" value="draft"><i class="bi bi-save"></i> Save draft</button>
    <button class="btn btn-primary" name="submit_action" value="submit"><i class="bi bi-send"></i> Submit for review</button>
   </div>
@@ -46,16 +67,22 @@
    document.getElementById("customerId").value=b.dataset.id; document.getElementById("custName").textContent=b.dataset.name; document.getElementById("custMeta").textContent=b.dataset.meta;
    document.getElementById("custSel").classList.remove("d-none"); document.getElementById("custSearch").classList.add("d-none");});
  const ch=document.getElementById("custChange"); ch&&ch.addEventListener("click",()=>{document.getElementById("custSel").classList.add("d-none");document.getElementById("custSearch").classList.remove("d-none");});
- const prod=document.getElementById("productId"), amt=document.getElementById("amount"), term=document.getElementById("term"), freq=document.getElementById("freq");
- function prodChange(initial){ const o=prod.selectedOptions[0]; if(!o||!o.value) return;
+ const prod=document.getElementById("productId"), amt=document.getElementById("amount"), term=document.getElementById("term"), freq=document.getElementById("freq"), cc=document.getElementById("customCard");
+ const penT=document.getElementById("cPenType"), penR=document.getElementById("cPenRate"); function pen(){ if(penT){ penR.disabled=penT.value==="none"; } } penT&&penT.addEventListener("change",pen); pen();
+ function prodChange(initial){ const o=prod.selectedOptions[0]; if(cc) cc.classList.toggle("d-none", prod.value!=="custom");
+   if(prod.value==="custom"){ document.getElementById("prodInfo").textContent="Enter the interest, fees and penalty below."; [...freq.options].forEach(op=>op.disabled=false); amt.removeAttribute("min"); term.min=1; term.removeAttribute("max"); preview(); return; }
+   if(!o||!o.value) return;
    document.getElementById("prodInfo").textContent=`${o.dataset.method} · ${o.dataset.rate}% ${o.dataset.rp==="monthly"?"p.m.":"p.a."} · amount ${fcMoney(o.dataset.min)}–${fcMoney(o.dataset.max)} · ${o.dataset.tmin}–${o.dataset.tmax} instalments`;
    const allowed=o.dataset.freq.split(","); [...freq.options].forEach(op=>{op.disabled=!allowed.includes(op.value);}); if(!allowed.includes(freq.value)) freq.value=allowed[0];
    if(!initial){ if(!amt.value && o.dataset.def) amt.value=o.dataset.def; if(!term.value) term.value=o.dataset.tmin; }
    amt.min=o.dataset.min; term.min=o.dataset.tmin; term.max=o.dataset.tmax; preview(); }
  let pt; function preview(){ clearTimeout(pt); pt=setTimeout(async()=>{ if(!prod.value||!amt.value||!term.value) return;
-   const r=await (await fetch("index.php?"+new URLSearchParams({r:"applications/preview",product_id:prod.value,amount:amt.value.replace(/,/g,""),term:term.value,frequency:freq.value}))).json();
+   const q={r:"applications/preview",product_id:prod.value,amount:amt.value.replace(/,/g,""),term:term.value,frequency:freq.value};
+   if(prod.value==="custom") document.querySelectorAll("#customCard [name^=c_]").forEach(x=>{ if(!x.disabled) q[x.name]=x.value; });
+   const r=await (await fetch("index.php?"+new URLSearchParams(q))).json();
    const el=document.getElementById("preview"); if(!r.ok){el.innerHTML="<div class=\"text-danger small\">"+r.error+"</div>";return;} fcRenderSchedule(el,r.calc); },350); }
- prod.addEventListener("change",()=>prodChange(false)); [amt,term,freq].forEach(x=>x.addEventListener("input",preview)); freq.addEventListener("change",preview);
+ prod.addEventListener("change",()=>prodChange(false)); [amt,term,freq].forEach(x=>x.addEventListener("input",preview));
+ document.querySelectorAll("#customCard [name^=c_]").forEach(x=>{x.addEventListener("input",preview); x.addEventListener("change",preview);}); freq.addEventListener("change",preview);
  if(prod.value) prodChange(true);
 })();
 </script>'); ?>

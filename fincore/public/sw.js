@@ -1,7 +1,7 @@
 /* FINCORE service worker: caches the app shell and the field collection page so
    officers can open it offline. Financial data is never served from cache except the
    field page shell; the field list itself is kept in the officer's device storage. */
-const CACHE = 'fincore-v2';
+const CACHE = 'fincore-v3';
 const SHELL = [
   'assets/css/app.css', 'assets/js/app.js', 'assets/img/logo-word-t.png', 'assets/img/icon-192.png', 'assets/img/favicon.png',
   'assets/vendor/bootstrap/bootstrap.min.css', 'assets/vendor/bootstrap/bootstrap.bundle.min.js',

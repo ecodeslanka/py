@@ -91,7 +91,7 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
 <link href="<?= asset('vendor/bootstrap/bootstrap.min.css') ?>" rel="stylesheet">
 <link href="<?= asset('vendor/bootstrap-icons/bootstrap-icons.min.css') ?>" rel="stylesheet">
-<link href="<?= asset('css/app.css') ?>?v=1" rel="stylesheet">
+<link href="<?= asset('css/app.css') ?>?v=<?= e(\App\Core\Migrator::codeVersion()) ?>" rel="stylesheet">
 </head>
 <body class="lang-<?= e(Lang::current()) ?>">
 <div class="fc-shell">
@@ -134,7 +134,7 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
         <input class="form-control form-control-sm" name="q" placeholder="<?= e(t('common.search')) ?>: customer no, NIC, mobile, loan no…" value="<?= e($_GET['q'] ?? '') ?>">
         <?php endif; ?>
       </form>
-      <div class="ms-auto d-flex align-items-center gap-2">
+      <div class="ms-auto d-flex align-items-center gap-2 flex-shrink-0 text-nowrap">
         <div class="dropdown">
           <button class="btn btn-sm btn-light" data-bs-toggle="dropdown"><i class="bi bi-translate"></i> <?= strtoupper(e(Lang::current())) ?></button>
           <ul class="dropdown-menu dropdown-menu-end">
@@ -144,7 +144,7 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
           </ul>
         </div>
         <div class="dropdown">
-          <button class="btn btn-sm btn-light" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span class="d-none d-sm-inline"><?= e($u['full_name']) ?></span></button>
+          <button class="btn btn-sm btn-light" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span class="d-none d-xl-inline"><?= e($u['full_name']) ?></span></button>
           <ul class="dropdown-menu dropdown-menu-end">
             <li class="dropdown-item-text small text-muted">@<?= e($u['username']) ?></li>
             <li><a class="dropdown-item" href="<?= url('account') ?>"><i class="bi bi-person"></i> <?= e(t('my_account')) ?></a></li>
@@ -159,9 +159,9 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
       <?php if (Auth::inSupportMode()): ?><div class="alert alert-warning py-2"><i class="bi bi-eye"></i> Support mode (read-only) for <strong><?= e($u['tenant']['name'] ?? '') ?></strong>. All actions are audited.</div><?php endif; ?>
       <?php if (!$isSuper && Auth::tenantAccess() === 'readonly'): ?><div class="alert alert-danger py-2"><i class="bi bi-lock"></i> Your subscription has expired or payment is overdue. The system is in read-only mode. <a href="<?= url('billing') ?>">View subscription</a></div><?php endif; ?>
       <?php if (!$isSuper && !Auth::inSupportMode() && $route !== 'whats-new'): $unseen = \App\Services\UpdateService::unseenFor($u['last_seen_version'] ?? null); if ($unseen): ?>
-        <div class="alert alert-primary py-2 d-flex align-items-center gap-2 flex-wrap"><i class="bi bi-stars"></i>
-          <span><strong>FINCORE <?= e($unseen[0]['version']) ?></strong> · <?= e($unseen[0]['title']) ?></span>
-          <a class="btn btn-sm btn-primary ms-auto" href="<?= url('whats-new') ?>"><?= e(t('menu.whats_new')) ?></a>
+        <div class="alert alert-primary py-2 fc-release"><i class="bi bi-stars"></i>
+          <span class="fc-release-text"><strong>FINCORE <?= e($unseen[0]['version']) ?></strong> · <?= e($unseen[0]['title']) ?></span>
+          <a class="btn btn-sm btn-primary text-nowrap" href="<?= url('whats-new') ?>"><?= e(t('menu.whats_new')) ?></a>
           <form method="post" action="<?= url('whats-new') ?>" class="m-0"><?= csrf_field() ?><button class="btn btn-sm btn-light" title="Dismiss"><i class="bi bi-x-lg"></i></button></form>
         </div>
       <?php endif; endif; ?>
@@ -174,7 +174,7 @@ $activeRoute = $route . (isset($_GET['status']) && $route === 'applications' ? '
 </div>
 <script src="<?= asset('vendor/bootstrap/bootstrap.bundle.min.js') ?>"></script>
 <script>window.FC = {csrf: <?= json_encode(\App\Core\Csrf::token()) ?>};</script>
-<script src="<?= asset('js/app.js') ?>?v=1"></script>
+<script src="<?= asset('js/app.js') ?>?v=<?= e(\App\Core\Migrator::codeVersion()) ?>"></script>
 <?= pushed_scripts() ?>
 </body>
 </html>

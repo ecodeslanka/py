@@ -10,6 +10,7 @@ use App\Core\Money;
 use App\Core\Nic;
 use App\Core\Sequence;
 use App\Core\Upload;
+use App\Services\CustomLoanService;
 use App\Services\LoanCalculator;
 use App\Services\LoanService;
 use App\Services\SmsService;
@@ -57,7 +58,7 @@ final class ApplicationController extends Controller
     {
         $rows = DB::all("SELECT p.id, p.name, p.code, p.branch_ids, v.* , p.id AS product_id, v.id AS version_id
             FROM loan_products p JOIN loan_product_versions v ON v.id = p.current_version_id
-            WHERE p.tenant_id = ? AND p.status = 'active' AND v.effective_date <= CURDATE() AND (v.expiry_date IS NULL OR v.expiry_date >= CURDATE()) ORDER BY p.name", [$this->tid()]);
+            WHERE p.tenant_id = ? AND p.status = 'active' AND p.is_custom = 0 AND v.effective_date <= CURDATE() AND (v.expiry_date IS NULL OR v.expiry_date >= CURDATE()) ORDER BY p.name", [$this->tid()]);
         return array_values(array_filter($rows, fn($r) => !$branchId || !$r['branch_ids'] || in_array((string)$branchId, explode(',', $r['branch_ids']), true)));
     }
 
@@ -72,7 +73,7 @@ final class ApplicationController extends Controller
             $this->save(null);
         }
         $this->render('applications/form', ['title' => 'New loan application', 'a' => ['customer_id' => $customer['id'] ?? '', 'product_id' => '', 'requested_amount' => '', 'requested_term' => '', 'frequency' => 'monthly', 'purpose' => '', 'monthly_income' => $customer['monthly_income'] ?? '', 'monthly_expenses' => $customer['monthly_expenses'] ?? '', 'assessment_notes' => ''],
-            'customer' => $customer, 'products' => $this->productList($customer ? (int)$customer['branch_id'] : null)]);
+            'customer' => $customer, 'products' => $this->productList($customer ? (int)$customer['branch_id'] : null), 'custom' => CustomLoanService::formValues()]);
     }
 
     public function edit(): void
@@ -87,7 +88,12 @@ final class ApplicationController extends Controller
             $this->save($a);
         }
         $customer = DB::row('SELECT * FROM customers WHERE id = ?', [$a['customer_id']]);
-        $this->render('applications/form', ['title' => 'Edit application ' . $a['application_no'], 'a' => $a, 'customer' => $customer, 'products' => $this->productList((int)$customer['branch_id'])]);
+        $isCustom = CustomLoanService::isCustomProduct((int)$a['product_id']);
+        if ($isCustom) {
+            $a['product_id'] = 'custom';
+        }
+        $this->render('applications/form', ['title' => 'Edit application ' . $a['application_no'], 'a' => $a, 'customer' => $customer, 'products' => $this->productList((int)$customer['branch_id']),
+            'custom' => CustomLoanService::formValues($isCustom ? DB::row('SELECT * FROM loan_product_versions WHERE id = ?', [$a['product_version_id']]) : null)]);
     }
 
     private function save(?array $existing): void
@@ -101,19 +107,41 @@ final class ApplicationController extends Controller
             $errors[] = 'The customer is not active (' . $customer['status'] . ').';
         }
         $prod = null;
-        foreach ($this->productList($customer ? (int)$customer['branch_id'] : null) as $p) {
-            if ((int)$p['product_id'] === (int)post('product_id')) {
-                $prod = $p;
-            }
-        }
-        if (!$prod) {
-            $errors[] = 'Select an active loan product available at the customer\'s branch.';
-        }
+        $customTerms = null;
         $amount = str_replace(',', '', (string)post('requested_amount'));
         $term = (int)post('requested_term');
         $freq = (string)post('frequency');
+        if (post('product_id') === 'custom') {
+            if (!can('applications.custom')) {
+                $errors[] = 'You do not have permission to create loans with custom terms.';
+            }
+            [$customTerms, $termErrors] = CustomLoanService::terms($_POST);
+            $errors = array_merge($errors, $termErrors);
+            if ($term < 1 || $term > 600) {
+                $errors[] = 'Instalments must be between 1 and 600.';
+            }
+            if (!in_array($freq, ['daily', 'weekly', 'fortnightly', 'monthly'], true)) {
+                $errors[] = 'Choose a repayment frequency.';
+            }
+        } else {
+            foreach ($this->productList($customer ? (int)$customer['branch_id'] : null) as $p) {
+                if ((int)$p['product_id'] === (int)post('product_id')) {
+                    $prod = $p;
+                }
+            }
+            if (!$prod) {
+                $errors[] = 'Select an active loan product available at the customer\'s branch, or a custom loan.';
+            }
+        }
         if (!is_numeric($amount) || (float)$amount <= 0) {
             $errors[] = 'Enter a valid amount.';
+        }
+        if ($customTerms !== null && !$errors) {
+            try {
+                LoanCalculator::calculate(LoanService::calcParams(CustomLoanService::versionRow($customTerms, $amount, $term, $freq), $amount, $term, $freq, $customTerms['interest_rate'], today()));
+            } catch (\Throwable $e) {
+                $errors[] = $e->getMessage();
+            }
         }
         if ($prod) {
             if (is_numeric($amount) && (Money::toCents($amount) < Money::toCents($prod['min_amount']) || Money::toCents($amount) > Money::toCents($prod['max_amount']))) {
@@ -134,6 +162,10 @@ final class ApplicationController extends Controller
             redirect_back();
         }
         clear_old();
+        if ($customTerms !== null) {
+            $pair = DB::transaction(fn() => CustomLoanService::save($tid, $existing ? (int)$existing['product_version_id'] : null, $customTerms, $amount, $term, $freq));
+            $prod = ['product_id' => $pair[0], 'version_id' => $pair[1]];
+        }
         $data = [
             'customer_id' => $customer['id'], 'branch_id' => $customer['branch_id'], 'product_id' => $prod['product_id'], 'product_version_id' => $prod['version_id'],
             'requested_amount' => Money::fromCents(Money::toCents($amount)), 'requested_term' => $term, 'frequency' => $freq,
@@ -230,7 +262,7 @@ final class ApplicationController extends Controller
         $tid = $this->tid();
         $a = $this->findOr404('loan_applications', get_int('id'));
         $c = DB::row('SELECT * FROM customers WHERE id = ?', [$a['customer_id']]);
-        $pv = DB::row('SELECT v.*, p.name product_name, p.code product_code FROM loan_product_versions v JOIN loan_products p ON p.id = v.product_id WHERE v.id = ?', [$a['product_version_id']]);
+        $pv = DB::row('SELECT v.*, p.name product_name, p.code product_code, p.is_custom FROM loan_product_versions v JOIN loan_products p ON p.id = v.product_id WHERE v.id = ?', [$a['product_version_id']]);
         $history = DB::all('SELECT h.*, u.full_name FROM loan_approvals h JOIN users u ON u.id = h.user_id WHERE h.application_id = ? AND h.tenant_id = ? ORDER BY h.id', [$a['id'], $tid]);
         $guarantors = DB::all('SELECT g.*, lg.relationship, lg.consent, lg.id link_id FROM loan_guarantors lg JOIN guarantors g ON g.id = lg.guarantor_id WHERE lg.application_id = ? AND lg.tenant_id = ?', [$a['id'], $tid]);
         $collateral = DB::all('SELECT * FROM collateral_records WHERE application_id = ? AND tenant_id = ?', [$a['id'], $tid]);
@@ -450,7 +482,15 @@ final class ApplicationController extends Controller
     public function preview(): void
     {
         Auth::require('products.view');
-        $pv = DB::row('SELECT v.* FROM loan_products p JOIN loan_product_versions v ON v.id = p.current_version_id WHERE p.id = ? AND p.tenant_id = ?', [get_int('product_id'), $this->tid()]);
+        if (get('product_id') === 'custom') {
+            [$terms, $errs] = CustomLoanService::terms($_GET);
+            if ($errs) {
+                json_response(['ok' => false, 'error' => implode(' ', $errs)]);
+            }
+            $pv = CustomLoanService::versionRow($terms, (string)get('amount'), (int)get('term'), (string)get('frequency'));
+        } else {
+            $pv = DB::row('SELECT v.* FROM loan_products p JOIN loan_product_versions v ON v.id = p.current_version_id WHERE p.id = ? AND p.tenant_id = ? AND p.is_custom = 0', [get_int('product_id'), $this->tid()]);
+        }
         if (!$pv) {
             json_response(['ok' => false, 'error' => 'Select a product']);
         }

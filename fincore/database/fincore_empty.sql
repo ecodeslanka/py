@@ -1,4 +1,4 @@
--- FINCORE 1.2.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
+-- FINCORE 1.3.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
 -- Then copy config/config.local.example.php to config/config.local.php and enter the database details.
 -- Login: superadmin / Admin@12345 (you must change it at first login).
 /*M!999999\- enable the sandbox mode */ 
@@ -727,6 +727,7 @@ CREATE TABLE IF NOT EXISTS `loan_products` (
   `customer_type` varchar(50) DEFAULT NULL,
   `branch_ids` varchar(255) DEFAULT NULL,
   `status` enum('draft','active','inactive') NOT NULL DEFAULT 'active',
+  `is_custom` tinyint(1) NOT NULL DEFAULT 0,
   `current_version_id` int(10) unsigned DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
@@ -973,7 +974,7 @@ CREATE TABLE IF NOT EXISTS `permissions` (
   `description` varchar(200) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `pkey` (`pkey`)
-) ENGINE=InnoDB AUTO_INCREMENT=149 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=191 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `permissions` WRITE;
@@ -991,31 +992,32 @@ INSERT INTO `permissions` VALUES
 (10,'applications.view','applications','View loan applications'),
 (11,'applications.create','applications','Create / submit applications'),
 (12,'applications.approve','applications','Approve / reject applications'),
-(13,'loans.view','loans','View loans'),
-(14,'loans.disburse','loans','Disburse loans'),
-(15,'loans.reschedule','loans','Reschedule / restructure loans'),
-(16,'loans.writeoff','loans','Write off loans'),
-(17,'payments.create','collections','Record repayments'),
-(18,'payments.reverse','collections','Request payment reversals'),
-(19,'payments.approve_reversal','collections','Approve payment reversals'),
-(20,'centers.view','centers','View centers & groups'),
-(21,'centers.manage','centers','Create / edit centers, groups & members'),
-(22,'centers.collect','centers','Center (group) collection'),
-(23,'collections.field','collections','Field collection workspace'),
-(24,'collections.routes','collections','Manage collection routes'),
-(25,'collections.reconcile','collections','Cash reconciliation'),
-(26,'recovery.view','recovery','View arrears & recovery'),
-(27,'recovery.manage','recovery','Manage recovery cases & actions'),
-(28,'accounting.view','accounting','View accounting'),
-(29,'accounting.post','accounting','Post journals, expenses & transfers'),
-(30,'accounting.close','accounting','Close accounting periods'),
-(31,'reports.view','reports','View reports'),
-(32,'reports.export','reports','Export reports (CSV)'),
-(33,'branches.manage','admin','Manage branches'),
-(34,'users.manage','admin','Manage users & roles'),
-(35,'settings.manage','admin','Company settings'),
-(36,'sms.manage','admin','SMS settings, templates & sending'),
-(37,'audit.view','admin','View audit log');
+(13,'applications.custom','applications','Create loans with custom terms (no loan product)'),
+(14,'loans.view','loans','View loans'),
+(15,'loans.disburse','loans','Disburse loans'),
+(16,'loans.reschedule','loans','Reschedule / restructure loans'),
+(17,'loans.writeoff','loans','Write off loans'),
+(18,'payments.create','collections','Record repayments'),
+(19,'payments.reverse','collections','Request payment reversals'),
+(20,'payments.approve_reversal','collections','Approve payment reversals'),
+(21,'centers.view','centers','View centers & groups'),
+(22,'centers.manage','centers','Create / edit centers, groups & members'),
+(23,'centers.collect','centers','Center (group) collection'),
+(24,'collections.field','collections','Field collection workspace'),
+(25,'collections.routes','collections','Manage collection routes'),
+(26,'collections.reconcile','collections','Cash reconciliation'),
+(27,'recovery.view','recovery','View arrears & recovery'),
+(28,'recovery.manage','recovery','Manage recovery cases & actions'),
+(29,'accounting.view','accounting','View accounting'),
+(30,'accounting.post','accounting','Post journals, expenses & transfers'),
+(31,'accounting.close','accounting','Close accounting periods'),
+(32,'reports.view','reports','View reports'),
+(33,'reports.export','reports','Export reports (CSV)'),
+(34,'branches.manage','admin','Manage branches'),
+(35,'users.manage','admin','Manage users & roles'),
+(36,'settings.manage','admin','Company settings'),
+(37,'sms.manage','admin','SMS settings, templates & sending'),
+(38,'audit.view','admin','View audit log');
 /*!40000 ALTER TABLE `permissions` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1030,7 +1032,7 @@ CREATE TABLE IF NOT EXISTS `platform_settings` (
 LOCK TABLES `platform_settings` WRITE;
 /*!40000 ALTER TABLE `platform_settings` DISABLE KEYS */;
 INSERT INTO `platform_settings` VALUES
-('app_version','1.2.0'),
+('app_version','1.3.0'),
 ('sms_allow_platform','1');
 /*!40000 ALTER TABLE `platform_settings` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -1174,8 +1176,9 @@ CREATE TABLE IF NOT EXISTS `schema_migrations` (
 LOCK TABLES `schema_migrations` WRITE;
 /*!40000 ALTER TABLE `schema_migrations` DISABLE KEYS */;
 INSERT INTO `schema_migrations` VALUES
-('001_centers_updates_email.php','2026-12-10 11:31:38'),
-('002_sms_per_company.php','2026-12-10 11:31:38');
+('001_centers_updates_email.php','2026-12-10 11:46:49'),
+('002_sms_per_company.php','2026-12-10 11:46:49'),
+('003_custom_loans.php','2026-12-10 11:46:49');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1274,9 +1277,9 @@ CREATE TABLE IF NOT EXISTS `subscription_plans` (
 LOCK TABLES `subscription_plans` WRITE;
 /*!40000 ALTER TABLE `subscription_plans` DISABLE KEYS */;
 INSERT INTO `subscription_plans` VALUES
-(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-10 11:31:38'),
-(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-10 11:31:38'),
-(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-10 11:31:38');
+(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-10 11:46:49'),
+(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-10 11:46:49'),
+(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-10 11:46:49');
 /*!40000 ALTER TABLE `subscription_plans` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1342,14 +1345,15 @@ CREATE TABLE IF NOT EXISTS `system_updates` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_upd_version` (`version`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `system_updates` WRITE;
 /*!40000 ALTER TABLE `system_updates` DISABLE KEYS */;
 INSERT INTO `system_updates` VALUES
-(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:31:38','2026-12-10 11:31:38'),
-(2,'1.2.0','1.1.0','Own SMS account per company, richer demo data','- Every company can use its own Dialog eSMS account (username, password, sender mask) with sending status and monthly counts.\n- The platform admin can set a company\'s SMS account from the company page and can require every company to use its own account.\n- Three demo companies with customers, centers, groups, loans, payments, recovery cases and SMS history; demo data can be created, refreshed or removed from Platform -> Demo data.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:31:38','2026-12-10 11:31:38');
+(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:46:49','2026-12-10 11:46:49'),
+(2,'1.2.0','1.1.0','Own SMS account per company, richer demo data','- Every company can use its own Dialog eSMS account (username, password, sender mask) with sending status and monthly counts.\n- The platform admin can set a company\'s SMS account from the company page and can require every company to use its own account.\n- Three demo companies with customers, centers, groups, loans, payments, recovery cases and SMS history; demo data can be created, refreshed or removed from Platform -> Demo data.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:46:49','2026-12-10 11:46:49'),
+(3,'1.3.0','1.2.0','Custom loans without a product, better mobile layout','- New loan application: choose \"Custom loan - enter terms\" to set the interest method, rate, fees and penalty for one customer without creating a loan product. Custom loans go through the normal approval and disbursement.\n- New permission \"Create loans with custom terms\" (company admin, branch manager and loan officer by default).\n- Filter bars, page headers, buttons and tables fit better on phones and tablets.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 11:46:49','2026-12-10 11:46:49');
 /*!40000 ALTER TABLE `system_updates` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1466,7 +1470,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,NULL,NULL,'superadmin','$2y$10$CXncX9fWjEspxv0UFngyCepqH.q2AWXOfUnNbBVSP8AAIz0qfiWia','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-10 11:31:38',NULL);
+(1,NULL,NULL,'superadmin','$2y$10$6nFIEObdSDGH47/AOcUeeeoUAQbRGKSQguQ/d0kMLGlCkKK4NRhse','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-10 11:46:49',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

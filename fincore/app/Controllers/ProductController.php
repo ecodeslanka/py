@@ -19,7 +19,7 @@ final class ProductController extends Controller
         Auth::require('products.view');
         $rows = DB::all('SELECT p.*, v.version_no, v.interest_method, v.interest_rate, v.rate_period, v.min_amount, v.max_amount, v.min_term, v.max_term, v.frequencies,
                 (SELECT COUNT(*) FROM loans l JOIN loan_product_versions v2 ON v2.id = l.product_version_id WHERE v2.product_id = p.id AND l.status = "active") active_loans
-                FROM loan_products p LEFT JOIN loan_product_versions v ON v.id = p.current_version_id WHERE p.tenant_id = ? ORDER BY p.status, p.name', [$this->tid()]);
+                FROM loan_products p LEFT JOIN loan_product_versions v ON v.id = p.current_version_id WHERE p.tenant_id = ? AND p.is_custom = 0 ORDER BY p.status, p.name', [$this->tid()]);
         $this->render('products/index', ['title' => t('menu.products'), 'rows' => $rows]);
     }
 
@@ -42,6 +42,10 @@ final class ProductController extends Controller
     {
         Auth::require('products.manage');
         $p = $this->findOr404('loan_products', get_int('id'), null);
+        if ((int)($p['is_custom'] ?? 0)) {
+            flash('info', 'Custom loan terms are entered on each application, not here.');
+            redirect('products');
+        }
         if (is_post()) {
             $this->save($p);
         }
@@ -175,6 +179,10 @@ final class ProductController extends Controller
         Auth::require('products.manage');
         $this->requirePost();
         $p = $this->findOr404('loan_products', get_int('id'), null);
+        if ((int)($p['is_custom'] ?? 0)) {
+            flash('info', 'Custom loan terms are entered on each application, not here.');
+            redirect('products');
+        }
         $new = $p['status'] === 'active' ? 'inactive' : 'active';
         DB::update('loan_products', ['status' => $new], ['id' => $p['id']]);
         Audit::log('product_status', 'loan_product', $p['id'], ['status' => $p['status']], ['status' => $new]);

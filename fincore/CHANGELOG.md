@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- **Custom loans without a product**: on a new application choose *Custom loan – enter terms* and set the interest method, rate, fees, penalty, grace days, early settlement charge and guarantors for that customer, with a live repayment preview. Custom loans use the normal approval, disbursement, receipts and accounting. New permission *Create loans with custom terms* (company admin, branch manager and loan officer by default).
+- **Mobile and tablet layout**: filter bars fill the width on phones (search on its own row, selects two per row, buttons together); table headers no longer cover the first rows (desktop and mobile); long lists scroll inside their card on desktop with the header kept visible; page buttons, tabs, the release-note banner and the top bar fit small screens; dates and reference numbers no longer break over two lines.
+- Styles and scripts are refreshed automatically after every update (the browser and offline cache use the app version).
+
 ## 1.2.0
 
 - **Own SMS account per company**: every company has its own Dialog eSMS username, password and sender mask (new companies default to their own account). The super admin can set and test a company's account from the tenant page, sees each company's SMS account and monthly sends in the tenants list, and can stop companies from sending through the shared platform account. Existing companies keep the platform account until changed.

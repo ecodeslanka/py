@@ -6,7 +6,8 @@ $canDecide = can('applications.approve') && $a['status'] === 'submitted' && (int
 $hard = array_filter($checks, fn($c) => $c[0] === 'danger');
 ?>
 <div class="fc-page-head">
- <div><h1>Application <?= e($a['application_no']) ?></h1><span class="fc-sub"><a href="<?= url('customers/view', ['id' => $c['id']]) ?>"><?= e($c['full_name']) ?></a> · <?= e($c['customer_no']) ?> · <?= e($pv['product_name']) ?> v<?= (int)$pv['version_no'] ?></span></div>
+ <div><h1>Application <?= e($a['application_no']) ?></h1><span class="fc-sub"><a href="<?= url('customers/view', ['id' => $c['id']]) ?>"><?= e($c['full_name']) ?></a> · <?= e($c['customer_no']) ?> · <?php if ((int)$pv['is_custom']): ?><span class="badge text-bg-primary">Custom loan</span> <?= e(\App\Services\CustomLoanService::summary($pv)) ?><?php else: ?><?= e($pv['product_name']) ?> v<?= (int)$pv['version_no'] ?><?php endif; ?></span>
+ <?php if ((int)$pv['is_custom'] && $pv['notes']): ?><div class="small text-muted">Reason for custom terms: <?= e($pv['notes']) ?></div><?php endif; ?></div>
  <?= status_badge($a['status']) ?>
  <div class="fc-actions">
   <?php if ($loan): ?><a class="btn btn-sm btn-primary" href="<?= url('loans/view', ['id' => $loan['id']]) ?>"><i class="bi bi-cash-stack"></i> Loan <?= e($loan['loan_no']) ?></a><?php endif; ?>
