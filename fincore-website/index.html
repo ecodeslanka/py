@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FINCORE loan software</title>
+<meta name="claude:search" content="Product website for FINCORE, a microfinance and loan management system for Sri Lankan lenders. It explains every feature in plain words with real screenshots: customers, loans, custom loans, center group collection, an offline mobile field app, recovery, accounting, reports, SMS and multi-company administration. Readers can switch between English, Sinhala and Tamil. Also known as a SaaS landing page or brochure site.">
+<meta name="description" content="FINCORE: loan management for microfinance companies in Sri Lanka. Customers, loans, center collections, offline field app, recovery, accounting and SMS, in English, Sinhala and Tamil.">
+<link rel="icon" href="img/logo-word-t.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+/* VOICE  product site for loan companies: confident, plain, practical
+   IDEA   the FINCORE app itself: office screen and the officer's phone side by side, in the brand's navy and orange
+   PICTURE real screenshots in a laptop frame with the offline field app on a phone in front
+   COLOUR white ground, FINCORE navy #10264B fields, orange #F7931E accent, violet #6750C8 support; night #0b1424
+   TYPE   Plus Jakarta Sans for Latin, Noto Sans Sinhala / Tamil for the local scripts
+   LAYOUT navy hero with title over the device picture; feature grid; alternating screen tours; steps; install; FAQ */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1424);--ink:light-dark(#14213a,#e7ecf6);--mute:light-dark(#55627a,#9fb0cc);--soft:light-dark(#f2f5fb,#111d33);--line:light-dark(#dfe5ef,#22314d);--navy:#10264B;--orange:#F7931E;--violet:#6750C8;--blue:#244E91;--card:light-dark(#ffffff,#13203a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans","Noto Sans Sinhala","Noto Sans Tamil",system-ui,sans-serif;overflow-x:clip}
+:lang(si) body,html:lang(si) body{font-family:"Noto Sans Sinhala","Plus Jakarta Sans",system-ui,sans-serif;line-height:1.75}
+html:lang(ta) body{font-family:"Noto Sans Tamil","Plus Jakarta Sans",system-ui,sans-serif;line-height:1.75}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+p{margin:0}
+.lead{font-size:clamp(16px,1.6vw,18px);color:var(--mute);max-width:62ch;margin-top:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;font-size:15px;white-space:nowrap}
+.btn.o{background:var(--orange);color:#1b1200}
+.btn.o:hover{background:#ffa53d}
+.btn.g{border-color:rgba(255,255,255,.5);color:#fff}
+.btn.g:hover{background:rgba(255,255,255,.1)}
+.btn:focus-visible,.lang button:focus-visible,summary:focus-visible,.shot:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+/* header */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
+.logo{height:30px;width:auto}
+:root[data-theme=dark] .logo{filter:brightness(0) invert(1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo{filter:brightness(0) invert(1)}}
+nav.links{display:flex;gap:4px;flex:1;justify-content:center}
+nav.links a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:8px 10px;border-radius:8px;color:var(--mute);white-space:nowrap}
+nav.links a:hover{color:var(--ink);background:var(--soft)}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.lang button{border:0;background:transparent;color:var(--ink);font-family:inherit;font-weight:600;font-size:14px;line-height:1;padding:0 12px;min-height:38px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--navy);color:#fff}
+@media(max-width:980px){.hd{flex-wrap:wrap;gap:8px}nav.links{order:3;flex-basis:100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -6px}.lang{margin-left:auto}}
+/* hero */
+.hero{background:radial-gradient(900px 420px at 85% 10%,rgba(103,80,200,.45),transparent 70%),radial-gradient(700px 380px at 0% 100%,rgba(247,147,30,.18),transparent 70%),var(--navy);color:#fff}
+.hero .wrap{display:grid;gap:40px}
+.hero h1{font-size:clamp(34px,5vw,56px);font-weight:800;max-width:17ch}
+.hero .lead{color:#c9d5ec}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips>span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1);color:#e6ecf8;display:inline-flex;gap:6px;align-items:center}
+.stage{position:relative;padding-bottom:30px}
+.laptop{background:#0a1730;border-radius:14px 14px 4px 4px;padding:10px 10px 0;box-shadow:0 30px 60px rgba(0,0,0,.35);border:1px solid #2a3f66}
+.laptop .bar{display:flex;gap:6px;padding:0 4px 8px}
+.laptop .bar i{width:10px;height:10px;border-radius:50%;background:#3b4f75}
+.laptop img{border-radius:6px 6px 0 0;width:100%}
+.base{height:14px;background:linear-gradient(#c5cede,#8e9ab3);border-radius:0 0 18px 18px;margin:0 -3%}
+.phone{position:absolute;right:-1%;bottom:0;width:min(25%,210px);background:#05070c;border-radius:30px;padding:8px;box-shadow:0 24px 50px rgba(0,0,0,.45);border:1px solid #333}
+.phone img{border-radius:23px}
+.badge-off{position:absolute;right:calc(min(25%,210px) + 2%);bottom:26%;background:#fff;color:var(--navy);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;box-shadow:0 14px 30px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;max-width:46%}
+.badge-off b{color:#1a8f4c}
+@media(min-width:1000px){.hero .wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
+@media(max-width:600px){.phone{width:30%;right:0;border-radius:20px;padding:5px}.phone img{border-radius:16px}.badge-off{display:none}.btn{white-space:normal;line-height:1.3;padding-block:8px}}
+h1,h2,h3{overflow-wrap:break-word}
+/* facts */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:-1px}
+.facts div{background:var(--card);padding:20px}
+.facts b{display:block;font-size:22px;color:var(--orange);margin-bottom:2px}
+.facts span{color:var(--mute);font-size:14px}
+/* feature grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:32px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.f i{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:10px;background:color-mix(in srgb,var(--violet) 14%,transparent);color:var(--violet);font-size:20px;margin-bottom:12px}
+.f:nth-child(3n+2) i{background:color-mix(in srgb,var(--orange) 16%,transparent);color:#c46a00}
+.f:nth-child(3n) i{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+:root[data-theme=dark] .f i{color:#c9bfff}
+.f p{color:var(--mute);font-size:15px;margin-top:6px}
+.f .new{font-size:11px;font-weight:700;background:var(--orange);color:#1b1200;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+/* tour */
+.soft{background:var(--soft)}
+.tour{display:grid;gap:clamp(40px,6vw,80px);margin-top:40px}
+.row{display:grid;gap:28px;align-items:center}
+@media(min-width:900px){.row{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.row:nth-child(even) .txt{order:2}}
+.row ul{padding:0;margin:16px 0 0;list-style:none;display:grid;gap:10px}
+.row li{padding-left:30px;position:relative}
+.row li::before{content:"\F26A";font-family:bootstrap-icons;position:absolute;left:0;top:0;color:#1a8f4c;font-size:18px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--violet);margin-bottom:8px}
+:root[data-theme=dark] .tag{color:#b9adff}
+.shot{display:block;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);box-shadow:0 18px 40px rgba(16,38,75,.12);cursor:zoom-in;width:100%}
+.shot.ph{max-width:300px;margin:0 auto;border-radius:26px;border:8px solid #05070c}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:32px;counter-reset:s}
+.step{border-top:4px solid var(--navy);background:var(--card);border-radius:0 0 12px 12px;padding:18px;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.step:nth-child(even){border-top-color:var(--orange)}
+.step::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;margin-bottom:10px}
+:root[data-theme=dark] .step::before{background:var(--orange);color:#1b1200}
+.step p{color:var(--mute);font-size:15px;margin-top:6px}
+/* field app */
+.navy{background:var(--navy);color:#fff}
+.navy .lead{color:#c9d5ec}
+.fapp{display:grid;gap:32px;margin-top:32px}
+@media(min-width:960px){.fapp{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.phones .shot{border:6px solid #05070c;border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.lists{display:grid;gap:18px}
+.box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:20px}
+.box h3{display:flex;gap:10px;align-items:center}
+.box ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;color:#dbe3f3}
+.box .note{margin-top:12px;font-size:14px;color:#ffd7a3}
+/* roles table */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:28px;font-size:15px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td:first-child{font-weight:700;white-space:nowrap}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--soft);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{white-space:normal}}
+/* gallery */
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px;margin-top:28px}
+.gal figure{flex:0 0 min(78vw,520px);scroll-snap-align:start;margin:0}
+.gal figure.m{flex-basis:min(42vw,200px)}
+.gal figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.galnav{display:flex;gap:8px;justify-content:flex-end;margin-top:-8px}
+.galnav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+/* install */
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:16px;margin-top:32px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
+.opt ol{padding-left:20px;margin:10px 0 0;display:grid;gap:6px;color:var(--mute);font-size:15px}
+.opt .easy{font-size:12px;font-weight:700;color:#1a8f4c;display:block;margin-bottom:6px}
+.logins{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px;margin-top:20px}
+.logins div{border:1px dashed var(--line);border-radius:12px;padding:16px;font-size:14px}
+.logins b{display:block;font-size:16px;margin-bottom:4px}
+.logins code{display:inline-block;margin:3px 3px 0 0}
+/* faq */
+details{border-bottom:1px solid var(--line);padding:6px 0}
+summary{cursor:pointer;font-weight:700;font-size:17px;padding:12px 0;list-style:none;display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center}
+summary::after{content:"+";font-size:24px;color:var(--orange);flex:none}
+details[open] summary::after{content:"\2212"}
+details p{color:var(--mute);padding:0 0 14px;max-width:75ch}
+.faqw{max-width:860px;margin-top:20px}
+/* closing */
+.end{background:linear-gradient(120deg,var(--navy),#1d3a73 60%,var(--violet));color:#fff;text-align:left}
+.end .wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+/* lightbox */
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:rgba(5,10,20,.85)}
+dialog img{max-height:86vh;width:auto;border-radius:10px;margin:0 auto}
+dialog p{color:#fff;text-align:center;margin-top:10px;font-size:15px}
+dialog button{position:fixed;top:14px;right:14px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.phone{animation:rise .9s ease-out both}@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+ <a href="#top" aria-label="FINCORE"><img class="logo" src="img/logo-word-t.png" alt="FINCORE" width="157" height="30"></a>
+ <nav class="links" aria-label="Sections">
+  <a href="#features" data-i="nav_features">Features</a><a href="#tour" data-i="nav_tour">Tour</a><a href="#how" data-i="nav_how">How it works</a><a href="#field" data-i="nav_field">Mobile app</a><a href="#screens" data-i="nav_screens">Screenshots</a><a href="#install" data-i="nav_install">Install</a><a href="#faq" data-i="nav_faq">FAQ</a>
+ </nav>
+ <div class="lang" role="group" aria-label="Language"><button id="l-en" data-l="en" aria-pressed="true">EN</button><button id="l-si" data-l="si" aria-pressed="false">සිං</button><button id="l-ta" data-l="ta" aria-pressed="false">தமி</button></div>
+</div></header>
+
+<section class="hero band" id="top"><div class="wrap">
+ <div>
+  <h1 data-i="hero_t">Loan management made simple for microfinance in Sri Lanka</h1>
+  <p class="lead" data-i="hero_p">FINCORE runs your whole lending business in one place: customers, loans, center group collections, an offline mobile app for field officers, recovery, accounts, reports and SMS. Your staff can use it in English, Sinhala or Tamil.</p>
+  <div class="cta"><a class="btn o" href="#install"><i class="bi bi-rocket-takeoff"></i><span data-i="cta_try">Try the demo</span></a><a class="btn g" href="#tour"><i class="bi bi-play-circle"></i><span data-i="cta_tour">See how it works</span></a></div>
+  <div class="chips"><span><i class="bi bi-translate"></i><span data-i="chip1">English · සිංහල · தமிழ்</span></span><span><i class="bi bi-wifi-off"></i><span data-i="chip2">Works offline in the field</span></span><span><i class="bi bi-buildings"></i><span data-i="chip3">Many companies, one system</span></span><span><i class="bi bi-chat-dots"></i><span data-i="chip4">Dialog eSMS built in</span></span></div>
+ </div>
+ <div class="stage">
+  <div class="laptop"><div class="bar"><i></i><i></i><i></i></div><img src="img/dashboard.webp" alt="FINCORE dashboard" width="1440" height="900"></div>
+  <div class="base"></div>
+  <div class="badge-off"><i class="bi bi-cloud-check" style="font-size:20px;color:#1a8f4c"></i><span data-i="hero_badge">Collected offline at the center meeting, <b>synced</b> when back in signal</span></div>
+  <div class="phone"><img src="img/m-field-center.webp" alt="Field collection app on a phone" width="585" height="1266"></div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="facts" id="facts"></div>
+</div></section>
+
+<section class="band" id="features" style="padding-top:20px"><div class="wrap">
+ <h2 data-i="feat_t">Everything a loan company needs</h2>
+ <p class="lead" data-i="feat_p">From the first customer registration to the last receipt, each step is in FINCORE. Here is what it does, in plain words.</p>
+ <div class="grid" id="feats"></div>
+</div></section>
+
+<section class="band soft" id="tour"><div class="wrap">
+ <h2 data-i="tour_t">A tour of the main screens</h2>
+ <p class="lead" data-i="tour_p">These are real screens with sample data. Click any picture to see it larger.</p>
+ <div class="tour" id="tours"></div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+ <h2 data-i="how_t">How it works, step by step</h2>
+ <p class="lead" data-i="how_p">This is the normal life of a loan in FINCORE. Each step is done by the right person and recorded with their name and time.</p>
+ <div class="steps" id="steps"></div>
+</div></section>
+
+<section class="band navy" id="field"><div class="wrap">
+ <h2 data-i="fa_t">The mobile app for field officers, even without signal</h2>
+ <p class="lead" data-i="fa_p">Officers collect at the customer's door or at the center meeting on their phone. Nothing to download from an app store: open FINCORE in the phone's browser and add it to the home screen.</p>
+ <div class="fapp">
+  <div class="phones" id="phones"></div>
+  <div class="lists">
+   <div class="box"><h3><i class="bi bi-phone"></i><span data-i="fa_s_t">Set up the phone (once)</span></h3><ol id="fa_setup"></ol></div>
+   <div class="box"><h3><i class="bi bi-arrow-repeat"></i><span data-i="fa_d_t">Every day</span></h3><ol id="fa_day"></ol><p class="note" data-i="fa_note">Each entry has its own ID, so it is posted only once even if the signal drops during sync. Entries wait safely on the phone until they are sent.</p></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="roles"><div class="wrap">
+ <h2 data-i="roles_t">Who uses FINCORE</h2>
+ <p class="lead" data-i="roles_p">Every staff member logs in with their own username and sees only what their role allows, only for their branches.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th data-i="th_role">Role</th><th data-i="th_does">What they do</th></tr></thead><tbody id="roleRows"></tbody></table></div>
+</div></section>
+
+<section class="band soft" id="screens"><div class="wrap">
+ <h2 data-i="gal_t">Screenshots</h2>
+ <p class="lead" data-i="gal_p">Swipe or use the arrows. Click a picture to open it full size.</p>
+ <div class="gal" id="gal" tabindex="0" aria-label="Screenshots"></div>
+ <div class="galnav"><button id="gPrev" aria-label="Previous"><i class="bi bi-arrow-left"></i></button><button id="gNext" aria-label="Next"><i class="bi bi-arrow-right"></i></button></div>
+</div></section>
+
+<section class="band" id="install"><div class="wrap">
+ <h2 data-i="in_t">Install it your way</h2>
+ <p class="lead" data-i="in_p">FINCORE needs ordinary web hosting: PHP 8.1 or newer and MySQL 5.7+ or MariaDB 10.4+, the kind most cPanel hosts offer. Use HTTPS so the mobile app can work offline.</p>
+ <div class="opts" id="opts"></div>
+ <h3 style="margin-top:44px" data-i="demo_t">Try the demo companies</h3>
+ <p class="lead" data-i="demo_p">Install with demo data and log in as any of these users. Every demo password is Demo@1234.</p>
+ <div class="logins">
+  <div><b>Demo Micro Credit</b><span data-i="demo1">Centers with groups plus personal, business and daily loans</span><br><code>demo.admin</code><code>demo.cashier</code><code>demo.officer</code><code>demo.recovery</code><code>demo.accountant</code></div>
+  <div><b>Ruhunu Women's Microfinance</b><span data-i="demo2">Weekly center group loans, Sinhala screens</span><br><code>ruhunu.admin</code><code>ruhunu.officer</code><code>ruhunu.cashier</code></div>
+  <div><b>Lanka Business Credit</b><span data-i="demo3">Business, vehicle, gold and personal loans</span><br><code>lanka.admin</code><code>lanka.credit</code><code>lanka.collector</code></div>
+ </div>
+</div></section>
+
+<section class="band soft" id="faq"><div class="wrap">
+ <h2 data-i="faq_t">Questions people ask</h2>
+ <div class="faqw" id="faqs"></div>
+</div></section>
+
+<section class="band end"><div class="wrap">
+ <div><h2 data-i="end_t">Ready to run your loans on FINCORE?</h2><p class="lead" style="color:#d7def0" data-i="end_p">Install it on your own hosting in minutes, try the three demo companies, then add your own company.</p></div>
+ <a class="btn o" href="#install"><i class="bi bi-download"></i><span data-i="end_b">Get started</span></a>
+</div></section>
+
+<footer><div class="wrap">
+ <img class="logo" src="img/logo-word-t.png" alt="FINCORE" width="157" height="30">
+ <span data-i="foot">FINCORE 1.3.0 · Loan management software for microfinance · English, Sinhala and Tamil</span>
+</div></footer>
+
+<dialog id="lb"><button id="lbX" aria-label="Close"><i class="bi bi-x-lg"></i></button><img id="lbI" alt=""><p id="lbC"></p></dialog>
+
+<script>
+{
+const T = {
+en: {
+ facts: [["3", "languages: English, Sinhala, Tamil"], ["Offline", "field collection that syncs later"], ["1 click", "post a whole center's collection"], ["Many", "companies and branches on one install"]],
+ feats: [
+  ["people", "Customers", "Register customers with NIC checks (old and new NIC), mobile, address, income and documents. Duplicates are caught by NIC, mobile and name."],
+  ["box-seam", "Loan products", "Build your own products: flat, reducing or bullet interest, daily to monthly repayments, fees, penalties and approval levels."],
+  ["sliders", "Custom loans", "Need special terms for one customer? Choose “Custom loan” and type the rate, fees and penalty. No new product needed.", 1],
+  ["clipboard-check", "Applications and approval", "Officers apply, credit officers check eligibility and affordability, managers approve. Guarantors, collateral and documents are attached."],
+  ["cash-coin", "Disbursement and receipts", "Pay out by cash, bank or cheque, print the agreement and voucher, take payments and print receipts with the balance."],
+  ["diagram-3", "Centers and groups", "Organise women's groups into centers with a meeting day. Members' loans are collected together at the meeting."],
+  ["people-fill", "Center collection", "The cashier opens a center and every member's instalment is already filled in. One click posts everyone's payment."],
+  ["phone", "Offline field app", "Officers collect on their phone with no signal. Payments are saved and sent automatically when the phone is back online."],
+  ["exclamation-triangle", "Arrears and recovery", "See overdue loans by days late, open recovery cases, record visits and calls, and follow promises to pay."],
+  ["journal-text", "Accounting", "Every payment posts to the books automatically. Cash book, ledger, trial balance, profit and loss and balance sheet are ready."],
+  ["bar-chart", "Reports", "Portfolio at risk, disbursements, collections, officer performance, center reports and more. Print or download as CSV."],
+  ["chat-dots", "SMS to customers", "Payment receipts, due reminders and overdue notices by SMS through Dialog eSMS, in each customer's language. Each company uses its own account."],
+  ["envelope", "Email", "Password resets and update notices by email through your own mail server."],
+  ["shield-lock", "Security and audit", "Roles and permissions, branch limits, two-step login, approval limits and a full audit log that cannot be edited."],
+  ["buildings", "Many companies", "Host many lending companies on one installation, each with its own staff, data, subscription and SMS account."],
+  ["cloud-arrow-down", "Easy updates", "The platform admin uploads an update ZIP. FINCORE backs up files, updates the database and can roll back."]
+ ],
+ tours: [
+  ["dashboard", "Dashboard", "Today's business at a glance", ["Customers, active loans, money due today and collected today", "Charts of collections, disbursements and portfolio quality", "Branch and officer performance tables"]],
+  ["customer", "Customers", "One page for each customer", ["NIC is checked and the date of birth and gender are read from it", "All loans, applications, repayments, notes and documents", "Start a new loan application from here"]],
+  ["custom-loan", "New loan", "Apply with a product or with custom terms", ["Pick a product, or “Custom loan” to type your own rate, fees and penalty", "The repayment schedule is shown live as you type", "Save as draft or send for approval"]],
+  ["center-collect", "Center collection", "Collect a whole center in one go", ["Members are grouped and each instalment is already filled in", "Tick absent members, change any amount", "One button posts all payments as one batch with a printable sheet"]],
+  ["loan", "Loan account", "Everything about a loan", ["Principal, outstanding, arrears and next due date", "Full schedule with paid and pending instalments", "Receive payment, early settlement, reschedule and documents"]],
+  ["recovery", "Recovery", "Know who is late and act", ["Overdue loans grouped 1-7, 8-30, 31-60, 61-90 and 91+ days", "Recovery cases, visits, calls and promises to pay", "Download the list for the recovery team"]],
+  ["sinhala", "Your language", "Sinhala and Tamil screens", ["Each user picks English, Sinhala or Tamil", "SMS templates in all three languages", "Receipts and reports follow the company's language"]],
+  ["platform", "Platform admin", "Run many companies", ["Create companies, set plans and subscriptions", "Set each company's SMS account and see monthly SMS use", "Upload updates, manage demo data and check system health"]]
+ ],
+ steps: [
+  ["Set up your company", "Add branches, staff and their roles, loan products, and your SMS sender name."],
+  ["Register the customer", "Enter NIC, mobile and address. Add the customer to a center and group if you lend to groups."],
+  ["Apply for the loan", "The officer picks a product or custom terms, sees the schedule and adds guarantors and documents."],
+  ["Check and approve", "FINCORE shows eligibility and affordability checks. The approver can change the amount, term or rate before approving."],
+  ["Disburse", "The cashier pays out. Fees are taken, the schedule is fixed, the books are posted and the customer gets an SMS."],
+  ["Collect and recover", "Collect at the counter, at the center meeting or in the field app. Late loans move to recovery automatically."]
+ ],
+ phones: [["m-field", "Today's list of customers"], ["m-field-center", "Choose a center"], ["m-center-modal", "Collect the whole center"]],
+ setup: ["Open your FINCORE address in Chrome (Android) or Safari (iPhone) and log in.", "Go to Collections → Field collection.", "Android: menu ⋮ → Install app. iPhone: Share → Add to Home Screen.", "Open the new FINCORE icon once with signal and tap Refresh list."],
+ day: ["Before leaving the office, tap Refresh list to load today's dues.", "Collect from a customer or tap Collect center at the meeting. It works with no signal.", "Entries sync by themselves when signal returns, every minute, or when you tap Sync.", "Each entry gets its receipt number. The office sees it under Collections."],
+ roles: [["Company admin", "Sets up the company, branches, staff, products and settings"], ["Branch manager", "Approves loans within their limit, watches branch arrears and collections"], ["Loan officer", "Registers customers, makes applications, runs centers and collects in the field"], ["Credit officer", "Checks applications and approves or returns them"], ["Cashier", "Disburses loans, takes payments and posts center collections"], ["Collection and recovery officers", "Collect with the mobile app, visit late customers and record promises to pay"], ["Accountant", "Records expenses, checks the cash book and prints financial reports"], ["Auditor", "Can see everything, but cannot change anything"]],
+ gal: [["dashboard", "Dashboard"], ["customer", "Customer profile"], ["custom-loan", "New loan with custom terms"], ["application", "Application with checks"], ["loan", "Loan account and schedule"], ["center", "Center with groups"], ["center-collect", "Center collection"], ["recovery", "Arrears and recovery"], ["accounting", "Profit and loss"], ["reports", "Portfolio at risk report"], ["sms", "SMS log"], ["sinhala", "Sinhala dashboard"], ["platform", "Companies (platform admin)"], ["updates", "System updates"], ["demo-data", "Demo data"], ["setup-wizard", "Setup wizard"], ["m-field", "Field app"], ["m-center-modal", "Center collection on the phone"], ["m-dashboard", "Dashboard on the phone"], ["m-customers", "Customers on the phone"]],
+ opts: [["Easiest", "Setup wizard in the browser", ["Upload the fincore folder to your hosting.", "Create an empty database in cPanel.", "Open your website. The wizard checks the server and asks for the database details.", "Choose the admin password, tick Install demo data if you like, press Install."]], ["No command line", "Import a ready database", ["Create a database and open phpMyAdmin → Import.", "Import fincore_demo.sql (with demo data) or fincore_empty.sql.", "Copy config.local.example.php to config.local.php and type your database details.", "Log in as superadmin / Admin@12345 and set a new password."]], ["For IT staff", "Command line", ["Set the database details in config/config.local.php.", "Run php database/install.php --demo", "Add the daily job: php cron/daily.php", "Later updates: upload the update ZIP as platform admin."]]],
+ faqs: [["Do field officers need internet all the time?", "No. They need signal only to load the day's list in the morning and to send entries later. In between, they can collect with no signal at all. Payments wait safely on the phone and are sent once."], ["Can I make a loan without creating a loan product?", "Yes. On a new application choose “Custom loan – enter terms” and type the interest method, rate, fees, penalty and guarantors for that one customer. It still goes through approval."], ["Which languages does it support?", "English, Sinhala and Tamil. Each user chooses their own language, and SMS messages are sent in the customer's language."], ["Can more than one company use one installation?", "Yes. The platform admin creates companies. Each company has its own staff, branches, customers, settings and SMS account, and cannot see other companies' data."], ["How are SMS messages sent?", "Through the Dialog eSMS service. Each company enters its own eSMS username, password and sender mask, or uses the platform's shared account if the platform admin allows it."], ["Is my data safe?", "Every user has a role and branch limits, two-step login is available, important actions need approval, and every change is written to an audit log that cannot be edited. Documents are stored outside the public web folder."], ["How do I get new versions?", "The platform admin uploads the update ZIP under System updates. FINCORE checks it, backs up the old files, updates the database and shows the release notes to users. It can be rolled back."], ["Does it calculate interest correctly?", "Interest, fees and penalties are calculated in exact cents with flat, reducing-balance or bullet methods, and the calculator is covered by automatic tests."]],
+ t: {nav_features: "Features", nav_tour: "Tour", nav_how: "How it works", nav_field: "Mobile app", nav_screens: "Screenshots", nav_install: "Install", nav_faq: "FAQ"}
+},
+si: {
+ facts: [["භාෂා 3", "ඉංග්‍රීසි, සිංහල, දෙමළ"], ["Offline", "සංඥා නැතිව එකතු කර පසුව යවයි"], ["එක් ක්ලික් එකයි", "මුළු මධ්‍යස්ථානයේම එකතුව ඇතුළත් කිරීමට"], ["බොහෝ", "සමාගම් සහ ශාඛා එකම පද්ධතියක"]],
+ feats: [
+  ["people", "පාරිභෝගිකයින්", "ජා.හැ.අ. (පැරණි සහ නව) පරීක්ෂාව සමඟ පාරිභෝගිකයින් ලියාපදිංචි කරන්න. ජංගම, ලිපිනය, ආදායම සහ ලේඛන. ජා.හැ.අ., දුරකථන සහ නම අනුව අනුපිටපත් හඳුනා ගනී."],
+  ["box-seam", "ණය නිෂ්පාදන", "ඔබේම ණය නිෂ්පාදන සාදන්න: ස්ථාවර, හීන වන ශේෂ හෝ අවසානයේ ගෙවන පොලිය, දිනපතා සිට මාසික වාරික, ගාස්තු, දඩ සහ අනුමත මට්ටම්."],
+  ["sliders", "විශේෂ (Custom) ණය", "එක් පාරිභෝගිකයෙකුට විශේෂ කොන්දේසි අවශ්‍යද? “Custom loan” තෝරා පොලිය, ගාස්තු සහ දඩය ඇතුළත් කරන්න. නව නිෂ්පාදනයක් අවශ්‍ය නැත.", 1],
+  ["clipboard-check", "අයදුම්පත් සහ අනුමැතිය", "නිලධාරියා අයදුම් කරයි, ණය නිලධාරියා සුදුසුකම් සහ ගෙවීමේ හැකියාව පරීක්ෂා කරයි, කළමනාකරු අනුමත කරයි. ඇපකරුවන්, ඇප සහ ලේඛන එක් කළ හැක."],
+  ["cash-coin", "ණය නිකුතුව සහ රිසිට්පත්", "මුදල්, බැංකු හෝ චෙක්පත් මගින් ණය ලබා දී ගිවිසුම මුද්‍රණය කරන්න. ගෙවීම් ලබාගෙන ශේෂය සහිත රිසිට්පත් මුද්‍රණය කරන්න."],
+  ["diagram-3", "මධ්‍යස්ථාන සහ කණ්ඩායම්", "කාන්තා කණ්ඩායම් රැස්වීම් දිනයක් සහිත මධ්‍යස්ථාන යටතේ සංවිධානය කරන්න. සාමාජිකයින්ගේ ණය රැස්වීමේදී එකවර එකතු කෙරේ."],
+  ["people-fill", "මධ්‍යස්ථාන එකතුව", "අයකැමි මධ්‍යස්ථානයක් විවෘත කළ විට සෑම සාමාජිකයෙකුගේම වාරිකය දැනටමත් පුරවා ඇත. එක් බොත්තමකින් සියල්ලන්ගේම ගෙවීම් ඇතුළත් වේ."],
+  ["phone", "Offline ක්ෂේත්‍ර යෙදුම", "සංඥා නැතිව වුවද නිලධාරීන්ට දුරකථනයෙන් මුදල් එකතු කළ හැක. සංඥා ලැබුණු විට ගෙවීම් ස්වයංක්‍රීයව යවයි."],
+  ["exclamation-triangle", "හිඟ සහ අයකර ගැනීම", "දින ගණන අනුව ප්‍රමාද ණය බලන්න, අයකර ගැනීමේ ගොනු විවෘත කරන්න, ගෘහ සංචාර හා ඇමතුම් සටහන් කර ගෙවීමේ පොරොන්දු අනුගමනය කරන්න."],
+  ["journal-text", "ගිණුම්කරණය", "සෑම ගෙවීමක්ම ස්වයංක්‍රීයව ගිණුම් පොත්වලට යයි. මුදල් පොත, ලෙජරය, ශේෂ පිරික්සුම, ලාභ අලාභ සහ ශේෂ පත්‍රය සූදානම්."],
+  ["bar-chart", "වාර්තා", "අවදානම් ණය කළඹ, නිකුතු, එකතු කිරීම්, නිලධාරී කාර්ය සාධනය, මධ්‍යස්ථාන වාර්තා සහ තවත්. මුද්‍රණය හෝ CSV ලෙස බාගන්න."],
+  ["chat-dots", "පාරිභෝගිකයින්ට SMS", "Dialog eSMS හරහා ගෙවීම් රිසිට්, වාරික මතක් කිරීම් සහ හිඟ දැනුම්දීම් පාරිභෝගිකයාගේ භාෂාවෙන්. සෑම සමාගමකටම තමන්ගේම ගිණුමක්."],
+  ["envelope", "ඊමේල්", "මුරපද යළි සැකසීම් සහ යාවත්කාලීන දැනුම්දීම් ඔබේම තැපැල් සේවාදායකය හරහා."],
+  ["shield-lock", "ආරක්ෂාව සහ විගණනය", "භූමිකා සහ අවසර, ශාඛා සීමා, පියවර දෙකේ පිවිසුම, අනුමත සීමා සහ වෙනස් කළ නොහැකි සම්පූර්ණ විගණන ලොගය."],
+  ["buildings", "සමාගම් බොහොමයක්", "එකම ස්ථාපනයක ණය සමාගම් බොහොමයක්. සෑම එකකටම තමන්ගේම කාර්ය මණ්ඩලය, දත්ත, දායකත්වය සහ SMS ගිණුම."],
+  ["cloud-arrow-down", "පහසු යාවත්කාලීන කිරීම්", "පරිපාලක update ZIP ගොනුව උඩුගත කරයි. FINCORE ගොනු උපස්ථ කර, දත්ත ගබඩාව යාවත්කාලීන කරයි; අවශ්‍ය නම් ආපසු හැරවිය හැක."]
+ ],
+ tours: [
+  ["dashboard", "උපකරණ පුවරුව", "අද ව්‍යාපාරය එක බැල්මෙන්", ["පාරිභෝගිකයින්, ක්‍රියාකාරී ණය, අද ගෙවිය යුතු සහ අද එකතු කළ මුදල", "එකතු කිරීම්, නිකුතු සහ ණය කළඹේ ගුණාත්මකභාවය පිළිබඳ ප්‍රස්ථාර", "ශාඛා සහ නිලධාරී කාර්ය සාධන වගු"]],
+  ["customer", "පාරිභෝගිකයින්", "සෑම පාරිභෝගිකයෙකුටම එක් පිටුවක්", ["ජා.හැ.අ. පරීක්ෂා කර උපන් දිනය සහ ස්ත්‍රී/පුරුෂ භාවය කියවා ගනී", "සියලු ණය, අයදුම්පත්, ගෙවීම්, සටහන් සහ ලේඛන", "මෙතැනින්ම නව ණය අයදුම්පතක් අරඹන්න"]],
+  ["custom-loan", "නව ණය", "නිෂ්පාදනයක් හෝ විශේෂ කොන්දේසි සමඟ අයදුම් කරන්න", ["නිෂ්පාදනයක් හෝ “Custom loan” තෝරා ඔබේම පොලිය, ගාස්තු සහ දඩය ඇතුළත් කරන්න", "ඇතුළත් කරන විටම ආපසු ගෙවීමේ සැලැස්ම පෙන්වයි", "කෙටුම්පතක් ලෙස සුරකින්න හෝ අනුමැතියට යවන්න"]],
+  ["center-collect", "මධ්‍යස්ථාන එකතුව", "මුළු මධ්‍යස්ථානයම එකවර", ["සාමාජිකයින් කණ්ඩායම් අනුව, සෑම වාරිකයක්ම දැනටමත් පුරවා ඇත", "නොපැමිණි අය සලකුණු කරන්න, ඕනෑම මුදලක් වෙනස් කරන්න", "එක් බොත්තමකින් සියලු ගෙවීම් එක් කාණ්ඩයක් ලෙස, මුද්‍රණය කළ හැකි පත්‍රයක් සමඟ"]],
+  ["loan", "ණය ගිණුම", "ණයක් පිළිබඳ සියල්ල", ["මුල් මුදල, ඉතිරි ශේෂය, හිඟ සහ ඊළඟ ගෙවීමේ දිනය", "ගෙවූ සහ ගෙවීමට ඇති වාරික සහිත සම්පූර්ණ සැලැස්ම", "ගෙවීම් ලබාගැනීම, කලින් පියවීම, නැවත සැලසුම් කිරීම සහ ලේඛන"]],
+  ["recovery", "අයකර ගැනීම", "ප්‍රමාද වූ අය දැන ක්‍රියා කරන්න", ["ප්‍රමාද ණය දින 1-7, 8-30, 31-60, 61-90 සහ 91+ ලෙස", "අයකර ගැනීමේ ගොනු, සංචාර, ඇමතුම් සහ ගෙවීමේ පොරොන්දු", "අයකර ගැනීමේ කණ්ඩායමට ලැයිස්තුව බාගන්න"]],
+  ["sinhala", "ඔබේ භාෂාව", "සිංහල සහ දෙමළ තිර", ["සෑම පරිශීලකයෙකුටම ඉංග්‍රීසි, සිංහල හෝ දෙමළ තෝරා ගත හැක", "භාෂා තුනෙන්ම SMS ආකෘති", "රිසිට්පත් සහ වාර්තා සමාගමේ භාෂාවට"]],
+  ["platform", "වේදිකා පරිපාලනය", "සමාගම් බොහොමයක් පවත්වන්න", ["සමාගම් සාදා සැලසුම් සහ දායකත්ව සකසන්න", "එක් එක් සමාගමේ SMS ගිණුම සකසා මාසික SMS භාවිතය බලන්න", "යාවත්කාලීන උඩුගත කරන්න, demo දත්ත සහ පද්ධති සෞඛ්‍යය පාලනය කරන්න"]]
+ ],
+ steps: [
+  ["සමාගම සකසන්න", "ශාඛා, කාර්ය මණ්ඩලය සහ ඔවුන්ගේ භූමිකා, ණය නිෂ්පාදන සහ SMS යවන්නාගේ නම එක් කරන්න."],
+  ["පාරිභෝගිකයා ලියාපදිංචි කරන්න", "ජා.හැ.අ., ජංගම අංකය සහ ලිපිනය ඇතුළත් කරන්න. කණ්ඩායම් ණය නම් මධ්‍යස්ථානයට සහ කණ්ඩායමට එක් කරන්න."],
+  ["ණය සඳහා අයදුම් කරන්න", "නිලධාරියා නිෂ්පාදනයක් හෝ විශේෂ කොන්දේසි තෝරා, සැලැස්ම බලා ඇපකරුවන් සහ ලේඛන එක් කරයි."],
+  ["පරීක්ෂා කර අනුමත කරන්න", "FINCORE සුදුසුකම් සහ ගෙවීමේ හැකියාව පෙන්වයි. අනුමත කරන්නාට මුදල, කාලය හෝ පොලිය වෙනස් කළ හැක."],
+  ["ණය නිකුත් කරන්න", "අයකැමි මුදල් ලබා දෙයි. ගාස්තු අඩු කර, සැලැස්ම ස්ථිර කර, ගිණුම් ඇතුළත් කර පාරිභෝගිකයාට SMS යයි."],
+  ["එකතු කර අයකර ගන්න", "කවුන්ටරයේදී, මධ්‍යස්ථාන රැස්වීමේදී හෝ ක්ෂේත්‍ර යෙදුමෙන් එකතු කරන්න. ප්‍රමාද ණය ස්වයංක්‍රීයව අයකර ගැනීමට යයි."]
+ ],
+ phones: [["m-field", "අද පාරිභෝගික ලැයිස්තුව"], ["m-field-center", "මධ්‍යස්ථානය තෝරන්න"], ["m-center-modal", "මුළු මධ්‍යස්ථානයම එකතු කරන්න"]],
+ setup: ["Chrome (Android) හෝ Safari (iPhone) හි ඔබේ FINCORE ලිපිනය විවෘත කර පිවිසෙන්න.", "එකතු කිරීම් → ක්ෂේත්‍ර එකතු කිරීම වෙත යන්න.", "Android: මෙනුව ⋮ → Install app. iPhone: Share → Add to Home Screen.", "සංඥා ඇති විට නව FINCORE අයිකනය විවෘත කර Refresh list ඔබන්න."],
+ day: ["කාර්යාලයෙන් පිටවීමට පෙර අද ගෙවිය යුතු දේ ලබා ගැනීමට Refresh list ඔබන්න.", "පාරිභෝගිකයාගෙන් එකතු කරන්න, නැත්නම් රැස්වීමේදී Collect center ඔබන්න. සංඥා නැතිව ක්‍රියා කරයි.", "සංඥා ලැබුණු විට, සෑම මිනිත්තුවකටම, හෝ Sync එබූ විට ඇතුළත් කිරීම් යැවේ.", "සෑම ගෙවීමකටම රිසිට් අංකයක් ලැබේ. කාර්යාලයට එය එකතු කිරීම් යටතේ පෙනේ."],
+ roles: [["සමාගම් පරිපාලක", "සමාගම, ශාඛා, කාර්ය මණ්ඩලය, නිෂ්පාදන සහ සැකසුම් සකසයි"], ["ශාඛා කළමනාකරු", "තම සීමාව තුළ ණය අනුමත කරයි, ශාඛාවේ හිඟ සහ එකතු කිරීම් අධීක්ෂණය කරයි"], ["ණය නිලධාරී", "පාරිභෝගිකයින් ලියාපදිංචි කරයි, අයදුම්පත් සාදයි, මධ්‍යස්ථාන පවත්වයි, ක්ෂේත්‍රයේ එකතු කරයි"], ["ණය පරීක්ෂණ නිලධාරී", "අයදුම්පත් පරීක්ෂා කර අනුමත කරයි හෝ ආපසු යවයි"], ["අයකැමි", "ණය නිකුත් කරයි, ගෙවීම් ලබා ගනී, මධ්‍යස්ථාන එකතු කිරීම් ඇතුළත් කරයි"], ["එකතු කිරීමේ සහ අයකර ගැනීමේ නිලධාරීන්", "ජංගම යෙදුමෙන් එකතු කරයි, ප්‍රමාද පාරිභෝගිකයින් හමු වී ගෙවීමේ පොරොන්දු සටහන් කරයි"], ["ගණකාධිකාරී", "වියදම් ඇතුළත් කරයි, මුදල් පොත පරීක්ෂා කරයි, මූල්‍ය වාර්තා මුද්‍රණය කරයි"], ["විගණක", "සියල්ල බැලිය හැක, නමුත් කිසිවක් වෙනස් කළ නොහැක"]],
+ gal: [["dashboard", "උපකරණ පුවරුව"], ["customer", "පාරිභෝගික පැතිකඩ"], ["custom-loan", "විශේෂ කොන්දේසි සහිත නව ණය"], ["application", "පරීක්ෂා සහිත අයදුම්පත"], ["loan", "ණය ගිණුම සහ සැලැස්ම"], ["center", "කණ්ඩායම් සහිත මධ්‍යස්ථානය"], ["center-collect", "මධ්‍යස්ථාන එකතුව"], ["recovery", "හිඟ සහ අයකර ගැනීම"], ["accounting", "ලාභ අලාභ"], ["reports", "අවදානම් ණය කළඹ වාර්තාව"], ["sms", "SMS ලොගය"], ["sinhala", "සිංහල උපකරණ පුවරුව"], ["platform", "සමාගම් (වේදිකා පරිපාලනය)"], ["updates", "පද්ධති යාවත්කාලීන"], ["demo-data", "Demo දත්ත"], ["setup-wizard", "ස්ථාපන විශාරදයා"], ["m-field", "ක්ෂේත්‍ර යෙදුම"], ["m-center-modal", "දුරකථනයෙන් මධ්‍යස්ථාන එකතුව"], ["m-dashboard", "දුරකථනයේ උපකරණ පුවරුව"], ["m-customers", "දුරකථනයේ පාරිභෝගිකයින්"]],
+ opts: [["පහසුම", "බ්‍රව්සරයේ ස්ථාපන විශාරදයා", ["fincore ෆෝල්ඩරය ඔබේ hosting වෙත උඩුගත කරන්න.", "cPanel තුළ හිස් දත්ත ගබඩාවක් සාදන්න.", "ඔබේ වෙබ් අඩවිය විවෘත කරන්න. විශාරදයා සේවාදායකය පරීක්ෂා කර දත්ත ගබඩා විස්තර අසයි.", "පරිපාලක මුරපදය තෝරා, අවශ්‍ය නම් Install demo data ලකුණු කර Install ඔබන්න."]], ["විධාන පේළිය නැතිව", "සූදානම් දත්ත ගබඩාවක් ආයාත කරන්න", ["දත්ත ගබඩාවක් සාදා phpMyAdmin → Import විවෘත කරන්න.", "fincore_demo.sql (demo දත්ත සමඟ) හෝ fincore_empty.sql ආයාත කරන්න.", "config.local.example.php පිටපත් කර config.local.php ලෙස නම් කර දත්ත ගබඩා විස්තර ඇතුළත් කරන්න.", "superadmin / Admin@12345 ලෙස පිවිස නව මුරපදයක් දමන්න."]], ["IT කාර්ය මණ්ඩලයට", "විධාන පේළිය", ["config/config.local.php හි දත්ත ගබඩා විස්තර දමන්න.", "php database/install.php --demo ධාවනය කරන්න", "දිනපතා කාර්යය එක් කරන්න: php cron/daily.php", "පසු යාවත්කාලීන: පරිපාලක ලෙස update ZIP උඩුගත කරන්න."]]],
+ faqs: [["ක්ෂේත්‍ර නිලධාරීන්ට සෑම විටම අන්තර්ජාලය අවශ්‍යද?", "නැත. උදේ දවසේ ලැයිස්තුව ලබා ගැනීමට සහ පසුව ඇතුළත් කිරීම් යැවීමට පමණක් සංඥා අවශ්‍යයි. ඒ අතර සංඥා නැතිව එකතු කළ හැක. ගෙවීම් දුරකථනයේ ආරක්ෂිතව රැඳී එක් වරක් පමණක් යැවේ."], ["ණය නිෂ්පාදනයක් නොසාදා ණයක් දිය හැකිද?", "ඔව්. නව අයදුම්පතේ “Custom loan – enter terms” තෝරා එම පාරිභෝගිකයාට පොලී ක්‍රමය, අනුපාතය, ගාස්තු, දඩය සහ ඇපකරුවන් ඇතුළත් කරන්න. එයද අනුමැතිය හරහා යයි."], ["සහාය දක්වන භාෂා මොනවාද?", "ඉංග්‍රීසි, සිංහල සහ දෙමළ. සෑම පරිශීලකයෙකුම තම භාෂාව තෝරයි, SMS පාරිභෝගිකයාගේ භාෂාවෙන් යැවේ."], ["එක් ස්ථාපනයක් සමාගම් කිහිපයකට භාවිත කළ හැකිද?", "ඔව්. වේදිකා පරිපාලක සමාගම් සාදයි. සෑම සමාගමකටම තමන්ගේම කාර්ය මණ්ඩලය, ශාඛා, පාරිභෝගිකයින්, සැකසුම් සහ SMS ගිණුම ඇත; වෙනත් සමාගම්වල දත්ත නොපෙනේ."], ["SMS යවන්නේ කෙසේද?", "Dialog eSMS සේවාව හරහා. සෑම සමාගමක්ම තම eSMS පරිශීලක නාමය, මුරපදය සහ යවන්නාගේ නම ඇතුළත් කරයි; නැත්නම් පරිපාලක ඉඩ දෙන්නේ නම් පොදු ගිණුම භාවිත කරයි."], ["මගේ දත්ත ආරක්ෂිතද?", "සෑම පරිශීලකයෙකුටම භූමිකාවක් සහ ශාඛා සීමා ඇත, පියවර දෙකේ පිවිසුම ඇත, වැදගත් ක්‍රියා අනුමැතිය අවශ්‍ය වේ, සෑම වෙනසක්ම වෙනස් කළ නොහැකි විගණන ලොගයේ සටහන් වේ. ලේඛන පොදු වෙබ් ෆෝල්ඩරයෙන් පිටත ගබඩා වේ."], ["නව සංස්කරණ ලබා ගන්නේ කෙසේද?", "වේදිකා පරිපාලක පද්ධති යාවත්කාලීන යටතේ update ZIP උඩුගත කරයි. FINCORE එය පරීක්ෂා කර, පැරණි ගොනු උපස්ථ කර, දත්ත ගබඩාව යාවත්කාලීන කර පරිශීලකයින්ට නව දේ පෙන්වයි. ආපසු හැරවිය හැක."], ["පොලිය නිවැරදිව ගණනය කරයිද?", "පොලිය, ගාස්තු සහ දඩ ශත දක්වා නිවැරදිව ස්ථාවර, හීන වන ශේෂ හෝ අවසාන ගෙවීම් ක්‍රම මගින් ගණනය කෙරේ; ගණකය ස්වයංක්‍රීය පරීක්ෂණ මගින් තහවුරු කර ඇත."]],
+ t: {nav_features: "විශේෂාංග", nav_tour: "චාරිකාව", nav_how: "ක්‍රියා කරන ආකාරය", nav_field: "ජංගම යෙදුම", nav_screens: "තිර රූප", nav_install: "ස්ථාපනය", nav_faq: "ප්‍රශ්න",
+  hero_t: "ශ්‍රී ලංකාවේ ක්ෂුද්‍ර මූල්‍ය ආයතන සඳහා සරල ණය කළමනාකරණය", hero_p: "FINCORE ඔබේ සම්පූර්ණ ණය ව්‍යාපාරයම එක තැනකින් පවත්වයි: පාරිභෝගිකයින්, ණය, මධ්‍යස්ථාන කණ්ඩායම් එකතු කිරීම්, ක්ෂේත්‍ර නිලධාරීන් සඳහා offline ජංගම යෙදුම, අයකර ගැනීම, ගිණුම්, වාර්තා සහ SMS. ඔබේ කාර්ය මණ්ඩලයට ඉංග්‍රීසි, සිංහල හෝ දෙමළ භාෂාවෙන් භාවිත කළ හැක.",
+  cta_try: "Demo එක උත්සාහ කරන්න", cta_tour: "ක්‍රියා කරන ආකාරය බලන්න", chip1: "English · සිංහල · தமிழ்", chip2: "ක්ෂේත්‍රයේ offline ක්‍රියා කරයි", chip3: "සමාගම් බොහොමයක්, එක් පද්ධතියක්", chip4: "Dialog eSMS ඇතුළත්",
+  hero_badge: "මධ්‍යස්ථාන රැස්වීමේදී offline එකතු කර, සංඥා ලැබුණු විට <b>යවයි</b>",
+  feat_t: "ණය සමාගමකට අවශ්‍ය සියල්ල", feat_p: "පළමු පාරිභෝගික ලියාපදිංචියේ සිට අවසාන රිසිට්පත දක්වා සෑම පියවරක්ම FINCORE තුළ ඇත. එය කරන දේ සරල වචනවලින්.",
+  tour_t: "ප්‍රධාන තිර හරහා චාරිකාවක්", tour_p: "මේවා නියැදි දත්ත සහිත සැබෑ තිර වේ. විශාලව බැලීමට ඕනෑම පින්තූරයක් ක්ලික් කරන්න.",
+  how_t: "පියවරෙන් පියවර ක්‍රියා කරන ආකාරය", how_p: "FINCORE තුළ ණයක සාමාන්‍ය ගමන මෙයයි. සෑම පියවරක්ම නිවැරදි පුද්ගලයා විසින් ඔවුන්ගේ නම සහ වේලාව සමඟ සටහන් වේ.",
+  fa_t: "සංඥා නැතිව වුවද ක්ෂේත්‍ර නිලධාරීන් සඳහා ජංගම යෙදුම", fa_p: "නිලධාරීන් පාරිභෝගිකයාගේ නිවසේදී හෝ මධ්‍යස්ථාන රැස්වීමේදී දුරකථනයෙන් එකතු කරයි. App store එකෙන් බාගත කිරීමට අවශ්‍ය නැත: දුරකථන බ්‍රව්සරයේ FINCORE විවෘත කර මුල් තිරයට එක් කරන්න.",
+  fa_s_t: "දුරකථනය සකසන්න (එක් වරක්)", fa_d_t: "සෑම දිනකම", fa_note: "සෑම ඇතුළත් කිරීමකටම තමන්ගේම හැඳුනුම්පතක් ඇති බැවින්, යවන අතරතුර සංඥා බිඳුණත් එය එක් වරක් පමණක් ඇතුළත් වේ. යවන තුරු ඇතුළත් කිරීම් දුරකථනයේ ආරක්ෂිතව රැඳේ.",
+  roles_t: "FINCORE භාවිත කරන්නේ කවුද", roles_p: "සෑම කාර්ය මණ්ඩල සාමාජිකයෙකුම තමන්ගේම පරිශීලක නාමයෙන් පිවිසෙන අතර, තම භූමිකාවට සහ ශාඛාවලට අවසර ඇති දේ පමණක් දකී.", th_role: "භූමිකාව", th_does: "ඔවුන් කරන දේ",
+  gal_t: "තිර රූප", gal_p: "ඇඟිල්ලෙන් අදින්න හෝ ඊතල භාවිත කරන්න. සම්පූර්ණ ප්‍රමාණයෙන් විවෘත කිරීමට පින්තූරය ක්ලික් කරන්න.",
+  in_t: "ඔබට කැමති ආකාරයට ස්ථාපනය කරන්න", in_p: "FINCORE සඳහා සාමාන්‍ය වෙබ් hosting ප්‍රමාණවත්: PHP 8.1 හෝ ඉහළ සහ MySQL 5.7+ හෝ MariaDB 10.4+, බොහෝ cPanel hosting සේවා ලබා දෙන දේ. ජංගම යෙදුම offline ක්‍රියා කිරීමට HTTPS භාවිත කරන්න.",
+  demo_t: "Demo සමාගම් උත්සාහ කරන්න", demo_p: "Demo දත්ත සමඟ ස්ථාපනය කර මෙම ඕනෑම පරිශීලකයෙකු ලෙස පිවිසෙන්න. සෑම demo මුරපදයක්ම Demo@1234.", demo1: "කණ්ඩායම් සහිත මධ්‍යස්ථාන සහ පුද්ගලික, ව්‍යාපාරික සහ දෛනික ණය", demo2: "සතිපතා මධ්‍යස්ථාන කණ්ඩායම් ණය, සිංහල තිර", demo3: "ව්‍යාපාරික, වාහන, රන් සහ පුද්ගලික ණය",
+  faq_t: "නිතර අසන ප්‍රශ්න", end_t: "ඔබේ ණය FINCORE මත පවත්වන්න සූදානම්ද?", end_p: "මිනිත්තු කිහිපයකින් ඔබේම hosting මත ස්ථාපනය කර, demo සමාගම් තුන උත්සාහ කර, පසුව ඔබේ සමාගම එක් කරන්න.", end_b: "අරඹන්න",
+  foot: "FINCORE 1.3.0 · ක්ෂුද්‍ර මූල්‍ය සඳහා ණය කළමනාකරණ මෘදුකාංගය · ඉංග්‍රීසි, සිංහල සහ දෙමළ"}
+},
+ta: {
+ facts: [["3 மொழிகள்", "ஆங்கிலம், சிங்களம், தமிழ்"], ["Offline", "சிக்னல் இல்லாமல் வசூலித்து பின்னர் அனுப்பும்"], ["ஒரே கிளிக்", "முழு மையத்தின் வசூலையும் பதிவு செய்ய"], ["பல", "நிறுவனங்களும் கிளைகளும் ஒரே அமைப்பில்"]],
+ feats: [
+  ["people", "வாடிக்கையாளர்கள்", "தேசிய அடையாள அட்டை (பழைய, புதிய) சரிபார்ப்புடன் வாடிக்கையாளர்களைப் பதிவு செய்யுங்கள். கைபேசி, முகவரி, வருமானம், ஆவணங்கள். அடையாள அட்டை, கைபேசி, பெயர் மூலம் இரட்டைப் பதிவுகள் கண்டறியப்படும்."],
+  ["box-seam", "கடன் திட்டங்கள்", "உங்கள் சொந்த கடன் திட்டங்களை உருவாக்குங்கள்: நிலையான, குறையும் நிலுவை அல்லது இறுதியில் செலுத்தும் வட்டி, தினசரி முதல் மாதாந்த தவணைகள், கட்டணங்கள், அபராதங்கள், அனுமதி நிலைகள்."],
+  ["sliders", "சிறப்பு (Custom) கடன்கள்", "ஒரு வாடிக்கையாளருக்கு சிறப்பு நிபந்தனைகள் வேண்டுமா? “Custom loan” தேர்ந்தெடுத்து வட்டி, கட்டணம், அபராதத்தை உள்ளிடுங்கள். புதிய திட்டம் தேவையில்லை.", 1],
+  ["clipboard-check", "விண்ணப்பங்களும் அனுமதியும்", "அலுவலர் விண்ணப்பிக்கிறார், கடன் அலுவலர் தகுதியும் செலுத்தும் திறனும் சரிபார்க்கிறார், மேலாளர் அனுமதிக்கிறார். பிணையாளர்கள், அடமானம், ஆவணங்கள் இணைக்கலாம்."],
+  ["cash-coin", "கடன் வழங்கலும் ரசீதுகளும்", "பணம், வங்கி அல்லது காசோலை மூலம் வழங்கி ஒப்பந்தத்தை அச்சிடுங்கள். கொடுப்பனவுகளைப் பெற்று நிலுவையுடன் ரசீது அச்சிடுங்கள்."],
+  ["diagram-3", "மையங்களும் குழுக்களும்", "பெண்கள் குழுக்களை கூட்ட நாளுடன் கூடிய மையங்களாக ஒழுங்கமையுங்கள். உறுப்பினர்களின் கடன்கள் கூட்டத்தில் ஒன்றாக வசூலிக்கப்படும்."],
+  ["people-fill", "மைய வசூல்", "காசாளர் ஒரு மையத்தைத் திறந்ததும் ஒவ்வொரு உறுப்பினரின் தவணையும் ஏற்கனவே நிரப்பப்பட்டிருக்கும். ஒரே பொத்தானில் அனைவரின் கொடுப்பனவும் பதிவாகும்."],
+  ["phone", "Offline களப் பயன்பாடு", "சிக்னல் இல்லாவிட்டாலும் அலுவலர்கள் கைபேசியில் வசூலிக்கலாம். சிக்னல் கிடைத்ததும் கொடுப்பனவுகள் தானாக அனுப்பப்படும்."],
+  ["exclamation-triangle", "நிலுவையும் மீட்பும்", "தாமத நாட்களின்படி நிலுவைக் கடன்களைப் பாருங்கள், மீட்புக் கோப்புகளைத் திறந்து, வருகைகள், அழைப்புகள், செலுத்தும் வாக்குறுதிகளைப் பின்தொடருங்கள்."],
+  ["journal-text", "கணக்கியல்", "ஒவ்வொரு கொடுப்பனவும் தானாகக் கணக்குகளில் பதிவாகும். காசுப் புத்தகம், பேரேடு, சோதனை நிலுவை, இலாப நட்டம், ஐந்தொகை தயார்."],
+  ["bar-chart", "அறிக்கைகள்", "ஆபத்தில் உள்ள கடன் தொகுப்பு, வழங்கல்கள், வசூல்கள், அலுவலர் செயல்திறன், மைய அறிக்கைகள் மற்றும் பல. அச்சிடலாம் அல்லது CSV ஆக பதிவிறக்கலாம்."],
+  ["chat-dots", "வாடிக்கையாளருக்கு SMS", "Dialog eSMS மூலம் கொடுப்பனவு ரசீது, தவணை நினைவூட்டல், நிலுவை அறிவிப்புகள் வாடிக்கையாளரின் மொழியில். ஒவ்வொரு நிறுவனத்துக்கும் சொந்த கணக்கு."],
+  ["envelope", "மின்னஞ்சல்", "கடவுச்சொல் மீட்டமைப்பும் புதுப்பிப்பு அறிவிப்புகளும் உங்கள் சொந்த அஞ்சல் சேவையகம் மூலம்."],
+  ["shield-lock", "பாதுகாப்பும் தணிக்கையும்", "பங்குகளும் அனுமதிகளும், கிளை வரம்புகள், இரு-படி உள்நுழைவு, அனுமதி வரம்புகள், மாற்ற முடியாத முழு தணிக்கைப் பதிவு."],
+  ["buildings", "பல நிறுவனங்கள்", "ஒரே நிறுவலில் பல கடன் நிறுவனங்கள். ஒவ்வொன்றுக்கும் சொந்த ஊழியர்கள், தரவு, சந்தா, SMS கணக்கு."],
+  ["cloud-arrow-down", "எளிதான புதுப்பிப்புகள்", "நிர்வாகி update ZIP கோப்பைப் பதிவேற்றுகிறார். FINCORE கோப்புகளைக் காப்புப் பிரதி எடுத்து, தரவுத்தளத்தைப் புதுப்பிக்கும்; தேவைப்பட்டால் திரும்பப் பெறலாம்."]
+ ],
+ tours: [
+  ["dashboard", "முகப்புப் பலகை", "இன்றைய வணிகம் ஒரே பார்வையில்", ["வாடிக்கையாளர்கள், செயலில் உள்ள கடன்கள், இன்று செலுத்த வேண்டியதும் வசூலானதும்", "வசூல், வழங்கல், கடன் தொகுப்பின் தரம் பற்றிய வரைபடங்கள்", "கிளை மற்றும் அலுவலர் செயல்திறன் அட்டவணைகள்"]],
+  ["customer", "வாடிக்கையாளர்கள்", "ஒவ்வொரு வாடிக்கையாளருக்கும் ஒரு பக்கம்", ["அடையாள அட்டை சரிபார்க்கப்பட்டு பிறந்த தேதியும் பாலினமும் அதிலிருந்து எடுக்கப்படும்", "அனைத்து கடன்கள், விண்ணப்பங்கள், கொடுப்பனவுகள், குறிப்புகள், ஆவணங்கள்", "இங்கிருந்தே புதிய கடன் விண்ணப்பத்தைத் தொடங்கலாம்"]],
+  ["custom-loan", "புதிய கடன்", "திட்டத்துடன் அல்லது சிறப்பு நிபந்தனைகளுடன் விண்ணப்பிக்கவும்", ["ஒரு திட்டத்தை அல்லது “Custom loan” தேர்ந்தெடுத்து சொந்த வட்டி, கட்டணம், அபராதம் உள்ளிடுங்கள்", "தட்டச்சு செய்யும்போதே திருப்பிச் செலுத்தும் அட்டவணை காட்டப்படும்", "வரைவாகச் சேமிக்கவும் அல்லது அனுமதிக்கு அனுப்பவும்"]],
+  ["center-collect", "மைய வசூல்", "முழு மையத்தையும் ஒரே முறையில்", ["உறுப்பினர்கள் குழுவாக, ஒவ்வொரு தவணையும் ஏற்கனவே நிரப்பப்பட்டுள்ளது", "வராதவர்களைக் குறியிடுங்கள், எந்தத் தொகையையும் மாற்றுங்கள்", "ஒரே பொத்தானில் அனைத்து கொடுப்பனவுகளும் ஒரு தொகுதியாக, அச்சிடக்கூடிய தாளுடன்"]],
+  ["loan", "கடன் கணக்கு", "ஒரு கடன் பற்றிய அனைத்தும்", ["மூலத்தொகை, மீதி, நிலுவை, அடுத்த செலுத்தும் தேதி", "செலுத்திய மற்றும் நிலுவையில் உள்ள தவணைகளுடன் முழு அட்டவணை", "கொடுப்பனவு பெறல், முன்கூட்டியே தீர்த்தல், மறு அட்டவணை, ஆவணங்கள்"]],
+  ["recovery", "மீட்பு", "தாமதமானவர்களை அறிந்து செயல்படுங்கள்", ["நிலுவைக் கடன்கள் 1-7, 8-30, 31-60, 61-90, 91+ நாட்களாக", "மீட்புக் கோப்புகள், வருகைகள், அழைப்புகள், செலுத்தும் வாக்குறுதிகள்", "மீட்புக் குழுவுக்குப் பட்டியலைப் பதிவிறக்குங்கள்"]],
+  ["sinhala", "உங்கள் மொழி", "சிங்கள, தமிழ் திரைகள்", ["ஒவ்வொரு பயனரும் ஆங்கிலம், சிங்களம் அல்லது தமிழைத் தேர்ந்தெடுக்கலாம்", "மூன்று மொழிகளிலும் SMS வார்ப்புருக்கள்", "ரசீதுகளும் அறிக்கைகளும் நிறுவனத்தின் மொழியில்"]],
+  ["platform", "தள நிர்வாகம்", "பல நிறுவனங்களை நடத்துங்கள்", ["நிறுவனங்களை உருவாக்கி, திட்டங்களையும் சந்தாக்களையும் அமையுங்கள்", "ஒவ்வொரு நிறுவனத்தின் SMS கணக்கை அமைத்து மாதாந்த SMS பயன்பாட்டைப் பாருங்கள்", "புதுப்பிப்புகள் பதிவேற்றம், demo தரவு, அமைப்பு நிலை"]]
+ ],
+ steps: [
+  ["நிறுவனத்தை அமையுங்கள்", "கிளைகள், ஊழியர்களும் அவர்களின் பங்குகளும், கடன் திட்டங்கள், SMS அனுப்புநர் பெயரைச் சேர்க்கவும்."],
+  ["வாடிக்கையாளரைப் பதிவு செய்யுங்கள்", "அடையாள அட்டை, கைபேசி, முகவரியை உள்ளிடுங்கள். குழுக் கடன் என்றால் மையத்திலும் குழுவிலும் சேர்க்கவும்."],
+  ["கடனுக்கு விண்ணப்பியுங்கள்", "அலுவலர் திட்டம் அல்லது சிறப்பு நிபந்தனைகளைத் தேர்ந்து, அட்டவணையைப் பார்த்து, பிணையாளர்களையும் ஆவணங்களையும் சேர்க்கிறார்."],
+  ["சரிபார்த்து அனுமதியுங்கள்", "FINCORE தகுதி மற்றும் செலுத்தும் திறன் சோதனைகளைக் காட்டும். அனுமதிப்பவர் தொகை, காலம் அல்லது வட்டியை மாற்றலாம்."],
+  ["கடன் வழங்குங்கள்", "காசாளர் பணம் வழங்குகிறார். கட்டணங்கள் கழிக்கப்பட்டு, அட்டவணை உறுதியாகி, கணக்குகள் பதிவாகி, வாடிக்கையாளருக்கு SMS செல்லும்."],
+  ["வசூலித்து மீட்டெடுங்கள்", "கவுண்டரில், மையக் கூட்டத்தில் அல்லது களப் பயன்பாட்டில் வசூலியுங்கள். தாமதக் கடன்கள் தானாக மீட்புக்குச் செல்லும்."]
+ ],
+ phones: [["m-field", "இன்றைய வாடிக்கையாளர் பட்டியல்"], ["m-field-center", "மையத்தைத் தேர்ந்தெடுங்கள்"], ["m-center-modal", "முழு மையத்தையும் வசூலியுங்கள்"]],
+ setup: ["Chrome (Android) அல்லது Safari (iPhone) இல் உங்கள் FINCORE முகவரியைத் திறந்து உள்நுழையுங்கள்.", "வசூல் → களப் வசூல் பகுதிக்குச் செல்லுங்கள்.", "Android: மெனு ⋮ → Install app. iPhone: Share → Add to Home Screen.", "சிக்னல் உள்ளபோது புதிய FINCORE ஐகானைத் திறந்து Refresh list அழுத்துங்கள்."],
+ day: ["அலுவலகத்திலிருந்து புறப்படும் முன் இன்றைய நிலுவைகளைப் பெற Refresh list அழுத்துங்கள்.", "வாடிக்கையாளரிடம் வசூலியுங்கள் அல்லது கூட்டத்தில் Collect center அழுத்துங்கள். சிக்னல் இல்லாமலும் வேலை செய்யும்.", "சிக்னல் வந்ததும், ஒவ்வொரு நிமிடமும், அல்லது Sync அழுத்தும்போது பதிவுகள் அனுப்பப்படும்.", "ஒவ்வொரு பதிவுக்கும் ரசீது எண் கிடைக்கும். அலுவலகம் அதை வசூல் பகுதியில் காணும்."],
+ roles: [["நிறுவன நிர்வாகி", "நிறுவனம், கிளைகள், ஊழியர்கள், திட்டங்கள், அமைப்புகளை அமைக்கிறார்"], ["கிளை மேலாளர்", "தன் வரம்புக்குள் கடன்களை அனுமதிக்கிறார், கிளையின் நிலுவையையும் வசூலையும் கண்காணிக்கிறார்"], ["கடன் அலுவலர்", "வாடிக்கையாளர்களைப் பதிவு செய்கிறார், விண்ணப்பங்கள் செய்கிறார், மையங்களை நடத்துகிறார், களத்தில் வசூலிக்கிறார்"], ["கடன் மதிப்பீட்டு அலுவலர்", "விண்ணப்பங்களைச் சரிபார்த்து அனுமதிக்கிறார் அல்லது திருப்பி அனுப்புகிறார்"], ["காசாளர்", "கடன் வழங்குகிறார், கொடுப்பனவுகளைப் பெறுகிறார், மைய வசூலைப் பதிவு செய்கிறார்"], ["வசூல் மற்றும் மீட்பு அலுவலர்கள்", "கைபேசிப் பயன்பாட்டில் வசூலிக்கிறார்கள், தாமத வாடிக்கையாளர்களைச் சந்தித்து வாக்குறுதிகளைப் பதிவு செய்கிறார்கள்"], ["கணக்காளர்", "செலவுகளைப் பதிவு செய்கிறார், காசுப் புத்தகத்தைச் சரிபார்க்கிறார், நிதி அறிக்கைகளை அச்சிடுகிறார்"], ["தணிக்கையாளர்", "அனைத்தையும் பார்க்கலாம், ஆனால் எதையும் மாற்ற முடியாது"]],
+ gal: [["dashboard", "முகப்புப் பலகை"], ["customer", "வாடிக்கையாளர் விவரம்"], ["custom-loan", "சிறப்பு நிபந்தனைகளுடன் புதிய கடன்"], ["application", "சோதனைகளுடன் விண்ணப்பம்"], ["loan", "கடன் கணக்கும் அட்டவணையும்"], ["center", "குழுக்களுடன் மையம்"], ["center-collect", "மைய வசூல்"], ["recovery", "நிலுவையும் மீட்பும்"], ["accounting", "இலாப நட்டம்"], ["reports", "ஆபத்துக் கடன் தொகுப்பு அறிக்கை"], ["sms", "SMS பதிவு"], ["sinhala", "சிங்கள முகப்புப் பலகை"], ["platform", "நிறுவனங்கள் (தள நிர்வாகம்)"], ["updates", "அமைப்புப் புதுப்பிப்புகள்"], ["demo-data", "Demo தரவு"], ["setup-wizard", "நிறுவல் வழிகாட்டி"], ["m-field", "களப் பயன்பாடு"], ["m-center-modal", "கைபேசியில் மைய வசூல்"], ["m-dashboard", "கைபேசியில் முகப்புப் பலகை"], ["m-customers", "கைபேசியில் வாடிக்கையாளர்கள்"]],
+ opts: [["மிக எளிது", "உலாவியில் நிறுவல் வழிகாட்டி", ["fincore கோப்புறையை உங்கள் hosting இல் பதிவேற்றுங்கள்.", "cPanel இல் வெற்றுத் தரவுத்தளம் ஒன்றை உருவாக்குங்கள்.", "உங்கள் இணையதளத்தைத் திறங்கள். வழிகாட்டி சேவையகத்தைச் சரிபார்த்து தரவுத்தள விவரங்களைக் கேட்கும்.", "நிர்வாகி கடவுச்சொல்லைத் தேர்ந்து, விரும்பினால் Install demo data குறியிட்டு Install அழுத்துங்கள்."]], ["கட்டளை வரி இல்லாமல்", "தயாரான தரவுத்தளத்தை இறக்குமதி செய்யுங்கள்", ["தரவுத்தளம் உருவாக்கி phpMyAdmin → Import திறங்கள்.", "fincore_demo.sql (demo தரவுடன்) அல்லது fincore_empty.sql இறக்குமதி செய்யுங்கள்.", "config.local.example.php ஐ config.local.php ஆக நகலெடுத்து தரவுத்தள விவரங்களை உள்ளிடுங்கள்.", "superadmin / Admin@12345 என உள்நுழைந்து புதிய கடவுச்சொல் அமையுங்கள்."]], ["IT ஊழியர்களுக்கு", "கட்டளை வரி", ["config/config.local.php இல் தரவுத்தள விவரங்களை அமையுங்கள்.", "php database/install.php --demo இயக்குங்கள்", "தினசரி பணியைச் சேர்க்கவும்: php cron/daily.php", "பின்னைய புதுப்பிப்புகள்: நிர்வாகியாக update ZIP பதிவேற்றுங்கள்."]]],
+ faqs: [["கள அலுவலர்களுக்கு எப்போதும் இணையம் தேவையா?", "இல்லை. காலையில் அன்றைய பட்டியலைப் பெறவும் பின்னர் பதிவுகளை அனுப்பவும் மட்டுமே சிக்னல் தேவை. இடையில் சிக்னல் இல்லாமலே வசூலிக்கலாம். கொடுப்பனவுகள் கைபேசியில் பாதுகாப்பாகக் காத்திருந்து ஒரே முறை அனுப்பப்படும்."], ["கடன் திட்டம் உருவாக்காமல் கடன் வழங்கலாமா?", "ஆம். புதிய விண்ணப்பத்தில் “Custom loan – enter terms” தேர்ந்தெடுத்து அந்த வாடிக்கையாளருக்கான வட்டி முறை, வீதம், கட்டணம், அபராதம், பிணையாளர்களை உள்ளிடுங்கள். அதுவும் அனுமதி வழியாகச் செல்லும்."], ["எந்த மொழிகள் ஆதரிக்கப்படுகின்றன?", "ஆங்கிலம், சிங்களம், தமிழ். ஒவ்வொரு பயனரும் தன் மொழியைத் தேர்ந்தெடுக்கிறார்; SMS வாடிக்கையாளரின் மொழியில் அனுப்பப்படும்."], ["ஒரே நிறுவலைப் பல நிறுவனங்கள் பயன்படுத்தலாமா?", "ஆம். தள நிர்வாகி நிறுவனங்களை உருவாக்குகிறார். ஒவ்வொன்றுக்கும் சொந்த ஊழியர்கள், கிளைகள், வாடிக்கையாளர்கள், அமைப்புகள், SMS கணக்கு உண்டு; பிற நிறுவனங்களின் தரவைப் பார்க்க முடியாது."], ["SMS எப்படி அனுப்பப்படுகிறது?", "Dialog eSMS சேவை மூலம். ஒவ்வொரு நிறுவனமும் தன் eSMS பயனர்பெயர், கடவுச்சொல், அனுப்புநர் பெயரை உள்ளிடுகிறது; அல்லது நிர்வாகி அனுமதித்தால் பொதுக் கணக்கைப் பயன்படுத்தலாம்."], ["என் தரவு பாதுகாப்பானதா?", "ஒவ்வொரு பயனருக்கும் பங்கும் கிளை வரம்புகளும் உண்டு, இரு-படி உள்நுழைவு உண்டு, முக்கிய செயல்களுக்கு அனுமதி தேவை, ஒவ்வொரு மாற்றமும் மாற்ற முடியாத தணிக்கைப் பதிவில் எழுதப்படும். ஆவணங்கள் பொது இணையக் கோப்புறைக்கு வெளியே சேமிக்கப்படும்."], ["புதிய பதிப்புகளை எப்படிப் பெறுவது?", "தள நிர்வாகி அமைப்புப் புதுப்பிப்புகள் பகுதியில் update ZIP பதிவேற்றுகிறார். FINCORE அதைச் சரிபார்த்து, பழைய கோப்புகளைக் காப்புப் பிரதி எடுத்து, தரவுத்தளத்தைப் புதுப்பித்து, பயனர்களுக்குப் புதியவற்றைக் காட்டும். திரும்பப் பெறலாம்."], ["வட்டி சரியாகக் கணக்கிடப்படுகிறதா?", "வட்டி, கட்டணம், அபராதம் சதம் வரை துல்லியமாக நிலையான, குறையும் நிலுவை அல்லது இறுதிச் செலுத்தல் முறைகளில் கணக்கிடப்படுகிறது; கணிப்பான் தானியங்கிச் சோதனைகளால் உறுதிப்படுத்தப்பட்டுள்ளது."]],
+ t: {nav_features: "அம்சங்கள்", nav_tour: "சுற்றுப்பார்வை", nav_how: "எப்படி வேலை செய்கிறது", nav_field: "கைபேசிப் பயன்பாடு", nav_screens: "திரைப்படங்கள்", nav_install: "நிறுவல்", nav_faq: "கேள்விகள்",
+  hero_t: "இலங்கை நுண்நிதி நிறுவனங்களுக்கான எளிய கடன் முகாமைத்துவம்", hero_p: "FINCORE உங்கள் முழு கடன் வணிகத்தையும் ஒரே இடத்தில் நடத்துகிறது: வாடிக்கையாளர்கள், கடன்கள், மையக் குழு வசூல், கள அலுவலர்களுக்கான offline கைபேசிப் பயன்பாடு, மீட்பு, கணக்குகள், அறிக்கைகள், SMS. உங்கள் ஊழியர்கள் ஆங்கிலம், சிங்களம் அல்லது தமிழில் பயன்படுத்தலாம்.",
+  cta_try: "Demo முயற்சிக்கவும்", cta_tour: "எப்படி வேலை செய்கிறது பாருங்கள்", chip1: "English · සිංහල · தமிழ்", chip2: "களத்தில் offline வேலை செய்யும்", chip3: "பல நிறுவனங்கள், ஒரே அமைப்பு", chip4: "Dialog eSMS உள்ளடக்கம்",
+  hero_badge: "மையக் கூட்டத்தில் offline வசூலித்து, சிக்னல் வந்ததும் <b>அனுப்பப்பட்டது</b>",
+  feat_t: "கடன் நிறுவனத்துக்குத் தேவையான அனைத்தும்", feat_p: "முதல் வாடிக்கையாளர் பதிவிலிருந்து கடைசி ரசீது வரை ஒவ்வொரு படியும் FINCORE இல் உள்ளது. அது செய்வதை எளிய சொற்களில் இங்கே காணலாம்.",
+  tour_t: "முக்கிய திரைகளின் சுற்றுப்பார்வை", tour_p: "இவை மாதிரித் தரவுடன் கூடிய உண்மையான திரைகள். பெரிதாகப் பார்க்க எந்தப் படத்தையும் கிளிக் செய்யுங்கள்.",
+  how_t: "படிப்படியாக எப்படி வேலை செய்கிறது", how_p: "FINCORE இல் ஒரு கடனின் வழக்கமான பயணம் இதுவே. ஒவ்வொரு படியும் சரியான நபரால் அவரின் பெயரும் நேரமும் பதிவுடன் செய்யப்படும்.",
+  fa_t: "சிக்னல் இல்லாவிட்டாலும் கள அலுவலர்களுக்கான கைபேசிப் பயன்பாடு", fa_p: "அலுவலர்கள் வாடிக்கையாளரின் வீட்டில் அல்லது மையக் கூட்டத்தில் கைபேசியில் வசூலிக்கிறார்கள். App store இலிருந்து பதிவிறக்கத் தேவையில்லை: கைபேசி உலாவியில் FINCORE ஐத் திறந்து முகப்புத் திரையில் சேர்க்கவும்.",
+  fa_s_t: "கைபேசியை அமையுங்கள் (ஒரு முறை)", fa_d_t: "ஒவ்வொரு நாளும்", fa_note: "ஒவ்வொரு பதிவுக்கும் தனி அடையாளம் உள்ளதால், அனுப்பும்போது சிக்னல் துண்டிக்கப்பட்டாலும் அது ஒரே முறை மட்டுமே பதிவாகும். அனுப்பப்படும் வரை பதிவுகள் கைபேசியில் பாதுகாப்பாக இருக்கும்.",
+  roles_t: "FINCORE ஐப் பயன்படுத்துபவர்கள்", roles_p: "ஒவ்வொரு ஊழியரும் தன் சொந்த பயனர்பெயரில் உள்நுழைந்து, தன் பங்குக்கும் கிளைகளுக்கும் அனுமதிக்கப்பட்டதை மட்டுமே பார்க்கிறார்.", th_role: "பங்கு", th_does: "அவர்கள் செய்வது",
+  gal_t: "திரைப்படங்கள்", gal_p: "விரலால் இழுக்கவும் அல்லது அம்புகளைப் பயன்படுத்தவும். முழு அளவில் திறக்கப் படத்தைக் கிளிக் செய்யுங்கள்.",
+  in_t: "உங்கள் விருப்பப்படி நிறுவுங்கள்", in_p: "FINCORE க்கு சாதாரண இணைய hosting போதும்: PHP 8.1 அல்லது புதியது, MySQL 5.7+ அல்லது MariaDB 10.4+, பெரும்பாலான cPanel hosting வழங்குவது. கைபேசிப் பயன்பாடு offline வேலை செய்ய HTTPS பயன்படுத்துங்கள்.",
+  demo_t: "Demo நிறுவனங்களை முயற்சியுங்கள்", demo_p: "Demo தரவுடன் நிறுவி இவர்களில் எவராகவும் உள்நுழையுங்கள். அனைத்து demo கடவுச்சொல்லும் Demo@1234.", demo1: "குழுக்களுடன் மையங்களும் தனிநபர், வணிக, தினசரி கடன்களும்", demo2: "வாராந்த மையக் குழுக் கடன்கள், சிங்களத் திரைகள்", demo3: "வணிக, வாகன, தங்க, தனிநபர் கடன்கள்",
+  faq_t: "அடிக்கடி கேட்கப்படும் கேள்விகள்", end_t: "உங்கள் கடன்களை FINCORE இல் நடத்தத் தயாரா?", end_p: "சில நிமிடங்களில் உங்கள் சொந்த hosting இல் நிறுவி, மூன்று demo நிறுவனங்களை முயற்சித்து, பின்னர் உங்கள் நிறுவனத்தைச் சேர்க்கவும்.", end_b: "தொடங்குங்கள்",
+  foot: "FINCORE 1.3.0 · நுண்நிதிக்கான கடன் முகாமைத்துவ மென்பொருள் · ஆங்கிலம், சிங்களம், தமிழ்"}
+}
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const EN = {};
+document.querySelectorAll('[data-i]').forEach((el) => { EN[el.dataset.i] = el.innerHTML; });
+const NEW = { en: 'New', si: 'නව', ta: 'புதியது' };
+const isM = (k) => k.startsWith('m-');
+function render(l) {
+  const d = T[l];
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-i]').forEach((el) => { const k = el.dataset.i; el.innerHTML = (d.t && d.t[k]) || T.en.t[k] || EN[k]; });
+  $('facts').innerHTML = d.facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+  $('feats').innerHTML = d.feats.map(([ic, t, p, n]) => `<div class="f"><i class="bi bi-${ic}"></i><h3>${esc(t)}${n ? `<span class="new">${NEW[l]}</span>` : ''}</h3><p>${esc(p)}</p></div>`).join('');
+  $('tours').innerHTML = d.tours.map(([img, tag, t, pts]) => `<div class="row"><div class="txt"><span class="tag">${esc(tag)}</span><h2 style="font-size:clamp(24px,2.6vw,32px)">${esc(t)}</h2><ul>${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><button class="shot" data-img="${img}" data-cap="${esc(t)}"><img src="img/${img}.webp" alt="${esc(t)}" loading="lazy" width="1440" height="900"></button></div>`).join('');
+  $('steps').innerHTML = d.steps.map(([t, p]) => `<div class="step"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join('');
+  $('phones').innerHTML = d.phones.map(([img, c]) => `<figure style="margin:0"><button class="shot" data-img="${img}" data-cap="${esc(c)}"><img src="img/${img}.webp" alt="${esc(c)}" loading="lazy" width="585" height="1266"></button><figcaption style="font-size:14px;color:#c9d5ec;margin-top:8px;text-align:center">${esc(c)}</figcaption></figure>`).join('');
+  $('fa_setup').innerHTML = d.setup.map((x) => `<li>${esc(x)}</li>`).join('');
+  $('fa_day').innerHTML = d.day.map((x) => `<li>${esc(x)}</li>`).join('');
+  const th = [(d.t && d.t.th_role) || 'Role', (d.t && d.t.th_does) || 'What they do'];
+  $('roleRows').innerHTML = d.roles.map(([r, w]) => `<tr><td data-l="${esc(th[0])}">${esc(r)}</td><td data-l="${esc(th[1])}">${esc(w)}</td></tr>`).join('');
+  $('gal').innerHTML = d.gal.map(([img, c]) => `<figure class="${isM(img) ? 'm' : ''}"><button class="shot${isM(img) ? ' ph' : ''}" data-img="${img}" data-cap="${esc(c)}"><img src="img/${img}.webp" alt="${esc(c)}" loading="lazy"></button><figcaption>${esc(c)}</figcaption></figure>`).join('');
+  $('opts').innerHTML = d.opts.map(([e, t, s]) => `<div class="opt"><span class="easy">${esc(e)}</span><h3>${esc(t)}</h3><ol>${s.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
+  $('faqs').innerHTML = d.faqs.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+  document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
+  try { localStorage.setItem('fincore_site_lang', l); } catch (e) {}
+}
+let lang = 'en';
+try { const s = localStorage.getItem('fincore_site_lang'); if (s && T[s]) lang = s; } catch (e) {}
+const q = new URLSearchParams(location.search).get('lang'); if (q && T[q]) lang = q;
+render(lang);
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => render(b.dataset.l)));
+const lb = $('lb');
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('.shot'); if (!s) return;
+  $('lbI').src = 'img/' + s.dataset.img + '.webp'; $('lbI').alt = s.dataset.cap; $('lbC').textContent = s.dataset.cap;
+  if (lb.showModal) lb.showModal(); else lb.setAttribute('open', '');
+});
+$('lbX').addEventListener('click', () => lb.close());
+lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+const gal = $('gal');
+const step = (dir) => gal.scrollBy({ left: dir * Math.max(240, gal.clientWidth * 0.8), behavior: 'smooth' });
+$('gPrev').addEventListener('click', () => step(-1)); $('gNext').addEventListener('click', () => step(1));
+gal.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+}
+</script>
+</body>
+</html>
