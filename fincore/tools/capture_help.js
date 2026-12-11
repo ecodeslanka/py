@@ -109,13 +109,8 @@ const COMPANY = {
 for (const k of ['customers', 'pipeline', 'disbursements', 'outstanding', 'portfolio', 'collections', 'daily', 'expected', 'arrears', 'recovery', 'reversals', 'income', 'centers', 'center_batches', 'officers']) {
   COMPANY['rep-' + k] = ['reports/view&type=' + k + '&from=2024-01-01', '.filter-bar'];
 }
-const PHONE = {
-  field: ['collections/field', 'button:has-text("Sync")'],
-  'field-collect': ['collections/field', null, async (p) => {
-    const b = p.locator('button:has-text("Collect / record visit")').first();
-    if (await b.count()) { await b.click(); await p.waitForTimeout(700); }
-  }],
-};
+// Phone app screenshots (field chapter): tools/capture_app.js
+const PHONE = {};
 const PLATFORM = {
   'p-dashboard': ['admin', null],
   'p-tenant-new': ['admin/tenant_new', '.fc-content form'],

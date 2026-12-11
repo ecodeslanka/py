@@ -137,7 +137,8 @@ final class SiteService
         return [
             'version' => \App\Core\Migrator::codeVersion(),
             'img' => (CdnService::assetBase() !== null ? CdnService::assetBase() . '/site/' : '') . 'img/',
-            'login' => '../index.php?r=login',
+            'login' => DomainService::loginUrl(),
+            'app' => DomainService::base('app') ?? '../app/',
             'contact' => [
                 'phone' => $s['site_phone'], 'whatsapp' => $s['site_whatsapp'], 'email' => $s['site_email'],
                 'address' => $s['site_address'], 'hours' => $s['site_hours'], 'note' => $s['site_contact_note'],

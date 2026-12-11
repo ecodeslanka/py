@@ -19,6 +19,7 @@ return [
         'register' => ['customer-new', ['customers/new']],
         'list' => ['customers', ['customers']],
         'profile' => ['customer-view', ['customers/view', 'customers/edit', 'customers/note']],
+        'location' => ['customer-geo', ['customers/map', 'customers/geo']],
         'documents' => ['customer-docs', ['customers/upload', 'customers/doc', 'customers/verify_doc']],
     ]],
     'centers' => ['icon' => 'bi-houses', 'for' => 'company', 'perm' => 'centers.view', 'sections' => [
@@ -52,8 +53,12 @@ return [
     ]],
     'field' => ['icon' => 'bi-phone', 'for' => 'company', 'perm' => 'loans.view', 'sections' => [
         'due' => ['due-today', ['collections']],
-        'app' => ['field-collect', ['collections/field']],
-        'offline' => ['field', []],
+        'app' => ['field', ['collections/field']],
+        'collect' => ['field-collect', []],
+        'center' => ['field-center', []],
+        'register' => ['field-register', []],
+        'customer' => ['field-customer', []],
+        'offline' => ['field-sync', []],
         'routes' => ['routes', ['collections/routes', 'collections/route']],
         'reconcile' => ['reconcile', ['collections/reconcile']],
         'sync' => ['sync-log', ['collections/sync_log']],

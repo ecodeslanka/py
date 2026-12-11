@@ -28,7 +28,7 @@ if (!SiteService::enabled()) {
         $super = Auth::check() && Auth::isSuper();
     }
     if (!$super) {
-        header('Location: ../index.php?r=login');
+        header('Location: ' . \App\Services\DomainService::loginUrl());
         exit;
     }
 }
@@ -37,7 +37,7 @@ try {
     $site = SiteService::data();
 } catch (\Throwable $e) { // e.g. new code uploaded but the database not updated yet
     error_log('[site] ' . $e->getMessage());
-    header('Location: ../index.php?r=login');
+    header('Location: ' . \App\Services\DomainService::loginUrl());
     exit;
 }
 $v = rawurlencode($site['version']);
@@ -60,7 +60,7 @@ $SA = e(\App\Services\SiteService::base('site')); // assets/ or the CDN
 <link rel="icon" type="image/png" href="<?= $A ?>img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
 <link href="<?= $A ?>vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
 <link href="<?= $SA ?>site.css?v=<?= $v ?>" rel="stylesheet">
 </head>
@@ -74,7 +74,7 @@ $SA = e(\App\Services\SiteService::base('site')); // assets/ or the CDN
  </nav>
  <div class="hdr">
   <div class="lang" role="group" aria-label="Language"><button data-l="en" aria-pressed="true">EN</button><button data-l="si" aria-pressed="false">සිං</button><button data-l="ta" aria-pressed="false">தமி</button></div>
-  <a class="btn b" href="../index.php?r=login"><i class="bi bi-box-arrow-in-right"></i><span data-i="login">Log in</span></a>
+  <a class="btn b" href="<?= e($site['login']) ?>"><i class="bi bi-box-arrow-in-right"></i><span data-i="login">Log in</span></a>
  </div>
 </div></header>
 
@@ -197,7 +197,7 @@ $SA = e(\App\Services\SiteService::base('site')); // assets/ or the CDN
 
 <section class="band end"><div class="wrap">
  <div><h2 data-i="end_t">Ready to run your loans on FINCORE?</h2><p class="lead" data-i="end_p">Tell us about your company. We will show you FINCORE and set up your account.</p></div>
- <div class="cta"><a class="btn o" href="#start"><i class="bi bi-send"></i><span data-i="end_b">Request an account</span></a><a class="btn w" href="../index.php?r=login"><i class="bi bi-box-arrow-in-right"></i><span data-i="login">Log in</span></a></div>
+ <div class="cta"><a class="btn o" href="#start"><i class="bi bi-send"></i><span data-i="end_b">Request an account</span></a><a class="btn w" href="<?= e($site['login']) ?>"><i class="bi bi-box-arrow-in-right"></i><span data-i="login">Log in</span></a></div>
 </div></section>
 </main>
 

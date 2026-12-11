@@ -18,6 +18,7 @@ $menu = $isSuper ? [
         ['admin/updates', 'bi-cloud-arrow-down', t('menu.updates'), true],
         ['admin/email', 'bi-envelope-at', t('menu.email'), true],
         ['admin/website', 'bi-globe2', 'Website', true],
+        ['admin/domains', 'bi-signpost-2', 'Domains', true],
         ['admin/cdn', 'bi-cloud-haze2', 'Cloudflare CDN & R2', true],
         ['admin/demo', 'bi-database-fill-gear', 'Demo data', true],
         ['admin/health', 'bi-heart-pulse', 'System health', true],
@@ -30,6 +31,7 @@ $menu = $isSuper ? [
     [t('menu.crm'), 'crm', [
         ['customers', 'bi-people', t('menu.customers'), can('customers.view')],
         ['customers/new', 'bi-person-plus', t('menu.new_customer'), can('customers.create')],
+        ['customers/map', 'bi-geo-alt', t('menu.customer_map'), can('customers.view')],
     ]],
     [t('menu.centers_group'), 'centers', [
         ['centers', 'bi-houses', t('menu.centers'), can('centers.view')],

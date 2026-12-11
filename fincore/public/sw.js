@@ -1,7 +1,7 @@
-/* FINCORE service worker: caches the app shell and the field collection page so
-   officers can open it offline. Financial data is never served from cache except the
-   field page shell; the field list itself is kept in the officer's device storage. */
-const CACHE = 'fincore-v3';
+/* FINCORE service worker for the web system: caches static files only. Financial pages are
+   never served from cache. The phone app lives in app/ with its own service worker; the old
+   field page address (still used by phones that installed it) is sent to the app, also offline. */
+const CACHE = 'fincore-v4';
 const SHELL = [
   'assets/css/app.css', 'assets/js/app.js', 'assets/img/logo-word-t.png', 'assets/img/icon-192.png', 'assets/img/favicon.png',
   'assets/vendor/bootstrap/bootstrap.min.css', 'assets/vendor/bootstrap/bootstrap.bundle.min.js',
@@ -11,19 +11,19 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('fincore-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const isField = url.origin === location.origin && url.searchParams.get('r') === 'collections/field';
+  if (url.origin === location.origin && url.pathname.includes('/app/')) return; // the app's own worker
+  if (url.origin === location.origin && url.searchParams.get('r') === 'collections/field' && req.mode === 'navigate') {
+    e.respondWith(fetch(req).catch(() => Response.redirect(new URL('app/', self.registration.scope).href, 302)));
+    return;
+  }
   const isStatic = SHELL.some((s) => req.url.endsWith(s)) || /\/assets\//.test(url.pathname) || url.hostname.endsWith('gstatic.com') || url.hostname.endsWith('googleapis.com');
-  if (isField) {
-    // network first, fall back to the cached field page when offline
-    e.respondWith(fetch(req).then((r) => { if (r.ok && !r.redirected) { const c = r.clone(); caches.open(CACHE).then((ca) => ca.put('field-page', c)); } return r; })
-      .catch(() => caches.match('field-page')));
-  } else if (isStatic) {
+  if (isStatic) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then((ca) => ca.put(req, c)); } return r; })));
   }
 });

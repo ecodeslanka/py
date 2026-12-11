@@ -15,6 +15,15 @@ final class Auth
     /** Set while the installer or the demo-data builder seeds data: branch limits of any logged-in user do not apply. */
     public static bool $systemContext = false;
     private static bool $loaded = false;
+    /** Set by the FINCORE Field app API: the user signed in with a device token for this request (no session). */
+    private static ?int $actAs = null;
+
+    public static function actAs(int $userId): void
+    {
+        self::$actAs = $userId;
+        self::$loaded = false;
+        self::$user = null;
+    }
 
     public static function startSession(): void
     {
@@ -126,20 +135,22 @@ final class Auth
             return self::$user;
         }
         self::$loaded = true;
-        $uid = $_SESSION['uid'] ?? null;
+        $uid = self::$actAs ?? ($_SESSION['uid'] ?? null);
         if (!$uid) {
             return self::$user = null;
         }
         $u = DB::row('SELECT u.*, r.slug AS role_slug, r.name AS role_name, r.all_branches, r.approval_limit FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = ?', [$uid]);
         if (!$u || $u['status'] !== 'active') {
-            $_SESSION = [];
+            if (self::$actAs === null) {
+                $_SESSION = [];
+            }
             return self::$user = null;
         }
 
         $u['support_mode'] = false;
         if ($u['is_super']) {
             // Controlled support access: a super admin may temporarily view an approved tenant.
-            $sid = $_SESSION['support_access_id'] ?? null;
+            $sid = self::$actAs === null ? ($_SESSION['support_access_id'] ?? null) : null;
             if ($sid) {
                 $sa = DB::row("SELECT * FROM support_access WHERE id = ? AND super_user_id = ? AND status = 'approved' AND expires_at > NOW()", [$sid, $uid]);
                 if ($sa) {

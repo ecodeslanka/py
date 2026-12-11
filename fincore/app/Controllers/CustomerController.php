@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Services\CustomerService;
+
 use App\Core\Audit;
 use App\Core\Auth;
 use App\Core\DB;
@@ -108,66 +110,7 @@ final class CustomerController extends Controller
             }
         }
         $d['sms_opt_in'] = isset($_POST['sms_opt_in']) ? 1 : 0;
-        $d['status'] = in_array($d['status'], ['active', 'inactive', 'blacklisted'], true) ? $d['status'] : 'active';
-        $d['id_type'] = in_array($d['id_type'], ['nic', 'passport', 'driving_licence', 'other'], true) ? $d['id_type'] : 'nic';
-        $d['language'] = in_array($d['language'], ['en', 'si', 'ta'], true) ? $d['language'] : 'en';
-        $d['gender'] = in_array($d['gender'], ['male', 'female', 'other'], true) ? $d['gender'] : null;
-        $errors = [];
-        if (!$d['full_name']) {
-            $errors[] = 'Full name is required.';
-        }
-        if (!$d['mobile'] || !preg_match('/^(?:\+?94|0)?7\d{8}$/', preg_replace('/[\s-]/', '', $d['mobile']))) {
-            $errors[] = 'A valid Sri Lankan mobile number is required (e.g. 0771234567).';
-        }
-        if (!$d['branch_id'] || !Auth::canAccessBranch($d['branch_id']) || !DB::value('SELECT id FROM branches WHERE id = ? AND tenant_id = ?', [$d['branch_id'], $tid])) {
-            $errors[] = 'Select a valid branch.';
-        }
-        if ($d['officer_id'] && !DB::value('SELECT id FROM users WHERE id = ? AND tenant_id = ?', [$d['officer_id'], $tid])) {
-            $d['officer_id'] = null;
-        }
-        $d['center_id'] = $d['center_id'] ? (int)$d['center_id'] : null;
-        $d['group_id'] = $d['group_id'] ? (int)$d['group_id'] : null;
-        if ($d['center_id']) {
-            $ctr = DB::row("SELECT id, branch_id FROM centers WHERE id = ? AND tenant_id = ? AND status = 'active'", [$d['center_id'], $tid]);
-            if (!$ctr || !Auth::canAccessBranch($ctr['branch_id'])) {
-                $errors[] = 'Select a valid center.';
-            } elseif ((int)$ctr['branch_id'] !== (int)$d['branch_id']) {
-                $errors[] = 'The center belongs to a different branch than the customer.';
-            }
-        }
-        if ($d['group_id'] && (!$d['center_id'] || !DB::value('SELECT id FROM customer_groups WHERE id = ? AND center_id = ? AND tenant_id = ?', [$d['group_id'], $d['center_id'], $tid]))) {
-            $d['group_id'] = null;
-        }
-        foreach (['monthly_income', 'monthly_expenses'] as $m) {
-            if ($d[$m] !== null && !is_numeric(str_replace(',', '', $d[$m]))) {
-                $errors[] = 'Income and expenses must be numbers.';
-            } elseif ($d[$m] !== null) {
-                $d[$m] = str_replace(',', '', $d[$m]);
-            }
-        }
-        if ($d['nic']) {
-            $d['nic'] = Nic::normalize($d['nic']);
-            if ($d['id_type'] === 'nic') {
-                $parsed = Nic::parse($d['nic']);
-                $mode = Settings::get($tid, 'nic_validation');
-                if (!$parsed && $mode === 'strict' && empty($_POST['nic_override'])) {
-                    $errors[] = 'NIC number format is invalid. Tick "authorised exception" to save anyway.';
-                }
-                if ($parsed) {
-                    $d['dob'] = $d['dob'] ?: $parsed['dob'];
-                    $d['gender'] = $d['gender'] ?: $parsed['gender'];
-                }
-            }
-            $dupNic = DB::value('SELECT customer_no FROM customers WHERE tenant_id = ? AND nic = ? AND deleted_at IS NULL AND id <> ?', [$tid, $d['nic'], $existing['id'] ?? 0]);
-            if ($dupNic && empty($_POST['dup_override'])) {
-                $errors[] = "A customer with this NIC already exists ($dupNic). Tick \"reviewed duplicate warning\" to continue.";
-            }
-        } elseif ($d['id_type'] === 'nic') {
-            $errors[] = 'NIC number is required (or choose another ID type).';
-        }
-        if ($d['dob'] && !strtotime($d['dob'])) {
-            $d['dob'] = null;
-        }
+        [$d, $errors] = CustomerService::prepare($tid, $d, $existing, !empty($_POST['nic_override']), !empty($_POST['dup_override']));
         if ($errors) {
             foreach ($errors as $er) {
                 flash('danger', $er);
@@ -244,6 +187,7 @@ final class CustomerController extends Controller
         $c['officer_name'] = DB::value('SELECT full_name FROM users WHERE id = ?', [$c['officer_id']]);
         $c['center'] = $c['center_id'] ? DB::row('SELECT id, code, name FROM centers WHERE id = ?', [$c['center_id']]) : null;
         $c['group_name'] = $c['group_id'] ? DB::value('SELECT name FROM customer_groups WHERE id = ?', [$c['group_id']]) : null;
+        $c['geo_by_name'] = $c['geo_by'] ? DB::value('SELECT full_name FROM users WHERE id = ?', [$c['geo_by']]) : null;
         $loans = DB::all('SELECT l.*, p.name product FROM loans l JOIN loan_product_versions v ON v.id = l.product_version_id JOIN loan_products p ON p.id = v.product_id WHERE l.tenant_id = ? AND l.customer_id = ? ORDER BY l.id DESC', [$tid, $c['id']]);
         foreach ($loans as &$l) {
             $l['pos'] = LoanService::position((int)$l['id']);
@@ -351,5 +295,53 @@ final class CustomerController extends Controller
             flash('success', 'Note added.');
         }
         redirect('customers/view', ['id' => $c['id'], 'tab' => 'notes']);
+    }
+
+    /** Set or clear the home location by hand (a Google Maps link or "lat, lng"). */
+    public function geo(): void
+    {
+        Auth::require('customers.edit');
+        $this->requirePost();
+        $c = $this->findOr404('customers', get_int('id'));
+        if (post('clear')) {
+            DB::update('customers', ['geo_lat' => null, 'geo_lng' => null, 'geo_accuracy' => null, 'geo_at' => null, 'geo_by' => null], ['id' => $c['id']]);
+            Audit::log('customer_location_cleared', 'customer', $c['id']);
+            flash('success', 'Location removed.');
+        } else {
+            $v = trim((string)post('geo'));
+            // Accept "7.2906, 80.6337", ".../@7.2906,80.6337,17z", "?q=7.2906,80.6337" and similar.
+            if (preg_match('/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/', $v, $m) && CustomerService::validGeo($m[1], $m[2])) {
+                DB::update('customers', ['geo_lat' => round((float)$m[1], 7), 'geo_lng' => round((float)$m[2], 7), 'geo_accuracy' => null, 'geo_at' => date('Y-m-d H:i:s'), 'geo_by' => Auth::id()], ['id' => $c['id']]);
+                Audit::log('customer_location_set', 'customer', $c['id'], null, ['lat' => $m[1], 'lng' => $m[2], 'source' => 'web']);
+                flash('success', 'Location saved.');
+            } else {
+                flash('danger', 'Paste a Google Maps link or type the position as "latitude, longitude" (example: 7.2906, 80.6337).');
+            }
+        }
+        redirect('customers/view', ['id' => $c['id']]);
+    }
+
+    /** Map of customers with a saved home location. */
+    public function map(): void
+    {
+        Auth::require('customers.view');
+        $tid = $this->tid();
+        [$w, $p] = Auth::branchScope('c.branch_id');
+        $params = array_merge([$tid], $p);
+        $where = "c.tenant_id = ? AND c.deleted_at IS NULL AND $w";
+        if ($b = get_int('branch')) {
+            $where .= ' AND c.branch_id = ?';
+            $params[] = $b;
+        }
+        if ($o = get_int('officer')) {
+            $where .= ' AND c.officer_id = ?';
+            $params[] = $o;
+        }
+        $rows = DB::all("SELECT c.id, c.customer_no, c.full_name, c.mobile, c.geo_lat lat, c.geo_lng lng, c.curr_address,
+                (SELECT COUNT(*) FROM loans l WHERE l.customer_id = c.id AND l.status = 'active') loans
+            FROM customers c WHERE $where AND c.geo_lat IS NOT NULL ORDER BY c.full_name LIMIT 5000", $params);
+        $missing = (int)DB::value("SELECT COUNT(*) FROM customers c WHERE $where AND c.geo_lat IS NULL AND c.status = 'active'", $params);
+        $officers = DB::all("SELECT id, full_name FROM users WHERE tenant_id = ? AND status = 'active' ORDER BY full_name", [$tid]);
+        $this->render('customers/map', ['title' => 'Customer map', 'rows' => $rows, 'missing' => $missing, 'branches' => $this->scopedBranches(), 'officers' => $officers]);
     }
 }

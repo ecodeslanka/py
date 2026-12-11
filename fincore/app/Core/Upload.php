@@ -6,7 +6,7 @@ namespace App\Core;
 /** Secure upload handling: type sniffing, size limits, random names, storage outside the web root. */
 final class Upload
 {
-    public static function store(array $file, int $tenantId): array
+    public static function store(array $file, int $tenantId, bool $local = false): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             throw new \RuntimeException('Upload failed (code ' . ($file['error'] ?? '?') . ').');
@@ -36,7 +36,7 @@ final class Upload
         $name = bin2hex(random_bytes(20)) . '.' . $ext;
         if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) {
             // Allows CLI tests where the file was not uploaded via HTTP
-            if (PHP_SAPI !== 'cli' || !rename($file['tmp_name'], $dir . '/' . $name)) {
+            if ((PHP_SAPI !== 'cli' && !$local) || !rename($file['tmp_name'], $dir . '/' . $name)) {
                 throw new \RuntimeException('Could not save the uploaded file.');
             }
         }
@@ -48,6 +48,18 @@ final class Upload
             // kept here, or moved to the private Cloudflare R2 bucket when that is switched on
             'storage' => \App\Services\CdnService::storeDocument($tenantId, $name, $mime),
         ];
+    }
+
+    /** Store file bytes received from the FINCORE Field app (base64 photos), with the same checks as an upload. */
+    public static function storeData(string $bytes, string $name, int $tenantId): array
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'fca');
+        file_put_contents($tmp, $bytes);
+        try {
+            return self::store(['error' => UPLOAD_ERR_OK, 'size' => strlen($bytes), 'tmp_name' => $tmp, 'name' => $name], $tenantId, true);
+        } finally {
+            @unlink($tmp);
+        }
     }
 
     public static function path(int $tenantId, string $stored): string

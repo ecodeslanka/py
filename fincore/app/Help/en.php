@@ -123,6 +123,17 @@ return [
                     'In the notes tab, write a note and press `Add note`. Tick "Restricted" for notes only managers should read.',
                 ],
             ],
+            'location' => [
+                't' => 'Home location and customer map',
+                'p' => 'Field officers save a customer\'s home location in the FINCORE Field app. In the office you see it on the customer\'s profile and on the customer map.',
+                'steps' => [
+                    'On the customer\'s {menu.customers} profile, the Home location box shows the map, who saved the location and when.',
+                    'Press `Directions` to open Google Maps with the route to the customer\'s home.',
+                    'To set or correct it from the office, paste a Google Maps link (or type "7.2906, 80.6337") and press `Set location`.',
+                    'Open {menu.crm} › {menu.customer_map} to see every customer with a location. Choose a branch or officer; click a dot for the customer\'s name, loans and directions.',
+                ],
+                'tips' => ['Blue dots have active loans, grey dots do not.'],
+            ],
             'documents' => [
                 't' => 'Customer documents',
                 'p' => 'Keep copies of the NIC, photo, proof of address and other papers with the customer.',
@@ -363,8 +374,8 @@ return [
     ],
 
     'field' => [
-        'title' => 'Field collection (phone app)',
-        'intro' => 'Collect in the villages with a phone, even without internet, and hand the cash over at the office.',
+        'title' => 'FINCORE Field app (phone)',
+        'intro' => 'The phone app for field officers: collect in the villages, register customers with their home location and photos, and find the way to them. Everything works without internet and syncs later.',
         's' => [
             'due' => [
                 't' => 'Due list and collection sheet',
@@ -375,25 +386,69 @@ return [
                 ],
             ],
             'app' => [
-                't' => 'The field app',
-                'p' => '{menu.field} is made for phones. It shows the officer\'s customers and centers due today, and records payments, visits and promises to pay.',
+                't' => 'Install and sign in',
+                'p' => '{menu.field} is a separate app for phones. It opens from {menu.collections} › {menu.field} or from the app address (for example app.yourcompany.lk).',
                 'steps' => [
-                    'On the phone, sign in to FINCORE and open {menu.collections} › {menu.field}.',
-                    'Press `Refresh list` while you have internet to load today\'s list onto the phone.',
-                    'Tap a customer, choose the `Outcome` (paid, promise to pay, not home…), type the `Amount received (cash)` and press `Save`.',
-                    'For a center, tap `Collect center`, press `Fill all due`, correct any amounts and press `Save all`.',
+                    'On the phone, open the app address in Chrome and sign in with your FINCORE username and password.',
+                    'Press `Install app` (or browser menu › "Add to Home screen"). The app then opens from its own icon, full screen.',
+                    'The first screen shows today\'s amount to collect, what you collected and the center meetings of the day.',
+                    'After the first sign-in with internet you can also sign in without internet on the same phone. `Lock` keeps the data on the phone; "Sign out and clear" removes it.',
+                ],
+                'tips' => ['Choose English, Sinhala or Tamil on the sign-in screen or under Sync › Settings.', 'Offline sign-in, GPS and the camera need an https address.'],
+            ],
+            'collect' => [
+                't' => 'Collect a payment or record a visit',
+                'p' => 'Tap `Collect` at the bottom. Search by name, loan number, NIC or mobile, or use `Mine`, `Nearest` and the arrears filter.',
+                'steps' => [
+                    'Tap the customer\'s loan. The sheet shows the amount due now, arrears and outstanding.',
+                    'Choose the outcome: `Paid`, part paid, `Promise` (with date and amount), `Not home`, refused or other.',
+                    'Type the `Amount received (cash)` (a due-amount button fills it in) and add a note if needed.',
+                    'Press `Save`. With internet the receipt is issued at once and the customer gets the SMS; without internet it waits on the phone.',
+                ],
+            ],
+            'center' => [
+                't' => 'Collect a whole center',
+                'p' => 'At the meeting you collect for all members at once.',
+                'steps' => [
+                    'On the first screen tap the center under today\'s meetings, or tap `Center` and choose it.',
+                    'Press `Fill all due`, then correct the amounts of members who paid more or less.',
+                    'Tick "absent" for members who did not come, then press `Save all`.',
+                    'All receipts are grouped into one center batch for the cashier.',
+                ],
+            ],
+            'register' => [
+                't' => 'Register a new customer with GPS and photos',
+                'p' => 'Tap the orange + button (or `New customer`) to register a customer at their home, even offline.',
+                'steps' => [
+                    'Type the name, NIC and mobile. The NIC is checked at once: the date of birth and gender are filled in, and a customer already registered with that NIC is shown.',
+                    'Add the address, district and the other details you know.',
+                    'Stand at the customer\'s home and press `Capture` under Home location (GPS). Wait until the accuracy is good (a few metres).',
+                    'Under `Photos` take the customer photo and the NIC front and back with the camera.',
+                    'Press `Save customer`. The customer gets a number when the phone syncs; the location and photos are sent with it.',
+                ],
+                'tips' => ['A customer saved offline can be opened and collected from at once.', 'If a customer is refused when syncing (for example the NIC is already used), Sync shows the reason with a `Fix` button.'],
+            ],
+            'customer' => [
+                't' => 'Find the customer: call, WhatsApp, directions',
+                'p' => 'The customer page in the app has buttons for everything you need on the road.',
+                'steps' => [
+                    'Open the customer from `Customers` or from a loan.',
+                    'Press `Call` or WhatsApp to contact the customer.',
+                    'Press `Directions` to open Google Maps with the route to the saved home location.',
+                    'No location yet? Press `Set location` at the home, check the pin and press `Save this location`. Use `Move pin` to correct it.',
+                    'The `Map` tab shows your customers around you; `Nearest` lists them by distance.',
                 ],
             ],
             'offline' => [
                 't' => 'Working offline and syncing',
-                'p' => 'The field app keeps working without internet. Entries are saved on the phone and sent when the connection comes back.',
+                'p' => 'The app keeps working without internet: sign-in, the customer list, search, payments, visits, new customers, locations and photos are all saved on the phone.',
                 'steps' => [
-                    'Before leaving the office, open the field app and press `Refresh list`.',
-                    'Collect as usual. The `Sync` button shows how many entries are waiting on the phone.',
-                    'When you have internet again, press `Sync`. FINCORE posts the receipts and the customers get their SMS.',
-                    'Add the app to the home screen (browser menu › "Add to Home screen") to open it like an app.',
+                    'Before leaving the office, open the app with internet so the list is fresh (it also refreshes by itself).',
+                    'Work as usual. The cloud icon at the bottom shows how many entries are waiting.',
+                    'When the phone is back online the app syncs by itself. Open `Sync` and press `Sync now` to send at once.',
+                    'Each entry is sent only once, even if you press sync again or the signal drops mid-way. Failed entries show the reason with `Retry` or `Fix`.',
                 ],
-                'tips' => ['Do not clear the browser data or sign out while entries are waiting to sync.'],
+                'tips' => ['Do not use "Sign out and clear" while entries are waiting.', 'The office sees synced entries under {menu.collections} › {menu.sync_log}.'],
             ],
             'routes' => [
                 't' => 'Collection routes',

@@ -58,7 +58,9 @@ final class CollectionController extends Controller
     public function field(): void
     {
         Auth::require('collections.field');
-        $this->render('collections/field', ['title' => t('menu.field')]);
+        // The old in-browser field page is replaced by the FINCORE Field phone app (public/app/).
+        header('Location: ' . \App\Services\DomainService::appUrl());
+        exit;
     }
 
     /** JSON: the officer's collection list for offline use. */
@@ -118,79 +120,7 @@ final class CollectionController extends Controller
         $body = json_decode(file_get_contents('php://input') ?: '[]', true);
         $items = is_array($body['items'] ?? null) ? array_slice($body['items'], 0, 200) : [];
         $device = mb_substr((string)($body['device_id'] ?? ''), 0, 64) ?: null;
-        $cash = AccountingService::account($tid, 'CASH');
-        $results = [];
-        foreach ($items as $it) {
-            $uuid = preg_replace('/[^a-zA-Z0-9-]/', '', (string)($it['client_uuid'] ?? ''));
-            if (strlen($uuid) < 8) {
-                $results[] = ['client_uuid' => $uuid, 'status' => 'failed', 'error' => 'Missing client id'];
-                continue;
-            }
-            $payload = json_encode($it, JSON_UNESCAPED_UNICODE);
-            $prior = DB::row('SELECT * FROM collection_sync_logs WHERE tenant_id = ? AND client_uuid = ? AND status IN (\'synced\',\'duplicate\',\'resolved\') LIMIT 1', [$tid, $uuid]);
-            if ($prior) {
-                $results[] = ['client_uuid' => $uuid, 'status' => 'duplicate', 'txn_id' => $prior['txn_id']];
-                continue;
-            }
-            $loanId = (int)($it['loan_id'] ?? 0);
-            $loan = DB::row('SELECT id, branch_id, status FROM loans WHERE id = ? AND tenant_id = ?', [$loanId, $tid]);
-            try {
-                if (!$loan || !Auth::canAccessBranch($loan['branch_id'])) {
-                    throw new \RuntimeException('Loan not found or not in your branch.');
-                }
-                $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($it['date'] ?? '')) ? $it['date'] : today();
-                $txnId = null;
-                $type = $it['type'] ?? 'payment';
-                if ($type === 'payment') {
-                    if (!Auth::can('payments.create')) {
-                        throw new \RuntimeException('You are not allowed to record payments.');
-                    }
-                    $key = 'off-' . $uuid;
-                    $existing = DB::value('SELECT id FROM loan_transactions WHERE tenant_id = ? AND idempotency_key = ?', [$tid, $key]);
-                    $txnId = LoanService::repay($tid, $loanId, [
-                        'amount' => (string)($it['amount'] ?? '0'), 'date' => $date, 'method' => 'cash', 'cash_account_id' => $cash,
-                        'reference' => 'Field ' . substr($uuid, 0, 8), 'idempotency_key' => $key, 'source' => 'offline',
-                        'notes' => mb_substr((string)($it['note'] ?? ''), 0, 200) ?: null,
-                    ]);
-                    $status = $existing ? 'duplicate' : 'synced';
-                    // Center (group) collection from the app: group the receipts of one meeting into a batch.
-                    if (!empty($it['center_batch'])) {
-                        \App\Services\CenterService::attach($tid, $txnId, $loanId, (string)$it['center_batch'], $date);
-                    }
-                }
-                // Visit outcome (paid / promise / not home ...) is always recorded when provided.
-                $outcome = $it['outcome'] ?? ($type === 'payment' ? 'paid' : null);
-                if ($outcome && in_array($outcome, ['paid', 'partial', 'promise', 'not_home', 'refused', 'other'], true)) {
-                    $ptpDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($it['ptp_date'] ?? '')) ? $it['ptp_date'] : null;
-                    $ptpAmt = $ptpDate && is_numeric($it['ptp_amount'] ?? null) ? Money::fromCents(Money::toCents($it['ptp_amount'])) : null;
-                    DB::insert('collection_visits', [
-                        'tenant_id' => $tid, 'loan_id' => $loanId, 'officer_id' => $uid, 'visit_date' => $date, 'outcome' => $outcome,
-                        'ptp_date' => $ptpDate, 'ptp_amount' => $ptpAmt, 'note' => mb_substr((string)($it['note'] ?? ''), 0, 255) ?: null,
-                        'lat' => is_numeric($it['lat'] ?? null) ? $it['lat'] : null, 'lng' => is_numeric($it['lng'] ?? null) ? $it['lng'] : null,
-                    ]);
-                    if ($outcome === 'promise' && $ptpDate) {
-                        $case = DB::value("SELECT id FROM recovery_cases WHERE loan_id = ? AND status <> 'closed' ORDER BY id DESC LIMIT 1", [$loanId]);
-                        DB::insert('recovery_actions', ['tenant_id' => $tid, 'case_id' => $case ?: null, 'loan_id' => $loanId, 'action_type' => 'visit',
-                            'outcome' => 'Promise to pay (field) ' . mb_substr((string)($it['note'] ?? ''), 0, 200), 'ptp_date' => $ptpDate, 'ptp_amount' => $ptpAmt, 'ptp_status' => 'pending', 'user_id' => $uid]);
-                    }
-                }
-                $status ??= 'synced';
-                DB::insert('collection_sync_logs', ['tenant_id' => $tid, 'user_id' => $uid, 'device_id' => $device, 'client_uuid' => $uuid, 'payload' => $payload, 'status' => $status, 'txn_id' => $txnId]);
-                $receipt = $txnId ? DB::value('SELECT txn_no FROM loan_transactions WHERE id = ?', [$txnId]) : null;
-                $results[] = ['client_uuid' => $uuid, 'status' => $status, 'txn_id' => $txnId, 'receipt_no' => $receipt];
-            } catch (\Throwable $e) {
-                $msg = $e instanceof \RuntimeException || $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Server error';
-                if (!($e instanceof \RuntimeException)) {
-                    error_log('[sync] ' . $e->getMessage());
-                }
-                DB::insert('collection_sync_logs', ['tenant_id' => $tid, 'user_id' => $uid, 'device_id' => $device, 'client_uuid' => $uuid, 'payload' => $payload, 'status' => 'failed', 'error' => mb_substr($msg, 0, 255)]);
-                $results[] = ['client_uuid' => $uuid, 'status' => 'failed', 'error' => $msg];
-            }
-            unset($status);
-        }
-        if ($items) {
-            Audit::log('field_sync', 'collection_sync', null, null, ['items' => count($items), 'device' => $device]);
-        }
+        $results = \App\Services\FieldSyncService::apply($tid, $uid, $device, $items);
         json_response(['ok' => true, 'results' => $results]);
     }
 

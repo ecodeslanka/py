@@ -51,6 +51,38 @@ $arrears = array_sum(array_map(fn($l) => $l['status'] === 'active' ? $l['pos']['
       <dt>Registered</dt><dd><?= e($c['created_at']) ?></dd>
     </dl></div>
   </div>
+  <?php $hasGeo = $c['geo_lat'] !== null && $c['geo_lng'] !== null; $ll = $hasGeo ? rtrim(rtrim((string)$c['geo_lat'], '0'), '.') . ',' . rtrim(rtrim((string)$c['geo_lng'], '0'), '.') : ''; ?>
+  <div class="fc-geo mt-3">
+    <div class="fc-geo-head"><i class="bi bi-geo-alt-fill"></i> <strong>Home location</strong>
+      <?php if ($hasGeo): ?><span class="text-muted small"><?= e($ll) ?><?= $c['geo_accuracy'] ? ' · ±' . (int)$c['geo_accuracy'] . ' m' : '' ?><?= $c['geo_at'] ? ' · ' . e(substr((string)$c['geo_at'], 0, 16)) : '' ?><?= $c['geo_by_name'] ? ' · ' . e($c['geo_by_name']) : '' ?></span>
+      <span class="ms-auto d-flex gap-1 flex-wrap">
+        <a class="btn btn-sm btn-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;destination=<?= e($ll) ?>"><i class="bi bi-sign-turn-right"></i> Directions</a>
+        <a class="btn btn-sm btn-light" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=<?= e($ll) ?>"><i class="bi bi-map"></i> Google Maps</a>
+      </span>
+      <?php else: ?><span class="text-muted small">Not set yet. Field officers set it with one tap in the FINCORE Field app at the customer's home.</span><?php endif; ?>
+    </div>
+    <?php if ($hasGeo): ?><div id="custMap" class="fc-geo-map" data-lat="<?= e((string)$c['geo_lat']) ?>" data-lng="<?= e((string)$c['geo_lng']) ?>"></div><?php endif; ?>
+    <?php if (can('customers.edit')): ?>
+    <form method="post" action="<?= url('customers/geo', ['id' => $c['id']]) ?>" class="d-flex gap-2 flex-wrap mt-2"><?= csrf_field() ?>
+      <input class="form-control form-control-sm" style="max-width:420px" name="geo" placeholder="Paste a Google Maps link or type 7.2906, 80.6337">
+      <button class="btn btn-sm btn-outline-primary"><i class="bi bi-pin-map"></i> <?= $hasGeo ? 'Change location' : 'Set location' ?></button>
+      <?php if ($hasGeo): ?><button class="btn btn-sm btn-outline-danger" name="clear" value="1" onclick="return confirm('Remove this location?')"><i class="bi bi-x-lg"></i> Remove</button><?php endif; ?>
+    </form>
+    <?php endif; ?>
+  </div>
+  <?php if ($hasGeo): ?>
+  <link rel="stylesheet" href="app/vendor/leaflet/leaflet.css">
+  <script src="app/vendor/leaflet/leaflet.js"></script>
+  <script>
+  (function () {
+    var el = document.getElementById('custMap'); if (!el || !window.L) return;
+    var p = [parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)];
+    var m = L.map(el, { scrollWheelZoom: false }).setView(p, 16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+    L.marker(p).addTo(m);
+  })();
+  </script>
+  <?php endif; ?>
 <?php elseif ($tab === 'loans'): ?>
   <div class="table-wrap"><table class="table table-hover"><thead><tr><th>Loan No</th><th>Product</th><th>Disbursed</th><th class="num">Principal</th><th class="num">Outstanding</th><th class="num">Arrears</th><th>Next due</th><th>Status</th></tr></thead><tbody>
   <?php foreach ($loans as $l): ?><tr><td><a href="<?= url('loans/view', ['id' => $l['id']]) ?>"><?= e($l['loan_no']) ?></a></td><td><?= e($l['product']) ?></td><td><?= e($l['disbursed_on']) ?></td><td class="num"><?= money($l['principal']) ?></td><td class="num"><?= money($l['pos']['total']) ?></td><td class="num text-danger"><?= $l['pos']['arrears'] ? money($l['pos']['arrears']) : '' ?></td><td><?= e($l['pos']['next_due']) ?></td><td><?= status_badge($l['status']) ?></td></tr><?php endforeach; ?>

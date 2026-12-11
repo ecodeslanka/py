@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- **FINCORE Field phone app** (`/app`, replaces the old field collection page): a separate, modern phone app for field officers with Font Awesome icons in English, Sinhala and Tamil, installable to the home screen.
+  - **Offline sign-in** on a phone that has signed in before, **offline customer search**, payments, visits, promises to pay and **whole-center collection**.
+  - **Customer registration** at the customer's home with an instant NIC check (date of birth, gender, duplicate warning), **GPS home location** and **photos** (customer, NIC front and back). Everything is saved on the phone offline and sent with the customer when it syncs.
+  - **Customer tracking**: call, WhatsApp, **directions in Google Maps**, set or move the home pin, a map of nearby customers and *Nearest* sorting.
+  - **Sync rebuilt**: automatic when the signal comes back, each entry posted once only, new customers first and then their payments, location and photos; failed entries show the reason with *Retry* or *Fix*. The officer's own list refreshes by itself.
+  - Secure device tokens (30 days, renewed while used, cancelled when the password changes). The old field page address and home-screen icon now open the new app; phones with entries still waiting on the old page can still sync them.
+- **Customer location in the office**: a *Home location* box on the customer profile with map, *Directions* and *Google Maps*, set or change it by pasting a Google Maps link; new **Customers → Customer map** with branch and officer filters.
+- **Domains** (Platform admin): put the website, the loan system and the phone app on their own (sub)domains, e.g. `www.`, `system.` and `app.yourdomain.lk`, all pointing to the same `public` folder. Visitors are sent to the right place, and the website's *Log in* buttons go to the system address.
+- **Website**: smaller, more professional typography (Inter, lighter headings and compact text in all three languages).
+- User manual: the field chapter is rewritten for the new app with new screenshots in three languages, plus a section on customer locations and the map.
+
 ## 1.5.0
 
 - **User manual inside FINCORE** (menu → *User manual*, and a **?** button on every page that opens the right chapter): step-by-step instructions with screenshots in **English, Sinhala and Tamil** for every part of the system — getting started, customers, centers and groups, products, applications and approvals, custom loans, loans, payments and reversals, the field app and offline sync, recovery, accounting, SMS, company administration — and a section for **each of the 15 reports** (what it shows, filters, how to read it). Search, print, language switch, and chapters matched to each user's permissions. The platform admin also gets chapters on companies, plans, the website, updates and Cloudflare. About 210 screenshots, taken in each language (`tools/capture_help.js` re-takes them).

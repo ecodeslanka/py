@@ -1,4 +1,4 @@
--- FINCORE 1.5.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
+-- FINCORE 1.6.0 database (empty) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_empty.sql
 -- Then copy config/config.local.example.php to config/config.local.php and enter the database details.
 -- Login: superadmin / Admin@12345 (you must change it at first login).
 
@@ -50,6 +50,32 @@ CREATE TABLE `announcements` (
 LOCK TABLES `announcements` WRITE;
 /*!40000 ALTER TABLE `announcements` DISABLE KEYS */;
 /*!40000 ALTER TABLE `announcements` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `app_tokens`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `app_tokens` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `tenant_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `pw_sig` char(16) NOT NULL,
+  `device_id` varchar(64) DEFAULT NULL,
+  `device_name` varchar(120) DEFAULT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `last_used_at` datetime DEFAULT NULL,
+  `expires_at` datetime NOT NULL,
+  `revoked_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_app_token` (`token_hash`),
+  KEY `idx_app_token_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `app_tokens` WRITE;
+/*!40000 ALTER TABLE `app_tokens` DISABLE KEYS */;
+/*!40000 ALTER TABLE `app_tokens` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `audit_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -291,13 +317,16 @@ CREATE TABLE `collection_sync_logs` (
   `user_id` int(10) unsigned NOT NULL,
   `device_id` varchar(64) DEFAULT NULL,
   `client_uuid` varchar(64) NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'payment',
   `payload` text NOT NULL,
   `status` enum('synced','duplicate','failed','resolved') NOT NULL,
   `error` varchar(255) DEFAULT NULL,
   `txn_id` int(10) unsigned DEFAULT NULL,
+  `ref_id` int(10) unsigned DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  KEY `idx_sync` (`tenant_id`,`status`)
+  KEY `idx_sync` (`tenant_id`,`status`),
+  KEY `idx_sync_uuid` (`tenant_id`,`client_uuid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -436,6 +465,11 @@ CREATE TABLE `customers` (
   `district` varchar(60) DEFAULT NULL,
   `ds_division` varchar(80) DEFAULT NULL,
   `gn_division` varchar(80) DEFAULT NULL,
+  `geo_lat` decimal(10,7) DEFAULT NULL,
+  `geo_lng` decimal(10,7) DEFAULT NULL,
+  `geo_accuracy` smallint(5) unsigned DEFAULT NULL,
+  `geo_at` datetime DEFAULT NULL,
+  `geo_by` int(10) unsigned DEFAULT NULL,
   `occupation` varchar(100) DEFAULT NULL,
   `employer` varchar(150) DEFAULT NULL,
   `monthly_income` decimal(15,2) DEFAULT NULL,
@@ -1070,7 +1104,7 @@ CREATE TABLE `platform_settings` (
 LOCK TABLES `platform_settings` WRITE;
 /*!40000 ALTER TABLE `platform_settings` DISABLE KEYS */;
 INSERT INTO `platform_settings` VALUES
-('app_version','1.5.0'),
+('app_version','1.6.0'),
 ('site_enabled','1'),
 ('site_home','0'),
 ('site_show_releases','0'),
@@ -1224,12 +1258,13 @@ CREATE TABLE `schema_migrations` (
 LOCK TABLES `schema_migrations` WRITE;
 /*!40000 ALTER TABLE `schema_migrations` DISABLE KEYS */;
 INSERT INTO `schema_migrations` VALUES
-('001_centers_updates_email.php','2026-12-10 13:41:17'),
-('002_sms_per_company.php','2026-12-10 13:41:17'),
-('003_custom_loans.php','2026-12-10 13:41:17'),
-('004_website.php','2026-12-10 13:41:17'),
-('005_site_requests.php','2026-12-10 13:41:17'),
-('006_cdn_manual.php','2026-12-10 13:41:17');
+('001_centers_updates_email.php','2026-12-11 11:45:23'),
+('002_sms_per_company.php','2026-12-11 11:45:23'),
+('003_custom_loans.php','2026-12-11 11:45:23'),
+('004_website.php','2026-12-11 11:45:23'),
+('005_site_requests.php','2026-12-11 11:45:23'),
+('006_cdn_manual.php','2026-12-11 11:45:23'),
+('007_field_app.php','2026-12-11 11:45:23');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `site_links`;
@@ -1330,27 +1365,27 @@ CREATE TABLE `site_shots` (
 LOCK TABLES `site_shots` WRITE;
 /*!40000 ALTER TABLE `site_shots` DISABLE KEYS */;
 INSERT INTO `site_shots` VALUES
-(1,'dashboard','img/dashboard.webp','desktop','Dashboard','උපකරණ පුවරුව','முகப்புப் பலகை',1,10,1,'2026-12-10 13:41:17'),
-(2,'customer','img/customer.webp','desktop','Customer profile','පාරිභෝගික පැතිකඩ','வாடிக்கையாளர் விவரம்',1,20,1,'2026-12-10 13:41:17'),
-(3,'custom-loan','img/custom-loan.webp','desktop','New loan with custom terms','විශේෂ කොන්දේසි සහිත නව ණය','சிறப்பு நிபந்தனைகளுடன் புதிய கடன்',1,30,1,'2026-12-10 13:41:17'),
-(4,'application','img/application.webp','desktop','Application with checks','පරීක්ෂා සහිත අයදුම්පත','சோதனைகளுடன் விண்ணப்பம்',1,40,1,'2026-12-10 13:41:17'),
-(5,'loan','img/loan.webp','desktop','Loan account and schedule','ණය ගිණුම සහ සැලැස්ම','கடன் கணக்கும் அட்டவணையும்',1,50,1,'2026-12-10 13:41:17'),
-(6,'center','img/center.webp','desktop','Center with groups','කණ්ඩායම් සහිත මධ්‍යස්ථානය','குழுக்களுடன் மையம்',1,60,1,'2026-12-10 13:41:17'),
-(7,'center-collect','img/center-collect.webp','desktop','Center collection','මධ්‍යස්ථාන එකතුව','மைய வசூல்',1,70,1,'2026-12-10 13:41:17'),
-(8,'recovery','img/recovery.webp','desktop','Arrears and recovery','හිඟ සහ අයකර ගැනීම','நிலுவையும் மீட்பும்',1,80,1,'2026-12-10 13:41:17'),
-(9,'accounting','img/accounting.webp','desktop','Profit and loss','ලාභ අලාභ','இலாப நட்டம்',1,90,1,'2026-12-10 13:41:17'),
-(10,'reports','img/reports.webp','desktop','Portfolio at risk report','අවදානම් ණය කළඹ වාර්තාව','ஆபத்துக் கடன் தொகுப்பு அறிக்கை',1,100,1,'2026-12-10 13:41:17'),
-(11,'sms','img/sms.webp','desktop','SMS log','SMS ලොගය','SMS பதிவு',1,110,1,'2026-12-10 13:41:17'),
-(12,'sinhala','img/sinhala.webp','desktop','Sinhala dashboard','සිංහල උපකරණ පුවරුව','சிங்கள முகப்புப் பலகை',1,120,1,'2026-12-10 13:41:17'),
-(13,'platform','img/platform.webp','desktop','Companies (platform admin)','සමාගම් (වේදිකා පරිපාලනය)','நிறுவனங்கள் (தள நிர்வாகம்)',1,130,0,'2026-12-10 13:41:17'),
-(14,'updates','img/updates.webp','desktop','System updates','පද්ධති යාවත්කාලීන','அமைப்புப் புதுப்பிப்புகள்',1,140,0,'2026-12-10 13:41:17'),
-(15,'demo-data','img/demo-data.webp','desktop','Demo data','Demo දත්ත','Demo தரவு',1,150,0,'2026-12-10 13:41:17'),
-(16,'setup-wizard','img/setup-wizard.webp','desktop','Setup wizard','ස්ථාපන විශාරදයා','நிறுவல் வழிகாட்டி',1,160,0,'2026-12-10 13:41:17'),
-(17,'m-field','img/m-field.webp','phone','Field app: today\'s customers','ක්ෂේත්‍ර යෙදුම: අද පාරිභෝගිකයින්','களப் பயன்பாடு: இன்றைய வாடிக்கையாளர்கள்',1,170,1,'2026-12-10 13:41:17'),
-(18,'m-field-center','img/m-field-center.webp','phone','Field app: choose a center','ක්ෂේත්‍ර යෙදුම: මධ්‍යස්ථානය තෝරන්න','களப் பயன்பாடு: மையத்தைத் தேர்ந்தெடுங்கள்',0,180,1,'2026-12-10 13:41:17'),
-(19,'m-center-modal','img/m-center-modal.webp','phone','Center collection on the phone','දුරකථනයෙන් මධ්‍යස්ථාන එකතුව','கைபேசியில் மைய வசூல்',1,190,1,'2026-12-10 13:41:17'),
-(20,'m-dashboard','img/m-dashboard.webp','phone','Dashboard on the phone','දුරකථනයේ උපකරණ පුවරුව','கைபேசியில் முகப்புப் பலகை',1,200,1,'2026-12-10 13:41:17'),
-(21,'m-customers','img/m-customers.webp','phone','Customers on the phone','දුරකථනයේ පාරිභෝගිකයින්','கைபேசியில் வாடிக்கையாளர்கள்',1,210,1,'2026-12-10 13:41:17');
+(1,'dashboard','img/dashboard.webp','desktop','Dashboard','උපකරණ පුවරුව','முகப்புப் பலகை',1,10,1,'2026-12-11 11:45:23'),
+(2,'customer','img/customer.webp','desktop','Customer profile','පාරිභෝගික පැතිකඩ','வாடிக்கையாளர் விவரம்',1,20,1,'2026-12-11 11:45:23'),
+(3,'custom-loan','img/custom-loan.webp','desktop','New loan with custom terms','විශේෂ කොන්දේසි සහිත නව ණය','சிறப்பு நிபந்தனைகளுடன் புதிய கடன்',1,30,1,'2026-12-11 11:45:23'),
+(4,'application','img/application.webp','desktop','Application with checks','පරීක්ෂා සහිත අයදුම්පත','சோதனைகளுடன் விண்ணப்பம்',1,40,1,'2026-12-11 11:45:23'),
+(5,'loan','img/loan.webp','desktop','Loan account and schedule','ණය ගිණුම සහ සැලැස්ම','கடன் கணக்கும் அட்டவணையும்',1,50,1,'2026-12-11 11:45:23'),
+(6,'center','img/center.webp','desktop','Center with groups','කණ්ඩායම් සහිත මධ්‍යස්ථානය','குழுக்களுடன் மையம்',1,60,1,'2026-12-11 11:45:23'),
+(7,'center-collect','img/center-collect.webp','desktop','Center collection','මධ්‍යස්ථාන එකතුව','மைய வசூல்',1,70,1,'2026-12-11 11:45:23'),
+(8,'recovery','img/recovery.webp','desktop','Arrears and recovery','හිඟ සහ අයකර ගැනීම','நிலுவையும் மீட்பும்',1,80,1,'2026-12-11 11:45:23'),
+(9,'accounting','img/accounting.webp','desktop','Profit and loss','ලාභ අලාභ','இலாப நட்டம்',1,90,1,'2026-12-11 11:45:23'),
+(10,'reports','img/reports.webp','desktop','Portfolio at risk report','අවදානම් ණය කළඹ වාර්තාව','ஆபத்துக் கடன் தொகுப்பு அறிக்கை',1,100,1,'2026-12-11 11:45:23'),
+(11,'sms','img/sms.webp','desktop','SMS log','SMS ලොගය','SMS பதிவு',1,110,1,'2026-12-11 11:45:23'),
+(12,'sinhala','img/sinhala.webp','desktop','Sinhala dashboard','සිංහල උපකරණ පුවරුව','சிங்கள முகப்புப் பலகை',1,120,1,'2026-12-11 11:45:23'),
+(13,'platform','img/platform.webp','desktop','Companies (platform admin)','සමාගම් (වේදිකා පරිපාලනය)','நிறுவனங்கள் (தள நிர்வாகம்)',1,130,0,'2026-12-11 11:45:23'),
+(14,'updates','img/updates.webp','desktop','System updates','පද්ධති යාවත්කාලීන','அமைப்புப் புதுப்பிப்புகள்',1,140,0,'2026-12-11 11:45:23'),
+(15,'demo-data','img/demo-data.webp','desktop','Demo data','Demo දත්ත','Demo தரவு',1,150,0,'2026-12-11 11:45:23'),
+(16,'setup-wizard','img/setup-wizard.webp','desktop','Setup wizard','ස්ථාපන විශාරදයා','நிறுவல் வழிகாட்டி',1,160,0,'2026-12-11 11:45:23'),
+(17,'m-field','img/m-field.webp','phone','Field app: today\'s customers','ක්ෂේත්‍ර යෙදුම: අද පාරිභෝගිකයින්','களப் பயன்பாடு: இன்றைய வாடிக்கையாளர்கள்',1,170,1,'2026-12-11 11:45:23'),
+(18,'m-field-center','img/m-field-center.webp','phone','Field app: choose a center','ක්ෂේත්‍ර යෙදුම: මධ්‍යස්ථානය තෝරන්න','களப் பயன்பாடு: மையத்தைத் தேர்ந்தெடுங்கள்',0,180,1,'2026-12-11 11:45:23'),
+(19,'m-center-modal','img/m-center-modal.webp','phone','Center collection on the phone','දුරකථනයෙන් මධ්‍යස්ථාන එකතුව','கைபேசியில் மைய வசூல்',1,190,1,'2026-12-11 11:45:23'),
+(20,'m-dashboard','img/m-dashboard.webp','phone','Dashboard on the phone','දුරකථනයේ උපකරණ පුවරුව','கைபேசியில் முகப்புப் பலகை',1,200,1,'2026-12-11 11:45:23'),
+(21,'m-customers','img/m-customers.webp','phone','Customers on the phone','දුරකථනයේ පාරිභෝගිකයින්','கைபேசியில் வாடிக்கையாளர்கள்',1,210,1,'2026-12-11 11:45:23');
 /*!40000 ALTER TABLE `site_shots` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `sms_logs`;
@@ -1453,9 +1488,9 @@ CREATE TABLE `subscription_plans` (
 LOCK TABLES `subscription_plans` WRITE;
 /*!40000 ALTER TABLE `subscription_plans` DISABLE KEYS */;
 INSERT INTO `subscription_plans` VALUES
-(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-10 13:41:17'),
-(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-10 13:41:17'),
-(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-10 13:41:17');
+(1,'Starter','monthly',1,7500.00,5,1,1024,14,'Core lending, SMS','active','2026-12-11 11:45:23'),
+(2,'Growth','monthly',1,18000.00,25,5,5120,14,'Core lending, accounting, field collection, SMS','active','2026-12-11 11:45:23'),
+(3,'Enterprise (Annual)','annual',12,480000.00,0,0,51200,30,'Unlimited users and branches','active','2026-12-11 11:45:23');
 /*!40000 ALTER TABLE `subscription_plans` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `support_access`;
@@ -1524,18 +1559,19 @@ CREATE TABLE `system_updates` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_upd_version` (`version`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `system_updates` WRITE;
 /*!40000 ALTER TABLE `system_updates` DISABLE KEYS */;
 INSERT INTO `system_updates` VALUES
-(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 13:41:17','2026-12-10 13:41:17'),
-(2,'1.2.0','1.1.0','Own SMS account per company, richer demo data','- Every company can use its own Dialog eSMS account (username, password, sender mask) with sending status and monthly counts.\n- The platform admin can set a company\'s SMS account from the company page and can require every company to use its own account.\n- Three demo companies with customers, centers, groups, loans, payments, recovery cases and SMS history; demo data can be created, refreshed or removed from Platform -> Demo data.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 13:41:17','2026-12-10 13:41:17'),
-(3,'1.3.0','1.2.0','Custom loans without a product, better mobile layout','- New loan application: choose \"Custom loan - enter terms\" to set the interest method, rate, fees and penalty for one customer without creating a loan product. Custom loans go through the normal approval and disbursement.\n- New permission \"Create loans with custom terms\" (company admin, branch manager and loan officer by default).\n- Filter bars, page headers, buttons and tables fit better on phones and tablets.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 13:41:17','2026-12-10 13:41:17'),
-(4,'1.4.0','1.3.0','Product website inside FINCORE','- New public website at /site in English, Sinhala and Tamil, with feature details, screenshots, loan options, reports and FAQ.\n- Platform admin > Website: turn the site on or off, show it as the home page, add links and contact details, publish notices and replace screenshots.\n- The website shows the latest release notes and links straight to the FINCORE login.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 13:41:17','2026-12-10 13:41:17'),
-(5,'1.4.1','1.4.0','Website: account requests instead of install steps','- The website now speaks to customers who rent FINCORE: a Get started section and an account request form replace the install instructions and demo logins.\n- New requests are listed under Platform admin > Website > Requests (and emailed to the website email if SMTP is set up). Turn a request into a company with one click.\n- Admin-only screenshots and release notes are no longer shown on the website by default.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 13:41:17','2026-12-10 13:41:17'),
-(6,'1.5.0','1.4.1','User manual and Cloudflare R2 / CDN','- New Help menu: a user manual inside FINCORE in English, Sinhala and Tamil, with step-by-step instructions and screenshots for every part of the system and every report. The ? button on each page opens the matching chapter.\n- Platform admin > Cloudflare CDN & R2: serve styles, icons, website pictures and manual screenshots from Cloudflare, keep uploaded documents in a private R2 bucket, move existing files to R2 and back, and clear the Cloudflare cache.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-10 13:41:17','2026-12-10 13:41:17');
+(1,'1.1.0','1.0.0','Centers, group collection, updates & email','- Centers (kendras) with customer groups: register members into a center and group.\n- Center collection: load a whole center and post every member\'s installment in one go (cashier screen).\n- Field app: pick a center and collect the whole center at the meeting, even offline.\n- Center collection sheets (printable) and a center portfolio report.\n- Email (SMTP) settings: password reset links and notices are now emailed.\n- System updates are installed by uploading a ZIP package; release notes appear here.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-11 11:45:23','2026-12-11 11:45:23'),
+(2,'1.2.0','1.1.0','Own SMS account per company, richer demo data','- Every company can use its own Dialog eSMS account (username, password, sender mask) with sending status and monthly counts.\n- The platform admin can set a company\'s SMS account from the company page and can require every company to use its own account.\n- Three demo companies with customers, centers, groups, loans, payments, recovery cases and SMS history; demo data can be created, refreshed or removed from Platform -> Demo data.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-11 11:45:23','2026-12-11 11:45:23'),
+(3,'1.3.0','1.2.0','Custom loans without a product, better mobile layout','- New loan application: choose \"Custom loan - enter terms\" to set the interest method, rate, fees and penalty for one customer without creating a loan product. Custom loans go through the normal approval and disbursement.\n- New permission \"Create loans with custom terms\" (company admin, branch manager and loan officer by default).\n- Filter bars, page headers, buttons and tables fit better on phones and tablets.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-11 11:45:23','2026-12-11 11:45:23'),
+(4,'1.4.0','1.3.0','Product website inside FINCORE','- New public website at /site in English, Sinhala and Tamil, with feature details, screenshots, loan options, reports and FAQ.\n- Platform admin > Website: turn the site on or off, show it as the home page, add links and contact details, publish notices and replace screenshots.\n- The website shows the latest release notes and links straight to the FINCORE login.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-11 11:45:23','2026-12-11 11:45:23'),
+(5,'1.4.1','1.4.0','Website: account requests instead of install steps','- The website now speaks to customers who rent FINCORE: a Get started section and an account request form replace the install instructions and demo logins.\n- New requests are listed under Platform admin > Website > Requests (and emailed to the website email if SMTP is set up). Turn a request into a company with one click.\n- Admin-only screenshots and release notes are no longer shown on the website by default.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-11 11:45:23','2026-12-11 11:45:23'),
+(6,'1.5.0','1.4.1','User manual and Cloudflare R2 / CDN','- New Help menu: a user manual inside FINCORE in English, Sinhala and Tamil, with step-by-step instructions and screenshots for every part of the system and every report. The ? button on each page opens the matching chapter.\n- Platform admin > Cloudflare CDN & R2: serve styles, icons, website pictures and manual screenshots from Cloudflare, keep uploaded documents in a private R2 bucket, move existing files to R2 and back, and clear the Cloudflare cache.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-11 11:45:23','2026-12-11 11:45:23'),
+(7,'1.6.0','1.5.0','FINCORE Field mobile app, customer GPS and subdomains','- New FINCORE Field app for officers\' phones: install it from the browser, sign in once and keep working without internet (sign-in, customer search, collections, center collection, new customer registration with photo and GPS). Everything syncs automatically when the phone is back online.\n- Customer locations: pin a customer\'s home on the phone, see customers on a map, sort by distance and get directions.\n- Platform admin > Domains: run the website, the system and the mobile app on their own subdomains.\n- Website: cleaner, smaller fonts.',NULL,NULL,0,'release_note',NULL,NULL,1,NULL,NULL,'2026-12-11 11:45:23','2026-12-11 11:45:23');
 /*!40000 ALTER TABLE `system_updates` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `tenant_settings`;
@@ -1657,7 +1693,7 @@ CREATE TABLE `users` (
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,NULL,NULL,'superadmin','$2y$10$ZQfnjRIZYXV8sR.RWEK59OGGwwETiuZQuY/RrYAHC61Ugs7s7xpV.','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-10 13:41:17',NULL);
+(1,NULL,NULL,'superadmin','$2y$10$r2WLpyin3a67XT.CT39YsO986XVO/BnMYAT.A0mPryBq47nSl4CJm','Platform Administrator',NULL,NULL,'en',1,'active',NULL,NULL,0,NULL,NULL,0,1,NULL,'2026-12-11 11:45:23',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

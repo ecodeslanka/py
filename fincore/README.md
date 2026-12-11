@@ -14,7 +14,8 @@ Everyone uses **one central login**. Usernames are unique across the whole platf
 | **Centers & groups** | Center-based microfinance: centers (kendras) with a meeting day, time and officer; customer groups inside each center with group leaders; members registered straight into a center and group. **Center collection** loads a whole center with every member's installment pre-filled and posts all payments in one submit as a batch (safe against double submits), with printable meeting sheets and batch summaries |
 | **Applications** | Eligibility checks, guarantors and collateral, a live schedule preview, multi-level approvals with approval limits, maker-checker, and return or request-info actions. **Custom loans**: choose *Custom loan – enter terms* instead of a product to set the interest method, rate, fees, penalty and guarantors for one customer |
 | **Loans** | Disbursement that can't be posted twice; versioned repayment schedules; repayments that can't be posted twice, allocated in the product's order; receipts in English, Sinhala and Tamil; early settlement with future interest waived; rescheduling; write-off; reversals that need a second person to approve (nothing is ever deleted) |
-| **Collections** | Due and collection sheet, mobile field-collection app that works offline (PWA) and syncs safely (field and recovery officers can pick a center and collect the whole center at the meeting), routes, end-of-day cash reconciliation, offline sync queue |
+| **Collections** | Due and collection sheet, the **FINCORE Field** phone app (see below), routes, end-of-day cash reconciliation, sync log |
+| **Field app** | Installable phone app for field officers: offline sign-in, offline customer search, payments, visits and promises, whole-center collection, customer registration with GPS home location and photos, directions, call and WhatsApp, a map of nearby customers, automatic once-only sync |
 | **Recovery** | Arrears ageing bands and portfolio at risk, recovery cases, follow-ups, promises to pay (kept or broken detected automatically) |
 | **Accounting** | Double-entry ledger. Every loan event posts journals automatically. Also expenses, transfers, manual journals, month closing, cashbook/ledger, trial balance, P&L, balance sheet, bank reconciliation, and a check that the loan sub-ledger matches the ledger |
 | **Reports** | 15 operational reports (including center portfolio and center collection batches). Each can be filtered by branch, officer and date, and exported to CSV (exports are permission-controlled and audited) |
@@ -108,6 +109,27 @@ php database/demo.php --remove                  # delete the demo companies (rea
 
 Each meeting's center payments are grouped into center collection batches, and today's instalments are left open so the cashier and field collection screens have work to show.
 
+## FINCORE Field phone app
+
+The phone app for field officers lives in **`/app`** (for example `https://yourdomain.lk/app/`, or its own subdomain, see *Domains* below). Staff open it in Chrome on the phone, sign in with their normal FINCORE username and password and press **Install app** to get a home-screen icon. Users need the *Field collection* or *Create customers* permission; platform admins cannot sign in to it.
+
+- **Works without internet**: after the first sign-in on a phone, the officer can sign in offline (the password is checked against a protected copy kept on that phone). The customer list, loans, centers and today's collections are kept on the phone; search, payments, visits, promises, new customers, locations and photos are saved there and **sync automatically** when the signal comes back. Every entry carries its own id, so it is posted **once only**, even after a dropped connection or a second press of *Sync*. Failed entries show the reason with *Retry* or *Fix*.
+- **Customer registration** at the customer's home: NIC check with date of birth and gender filled in and a duplicate warning, address, work, income, center and group, **GPS home location** (with accuracy), and **photos** (customer, NIC front and back) taken with the camera and shrunk on the phone.
+- **Find the customer**: call, WhatsApp, **directions in Google Maps**, set or move the home pin, a **map** of the officer's customers with *Nearest* sorting.
+- English, Sinhala and Tamil; Font Awesome icons; maps from OpenStreetMap (Leaflet, cached on the phone).
+- The app talks to `index.php?r=mapi/...` with a device token (30 days, renewed while used; changing the password signs out all phones). Offline sign-in, GPS and the camera need **https**.
+- In the office, a customer's profile shows the home location with *Directions*, and **Customers → Customer map** shows every customer with a location by branch or officer. A location can also be set by pasting a Google Maps link.
+
+## Domains (website, system and app on their own subdomains)
+
+Everything works on one address (website at `/site/`, phone app at `/app/`). To give each part its own name:
+
+1. In cPanel (Domains / Subdomains) add for example `www.yourdomain.lk`, `system.yourdomain.lk` and `app.yourdomain.lk` and point the **document root of every one to the same `public` folder**.
+2. Point the names to the server in DNS and turn on SSL for each.
+3. As platform admin open **Platform → Domains**, type the three addresses and save.
+
+FINCORE then shows the website on the website address, the phone app on the app address and the loan system on the system address; system pages opened on another address are sent to the system address, and the website's *Log in* buttons go there too.
+
 ## Custom loans (no product)
 
 On **New loan application**, pick **★ Custom loan – enter terms (no product)** in the product list. A *Custom loan terms* card opens for the interest method (flat, reducing or bullet), rate per year or month, processing, document, service and insurance fees, how fees are collected, the late penalty, grace days, early settlement charge, guarantors required, and the reason for the custom terms. The repayment preview updates as you type.
@@ -153,7 +175,7 @@ The secret key and API token are stored encrypted with a key kept in `storage/ke
 1. **Centers & groups → Centers → New center**: name, village, branch, field officer, meeting day and time. A first group (G1) is created automatically; add more groups on the center page.
 2. Put customers into a center: choose the center and group on the customer form, or use **Add member** on the center page (search by customer number, NIC or mobile).
 3. **Cashier**: Centers & groups → **Center collection** → pick the center (centers meeting today are highlighted). Every member's installment is pre-filled (arrears + this week's installment). Change any amount, untick absent members, and press **Post center collection**. Each member gets a normal receipt; all of them are grouped in one batch (CC-000001) with a printable summary for signatures.
-4. **Field / recovery officer (mobile app)**: Collections → Field collection → choose the center → **Collect center**. Enter the amounts at the meeting (works offline); they sync automatically and arrive as one center batch.
+4. **Field / recovery officer (FINCORE Field app)**: tap the center under today's meetings (or **Center**) → **Fill all due** → **Save all**. Enter the amounts at the meeting (works offline); they sync automatically and arrive as one center batch.
 5. **Center meetings** lists today's meetings with expected vs collected amounts and a printable meeting sheet for each center.
 
 ## System updates (ZIP upload, super admin)
@@ -224,4 +246,4 @@ fincore/
 
 ![Dashboard](docs/screenshots/dashboard.png)
 ![Loan account](docs/screenshots/loan.png)
-![Field collection (mobile)](docs/screenshots/field-mobile.png)
+![FINCORE Field phone app](docs/screenshots/field-mobile.png)

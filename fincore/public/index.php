@@ -30,6 +30,15 @@ if (!\App\Core\Installer::isInstalled()) {
     exit;
 }
 
+// FINCORE Field phone app API: device token sign-in, no browser session (see AppApiController).
+$route = (string)($_GET['r'] ?? '');
+if (str_starts_with($route, 'mapi/')) {
+    (new \App\Controllers\AppApiController())->dispatch(substr($route, 5));
+    exit;
+}
+// Own addresses for the website / system / phone app (Platform admin > Domains).
+\App\Services\DomainService::route($route);
+
 Auth::startSession();
 
 $routes = [
@@ -66,6 +75,7 @@ $routes = [
     'admin/demo' => ['AdminController', 'demo'],
     'admin/website' => ['WebsiteController', 'index'],
     'admin/cdn' => ['CdnController', 'index'],
+    'admin/domains' => ['DomainController', 'index'],
     'admin/cdn_step' => ['CdnController', 'step'],
     'whats-new' => ['AuthController', 'whatsNew'],
     'help' => ['HelpController', 'index'],
@@ -79,6 +89,8 @@ $routes = [
     'customers/doc' => ['CustomerController', 'doc'],
     'customers/verify_doc' => ['CustomerController', 'verifyDoc'],
     'customers/note' => ['CustomerController', 'note'],
+    'customers/geo' => ['CustomerController', 'geo'],
+    'customers/map' => ['CustomerController', 'map'],
     'customers/dupcheck' => ['CustomerController', 'dupCheck'],
     'customers/search' => ['CustomerController', 'search'],
     // products

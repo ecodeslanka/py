@@ -1,8 +1,8 @@
 {
   "name": "FINCORE Loan Management",
   "short_name": "FINCORE",
-  "description": "Microfinance & loan management - field collection",
-  "start_url": "index.php?r=collections/field",
+  "description": "Microfinance & loan management",
+  "start_url": "app/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F4F6FA",
