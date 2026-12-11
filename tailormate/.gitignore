@@ -1,0 +1,6 @@
+config/config.php
+install/installed.lock
+storage/maintenance.flag
+storage/*/*
+!storage/*/.gitkeep
+dist/

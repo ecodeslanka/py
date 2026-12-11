@@ -1,0 +1,1 @@
+<?php $map = ['active' => ['success', 'Active'], 'trial' => ['info', 'Trial'], 'expired' => ['danger', 'Expired'], 'disabled' => ['muted', 'Disabled']]; [$c, $l] = $map[$st] ?? ['muted', $st]; ?><span class="badge badge-<?= $c ?>"><?= e($l) ?></span>

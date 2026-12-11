@@ -1,0 +1,21 @@
+# TailorMate - Apache / LiteSpeed (Hostinger) configuration
+DirectoryIndex index.php
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Block private folders and files from the web
+    RewriteRule ^(app|config|storage|database|tools|dist)(/|$) - [F,L]
+    RewriteRule (^|/)\.(git|env) - [F,L]
+    RewriteRule ^(version\.json|README\.md|install/installed\.lock)$ - [F,L]
+</IfModule>
+
+<FilesMatch "\.(sql|zip|log|lock|md|flag)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_value upload_max_filesize 64M
+    php_value post_max_size 64M
+    php_value max_execution_time 300
+</IfModule>
