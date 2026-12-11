@@ -46,7 +46,7 @@ $checks = [
     ['PHP 8.1 or newer', version_compare(PHP_VERSION, '8.1.0', '>='), PHP_VERSION, true],
     ['PDO MySQL', extension_loaded('pdo_mysql'), '', true],
     ['Zip (updates and backups)', class_exists('ZipArchive'), '', true],
-    ['Sodium (encryption)', function_exists('sodium_crypto_secretbox'), '', true],
+    ['Encryption (sodium or openssl)', function_exists('sodium_crypto_secretbox') || function_exists('openssl_encrypt'), function_exists('sodium_crypto_secretbox') ? 'sodium' : (function_exists('openssl_encrypt') ? 'openssl' : ''), true],
     ['Mbstring', extension_loaded('mbstring'), '', true],
     ['Fileinfo (safe uploads)', extension_loaded('fileinfo'), '', true],
     ['cURL (SMS gateway)', extension_loaded('curl'), '', false],
