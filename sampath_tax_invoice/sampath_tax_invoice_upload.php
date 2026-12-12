@@ -761,7 +761,7 @@ include 'header.php';
                     <td><span class="bd <?= $sn[1] ?>"><?= $sn[0] ?></span></td>
                     <td style="display:flex;gap:4px">
                         <a class="btn btn-ghost btn-sm" target="_blank" title="Open PDF at this invoice" href="<?= $SELF ?>?action=pdf&batch=<?= (int)$r['batch_id'] ?>#page=<?= (int)$r['page_from'] ?>"><i class="fa-solid fa-file-pdf" style="color:#dc2626"></i></a>
-                        <?php if ($r['grn_value'] !== null): ?><button type="button" class="btn btn-ghost btn-sm" title="Download GRN adjusted copy" onclick="tipGcOne(<?= (int)$r['id'] ?>)"><i class="fa-solid fa-file-arrow-down" style="color:#0284c7"></i> GRN copy</button><?php endif; ?>
+                        <?php if ($r['grn_value'] !== null): ?><button type="button" class="btn btn-ghost btn-sm" title="Download GRN adjusted copy (not a tax invoice)" onclick="tipGcOne(<?= (int)$r['id'] ?>)"><i class="fa-solid fa-file-arrow-down" style="color:#0284c7"></i> GRN copy</button><?php endif; ?>
                         <form method="post" onsubmit="return confirm('Remove tax invoice <?= tip_h($r['tax_invoice_no']) ?> from its set?')" style="margin:0">
                             <input type="hidden" name="action" value="delete_invoice"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                             <input type="hidden" name="back" value="<?= tip_h($back) ?>">
@@ -1029,7 +1029,7 @@ async function tipUpload() {
 
 <?php if ($tab === 'report'): ?>
 <script>
-/* ---- GRN adjusted copy: original invoice pages + clear stamp + "As per GRN" box ---- */
+/* ---- GRN adjusted copy: heading "GRN ADJUSTED COPY - NOT A TAX INVOICE", watermark + stamp on every page, totals replaced with GRN figures (labelled as per GRN) ---- */
 function tipWords(amount) {
     var ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
     var tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
@@ -1060,37 +1060,68 @@ async function tipGcSet(batch) {
     return tipGcCache[batch];
 }
 async function tipGcAppend(out, fonts, d) {
-    var set = await tipGcSet(d.batch), rgb = PDFLib.rgb, red = rgb(0.80, 0.07, 0.07), ink = rgb(0, 0, 0);
+    var set = await tipGcSet(d.batch), rgb = PDFLib.rgb, red = rgb(0.80, 0.07, 0.07), ink = rgb(0, 0, 0), white = rgb(1, 1, 1);
     var idx = []; for (var p = d.pf; p <= d.pt; p++) idx.push(p - 1);
-    var pages = await out.copyPages(set.lib, idx), last = null;
-    pages.forEach(function (pg) {
-        out.addPage(pg); last = pg;
-        var w = pg.getWidth(), H = pg.getHeight(), t = 'GRN ADJUSTED COPY - NOT THE ORIGINAL TAX INVOICE', fs = 8.5;
-        var tw = fonts.b.widthOfTextAtSize(t, fs);
+    var pages = await out.copyPages(set.lib, idx);
+    var rate = d.rate || 18, rs = (Math.round(rate * 100) / 100) + '%';
+
+    // text items of a source page (PDF.js), positions in PDF points
+    async function itemsOf(pageNo) {
+        return (await (await set.js.getPage(pageNo)).getTextContent()).items.filter(function (it) { return it.str && it.str.trim(); });
+    }
+    // white out an item and write new text in the same place / size (size matched to the original glyph width)
+    function replace(pg, it, text, opt) {
+        opt = opt || {};
+        var x = it.transform[4], y = it.transform[5], fsz = Math.hypot(it.transform[0], it.transform[1]) || 9;
+        var font = opt.bold ? fonts.b : fonts.r;
+        var ref = fonts.b.widthOfTextAtSize(it.str, fsz), scale = ref > 0 ? Math.min(1, Math.max(0.7, it.width / ref)) : 0.85;
+        var size = fsz * scale, tw = font.widthOfTextAtSize(text, size);
+        if (opt.maxWidth && tw > opt.maxWidth) { size = size * opt.maxWidth / tw; tw = opt.maxWidth; }
+        pg.drawRectangle({ x: x - 1.2, y: y - 2.6, width: Math.max(it.width, opt.clearWidth || 0) + 2.4, height: fsz * 1.18, color: white });
+        var nx = opt.align === 'right' ? x + it.width - tw : (opt.align === 'center' ? x + it.width / 2 - tw / 2 : x);
+        pg.drawText(text, { x: nx, y: y, size: size, font: font, color: opt.color || ink });
+    }
+    var AMT = /^[0-9,]+\.[0-9]{2}$/;
+    function valueOnRow(items, label) {
+        var y = label.transform[5], best = null;
+        items.forEach(function (it) { if (AMT.test(it.str.trim()) && Math.abs(it.transform[5] - y) < 2 && it.transform[4] > 300) best = it; });
+        return best;
+    }
+
+    for (var k = 0; k < pages.length; k++) {
+        var pg = pages[k], srcNo = d.pf + k, items = await itemsOf(srcNo), w = pg.getWidth(), H = pg.getHeight();
+        out.addPage(pg);
+        // large diagonal watermark on every page
+        pg.drawText('GRN ADJUSTED COPY', { x: w * 0.13, y: H * 0.30, size: 58, font: fonts.b, color: red, opacity: 0.13, rotate: PDFLib.degrees(38) });
+        // top stamp
+        var t = 'GRN ADJUSTED COPY - NOT THE ORIGINAL TAX INVOICE', fs = 8.5, tw = fonts.b.widthOfTextAtSize(t, fs);
         pg.drawRectangle({ x: w - tw - 18, y: H - 13.5, width: tw + 10, height: 11.5, borderColor: red, borderWidth: 0.8 });
         pg.drawText(t, { x: w - tw - 13, y: H - 10.5, size: fs, font: fonts.b, color: red });
-    });
-    // lowest text on the invoice's last page -> place the GRN box under the printed totals
-    var jsPage = await set.js.getPage(d.pt), items = (await jsPage.getTextContent()).items, minY = 842;
-    items.forEach(function (it) { if (it.str.trim()) minY = Math.min(minY, it.transform[5]); });
-    var boxH = 119, pg = last, top = minY - 16;
-    if (top - boxH < 22) { pg = out.addPage([last.getWidth(), last.getHeight()]); top = pg.getHeight() - 60;
-        pg.drawText('GRN ADJUSTED COPY - Tax Invoice No. ' + d.no + ' (continued)', { x: 7, y: top + 22, size: 9, font: fonts.b, color: red }); }
-    var X = 5, W = pg.getWidth() - 10, rowH = 15, y = top, vx = X + W - 6;
-    function row(label, val, bold, color) {
-        pg.drawRectangle({ x: X, y: y - rowH, width: W, height: rowH, borderColor: rgb(0.2, 0.2, 0.2), borderWidth: 0.6 });
-        pg.drawText(label, { x: X + 3, y: y - 11, size: 8, font: bold ? fonts.b : fonts.r, color: color || ink });
-        if (val !== '') { var vw = (bold ? fonts.b : fonts.r).widthOfTextAtSize(val, 8); pg.drawText(val, { x: vx - vw, y: y - 11, size: 8, font: bold ? fonts.b : fonts.r, color: color || ink }); }
-        y -= rowH;
+        // heading on the first page
+        items.forEach(function (it) {
+            if (/\*\*\s*TAX\s+INVOICE\s*\*\*/i.test(it.str)) replace(pg, it, '** GRN ADJUSTED COPY - NOT A TAX INVOICE **', { bold: true, align: 'center', color: red });
+        });
+        if (k !== pages.length - 1) continue;
+
+        // totals on the last page -> replaced in place with the GRN figures
+        var lSup = null, lVat = null, lTot = null, lWords = null;
+        items.forEach(function (it) {
+            var s = it.str.trim();
+            if (/^Total\s+Value\s+of\s+Supply/i.test(s)) lSup = it;
+            else if (/^VAT\s+Amount/i.test(s)) lVat = it;
+            else if (/^Total\s+Amount\s*\/?\s*consideration/i.test(s)) lTot = it;
+            else if (/^Total\s+Amount\s+in\s+Words/i.test(s)) lWords = it;
+        });
+        var vSup = lSup && valueOnRow(items, lSup), vVat = lVat && valueOnRow(items, lVat), vTot = lTot && valueOnRow(items, lTot);
+        if (!(lSup && lVat && lTot && lWords && vSup && vVat && vTot)) throw new Error('Totals not found on the last page of ' + d.no);
+        replace(pg, lSup, 'Total Value of Supply (as per GRN: ' + tipF2(d.grn) + ' / ' + (1 + rate / 100).toFixed(2) + '):', { clearWidth: 250 });
+        replace(pg, vSup, tipF2(d.grn_supply), { bold: true, align: 'right' });
+        replace(pg, lVat, 'VAT Amount (Value of Supply as per GRN @ VAT Rate ' + rs + '):', { clearWidth: 250 });
+        replace(pg, vVat, tipF2(d.grn_vat), { bold: true, align: 'right' });
+        replace(pg, lTot, 'Total Amount as per GRN including VAT:', { clearWidth: 250 });
+        replace(pg, vTot, tipF2(d.grn_total), { bold: true, align: 'right' });
+        replace(pg, lWords, 'Total Amount in Words (as per GRN) : ' + tipWords(d.grn_total), { bold: true, clearWidth: 560, maxWidth: w - lWords.transform[4] - 10 });
     }
-    var rate = d.rate || 18, rs = (Math.round(rate * 100) / 100) + '%';
-    row('AS PER GRN  (GRN No: ' + (d.grn_nos || '-') + (d.grn_date ? ', GRN Date: ' + d.grn_date : '') + ')  - adjusted copy, original totals above are unchanged', '', true, red);
-    row('GRN Value (including VAT):', tipF2(d.grn), false);
-    row('Value of Supply as per GRN (GRN Value / ' + (1 + rate / 100).toFixed(2) + '):', tipF2(d.grn_supply), false);
-    row('VAT Amount (Value of Supply as per GRN @ VAT Rate ' + rs + '):', tipF2(d.grn_vat), true);
-    row('Total Amount as per GRN including VAT:', tipF2(d.grn_total), true);
-    row('Amount in Words (as per GRN) : ' + tipWords(d.grn_total), '', true);
-    row('Difference (Invoice Total ' + tipF2(d.inv_total) + ' - GRN Total):', tipF2(d.diff), false);
 }
 async function tipGcBuild(ids, filename) {
     var btn = document.getElementById('tipGcBulk'), info = document.getElementById('tipGcInfo');
