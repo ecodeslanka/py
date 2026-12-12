@@ -702,19 +702,24 @@ include 'header.php';
     </div>
 
     <div class="tip-card">
-        <div class="tip-card-h"><i class="fa-solid fa-table-list"></i> Tax Invoice Report — all details <span class="tip-muted" style="font-weight:500">(GRN Value = actual invoice value; GRN VAT at the invoice VAT rate)</span></div>
+        <div class="tip-card-h"><i class="fa-solid fa-table-list"></i> Tax Invoice Report — all details <span class="tip-muted" style="font-weight:500">(GRN Value = actual invoice value; GRN VAT at the invoice VAT rate)</span>
+            <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+                <span class="tip-muted" id="tipGcInfo"></span>
+                <button class="btn btn-primary btn-sm" type="button" id="tipGcBulk" onclick="tipGcBulk()"><i class="fa-solid fa-file-arrow-down"></i> Download GRN copies (selected / all with GRN)</button>
+            </span></div>
         <div class="tip-scroll">
         <table class="tt">
             <thead><tr>
-                <th>#</th><th>Tax Invoice No</th><th>Bill No</th><th>Invoice Date</th><th>Delivery Date</th><th>Purchaser</th><th>Upload Set</th>
+                <th><input type="checkbox" id="tipGcAll" title="Select all with GRN"></th><th>#</th><th>Tax Invoice No</th><th>Bill No</th><th>Invoice Date</th><th>Delivery Date</th><th>Purchaser</th><th>Upload Set</th>
                 <th class="r">Value of Supply</th><th class="r">VAT %</th><th class="r">VAT</th><th class="r">Total incl. VAT</th>
                 <th class="grn">GRN No</th><th class="grn">GRN Date</th><th class="r grn">GRN Value</th><th class="r grn">GRN VAT</th><th class="r grn">GRN Total</th>
                 <th class="r">Difference</th><th>Status</th><th></th>
             </tr></thead>
             <tbody>
-            <?php if (!$rows): ?><tr><td colspan="19" style="text-align:center;padding:30px;color:var(--muted)">No tax invoices for these filters.</td></tr><?php endif; ?>
+            <?php if (!$rows): ?><tr><td colspan="20" style="text-align:center;padding:30px;color:var(--muted)">No tax invoices for these filters.</td></tr><?php endif; ?>
             <?php foreach ($rows as $i => $r): $sn = $stName[$r['status']]; ?>
                 <tr>
+                    <td><?php if ($r['grn_value'] !== null): ?><input type="checkbox" class="tipGcChk" value="<?= (int)$r['id'] ?>"><?php endif; ?></td>
                     <td><?= $i + 1 ?></td>
                     <td><b><?= tip_h($r['tax_invoice_no']) ?></b><?= $r['parse_source'] === 'ai' ? ' <span class="bd bd-p" title="Read by Gemini AI">AI</span>' : '' ?></td>
                     <td><?= tip_h($r['bill_no']) ?></td>
@@ -735,6 +740,7 @@ include 'header.php';
                     <td><span class="bd <?= $sn[1] ?>"><?= $sn[0] ?></span></td>
                     <td style="display:flex;gap:4px">
                         <a class="btn btn-ghost btn-sm" target="_blank" title="Open PDF at this invoice" href="<?= $SELF ?>?action=pdf&batch=<?= (int)$r['batch_id'] ?>#page=<?= (int)$r['page_from'] ?>"><i class="fa-solid fa-file-pdf" style="color:#dc2626"></i></a>
+                        <?php if ($r['grn_value'] !== null): ?><button type="button" class="btn btn-ghost btn-sm" title="Download GRN adjusted copy" onclick="tipGcOne(<?= (int)$r['id'] ?>)"><i class="fa-solid fa-file-arrow-down" style="color:#0284c7"></i> GRN copy</button><?php endif; ?>
                         <form method="post" onsubmit="return confirm('Remove tax invoice <?= tip_h($r['tax_invoice_no']) ?> from its set?')" style="margin:0">
                             <input type="hidden" name="action" value="delete_invoice"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                             <input type="hidden" name="back" value="<?= tip_h($back) ?>">
@@ -746,7 +752,7 @@ include 'header.php';
             </tbody>
             <?php if ($rows): ?>
             <tfoot><tr>
-                <td colspan="7">TOTAL (<?= (int)$tot['n'] ?>)</td>
+                <td colspan="8">TOTAL (<?= (int)$tot['n'] ?>)</td>
                 <td class="r"><?= tip_n($tot['supply']) ?></td><td></td><td class="r"><?= tip_n($tot['vat']) ?></td><td class="r"><?= tip_n($tot['total']) ?></td>
                 <td class="grn" colspan="2"></td><td class="r grn"><?= tip_n($tot['grn']) ?></td><td class="r grn"><?= tip_n($tot['grn_vat']) ?></td><td class="r grn"><?= tip_n($tot['grn_total']) ?></td>
                 <td class="r"><?= tip_n($tot['diff']) ?></td><td colspan="2"></td>
@@ -755,10 +761,20 @@ include 'header.php';
         </table>
         </div>
     </div>
+    <script>
+    var TIP_GC = <?php
+        $gc = [];
+        foreach ($rows as $r) if ($r['grn_value'] !== null) $gc[(int)$r['id']] = [
+            'batch' => (int)$r['batch_id'], 'pf' => (int)$r['page_from'], 'pt' => (int)$r['page_to'], 'no' => $r['tax_invoice_no'],
+            'rate' => (float)$r['vat_rate'], 'inv_total' => (float)$r['total_amount'], 'grn' => (float)$r['grn_value'], 'grn_vat' => (float)$r['grn_vat'],
+            'grn_total' => (float)$r['grn_total'], 'grn_nos' => $r['grn_nos'], 'grn_date' => (string)$r['grn_date'], 'diff' => (float)$r['diff']];
+        echo json_encode($gc, JSON_HEX_TAG | JSON_HEX_AMP);
+    ?>;
+    </script>
 <?php endif; ?>
 </div>
 
-<?php if ($tab === 'upload'): ?>
+<?php if ($tab === 'upload' || $tab === 'report'): ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script>
@@ -849,6 +865,9 @@ function tipAiToText(d) {
     return s;
 }
 
+</script>
+<?php if ($tab === 'upload'): ?>
+<script>
 /* ---- UI ---- */
 var tipState = null;
 function tg(id) { return document.getElementById(id); }
@@ -985,6 +1004,96 @@ async function tipUpload() {
     }
 }
 </script>
+<?php endif; ?>
+
+<?php if ($tab === 'report'): ?>
+<script>
+/* ---- GRN adjusted copy: original invoice pages + clear stamp + "As per GRN" box ---- */
+function tipWords(amount) {
+    var ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    var tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    function h(n) {
+        var w = [];
+        if (n >= 100) { w.push(ones[Math.floor(n / 100)] + ' Hundred'); n %= 100; }
+        if (n >= 20) { w.push(tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '')); }
+        else if (n > 0) w.push(ones[n]);
+        return w.join(' ');
+    }
+    function big(n) {
+        if (n === 0) return 'Zero';
+        var parts = [], units = [[1e9, 'Billion'], [1e6, 'Million'], [1e3, 'Thousand']];
+        units.forEach(function (u) { if (n >= u[0]) { parts.push(h(Math.floor(n / u[0])) + ' ' + u[1]); n %= u[0]; } });
+        if (n > 0) parts.push(h(n));
+        return parts.join(' ');
+    }
+    var c = Math.round(Math.abs(amount) * 100), r = Math.floor(c / 100), ct = c % 100;
+    return big(r) + (ct ? ' and ' + h(ct) + ' Cents' : '') + ' Only.';
+}
+function tipF2(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+var tipGcCache = {};
+async function tipGcSet(batch) {
+    if (!tipGcCache[batch]) {
+        var buf = await (await fetch(TIP_SELF + '?action=pdf&batch=' + batch, { credentials: 'same-origin' })).arrayBuffer();
+        tipGcCache[batch] = { buf: buf, js: await pdfjsLib.getDocument({ data: buf.slice(0) }).promise, lib: await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }) };
+    }
+    return tipGcCache[batch];
+}
+async function tipGcAppend(out, fonts, d) {
+    var set = await tipGcSet(d.batch), rgb = PDFLib.rgb, red = rgb(0.80, 0.07, 0.07), ink = rgb(0, 0, 0);
+    var idx = []; for (var p = d.pf; p <= d.pt; p++) idx.push(p - 1);
+    var pages = await out.copyPages(set.lib, idx), last = null;
+    pages.forEach(function (pg) {
+        out.addPage(pg); last = pg;
+        var w = pg.getWidth(), H = pg.getHeight(), t = 'GRN ADJUSTED COPY - NOT THE ORIGINAL TAX INVOICE', fs = 8.5;
+        var tw = fonts.b.widthOfTextAtSize(t, fs);
+        pg.drawRectangle({ x: w - tw - 18, y: H - 13.5, width: tw + 10, height: 11.5, borderColor: red, borderWidth: 0.8 });
+        pg.drawText(t, { x: w - tw - 13, y: H - 10.5, size: fs, font: fonts.b, color: red });
+    });
+    // lowest text on the invoice's last page -> place the GRN box under the printed totals
+    var jsPage = await set.js.getPage(d.pt), items = (await jsPage.getTextContent()).items, minY = 842;
+    items.forEach(function (it) { if (it.str.trim()) minY = Math.min(minY, it.transform[5]); });
+    var boxH = 104, pg = last, top = minY - 16;
+    if (top - boxH < 22) { pg = out.addPage([last.getWidth(), last.getHeight()]); top = pg.getHeight() - 60;
+        pg.drawText('GRN ADJUSTED COPY - Tax Invoice No. ' + d.no + ' (continued)', { x: 7, y: top + 22, size: 9, font: fonts.b, color: red }); }
+    var X = 5, W = pg.getWidth() - 10, rowH = 15, y = top, vx = X + W - 6;
+    function row(label, val, bold, color) {
+        pg.drawRectangle({ x: X, y: y - rowH, width: W, height: rowH, borderColor: rgb(0.2, 0.2, 0.2), borderWidth: 0.6 });
+        pg.drawText(label, { x: X + 3, y: y - 11, size: 8, font: bold ? fonts.b : fonts.r, color: color || ink });
+        if (val !== '') { var vw = (bold ? fonts.b : fonts.r).widthOfTextAtSize(val, 8); pg.drawText(val, { x: vx - vw, y: y - 11, size: 8, font: bold ? fonts.b : fonts.r, color: color || ink }); }
+        y -= rowH;
+    }
+    var rate = d.rate || 18, rs = (Math.round(rate * 100) / 100) + '%';
+    row('AS PER GRN  (GRN No: ' + (d.grn_nos || '-') + (d.grn_date ? ', GRN Date: ' + d.grn_date : '') + ')  - adjusted copy, original totals above are unchanged', '', true, red);
+    row('GRN Value (Value of Supply as per GRN):', tipF2(d.grn), false);
+    row('VAT Amount (GRN Value @ VAT Rate ' + rs + '):', tipF2(d.grn_vat), true);
+    row('Total Amount as per GRN including VAT:', tipF2(d.grn_total), true);
+    row('Amount in Words (as per GRN) : ' + tipWords(d.grn_total), '', true);
+    row('Difference (Invoice Total ' + tipF2(d.inv_total) + ' - GRN Total):', tipF2(d.diff), false);
+}
+async function tipGcBuild(ids, filename) {
+    var btn = document.getElementById('tipGcBulk'), info = document.getElementById('tipGcInfo');
+    btn.disabled = true;
+    try {
+        var out = await PDFLib.PDFDocument.create();
+        var fonts = { r: await out.embedFont(PDFLib.StandardFonts.Helvetica), b: await out.embedFont(PDFLib.StandardFonts.HelveticaBold) };
+        for (var i = 0; i < ids.length; i++) { info.textContent = 'Preparing ' + (i + 1) + ' / ' + ids.length + '…'; await tipGcAppend(out, fonts, TIP_GC[ids[i]]); }
+        var bytes = await out.save(), a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = filename;
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        info.textContent = ids.length + ' GRN copy(s) downloaded.';
+    } catch (e) { info.textContent = 'Error: ' + e.message; }
+    btn.disabled = false;
+}
+function tipGcOne(id) { tipGcBuild([id], 'GRN_COPY_' + TIP_GC[id].no + '.pdf'); }
+function tipGcBulk() {
+    var ids = Array.prototype.map.call(document.querySelectorAll('.tipGcChk:checked'), function (c) { return +c.value; });
+    if (!ids.length) ids = Array.prototype.map.call(document.querySelectorAll('.tipGcChk'), function (c) { return +c.value; });
+    if (!ids.length) { document.getElementById('tipGcInfo').textContent = 'No invoices with GRN in this view.'; return; }
+    tipGcBuild(ids, 'GRN_COPIES_' + ids.length + '_' + new Date().toISOString().slice(0, 10) + '.pdf');
+}
+(function () { var a = document.getElementById('tipGcAll'); if (a) a.addEventListener('change', function () { document.querySelectorAll('.tipGcChk').forEach(function (c) { c.checked = a.checked; }); }); })();
+</script>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php include 'footer.php'; ?>
