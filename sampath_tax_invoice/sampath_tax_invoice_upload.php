@@ -17,7 +17,8 @@
 //  • GRN link: Tax Invoice No / bill no -> sampath_grn_summary (Ref No),
 //    honouring manual links/excludes in sampath_grn_invoice_links
 //    (same rule as GRN Summary / Balancing Report).
-//    GRN Value = actual invoice value, + VAT (invoice VAT rate) = GRN Total.
+//    GRN Value includes VAT: Value of Supply = GRN Value / (1 + VAT rate),
+//    VAT = Value of Supply x VAT rate, GRN Total = Value of Supply + VAT.
 // ============================================================
 if (function_exists('mysqli_report')) mysqli_report(MYSQLI_REPORT_OFF);
 ini_set('display_errors', 0);
@@ -215,15 +216,17 @@ function tip_report_rows($conn, array $f) {
     if ($res) while ($r = mysqli_fetch_assoc($res)) $rows[] = $r;
 
     $grn = tip_grn_map($conn, $rows);
-    $tot = ['n' => 0, 'supply' => 0, 'vat' => 0, 'total' => 0, 'grn' => 0, 'grn_vat' => 0, 'grn_total' => 0, 'diff' => 0,
+    $tot = ['n' => 0, 'supply' => 0, 'vat' => 0, 'total' => 0, 'grn' => 0, 'grn_supply' => 0, 'grn_vat' => 0, 'grn_total' => 0, 'diff' => 0,
             'matched' => 0, 'diff_n' => 0, 'nogrn' => 0];
     $outRows = [];
     foreach ($rows as $r) {
         $g = $grn[$r['tax_invoice_no']] ?? null;
         $rate = (float)$r['vat_rate'] ?: 18;
         $r['grn_value'] = $g ? round($g['grn_value'], 2) : null;
-        $r['grn_vat']   = $g ? round($g['grn_value'] * $rate / 100, 2) : null;
-        $r['grn_total'] = $g ? round($r['grn_value'] + $r['grn_vat'], 2) : null;
+        // GRN value already includes VAT -> back out the supply value, then VAT on it
+        $r['grn_supply'] = $g ? round($g['grn_value'] / (1 + $rate / 100), 2) : null;
+        $r['grn_vat']    = $g ? round($r['grn_supply'] * $rate / 100, 2) : null;
+        $r['grn_total']  = $g ? round($r['grn_supply'] + $r['grn_vat'], 2) : null;
         $r['grn_nos']   = $g ? implode(', ', $g['grn_nos']) : '';
         $r['grn_date']  = $g['grn_date'] ?? null;
         $r['grn_manual'] = $g['manual'] ?? 0;
@@ -234,7 +237,7 @@ function tip_report_rows($conn, array $f) {
         $outRows[] = $r;
         $tot['n']++;
         $tot['supply'] += $r['total_supply']; $tot['vat'] += $r['vat_amount']; $tot['total'] += $r['total_amount'];
-        if ($g) { $tot['grn'] += $r['grn_value']; $tot['grn_vat'] += $r['grn_vat']; $tot['grn_total'] += $r['grn_total']; $tot['diff'] += $r['diff']; }
+        if ($g) { $tot['grn'] += $r['grn_value']; $tot['grn_supply'] += $r['grn_supply']; $tot['grn_vat'] += $r['grn_vat']; $tot['grn_total'] += $r['grn_total']; $tot['diff'] += $r['diff']; }
         $tot[$r['status'] === 'diff' ? 'diff_n' : $r['status']]++;
     }
     return [$outRows, $tot];
@@ -265,13 +268,13 @@ if ($action === 'export') {
     fwrite($o, "\xEF\xBB\xBF");
     fputcsv($o, ['Tax Invoice No', 'Bill No', 'Invoice Date', 'Delivery Date', 'Purchaser', 'Upload Set',
                  'Value of Supply (PDF)', 'VAT % ', 'VAT (PDF)', 'Total incl VAT (PDF)',
-                 'GRN No', 'GRN Date', 'GRN Value', 'GRN VAT', 'GRN Total', 'Difference (PDF Total - GRN Total)', 'Status']);
+                 'GRN No', 'GRN Date', 'GRN Value (incl VAT)', 'Value of Supply as per GRN (GRN / 1.18)', 'GRN VAT', 'GRN Total', 'Difference (PDF Total - GRN Total)', 'Status']);
     $st = ['matched' => 'Matched', 'diff' => 'Difference', 'nogrn' => 'No GRN'];
     foreach ($rows as $r) fputcsv($o, [$r['tax_invoice_no'], $r['bill_no'], $r['invoice_date'], $r['delivery_date'], $r['purchaser_name'], $r['batch_ref'],
         $r['total_supply'], $r['vat_rate'], $r['vat_amount'], $r['total_amount'],
-        $r['grn_nos'], $r['grn_date'], $r['grn_value'], $r['grn_vat'], $r['grn_total'], $r['diff'], $st[$r['status']]]);
+        $r['grn_nos'], $r['grn_date'], $r['grn_value'], $r['grn_supply'], $r['grn_vat'], $r['grn_total'], $r['diff'], $st[$r['status']]]);
     fputcsv($o, ['TOTAL', '', '', '', '', '', round($tot['supply'], 2), '', round($tot['vat'], 2), round($tot['total'], 2),
-                 '', '', round($tot['grn'], 2), round($tot['grn_vat'], 2), round($tot['grn_total'], 2), round($tot['diff'], 2), '']);
+                 '', '', round($tot['grn'], 2), round($tot['grn_supply'], 2), round($tot['grn_vat'], 2), round($tot['grn_total'], 2), round($tot['diff'], 2), '']);
     fclose($o); exit;
 }
 
@@ -719,7 +722,7 @@ include 'header.php';
     </div>
 
     <div class="tip-card">
-        <div class="tip-card-h"><i class="fa-solid fa-table-list"></i> Tax Invoice Report — all details <span class="tip-muted" style="font-weight:500">(GRN Value = actual invoice value; GRN VAT at the invoice VAT rate)</span>
+        <div class="tip-card-h"><i class="fa-solid fa-table-list"></i> Tax Invoice Report — all details <span class="tip-muted" style="font-weight:500">(GRN Value incl. VAT; Value of Supply = GRN ÷ 1.18; VAT = Supply × 18%)</span>
             <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
                 <span class="tip-muted" id="tipGcInfo"></span>
                 <button class="btn btn-primary btn-sm" type="button" id="tipGcBulk" onclick="tipGcBulk()"><i class="fa-solid fa-file-arrow-down"></i> Download GRN copies (selected / all with GRN)</button>
@@ -729,11 +732,11 @@ include 'header.php';
             <thead><tr>
                 <th><input type="checkbox" id="tipGcAll" title="Select all with GRN"></th><th>#</th><th>Tax Invoice No</th><th>Bill No</th><th>Invoice Date</th><th>Delivery Date</th><th>Purchaser</th><th>Upload Set</th>
                 <th class="r">Value of Supply</th><th class="r">VAT %</th><th class="r">VAT</th><th class="r">Total incl. VAT</th>
-                <th class="grn">GRN No</th><th class="grn">GRN Date</th><th class="r grn">GRN Value</th><th class="r grn">GRN VAT</th><th class="r grn">GRN Total</th>
+                <th class="grn">GRN No</th><th class="grn">GRN Date</th><th class="r grn">GRN Value</th><th class="r grn">Supply (GRN ÷ 1.18)</th><th class="r grn">GRN VAT</th><th class="r grn">GRN Total</th>
                 <th class="r">Difference</th><th>Status</th><th></th>
             </tr></thead>
             <tbody>
-            <?php if (!$rows): ?><tr><td colspan="20" style="text-align:center;padding:30px;color:var(--muted)">No tax invoices for these filters.</td></tr><?php endif; ?>
+            <?php if (!$rows): ?><tr><td colspan="21" style="text-align:center;padding:30px;color:var(--muted)">No tax invoices for these filters.</td></tr><?php endif; ?>
             <?php foreach ($rows as $i => $r): $sn = $stName[$r['status']]; ?>
                 <tr>
                     <td><?php if ($r['grn_value'] !== null): ?><input type="checkbox" class="tipGcChk" value="<?= (int)$r['id'] ?>"><?php endif; ?></td>
@@ -751,6 +754,7 @@ include 'header.php';
                     <td class="grn" title="<?= tip_h($r['grn_nos'] . ($r['sec_bill'] !== '' ? ' | Secondary bill: ' . $r['sec_bill'] : '')) ?>"><?= $r['grn_nos'] !== '' ? tip_h(mb_strimwidth($r['grn_nos'], 0, 28, '…')) : '<span class="tip-muted">–</span>' ?><?= !empty($r['grn_manual']) ? ' <i class="fa-solid fa-hand-pointer" style="color:#6d28d9;font-size:10px" title="Includes GRN(s) linked manually"></i>' : '' ?></td>
                     <td class="grn"><?= tip_h($r['grn_date']) ?></td>
                     <td class="r grn"><?= $r['grn_value'] !== null ? tip_n($r['grn_value']) : '–' ?></td>
+                    <td class="r grn"><?= $r['grn_supply'] !== null ? tip_n($r['grn_supply']) : '–' ?></td>
                     <td class="r grn"><?= $r['grn_vat'] !== null ? tip_n($r['grn_vat']) : '–' ?></td>
                     <td class="r grn"><b><?= $r['grn_total'] !== null ? tip_n($r['grn_total']) : '–' ?></b></td>
                     <td class="r <?= $r['diff'] !== null && abs($r['diff']) > 1 ? 'neg' : '' ?>"><?= $r['diff'] !== null ? tip_n($r['diff']) : '–' ?></td>
@@ -771,7 +775,7 @@ include 'header.php';
             <tfoot><tr>
                 <td colspan="8">TOTAL (<?= (int)$tot['n'] ?>)</td>
                 <td class="r"><?= tip_n($tot['supply']) ?></td><td></td><td class="r"><?= tip_n($tot['vat']) ?></td><td class="r"><?= tip_n($tot['total']) ?></td>
-                <td class="grn" colspan="2"></td><td class="r grn"><?= tip_n($tot['grn']) ?></td><td class="r grn"><?= tip_n($tot['grn_vat']) ?></td><td class="r grn"><?= tip_n($tot['grn_total']) ?></td>
+                <td class="grn" colspan="2"></td><td class="r grn"><?= tip_n($tot['grn']) ?></td><td class="r grn"><?= tip_n($tot['grn_supply']) ?></td><td class="r grn"><?= tip_n($tot['grn_vat']) ?></td><td class="r grn"><?= tip_n($tot['grn_total']) ?></td>
                 <td class="r"><?= tip_n($tot['diff']) ?></td><td colspan="2"></td>
             </tr></tfoot>
             <?php endif; ?>
@@ -783,7 +787,7 @@ include 'header.php';
         $gc = [];
         foreach ($rows as $r) if ($r['grn_value'] !== null) $gc[(int)$r['id']] = [
             'batch' => (int)$r['batch_id'], 'pf' => (int)$r['page_from'], 'pt' => (int)$r['page_to'], 'no' => $r['tax_invoice_no'],
-            'rate' => (float)$r['vat_rate'], 'inv_total' => (float)$r['total_amount'], 'grn' => (float)$r['grn_value'], 'grn_vat' => (float)$r['grn_vat'],
+            'rate' => (float)$r['vat_rate'], 'inv_total' => (float)$r['total_amount'], 'grn' => (float)$r['grn_value'], 'grn_supply' => (float)$r['grn_supply'], 'grn_vat' => (float)$r['grn_vat'],
             'grn_total' => (float)$r['grn_total'], 'grn_nos' => $r['grn_nos'], 'grn_date' => (string)$r['grn_date'], 'diff' => (float)$r['diff']];
         echo json_encode($gc, JSON_HEX_TAG | JSON_HEX_AMP);
     ?>;
@@ -1069,7 +1073,7 @@ async function tipGcAppend(out, fonts, d) {
     // lowest text on the invoice's last page -> place the GRN box under the printed totals
     var jsPage = await set.js.getPage(d.pt), items = (await jsPage.getTextContent()).items, minY = 842;
     items.forEach(function (it) { if (it.str.trim()) minY = Math.min(minY, it.transform[5]); });
-    var boxH = 104, pg = last, top = minY - 16;
+    var boxH = 119, pg = last, top = minY - 16;
     if (top - boxH < 22) { pg = out.addPage([last.getWidth(), last.getHeight()]); top = pg.getHeight() - 60;
         pg.drawText('GRN ADJUSTED COPY - Tax Invoice No. ' + d.no + ' (continued)', { x: 7, y: top + 22, size: 9, font: fonts.b, color: red }); }
     var X = 5, W = pg.getWidth() - 10, rowH = 15, y = top, vx = X + W - 6;
@@ -1081,8 +1085,9 @@ async function tipGcAppend(out, fonts, d) {
     }
     var rate = d.rate || 18, rs = (Math.round(rate * 100) / 100) + '%';
     row('AS PER GRN  (GRN No: ' + (d.grn_nos || '-') + (d.grn_date ? ', GRN Date: ' + d.grn_date : '') + ')  - adjusted copy, original totals above are unchanged', '', true, red);
-    row('GRN Value (Value of Supply as per GRN):', tipF2(d.grn), false);
-    row('VAT Amount (GRN Value @ VAT Rate ' + rs + '):', tipF2(d.grn_vat), true);
+    row('GRN Value (including VAT):', tipF2(d.grn), false);
+    row('Value of Supply as per GRN (GRN Value / ' + (1 + rate / 100).toFixed(2) + '):', tipF2(d.grn_supply), false);
+    row('VAT Amount (Value of Supply as per GRN @ VAT Rate ' + rs + '):', tipF2(d.grn_vat), true);
     row('Total Amount as per GRN including VAT:', tipF2(d.grn_total), true);
     row('Amount in Words (as per GRN) : ' + tipWords(d.grn_total), '', true);
     row('Difference (Invoice Total ' + tipF2(d.inv_total) + ' - GRN Total):', tipF2(d.diff), false);
