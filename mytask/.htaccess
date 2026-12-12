@@ -1,0 +1,6 @@
+# If your host points the domain at this folder (not /public), forward everything to /public
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(app|database|storage|cron|lang)(/|$) - [F,L]
+RewriteRule ^config\.php$ - [F,L]
+RewriteRule ^(.*)$ public/$1 [L]

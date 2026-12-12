@@ -1,0 +1,8 @@
+<div class="page-head"><h1>Message logs</h1></div>
+<div class="card small"><strong>Last 7 days:</strong> <?php foreach ($summary as $s): ?><span class="tag"><?= e($s['channel']) ?>/<?= e($s['status']) ?>: <?= (int) $s['n'] ?></span> <?php endforeach; ?></div>
+<form class="filters card"><input name="tenant" value="<?= e(input('tenant')) ?>" placeholder="Tenant name">
+  <select name="status"><option value="">Any status</option><?php foreach (['queued', 'sent', 'delivered', 'read', 'failed', 'skipped'] as $s): ?><option <?= selected(input('status'), $s) ?>><?= $s ?></option><?php endforeach; ?></select>
+  <select name="channel"><option value="">Any channel</option><?php foreach (NotificationService::CHANNELS as $k => $l): ?><option value="<?= $k ?>" <?= selected(input('channel'), $k) ?>><?= $l ?></option><?php endforeach; ?></select><button class="btn">Filter</button></form>
+<div class="card"><div class="table-wrap"><table class="table small"><tr><th>When</th><th>Tenant</th><th>Event</th><th>Channel</th><th>To</th><th>Status</th><th>Provider</th><th>Attempts</th></tr>
+  <?php foreach ($page['items'] as $l): ?><tr><td class="nowrap"><?= e(nice_dt($l['created_at'])) ?></td><td><?= e($l['tenant_name'] ?: 'Platform') ?></td><td><?= e($l['event']) ?></td><td><?= e($l['channel']) ?></td><td><?= e($l['recipient']) ?></td>
+    <td><span class="badge"><?= e($l['status']) ?></span><?= $l['error'] ? '<br><span class="text-danger">' . e($l['error']) . '</span>' : '' ?></td><td><?= e($l['provider']) ?> <?= e($l['provider_message_id']) ?></td><td><?= (int) $l['attempts'] ?></td></tr><?php endforeach; ?></table></div><?php partial('pagination', ['page' => $page]); ?></div>

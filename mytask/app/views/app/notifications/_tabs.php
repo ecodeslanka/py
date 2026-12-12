@@ -1,0 +1,1 @@
+<div class="tabs"><a class="<?= $tab === 'settings' ? 'active' : '' ?>" href="<?= url('/app/notifications') ?>">Automation</a><a class="<?= $tab === 'templates' ? 'active' : '' ?>" href="<?= url('/app/notifications/templates') ?>">Message templates</a><a class="<?= $tab === 'logs' ? 'active' : '' ?>" href="<?= url('/app/notifications/logs') ?>">Delivery log</a></div>

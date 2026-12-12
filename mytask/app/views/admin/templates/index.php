@@ -1,0 +1,4 @@
+<div class="page-head"><h1>Template builder</h1><a class="btn btn-primary" href="<?= url('/admin/templates/new') ?>">+ New template</a></div>
+<div class="card"><table class="table"><tr><th>Template</th><th>Industry</th><th>Status</th><th>Published version</th><th>Tenants</th><th></th></tr>
+  <?php foreach ($items as $t): ?><tr><td><?= e($t['icon']) ?> <strong><?= e($t['name']) ?></strong></td><td><?= e($t['industry_name']) ?></td><td><span class="badge"><?= e($t['status']) ?></span></td><td><?= $t['version_no'] ? 'v' . (int) $t['version_no'] : '–' ?></td><td><?= (int) $t['tenants'] ?></td>
+    <td class="right"><a class="btn btn-sm" href="<?= url('/admin/templates/' . $t['id']) ?>">Open builder</a> <a class="btn btn-sm" href="<?= url('/admin/templates/' . $t['id'] . '/preview') ?>">Preview</a></td></tr><?php endforeach; ?></table></div>

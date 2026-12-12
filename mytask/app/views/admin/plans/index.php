@@ -1,0 +1,5 @@
+<div class="page-head"><h1>Plans & packages</h1><a class="btn btn-primary" href="<?= url('/admin/plans/new') ?>">+ New plan</a></div>
+<div class="card"><table class="table"><tr><th>Plan</th><th>Monthly</th><th>Annual</th><th>One-time</th><th>Setup</th><th>Trial</th><th>Expiry</th><th>Subscribers</th><th></th></tr>
+  <?php foreach ($plans as $p): ?><tr class="<?= $p['is_active'] ? '' : 'muted' ?>"><td><strong><?= e($p['name']) ?></strong> <code><?= e($p['code']) ?></code><?= $p['is_public'] ? '' : ' <span class="tag">hidden</span>' ?></td>
+    <td><?= money($p['monthly_price'], $p['currency']) ?></td><td><?= money($p['annual_price'], $p['currency']) ?></td><td><?= money($p['onetime_price'], $p['currency']) ?></td><td><?= money($p['setup_fee'], $p['currency']) ?></td>
+    <td><?= (int) $p['trial_days'] ?>d</td><td class="small"><?= e($p['expiry_mode']) ?> (+<?= (int) $p['grace_days'] ?>d grace)</td><td><?= (int) $p['subs'] ?></td><td><a class="btn btn-sm" href="<?= url('/admin/plans/' . $p['id']) ?>">Edit</a></td></tr><?php endforeach; ?></table></div>

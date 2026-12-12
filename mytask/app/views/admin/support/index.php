@@ -1,0 +1,5 @@
+<div class="page-head"><h1>Support tickets</h1></div>
+<div class="tabs"><?php foreach (['open', 'pending', 'resolved', 'closed', 'all'] as $s): ?><a class="<?= $status === $s ? 'active' : '' ?>" href="?status=<?= $s ?>"><?= ucfirst($s) ?></a><?php endforeach; ?></div>
+<div class="card"><table class="table"><tr><th>#</th><th>Subject</th><th>Tenant</th><th>From</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Updated</th></tr>
+  <?php foreach ($page['items'] as $t): ?><tr><td><?= $t['id'] ?></td><td><a href="<?= url('/admin/support/' . $t['id']) ?>"><?= e($t['subject']) ?></a></td><td><?= e($t['tenant_name']) ?></td><td><?= e($t['user_name']) ?></td><td><?= e($t['priority']) ?></td><td><span class="badge"><?= e($t['status']) ?></span></td><td><?= e($t['assignee']) ?></td><td class="small"><?= e(nice_dt($t['updated_at'])) ?></td></tr><?php endforeach; ?>
+  <?php if (!$page['items']): ?><tr><td colspan="8" class="empty">No tickets.</td></tr><?php endif; ?></table><?php partial('pagination', ['page' => $page]); ?></div>

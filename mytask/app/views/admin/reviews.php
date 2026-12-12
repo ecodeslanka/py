@@ -1,0 +1,5 @@
+<div class="page-head"><h1>Flagged & pending reviews</h1></div>
+<?php foreach ($items as $r): ?><div class="card review"><div class="flex between"><div><?= ReviewService::stars((float) $r['rating']) ?> <strong><?= e($r['display_name']) ?></strong> <span class="badge"><?= e($r['status']) ?></span> · <a href="<?= url('/admin/tenants/' . $r['tenant_id']) ?>"><?= e($r['tenant_name']) ?></a></div><span class="small muted"><?= e(nice_dt($r['created_at'])) ?></span></div>
+  <p><?= nl2br(e($r['review_text'])) ?></p>
+  <div class="flex"><?php foreach (['approve' => 'Publish', 'reject' => 'Remove'] as $a => $l): ?><form method="post" action="<?= url('/admin/reviews/' . $r['id']) ?>" class="inline flex"><?= csrf_field() ?><input type="hidden" name="action" value="<?= $a ?>"><?php if ($a === 'reject'): ?><input name="reason" placeholder="Reason" required style="margin:0;width:200px"><?php endif; ?><button class="btn btn-sm <?= $a === 'reject' ? 'btn-danger' : '' ?>"><?= $l ?></button></form><?php endforeach; ?></div></div><?php endforeach; ?>
+<?php if (!$items): ?><div class="card empty">Nothing to moderate.</div><?php endif; ?>

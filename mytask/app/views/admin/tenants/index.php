@@ -1,0 +1,8 @@
+<div class="page-head"><h1>Tenants</h1><a class="btn btn-primary" href="<?= url('/admin/tenants/new') ?>">+ New tenant</a></div>
+<form class="filters card"><input name="q" value="<?= e(input('q')) ?>" placeholder="Name, slug, email, phone">
+  <select name="status"><option value="">Any status</option><?php foreach (['trial', 'active', 'read_only', 'suspended', 'archived'] as $s): ?><option <?= selected(input('status'), $s) ?>><?= $s ?></option><?php endforeach; ?></select>
+  <select name="industry"><option value="">Any industry</option><?php foreach ($industries as $i): ?><option value="<?= $i['id'] ?>" <?= selected(input('industry'), $i['id']) ?>><?= e($i['name']) ?></option><?php endforeach; ?></select><button class="btn">Filter</button></form>
+<div class="card"><div class="table-wrap"><table class="table"><tr><th>Business</th><th>Industry</th><th>Owner</th><th>Plan</th><th>Status</th><th>Bookings</th><th>Created</th></tr>
+  <?php foreach ($page['items'] as $t): ?><tr><td><a href="<?= url('/admin/tenants/' . $t['id']) ?>"><strong><?= e($t['name']) ?></strong></a><br><span class="small muted">/<?= e($t['slug']) ?></span></td><td><?= e($t['industry']) ?></td><td class="small"><?= e($t['owner_email']) ?></td><td><?= e($t['plan_name']) ?></td>
+    <td><span class="badge"><?= e($t['status']) ?></span></td><td><?= (int) $t['bookings'] ?></td><td class="small"><?= e(nice_date($t['created_at'])) ?></td></tr><?php endforeach; ?>
+  <?php if (!$page['items']): ?><tr><td colspan="7" class="empty">No tenants.</td></tr><?php endif; ?></table></div><?php partial('pagination', ['page' => $page]); ?></div>
