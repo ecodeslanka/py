@@ -112,67 +112,82 @@ function tip_delete_batch($conn, $dir, $bid) {
     return true;
 }
 
-/* GRN lookup for a list of invoices (rows with tax_invoice_no + bill_no).
-   Returns [tax_invoice_no => ['grn_value'=>, 'grn_nos'=>[], 'grn_date'=>, 'count'=>]] */
+/* GRN lookup — SAME RULE AS sampath_age_analysis_report.php / Balancing Report:
+     1. Tax invoice -> Secondary invoice bill_no (secondary_invoice_import_details):
+        exact Tax Invoice No first, else the trailing bill number (26NOV_UN87_12600231 -> 12600231).
+        If no Secondary row exists, the trailing bill number is used as-is.
+     2. GRN Value = SUM(grn_value) of every GRN whose EFFECTIVE bill equals that bill_no:
+        effective bill = manual link bill_no (sampath_grn_invoice_links 'link'),
+                         NULL when excluded ('exclude'), otherwise the GRN Ref No.
+     3. GRN date = MAX of the GRN date column (auto-detected like the age report).
+   Returns [tax_invoice_no => ['grn_value','grn_nos'[],'grn_date','count','manual','sec_bill']] */
+function tip_grn_date_col($conn) {
+    static $col = false;
+    if ($col !== false) return $col;
+    $col = null; $byName = []; $byType = [];
+    $res = mysqli_query($conn, "SHOW COLUMNS FROM sampath_grn_summary");
+    if ($res) while ($c = mysqli_fetch_assoc($res)) {
+        $n = $c['Field']; $t = strtolower($c['Type']);
+        if (in_array($n, ['created_at', 'updated_at'], true)) continue;
+        if (strpos(strtolower($n), 'date') !== false) $byName[] = $n;
+        if (strpos($t, 'date') !== false || strpos($t, 'timestamp') !== false) $byType[] = $n;
+    }
+    foreach (['grn_date', 'grn_dt', 'date'] as $p) if (in_array($p, $byName, true)) { $col = $p; break; }
+    if (!$col && $byName) $col = $byName[0];
+    if (!$col && $byType) $col = $byType[0];
+    return $col;
+}
 function tip_grn_map($conn, array $rows) {
     $out = [];
     if (!$rows || !tip_table_exists($conn, 'sampath_grn_summary')) return $out;
+    $q = function ($v) use ($conn) { return "'" . mysqli_real_escape_string($conn, (string)$v) . "'"; };
+    $up = function ($v) { return strtoupper(trim((string)$v)); };
+
+    // 1) resolve each tax invoice to its Secondary invoice bill_no
+    $secBill = [];
+    foreach ($rows as $r) $secBill[$r['tax_invoice_no']] = $r['bill_no'];
+    if (tip_table_exists($conn, 'secondary_invoice_import_details')) {
+        $cands = [];
+        foreach ($rows as $r) { $cands[] = $r['tax_invoice_no']; $cands[] = $r['bill_no']; }
+        $found = [];
+        foreach (array_chunk(array_values(array_unique($cands)), 400) as $chunk) {
+            $res = mysqli_query($conn, "SELECT DISTINCT bill_no FROM secondary_invoice_import_details
+                                        WHERE bill_no IN (" . implode(',', array_map($q, $chunk)) . ")");
+            if ($res) while ($x = mysqli_fetch_row($res)) $found[$up($x[0])] = $x[0];
+        }
+        foreach ($rows as $r) {
+            if (isset($found[$up($r['tax_invoice_no'])])) $secBill[$r['tax_invoice_no']] = $found[$up($r['tax_invoice_no'])];
+            elseif (isset($found[$up($r['bill_no'])]))    $secBill[$r['tax_invoice_no']] = $found[$up($r['bill_no'])];
+        }
+    }
+
+    // 2) effective GRNs per bill (same SQL as the age report)
     $hasLinks = tip_table_exists($conn, 'sampath_grn_invoice_links');
-    $dateCol  = tip_col_exists($conn, 'sampath_grn_summary', 'grn_date') ? 's.grn_date' : 'NULL';
+    $dc = tip_grn_date_col($conn);
+    $dsel = $dc ? "s.`$dc`" : "NULL";
     $eff = $hasLinks
-        ? "SELECT s.id, s.grn_no, s.grn_value, $dateCol AS grn_date,
-                  CASE WHEN l.link_type='link' THEN l.bill_no COLLATE utf8mb4_general_ci
-                       WHEN l.link_type='exclude' THEN NULL
+        ? "SELECT s.id, s.grn_no, s.grn_value, $dsel AS grn_date, l.link_type,
+                  CASE WHEN l.link_type = 'link'    THEN l.bill_no COLLATE utf8mb4_general_ci
+                       WHEN l.link_type = 'exclude' THEN NULL
                        ELSE s.ref_no COLLATE utf8mb4_general_ci END AS eff_bill
            FROM sampath_grn_summary s LEFT JOIN sampath_grn_invoice_links l ON l.grn_summary_id = s.id"
-        : "SELECT s.id, s.grn_no, s.grn_value, $dateCol AS grn_date, s.ref_no COLLATE utf8mb4_general_ci AS eff_bill
+        : "SELECT s.id, s.grn_no, s.grn_value, $dsel AS grn_date, NULL AS link_type, s.ref_no COLLATE utf8mb4_general_ci AS eff_bill
            FROM sampath_grn_summary s";
-
-    // key (normalised) -> tax invoice no
-    $keyToTax = []; $billToTax = [];
-    foreach ($rows as $r) {
-        $tax = $r['tax_invoice_no']; $bill = $r['bill_no'];
-        $keyToTax[strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $tax))] = $tax;
-        $keyToTax[strtoupper($bill)] = $tax;
-        $billToTax[$bill] = $tax;
+    $byBill = [];
+    foreach (array_chunk(array_values(array_unique(array_values($secBill))), 400) as $chunk) {
+        $res = mysqli_query($conn, "SELECT e.eff_bill, SUM(e.grn_value) AS grn_value, MAX(e.grn_date) AS grn_date,
+                                           SUM(e.link_type = 'link') AS manual, COUNT(*) AS cnt,
+                                           GROUP_CONCAT(e.grn_no ORDER BY e.id SEPARATOR ', ') AS grn_nos
+                                    FROM ($eff) e
+                                    WHERE e.eff_bill IN (" . implode(',', array_map($q, $chunk)) . ")
+                                    GROUP BY e.eff_bill");
+        if ($res) while ($g = mysqli_fetch_assoc($res)) $byBill[$up($g['eff_bill'])] = $g;
     }
-    $cands = [];
-    foreach ($rows as $r) { $cands[] = $r['tax_invoice_no']; $cands[] = $r['bill_no']; }
-    $cands = array_values(array_unique($cands));
-
-    $add = function ($g, $tax) use (&$out) {
-        if (!isset($out[$tax])) $out[$tax] = ['grn_value' => 0.0, 'grn_nos' => [], 'grn_date' => null, 'count' => 0, 'ids' => []];
-        if (isset($out[$tax]['ids'][$g['id']])) return;
-        $out[$tax]['ids'][$g['id']] = 1;
-        $out[$tax]['grn_value'] += (float)$g['grn_value'];
-        $out[$tax]['grn_nos'][] = $g['grn_no'];
-        $out[$tax]['count']++;
-        if ($g['grn_date'] && (!$out[$tax]['grn_date'] || $g['grn_date'] > $out[$tax]['grn_date'])) $out[$tax]['grn_date'] = $g['grn_date'];
-    };
-
-    // 1) exact match on full tax invoice no or bill no
-    foreach (array_chunk($cands, 400) as $chunk) {
-        $in = implode(',', array_map(function ($c) use ($conn) { return "'" . mysqli_real_escape_string($conn, $c) . "'"; }, $chunk));
-        $q = mysqli_query($conn, "SELECT * FROM ($eff) e WHERE e.eff_bill IN ($in)");
-        if ($q) while ($g = mysqli_fetch_assoc($q)) {
-            $k = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$g['eff_bill']));
-            $tax = $keyToTax[$k] ?? ($keyToTax[strtoupper(trim($g['eff_bill']))] ?? null);
-            if ($tax) $add($g, $tax);
-        }
-    }
-    // 2) fallback: Ref No ending with the bill number (e.g. "UN87_12600231")
-    $missing = [];
-    foreach ($billToTax as $bill => $tax) if (!isset($out[$tax]) && strlen($bill) >= 6) $missing[$bill] = $tax;
-    foreach (array_chunk(array_keys($missing), 150, false) as $chunk) {
-        $likes = implode(' OR ', array_map(function ($b) use ($conn) { return "e.eff_bill LIKE '%" . mysqli_real_escape_string($conn, $b) . "'"; }, $chunk));
-        $q = mysqli_query($conn, "SELECT * FROM ($eff) e WHERE e.eff_bill IS NOT NULL AND ($likes)");
-        if ($q) while ($g = mysqli_fetch_assoc($q)) {
-            if (!preg_match('~(\d+)$~', (string)$g['eff_bill'], $m)) continue;
-            $b = ltrim($m[1], '0');
-            foreach ($chunk as $bill) {
-                if (ltrim($bill, '0') === $b) { $add($g, $missing[$bill]); break; }
-            }
-        }
+    foreach ($secBill as $tax => $bill) {
+        $g = $byBill[$up($bill)] ?? null;
+        if (!$g) continue;
+        $out[$tax] = ['grn_value' => (float)$g['grn_value'], 'grn_nos' => array_filter(explode(', ', (string)$g['grn_nos'])),
+                      'grn_date' => $g['grn_date'], 'count' => (int)$g['cnt'], 'manual' => (int)$g['manual'], 'sec_bill' => $bill];
     }
     return $out;
 }
@@ -211,6 +226,8 @@ function tip_report_rows($conn, array $f) {
         $r['grn_total'] = $g ? round($r['grn_value'] + $r['grn_vat'], 2) : null;
         $r['grn_nos']   = $g ? implode(', ', $g['grn_nos']) : '';
         $r['grn_date']  = $g['grn_date'] ?? null;
+        $r['grn_manual'] = $g['manual'] ?? 0;
+        $r['sec_bill']   = $g['sec_bill'] ?? '';
         $r['diff']      = $g ? round((float)$r['total_amount'] - $r['grn_total'], 2) : null;
         $r['status']    = !$g ? 'nogrn' : (abs($r['diff']) <= 1 ? 'matched' : 'diff');
         if (!empty($f['status']) && $f['status'] !== $r['status']) continue;
@@ -731,7 +748,7 @@ include 'header.php';
                     <td class="r"><?= rtrim(rtrim(number_format((float)$r['vat_rate'], 2), '0'), '.') ?>%</td>
                     <td class="r"><?= tip_n($r['vat_amount']) ?></td>
                     <td class="r"><b><?= tip_n($r['total_amount']) ?></b></td>
-                    <td class="grn" title="<?= tip_h($r['grn_nos']) ?>"><?= $r['grn_nos'] !== '' ? tip_h(mb_strimwidth($r['grn_nos'], 0, 28, '…')) : '<span class="tip-muted">–</span>' ?></td>
+                    <td class="grn" title="<?= tip_h($r['grn_nos'] . ($r['sec_bill'] !== '' ? ' | Secondary bill: ' . $r['sec_bill'] : '')) ?>"><?= $r['grn_nos'] !== '' ? tip_h(mb_strimwidth($r['grn_nos'], 0, 28, '…')) : '<span class="tip-muted">–</span>' ?><?= !empty($r['grn_manual']) ? ' <i class="fa-solid fa-hand-pointer" style="color:#6d28d9;font-size:10px" title="Includes GRN(s) linked manually"></i>' : '' ?></td>
                     <td class="grn"><?= tip_h($r['grn_date']) ?></td>
                     <td class="r grn"><?= $r['grn_value'] !== null ? tip_n($r['grn_value']) : '–' ?></td>
                     <td class="r grn"><?= $r['grn_vat'] !== null ? tip_n($r['grn_vat']) : '–' ?></td>
