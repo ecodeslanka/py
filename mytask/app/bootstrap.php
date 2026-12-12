@@ -1,6 +1,6 @@
 <?php
 define('BASE_PATH', dirname(__DIR__));
-define('APP_VERSION', '1.0.0');
+define('APP_VERSION', (string) (json_decode((string) @file_get_contents(BASE_PATH . '/version.json'), true)['version'] ?? '1.0.0'));
 
 if (!file_exists(BASE_PATH . '/config.php')) {
     if (PHP_SAPI !== 'cli') { header('Location: install.php'); exit; }
@@ -11,6 +11,7 @@ if (!file_exists(BASE_PATH . '/config.php')) {
 require BASE_PATH . '/app/core/helpers.php';
 require BASE_PATH . '/app/core/auth.php';
 require BASE_PATH . '/app/core/Router.php';
+require BASE_PATH . '/app/core/icons.php';
 
 spl_autoload_register(function ($class) {
     foreach (['services', 'controllers'] as $dir) {

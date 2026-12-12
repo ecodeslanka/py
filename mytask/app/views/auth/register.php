@@ -6,7 +6,7 @@
     <div class="grid grid-2 mt">
       <?php foreach ($industries as $i => $ind): ?>
         <label class="svc-pick"><input type="radio" name="industry_id" value="<?= $ind['id'] ?>" <?= checked((int) old('industry_id', $industries[0]['id'] ?? 0) === (int) $ind['id']) ?>>
-          <span><strong><?= e($ind['icon'] . ' ' . $ind['name']) ?></strong><br><span class="small muted"><?= e($ind['description']) ?></span></span></label>
+          <span><strong><?= ind_icon($ind['icon']) ?> <?= e($ind['name']) ?></strong><br><span class="small muted"><?= e($ind['description']) ?></span></span></label>
       <?php endforeach; ?>
     </div>
   </div>

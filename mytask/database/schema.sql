@@ -978,3 +978,25 @@ CREATE TABLE IF NOT EXISTS password_resets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- System updater (Super Admin → System update)
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  migration VARCHAR(190) NOT NULL PRIMARY KEY,
+  applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS system_updates (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  version_from VARCHAR(30) NULL,
+  version_to VARCHAR(30) NULL,
+  status ENUM('running','applied','failed','rolled_back') NOT NULL DEFAULT 'running',
+  file_name VARCHAR(190) NULL,
+  sha256 CHAR(64) NULL,
+  backup_code VARCHAR(190) NULL,
+  backup_db VARCHAR(190) NULL,
+  notes TEXT NULL,
+  log MEDIUMTEXT NULL,
+  user_id INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  finished_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

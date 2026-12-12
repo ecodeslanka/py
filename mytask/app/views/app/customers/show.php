@@ -7,21 +7,30 @@
     <?php if (can('customers.export')): ?><a class="btn" href="<?= url('/app/customers/' . $c['id'] . '/export') ?>">Export data</a><?php endif; ?>
     <?php if (can('customers.delete')): ?><form method="post" class="inline" action="<?= url('/app/customers/' . $c['id'] . '/delete') ?>"><?= csrf_field() ?><button class="btn btn-danger" data-confirm="Delete and anonymise this customer? Financial history is kept.">Delete</button></form><?php endif; ?>
   </div></div>
+<?php if (can('bookings.create') && ($pkgs = PackageService::list((int) current_tenant()['id'], true))): ?>
+<form class="card" method="get" action="<?= url('/app/packages/0/assign') ?>" id="assign-pkg">
+  <div class="card-head"><h3><?= icon('package') ?> Assign a package</h3></div>
+  <input type="hidden" name="customer_id" value="<?= $c['id'] ?>">
+  <div class="flex"><select name="pkg" class="grow" style="margin:0;min-width:200px" required><option value="">Choose package…</option><?php foreach ($pkgs as $pk): ?><option value="<?= $pk['id'] ?>"><?= e($pk['name']) ?> · <?= money((float) $pk['price'] - (float) $pk['discount']) ?></option><?php endforeach; ?></select>
+    <button class="btn btn-accent" name="to" value="booking"><?= icon('calendar-plus') ?> Book</button>
+    <?php if (module_on('quotations') && can('quotations.create')): ?><button class="btn" name="to" value="quotation"><?= icon('file-text') ?> Quote</button><?php endif; ?></div>
+</form>
+<?php endif; ?>
 <div class="grid" style="grid-template-columns:1fr 2fr;align-items:start">
   <div>
     <div class="card"><h3>Details</h3>
-      <p>📞 <?= e($c['phone'] ?: '–') ?><br>✉️ <?= e($c['email'] ?: '–') ?><br>Prefers: <?= e($c['preferred_contact']) ?><br>Source: <?= e($c['source']) ?><br>Since <?= e(nice_date($c['created_at'])) ?></p>
+      <p><?= icon('phone') ?> <?= e($c['phone'] ?: '–') ?><br><?= icon('mail') ?> <?= e($c['email'] ?: '–') ?><br>Prefers: <?= e($c['preferred_contact']) ?><br>Source: <?= e($c['source']) ?><br>Since <?= e(nice_date($c['created_at'])) ?></p>
       <?php foreach (array_filter(array_map('trim', explode(',', (string) $c['tags']))) as $tg): ?><span class="tag"><?= e($tg) ?></span> <?php endforeach; ?>
       <?php if ($c['notes']): ?><p class="mt"><?= nl2br(e($c['notes'])) ?></p><?php endif; ?>
-      <?php if ($c['sensitive_notes'] && can('customers.sensitive')): ?><div class="alert alert-warn mt">🔒 <?= nl2br(e($c['sensitive_notes'])) ?></div><?php endif; ?>
+      <?php if ($c['sensitive_notes'] && can('customers.sensitive')): ?><div class="alert alert-warn mt"><?= icon('lock') ?> <?= nl2br(e($c['sensitive_notes'])) ?></div><?php endif; ?>
     </div>
     <div class="card"><h3>Stats</h3><p><?= count($bookings) ?> bookings · <?= money(array_sum(array_map(fn($p) => $p['type'] === 'refund' ? -$p['amount'] : $p['amount'], $payments))) ?> paid</p></div>
     <div class="card"><h3>Notes<?= is_industry('salon') ? ' & treatment history' : '' ?></h3>
       <?php if (can('customers.edit')): ?><form method="post" action="<?= url('/app/customers/' . $c['id'] . '/note') ?>"><?= csrf_field() ?><textarea name="note" required placeholder="Add a note…"></textarea>
         <label class="check"><input type="checkbox" name="is_treatment" value="1"> Treatment note (formula, products used…)</label><button class="btn btn-sm">Add note</button></form><?php endif; ?>
-      <ul class="timeline mt"><?php foreach ($notes as $n): ?><li><?= $n['is_treatment'] ? '💆 ' : '' ?><?= nl2br(e($n['note'])) ?><div class="small muted"><?= e($n['author']) ?> · <?= e(nice_dt($n['created_at'])) ?></div></li><?php endforeach; ?></ul>
+      <ul class="timeline mt"><?php foreach ($notes as $n): ?><li><?= $n['is_treatment'] ? icon('heart') . ' ' : '' ?><?= nl2br(e($n['note'])) ?><div class="small muted"><?= e($n['author']) ?> · <?= e(nice_dt($n['created_at'])) ?></div></li><?php endforeach; ?></ul>
     </div>
-    <div class="card"><h3>Consent log</h3><ul class="list-plain small"><?php foreach ($consents as $cs): ?><li><?= $cs['granted'] ? '✅' : '❌' ?> <?= e($cs['purpose']) ?> · <?= e($cs['source']) ?> · <?= e(nice_dt($cs['created_at'])) ?></li><?php endforeach; ?><?php if (!$consents): ?><li class="muted">No consent records.</li><?php endif; ?></ul></div>
+    <div class="card"><h3>Consent log</h3><ul class="list-plain small"><?php foreach ($consents as $cs): ?><li><?= $cs['granted'] ? icon('check-circle','text-success') : icon('x','text-danger') ?> <?= e($cs['purpose']) ?> · <?= e($cs['source']) ?> · <?= e(nice_dt($cs['created_at'])) ?></li><?php endforeach; ?><?php if (!$consents): ?><li class="muted">No consent records.</li><?php endif; ?></ul></div>
   </div>
   <div>
     <div class="card"><h3><?= e(term('bookings', 'Bookings')) ?></h3><div class="table-wrap"><table class="table">

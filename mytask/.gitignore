@@ -6,3 +6,6 @@ storage/logs/*
 storage/cache/*
 !storage/cache/.gitkeep
 storage/installed.lock
+storage/backups/
+storage/updates/
+storage/maintenance.flag

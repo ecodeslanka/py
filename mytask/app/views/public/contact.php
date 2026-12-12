@@ -18,10 +18,10 @@
     </form>
     <div>
       <div class="card"><ul class="list-plain">
-        <?php if ($c['show_phone'] && $t['phone']): ?><li>📞 <a href="tel:<?= e($t['phone']) ?>" data-track="call_click"><?= e($t['phone']) ?></a></li><?php endif; ?>
-        <?php if ($c['show_whatsapp'] && ($t['whatsapp'] ?: $t['phone'])): ?><li>💬 <a href="<?= e(PageService::whatsappLink($t['whatsapp'] ?: $t['phone'])) ?>" target="_blank" data-track="whatsapp_click">Chat on WhatsApp</a></li><?php endif; ?>
-        <?php if ($c['show_email'] && $t['email']): ?><li>✉️ <a href="mailto:<?= e($t['email']) ?>"><?= e($t['email']) ?></a></li><?php endif; ?>
-        <?php if ($c['show_address'] && ($t['address'] || $t['city'])): ?><li>📍 <?= e(trim($t['address'] . ', ' . $t['city'], ', ')) ?></li><?php endif; ?>
+        <?php if ($c['show_phone'] && $t['phone']): ?><li><?= icon('phone') ?> <a href="tel:<?= e($t['phone']) ?>" data-track="call_click"><?= e($t['phone']) ?></a></li><?php endif; ?>
+        <?php if ($c['show_whatsapp'] && ($t['whatsapp'] ?: $t['phone'])): ?><li><?= icon('whatsapp') ?> <a href="<?= e(PageService::whatsappLink($t['whatsapp'] ?: $t['phone'])) ?>" target="_blank" data-track="whatsapp_click">Chat on WhatsApp</a></li><?php endif; ?>
+        <?php if ($c['show_email'] && $t['email']): ?><li><?= icon('mail') ?> <a href="mailto:<?= e($t['email']) ?>"><?= e($t['email']) ?></a></li><?php endif; ?>
+        <?php if ($c['show_address'] && ($t['address'] || $t['city'])): ?><li><?= icon('map-pin') ?> <?= e(trim($t['address'] . ', ' . $t['city'], ', ')) ?></li><?php endif; ?>
       </ul></div>
       <?php if ($c['show_hours'] && $hours): ?><div class="card"><h3>Opening hours</h3><table class="table"><?php foreach (weekdays() as $i => $d): ?><tr><td><?= $d ?></td><td><?= e(isset($hours[$i]) ? implode(', ', $hours[$i]) : 'Closed') ?></td></tr><?php endforeach; ?></table></div><?php endif; ?>
     </div>

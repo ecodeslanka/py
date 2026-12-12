@@ -129,7 +129,7 @@ class BookingController
             audit('booking.status', 'booking', (int) $b['id'], ['from' => $b['status'], 'to' => $to]);
             flash('success', 'Status updated.');
             if ($to === (workflow()['complete_status'] ?? 'completed') && module_on('rebooking') && !is_industry('photography')) {
-                flash('info', '💡 Rebooking tip: suggest the next visit in ' . (int) tcfg('booking.rebook_after_days', 28) . ' days – use the Rebook button.');
+                flash('info', 'Rebooking tip: suggest the next visit in ' . (int) tcfg('booking.rebook_after_days', 28) . ' days – use the Rebook button.');
             }
         } catch (DomainException $e) { flash('error', $e->getMessage()); }
         redirect('/app/bookings/' . $b['id']);

@@ -4,7 +4,7 @@
     <?php foreach ($items as $o): ?><tr><td><?= e($o['name']) ?><?= $o['is_active'] ? '' : ' <span class="badge">inactive</span>' ?><br><span class="small muted"><?= e($o['description']) ?></span></td><td><?= e(str_replace('_', ' ', $o['type'])) ?></td><td><code><?= e($o['code']) ?></code></td>
       <td><?= $o['discount_type'] === 'percent' ? (float) $o['discount_value'] . '%' : money($o['discount_value']) ?><?= $o['price'] ? '<br><span class="small">Price ' . money($o['price']) . '</span>' : '' ?><?= $o['sessions'] ? '<br><span class="small">' . (int) $o['sessions'] . ' sessions</span>' : '' ?></td>
       <td class="small"><?= e($o['valid_from'] ?: '') ?> → <?= e($o['valid_until'] ?: '∞') ?></td>
-      <td><?php if (can('offers.edit')): ?><form method="post" action="<?= url('/app/offers/' . $o['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Delete?">✕</button></form><?php endif; ?></td></tr><?php endforeach; ?>
+      <td><?php if (can('offers.edit')): ?><form method="post" action="<?= url('/app/offers/' . $o['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Delete?"><?= icon('x') ?></button></form><?php endif; ?></td></tr><?php endforeach; ?>
     <?php if (!$items): ?><tr><td colspan="6" class="empty">No offers yet.</td></tr><?php endif; ?></table></div>
   <?php if (can('offers.edit')): ?><form method="post" class="card"><?= csrf_field() ?><h3>New offer</h3>
     <label>Type<select name="type"><option value="promo_code">Promo code</option><option value="voucher">Gift voucher</option><option value="bundle">Bundle</option><option value="prepaid">Prepaid sessions</option></select></label>

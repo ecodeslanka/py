@@ -24,10 +24,10 @@
     <?php if ($q['status'] === 'sent' && !$expired): ?>
       <form method="post" class="card"><?= csrf_field() ?>
         <label class="check"><input type="checkbox" name="accept_terms" value="1"> I accept this quotation and its terms.</label>
-        <div class="flex"><button class="btn btn-accent" name="action" value="accept">✔ Accept quotation</button>
+        <div class="flex"><button class="btn btn-accent" name="action" value="accept"><?= icon('check') ?> Accept quotation</button>
           <input name="reason" placeholder="Reason (if declining)" style="max-width:260px;margin:0"><button class="btn btn-danger" name="action" value="reject" data-confirm="Decline this quotation?">Decline</button></div>
       </form>
     <?php elseif ($expired && $q['status'] === 'sent'): ?><div class="alert alert-warn">This quotation has expired. Please contact <?= e($t['name']) ?> for an updated quote.</div><?php endif; ?>
-    <button class="btn" onclick="print()">🖨 Print / Save as PDF</button>
+    <button class="btn" onclick="print()"><?= icon('printer') ?> Print / Save as PDF</button>
   </div>
 </div>

@@ -1,7 +1,7 @@
 <?php $t = current_tenant(); $due = max(0, (float) $b['total'] - (float) $b['amount_paid']); $wf = workflow($t); ?>
 <section class="pub-section" style="max-width:760px">
   <?php if ($isNew): ?>
-    <div class="alert alert-success"><strong>🎉 Booking received!</strong> Your reference is <strong><?= e($b['reference']) ?></strong>. Save this page – you can use it to view, reschedule or cancel your booking.</div>
+    <div class="alert alert-success"><strong><?= icon('sparkles') ?> Booking received!</strong> Your reference is <strong><?= e($b['reference']) ?></strong>. Save this page – you can use it to view, reschedule or cancel your booking.</div>
   <?php endif; ?>
   <div class="card">
     <div class="card-head"><h1 class="mb0" style="color:var(--primary)">Booking <?= e($b['reference']) ?></h1><?= status_badge($b['status'], $wf) ?></div>
@@ -18,11 +18,11 @@
       <dt>Balance</dt><dd><strong><?= money($due, $b['currency']) ?></strong></dd>
     </dl>
     <?php if ($b['hold_expires_at'] && (float) $b['amount_paid'] < (float) $b['deposit_due']): ?>
-      <div class="alert alert-warn mt">⏳ Please pay the deposit of <strong><?= money($b['deposit_due'], $b['currency']) ?></strong> before <?= e(nice_dt($b['hold_expires_at'])) ?> to secure your booking. Contact <?= e($t['name']) ?> <?= $t['phone'] ? '(' . e($t['phone']) . ')' : '' ?> for bank transfer details.</div>
+      <div class="alert alert-warn mt"><?= icon('hourglass') ?> Please pay the deposit of <strong><?= money($b['deposit_due'], $b['currency']) ?></strong> before <?= e(nice_dt($b['hold_expires_at'])) ?> to secure your booking. Contact <?= e($t['name']) ?> <?= $t['phone'] ? '(' . e($t['phone']) . ')' : '' ?> for bank transfer details.</div>
     <?php endif; ?>
     <div class="flex mt">
-      <?php if ($payments): ?><a class="btn" href="<?= url('/booking/' . $b['manage_token'] . '/receipt') ?>" target="_blank">🧾 Receipt</a><?php endif; ?>
-      <?php if ($t['whatsapp'] ?: $t['phone']): ?><a class="btn" href="<?= e(PageService::whatsappLink($t['whatsapp'] ?: $t['phone'], 'Hi, about my booking ' . $b['reference'])) ?>" target="_blank">💬 WhatsApp the business</a><?php endif; ?>
+      <?php if ($payments): ?><a class="btn" href="<?= url('/booking/' . $b['manage_token'] . '/receipt') ?>" target="_blank"><?= icon('receipt') ?> Receipt</a><?php endif; ?>
+      <?php if ($t['whatsapp'] ?: $t['phone']): ?><a class="btn" href="<?= e(PageService::whatsappLink($t['whatsapp'] ?: $t['phone'], 'Hi, about my booking ' . $b['reference'])) ?>" target="_blank"><?= icon('whatsapp') ?> WhatsApp the business</a><?php endif; ?>
     </div>
   </div>
 

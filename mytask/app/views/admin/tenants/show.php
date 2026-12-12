@@ -8,9 +8,9 @@
 </div>
 <div class="grid grid-2 mt" style="align-items:start">
 <div>
-  <div class="card"><h3>Details</h3><p>📧 <?= e($t['email']) ?> · 📞 <?= e($t['phone']) ?><br>📍 <?= e($t['city']) ?> · <?= e($t['timezone']) ?> · <?= e($t['currency']) ?><br>Slug: /<?= e($t['slug']) ?><?= $t['custom_domain'] ? ' · ' . e($t['custom_domain']) : '' ?><br>Created <?= e(nice_dt($t['created_at'])) ?></p>
+  <div class="card"><h3>Details</h3><p><?= icon('mail') ?> <?= e($t['email']) ?> · <?= icon('phone') ?> <?= e($t['phone']) ?><br><?= icon('map-pin') ?> <?= e($t['city']) ?> · <?= e($t['timezone']) ?> · <?= e($t['currency']) ?><br>Slug: /<?= e($t['slug']) ?><?= $t['custom_domain'] ? ' · ' . e($t['custom_domain']) : '' ?><br>Created <?= e(nice_dt($t['created_at'])) ?></p>
     <h4>Team</h4><ul class="list-plain small"><?php foreach ($members as $m): ?><li><?= e($m['name']) ?> (<?= e($m['email']) ?>) – <?= e($m['role']) ?><?= $m['status'] !== 'active' ? ' [disabled]' : '' ?></li><?php endforeach; ?></ul></div>
-  <form method="post" action="<?= url('/admin/tenants/' . $t['id'] . '/impersonate') ?>" class="card"><?= csrf_field() ?><h3>🛟 Support access (audited)</h3>
+  <form method="post" action="<?= url('/admin/tenants/' . $t['id'] . '/impersonate') ?>" class="card"><?= csrf_field() ?><h3><?= icon('life-buoy') ?> Support access (audited)</h3>
     <label>Reason (required, recorded)<input name="reason" required minlength="5" placeholder="Ticket #123 – customer cannot edit services"></label>
     <label>Duration<select name="minutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">60 minutes</option></select></label>
     <button class="btn btn-accent">Open tenant dashboard</button></form>

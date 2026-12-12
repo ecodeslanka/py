@@ -13,5 +13,5 @@
     <?php if (!$blocks): ?><p class="empty">None</p><?php endif; ?>
     <ul class="list-plain"><?php foreach ($blocks as $b): ?><li class="flex between"><span><strong><?= e(nice_dt($b['start_at'])) ?></strong> → <?= e(local($b['end_at'], 'j M g:i A')) ?><br>
       <span class="small"><span class="tag"><?= e($b['type']) ?></span><?= e($b['staff_name'] ?: ($b['resource_name'] ?: 'Whole business')) ?> · <?= e($b['reason']) ?></span></span>
-      <?php if (can('availability.edit')): ?><form method="post" action="<?= url('/app/blocks/' . $b['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Remove this block?">✕</button></form><?php endif; ?></li><?php endforeach; ?></ul></div>
+      <?php if (can('availability.edit')): ?><form method="post" action="<?= url('/app/blocks/' . $b['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Remove this block?"><?= icon('x') ?></button></form><?php endif; ?></li><?php endforeach; ?></ul></div>
 </div>

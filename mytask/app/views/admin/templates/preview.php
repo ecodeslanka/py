@@ -1,7 +1,7 @@
 <?php $wf = $cfg['workflow'] ?? []; ?>
 <div class="page-head"><h1><?= e($title) ?></h1><a class="btn" href="<?= url('/admin/templates/' . $tp['id']) ?>">Back to builder</a></div>
 <div class="grid grid-2" style="align-items:start">
-  <div class="card"><h3>Business dashboard menu</h3><ul class="list-plain"><?php foreach ($cfg['modules'] ?? [] as $m): ?><li>✔ <?= e(TemplateProvisioner::MODULES[$m][0] ?? $m) ?></li><?php endforeach; ?></ul>
+  <div class="card"><h3>Business dashboard menu</h3><ul class="list-plain"><?php foreach ($cfg['modules'] ?? [] as $m): ?><li><?= icon('check') ?> <?= e(TemplateProvisioner::MODULES[$m][0] ?? $m) ?></li><?php endforeach; ?></ul>
     <p class="small muted">Staff are called “<?= e($cfg['terminology']['staff_plural'] ?? 'Staff') ?>”, bookings “<?= e($cfg['terminology']['bookings'] ?? 'Bookings') ?>”, customers “<?= e($cfg['terminology']['customers'] ?? 'Customers') ?>”.</p></div>
   <div class="card"><h3>Customer booking form</h3>
     <label>Name<input disabled placeholder="Customer name"></label><label>Phone<input disabled placeholder="07X XXX XXXX"></label>

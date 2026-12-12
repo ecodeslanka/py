@@ -1,11 +1,11 @@
 <?php $t = current_tenant(); $wf = workflow($t); $isPhoto = is_industry('photography'); ?>
 <div class="page-head">
-  <div><h1>Good <?= (int) local(now_utc(), 'H') < 12 ? 'morning' : ((int) local(now_utc(), 'H') < 17 ? 'afternoon' : 'evening') ?>, <?= e(explode(' ', current_user()['name'])[0]) ?> 👋</h1>
+  <div><h1>Good <?= (int) local(now_utc(), 'H') < 12 ? 'morning' : ((int) local(now_utc(), 'H') < 17 ? 'afternoon' : 'evening') ?>, <?= e(explode(' ', current_user()['name'])[0]) ?></h1>
     <div class="muted"><?= e(local(now_utc(), 'l, j F Y')) ?></div></div>
   <div class="flex">
     <?php if (can('bookings.create')): ?><a class="btn btn-primary" href="<?= url('/app/bookings/new') ?>">+ <?= e(term('booking', 'Booking')) ?></a>
-      <?php if (module_on('walk_ins')): ?><a class="btn" href="<?= url('/app/bookings/new?walkin=1') ?>">🚶 Walk-in</a><?php endif; ?><?php endif; ?>
-    <?php if (can('availability.edit')): ?><a class="btn" href="<?= url('/app/blocks') ?>">⛔ Block time</a><?php endif; ?>
+      <?php if (module_on('walk_ins')): ?><a class="btn" href="<?= url('/app/bookings/new?walkin=1') ?>"><?= icon('user-plus') ?> Walk-in</a><?php endif; ?><?php endif; ?>
+    <?php if (can('availability.edit')): ?><a class="btn" href="<?= url('/app/blocks') ?>"><?= icon('lock') ?> Block time</a><?php endif; ?>
     <?php if (can('customers.create')): ?><a class="btn" href="<?= url('/app/customers/new') ?>">+ Customer</a><?php endif; ?>
     <?php if (can('services.create') && !$isPhoto): ?><a class="btn" href="<?= url('/app/services/new') ?>">+ Service</a><?php endif; ?>
     <?php if ($isPhoto && can('quotations.create')): ?><a class="btn" href="<?= url('/app/quotations/new') ?>">+ Quotation</a><?php endif; ?>
@@ -13,7 +13,7 @@
 </div>
 
 <?php if (($onboarding['step'] ?? 'done') !== 'done' && can('settings')): $done = count($onboarding['done'] ?? []); ?>
-  <div class="card" style="border-left:4px solid var(--green)"><div class="flex between"><div><strong>🚀 Finish setting up your booking system</strong><div class="small muted"><?= $done ?> of <?= count(DashboardController::WIZARD) ?> steps complete</div></div>
+  <div class="card" style="border-left:4px solid var(--green)"><div class="flex between"><div><strong><?= icon('rocket') ?> Finish setting up your booking system</strong><div class="small muted"><?= $done ?> of <?= count(DashboardController::WIZARD) ?> steps complete</div></div>
     <a class="btn btn-accent" href="<?= url('/app/setup') ?>">Continue setup</a></div>
     <div class="bar mt"><span style="width:<?= round($done / count(DashboardController::WIZARD) * 100) ?>%"></span></div></div>
 <?php endif; ?>
@@ -80,7 +80,7 @@
     <div class="card"><h3><?= e(term('staff_plural', 'Staff')) ?> today</h3>
       <?php if (!$staffToday): ?><p class="small muted">No staff yet. <a href="<?= url('/app/staff/new') ?>">Add staff</a></p><?php endif; ?>
       <ul class="list-plain"><?php foreach ($staffToday as $s): ?>
-        <li class="flex between"><span><span class="tag" style="border-left:3px solid <?= e($s['color']) ?>"><?= e($s['name']) ?></span><br><span class="small muted"><?= $s['on_leave'] ? '⛔ Blocked / leave' : e($s['shift'] ?: 'Business hours') ?></span></span><strong><?= (int) $s['n'] ?></strong></li>
+        <li class="flex between"><span><span class="tag" style="border-left:3px solid <?= e($s['color']) ?>"><?= e($s['name']) ?></span><br><span class="small muted"><?= $s['on_leave'] ? icon('lock') . ' Blocked / leave' : e($s['shift'] ?: 'Business hours') ?></span></span><strong><?= (int) $s['n'] ?></strong></li>
       <?php endforeach; ?></ul></div>
     <div class="card"><h3>Popular <?= e(strtolower(term('services', 'services'))) ?> (90 days)</h3>
       <?php if (!$popular): ?><p class="small muted">No data yet.</p><?php endif; ?>

@@ -9,7 +9,7 @@
     <?php endif; ?>
     <?= HelpController::md((string) $t['body']) ?>
     <?php if (current_user() && !empty($_SESSION['tenant_id'])): ?>
-      <form method="post" action="<?= url('/app/tutorial/' . $t['id'] . '/done') ?>"><?= csrf_field() ?><button class="btn btn-sm">✔ Mark as completed</button></form>
+      <form method="post" action="<?= url('/app/tutorial/' . $t['id'] . '/done') ?>"><?= csrf_field() ?><button class="btn btn-sm"><?= icon('check') ?> Mark as completed</button></form>
     <?php endif; ?>
   </div>
 </section>

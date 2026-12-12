@@ -1,4 +1,4 @@
-<div class="page-head"><h1>Walk-ins & waitlist</h1><a class="btn btn-accent" href="<?= url('/app/bookings/new?walkin=1') ?>">🚶 Start walk-in now</a></div>
+<div class="page-head"><h1>Walk-ins & waitlist</h1><a class="btn btn-accent" href="<?= url('/app/bookings/new?walkin=1') ?>"><?= icon('user-plus') ?> Start walk-in now</a></div>
 <div class="grid grid-2" style="align-items:start">
   <div class="card"><h3>Queue</h3>
     <?php if (!$items): ?><p class="empty">Nobody waiting.</p><?php endif; ?>

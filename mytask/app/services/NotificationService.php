@@ -2,7 +2,7 @@
 /**
  * Channel-independent notification engine (spec 8). Every attempt is logged in notification_logs with an
  * idempotency key so the same event/channel/recipient is never sent twice. Provider adapters are configured by
- * the Super Admin (Integrations): email (log | mail | smtp), SMS (log | notifylk | twilio | http), WhatsApp (log | cloud_api).
+ * the Super Admin (Integrations): email (log | mail | smtp), SMS (log | dialog | notifylk | twilio | http), WhatsApp (log | ecodes | cloud_api).
  */
 class NotificationService
 {
@@ -153,17 +153,19 @@ class NotificationService
         if (!$l || !in_array($l['status'], ['queued', 'failed'], true)) return false;
         $driver = setting($l['channel'] . '_driver', 'log');
         try {
-            [$ok, $providerId, $err] = match ($l['channel']) {
+            $r = match ($l['channel']) {
                 'email' => self::sendEmail($driver, $l['recipient'], (string) $l['subject'], (string) $l['body']),
                 'sms' => self::sendSms($driver, $l['recipient'], (string) $l['body']),
                 'whatsapp' => self::sendWhatsApp($driver, $l['recipient'], (string) $l['body']),
             };
-        } catch (Throwable $e) { $ok = false; $providerId = null; $err = $e->getMessage(); }
+            [$ok, $providerId, $err] = $r; $permanent = (bool) ($r[3] ?? false);
+        } catch (Throwable $e) { $ok = false; $providerId = null; $err = $e->getMessage(); $permanent = false; }
         $attempts = (int) $l['attempts'] + 1;
         if ($ok) {
             update('notification_logs', ['status' => 'sent', 'provider' => $driver, 'provider_message_id' => $providerId, 'attempts' => $attempts, 'sent_at' => now_utc(), 'error' => null, 'next_attempt_at' => null], 'id=?', [$logId]);
         } else {
             $max = 5;
+            if ($permanent) $attempts = max($attempts, $max); // retrying cannot help (bad credentials / invalid number)
             $next = $attempts < $max ? gmdate('Y-m-d H:i:s', time() + (int) (60 * pow(2, $attempts))) : null; // exponential backoff
             update('notification_logs', ['status' => 'failed', 'provider' => $driver, 'attempts' => $attempts, 'error' => substr((string) $err, 0, 500), 'next_attempt_at' => $next], 'id=?', [$logId]);
         }
@@ -217,6 +219,15 @@ class NotificationService
         if (!$to) return;
         $id = self::log($tenantId, null, 'platform', 'email', 'platform', $to, $subject, $body, $key ?? ('platform:' . token(8)), now_utc(), null);
         if ($id) self::deliver($id);
+    }
+
+    /** Super Admin integration test: returns [ok, error]. */
+    public static function sendPlatformTest(string $channel, string $to): array
+    {
+        $id = self::log(null, null, 'test', $channel, 'platform', $to, 'MyTask test message', 'Test message from MyTask (' . gmdate('Y-m-d H:i') . ' UTC).', 'admintest:' . token(8), now_utc(), null);
+        if (!$id) return [false, 'Could not queue the message'];
+        $ok = self::deliver($id);
+        return [$ok, $ok ? null : (val('SELECT error FROM notification_logs WHERE id=?', [$id]) ?: 'unknown error')];
     }
 
     public static function sendTest(array $tenant, string $channel, string $to): bool
@@ -295,6 +306,8 @@ class NotificationService
         $to = normalize_phone($to);
         if (strlen($to) < 8) return [false, null, 'Invalid phone number'];
         switch ($driver) {
+            case 'dialog': // Dialog eSMS (Sri Lanka) – 3rd party SMS API v1.7
+                return MessagingProviders::dialogSend($to, $body);
             case 'notifylk': // Notify.lk (Sri Lanka)
                 [$code, $res, $err] = self::http('GET', 'https://app.notify.lk/api/v1/send?' . http_build_query([
                     'user_id' => setting('sms_user_id'), 'api_key' => setting('sms_api_key'), 'sender_id' => setting('sms_sender_id', 'NotifyDEMO'),
@@ -318,6 +331,7 @@ class NotificationService
 
     private static function sendWhatsApp(string $driver, string $to, string $body): array
     {
+        if ($driver === 'ecodes') return MessagingProviders::ecodesSend($to, $body); // ECODES WA API
         $to = normalize_phone($to);
         if ($driver === 'cloud_api') { // Official WhatsApp Business Platform (Cloud API)
             $phoneId = setting('wa_phone_number_id');

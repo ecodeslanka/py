@@ -1,6 +1,6 @@
 <div class="page-head"><h1>Notifications</h1></div>
 <?php $tab = 'settings'; include __DIR__ . '/_tabs.php'; ?>
-<div class="grid grid-3"><?php foreach ($usage as $c => [$used, $lim, $on]): ?><div class="stat"><div class="label"><?= e(NotificationService::CHANNELS[$c]) ?> this month</div><div class="value"><?= $on ? $used . ($lim !== null ? ' / ' . $lim : '') : '🔒' ?></div><div class="sub"><?= $on ? ($lim === null ? 'Unlimited' : 'Plan quota') : 'Not in your plan – <a href="' . url('/app/billing') . '">upgrade</a>' ?></div></div><?php endforeach; ?></div>
+<div class="grid grid-3"><?php foreach ($usage as $c => [$used, $lim, $on]): ?><div class="stat"><div class="label"><?= e(NotificationService::CHANNELS[$c]) ?> this month</div><div class="value"><?= $on ? $used . ($lim !== null ? ' / ' . $lim : '') : icon('lock') ?></div><div class="sub"><?= $on ? ($lim === null ? 'Unlimited' : 'Plan quota') : 'Not in your plan – <a href="' . url('/app/billing') . '">upgrade</a>' ?></div></div><?php endforeach; ?></div>
 <form method="post"><?= csrf_field() ?>
 <div class="card"><h3>Which messages are sent automatically</h3><div class="table-wrap"><table class="table">
   <tr><th>Event</th><th colspan="3">To customer</th><th colspan="3">To business</th></tr>

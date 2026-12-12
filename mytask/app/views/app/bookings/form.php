@@ -1,5 +1,5 @@
 <?php $t = current_tenant(); $events = module_on('events'); ?>
-<div class="page-head"><h1><?= $walkin ? '🚶 Walk-in' : 'New ' . e(strtolower(term('booking', 'booking'))) ?></h1><a class="btn" href="<?= url('/app/bookings') ?>">Cancel</a></div>
+<div class="page-head"><h1><?= $walkin ? icon('user-plus') . ' Walk-in' : 'New ' . e(strtolower(term('booking', 'booking'))) ?></h1><a class="btn" href="<?= url('/app/bookings') ?>">Cancel</a></div>
 <form method="post" class="grid" style="grid-template-columns:2fr 1fr;align-items:start"><?= csrf_field() ?>
   <div>
     <div class="card"><h2><?= e(term('customer', 'Customer')) ?></h2>
@@ -14,7 +14,7 @@
       <?php elseif ($events): ?><label>Booking type<select name="booking_type"><option value="appointment">Appointment / studio session</option><option value="event">Event (single day)</option><option value="multi_day">Multi-day event</option></select></label>
       <?php else: ?><input type="hidden" name="booking_type" value="appointment"><?php endif; ?>
       <div class="checks" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
-        <?php foreach ($services as $s): ?><label class="svc-pick"><input type="checkbox" name="service_ids[]" value="<?= $s['id'] ?>" <?= checked(in_array($s['id'], (array) old('service_ids', []))) ?>>
+        <?php foreach ($services as $s): ?><label class="svc-pick"><input type="checkbox" name="service_ids[]" value="<?= $s['id'] ?>" <?= checked(in_array($s['id'], (array) old('service_ids', [input_int('service_id')]))) ?>>
           <span><strong><?= e($s['name']) ?></strong><br><span class="small muted"><?= (int) $s['duration_min'] ?> min · <?= e(PricingService::display($s)) ?></span></span></label><?php endforeach; ?>
       </div>
     </div>

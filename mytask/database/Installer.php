@@ -7,6 +7,8 @@ class Installer
         $sql = file_get_contents(__DIR__ . '/schema.sql');
         $sql = preg_replace('/^--.*$/m', '', $sql);
         foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) $pdo->exec($stmt);
+        // a fresh schema already contains every shipped migration
+        foreach (glob(__DIR__ . '/migrations/*.sql') ?: [] as $f) $pdo->prepare('INSERT IGNORE INTO schema_migrations (migration) VALUES (?)')->execute([basename($f)]);
     }
 
     public static function seed(string $adminName, string $adminEmail, string $adminPassword, bool $demo = true): void
@@ -24,8 +26,8 @@ class Installer
 
         // Industries + templates (published v1)
         $industries = [
-            ['salon', 'Salon & Beauty', 'Hair salons, barbershops, beauty salons, bridal salons and spa services.', '💇', 1],
-            ['photography', 'Photography Studio', 'Portrait studios, wedding photographers, event photography and commercial studios.', '📷', 2],
+            ['salon', 'Salon & Beauty', 'Hair salons, barbershops, beauty salons, bridal salons and spa services.', 'scissors', 1],
+            ['photography', 'Photography Studio', 'Portrait studios, wedding photographers, event photography and commercial studios.', 'camera', 2],
         ];
         foreach ($industries as [$code, $name, $desc, $icon, $order]) {
             if (val('SELECT id FROM industries WHERE code=?', [$code])) continue;
@@ -38,7 +40,7 @@ class Installer
             update('industries', ['default_template_id' => $tplId], 'id=?', [$indId]);
         }
         // Coming-soon industry examples (draft) to show the generator is generic
-        foreach ([['clinic', 'Clinics & Consultants', '🩺'], ['tutor', 'Tutors & Classes', '📚']] as $i => [$code, $name, $icon]) {
+        foreach ([['clinic', 'Clinics & Consultants', 'heart'], ['tutor', 'Tutors & Classes', 'book']] as $i => [$code, $name, $icon]) {
             q('INSERT IGNORE INTO industries (name, code, description, icon, status, display_order) VALUES (?,?,?,?,"draft",?)', [$name, $code, 'Future template', $icon, 10 + $i]);
         }
 

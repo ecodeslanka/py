@@ -13,7 +13,7 @@
   <div class="grid grid-2">
     <?php foreach ($industries as $i): ?>
       <div class="card">
-        <h2><?= e($i['icon'] . ' ' . $i['name']) ?></h2>
+        <h2><?= ind_icon($i['icon']) ?> <?= e($i['name']) ?></h2>
         <p class="muted"><?= e($i['description']) ?></p>
         <?php if ($i['code'] === 'salon'): ?>
           <ul><li>Online appointments with staff choice & multi-service visits</li><li>Staff shifts, breaks, buffers & deposits</li><li>Walk-ins, waitlist, packages & vouchers</li><li>Rebooking prompts and client history</li></ul>
@@ -24,13 +24,13 @@
     <?php endforeach; ?>
   </div>
   <div class="grid grid-3 mt">
-    <?php foreach ([['🌐', 'Public business page', 'A mini-website with services, gallery, team, reviews and a Book Now button. Share via WhatsApp, Facebook or QR code.'],
-                    ['🔔', 'Automatic reminders', 'Confirmation, reminder, reschedule and payment messages by WhatsApp, SMS and email – with consent and delivery logs.'],
-                    ['📅', 'No double bookings', 'One shared booking engine checks hours, staff, resources and buffers and re-validates every booking safely.'],
-                    ['⭐', 'Verified reviews', 'Invite customers after completed bookings, moderate and reply publicly.'],
-                    ['📊', 'Reports', 'Revenue, balances, service performance, staff utilisation, no-shows and repeat customers.'],
-                    ['🔐', 'Roles & permissions', 'Owner, manager, receptionist, staff and accountant roles – enforced on the server.']] as [$ico, $h, $p]): ?>
-      <div class="card feature"><div class="icon"><?= $ico ?></div><h3><?= e($h) ?></h3><p class="muted mb0"><?= e($p) ?></p></div>
+    <?php foreach ([['globe', 'Public business page', 'A mini-website with services, gallery, team, reviews and a Book Now button. Share via WhatsApp, Facebook or QR code.'],
+                    ['bell', 'Automatic reminders', 'Confirmation, reminder, reschedule and payment messages by WhatsApp, SMS and email – with consent and delivery logs.'],
+                    ['calendar', 'No double bookings', 'One shared booking engine checks hours, staff, resources and buffers and re-validates every booking safely.'],
+                    ['star', 'Verified reviews', 'Invite customers after completed bookings, moderate and reply publicly.'],
+                    ['bar-chart', 'Reports', 'Revenue, balances, service performance, staff utilisation, no-shows and repeat customers.'],
+                    ['shield', 'Roles & permissions', 'Owner, manager, receptionist, staff and accountant roles – enforced on the server.']] as [$ico, $h, $p]): ?>
+      <div class="card feature"><div class="icon"><?= icon($ico) ?></div><h3><?= e($h) ?></h3><p class="muted mb0"><?= e($p) ?></p></div>
     <?php endforeach; ?>
   </div>
   <h2 class="center mt" style="margin-top:2rem">Simple plans</h2>

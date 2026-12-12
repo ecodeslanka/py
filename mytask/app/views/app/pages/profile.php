@@ -36,7 +36,7 @@
   <div class="card"><h3>Theme</h3>
     <label>Style<select name="theme"><?php foreach (['fresh' => 'Fresh (default)', 'elegant' => 'Elegant', 'bold' => 'Bold'] as $k => $l): ?><option value="<?= $k ?>" <?= selected($p['theme'], $k) ?>><?= $l ?></option><?php endforeach; ?></select></label>
     <?php if ($branding): ?><div class="form-grid"><label>Primary colour<input type="color" name="primary_color" value="<?= e($p['primary_color'] ?: '#0f2a4a') ?>"></label><label>Accent colour<input type="color" name="accent_color" value="<?= e($p['accent_color'] ?: '#22c55e') ?>"></label></div>
-    <?php else: ?><p class="small muted">🔒 Custom colours are available on higher plans. <a href="<?= url('/app/billing') ?>">Upgrade</a></p><?php endif; ?></div>
+    <?php else: ?><p class="small muted"><?= icon('lock') ?> Custom colours are available on higher plans. <a href="<?= url('/app/billing') ?>">Upgrade</a></p><?php endif; ?></div>
   <div class="card"><h3>Social links</h3><?php foreach (PageService::SOCIAL as $k => $l): ?><label><?= $l ?><input name="social[<?= $k ?>]" value="<?= e($social[$k] ?? '') ?>" placeholder="https://"></label><?php endforeach; ?></div>
   <div class="card"><h3>SEO & sharing</h3>
     <label>Page title<input name="seo_title" value="<?= e($p['seo_title']) ?>" maxlength="70" placeholder="<?= e($t['name']) ?> – <?= e($t['city']) ?>"></label>

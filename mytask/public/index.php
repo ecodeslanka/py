@@ -17,4 +17,12 @@ if ($host && $appHost && $host !== $appHost && $path === '/') {
     if ($slug) $path = '/business/' . $slug;
 }
 
+// Maintenance mode while a system update is being installed (super admins and the updater keep access)
+if (is_file(BASE_PATH . '/storage/maintenance.flag') && !str_starts_with($path, '/admin/system') && $path !== '/login' && !is_super_admin()) {
+    http_response_code(503);
+    header('Retry-After: 60');
+    echo view('errors', ['code' => 503, 'title' => 'Updating – back in a minute', 'message' => 'We are installing an update. Please try again shortly.'], 'public');
+    exit;
+}
+
 $router->dispatch(method(), $path);

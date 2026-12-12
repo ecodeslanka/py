@@ -13,5 +13,5 @@
   <table class="table"><tr><th>Receipt #</th><th>Date</th><th>Method</th><th class="right">Amount</th></tr>
     <?php foreach ($payments as $p): ?><tr><td><?= e($p['receipt_no']) ?></td><td><?= e(local($p['received_at'], 'j M Y')) ?></td><td><?= e(ucfirst($p['method']) . ' · ' . $p['type']) ?></td><td class="right"><?= money($p['amount'], $p['currency']) ?></td></tr><?php endforeach; ?>
     <tr><th colspan="3">Balance due</th><th class="right"><?= money(max(0, $b['total'] - $b['amount_paid']), $b['currency']) ?></th></tr></table>
-  <p class="no-print mt"><button class="btn" onclick="print()">🖨 Print / Save PDF</button></p>
+  <p class="no-print mt"><button class="btn" onclick="print()"><?= icon('printer') ?> Print / Save PDF</button></p>
 </div>

@@ -176,11 +176,16 @@ class PhotoController
         }
         $items = $q ? rows('SELECT * FROM quotation_items WHERE quotation_id=?', [$q['id']]) : [];
         $pkg = null;
-        if (!$items && $enq && $enq['service_id']) $pkg = row('SELECT * FROM services WHERE id=? AND tenant_id=?', [$enq['service_id'], $tid]);
-        if ($pkg) $items[] = ['description' => $pkg['name'], 'qty' => 1, 'unit_price' => $pkg['price']];
-        render('app/photo/quotation_form', ['title' => $q ? 'Edit quotation ' . $q['number'] : 'New quotation', 'q' => $q, 'enq' => $enq, 'items' => $items, 'pkg' => $pkg,
+        $pre = !$q ? ($enq['service_id'] ?? null) ?: input_int('service_id') : null;
+        if (!$items && $pre) $pkg = row('SELECT * FROM services WHERE id=? AND tenant_id=? AND deleted_at IS NULL', [$pre, $tid]);
+        if ($pkg) {
+            $items[] = ['description' => $pkg['name'] . ($pkg['coverage_hours'] !== null ? ' – ' . (float) $pkg['coverage_hours'] . 'h coverage' : ''), 'qty' => 1, 'unit_price' => (float) $pkg['price'] - (float) $pkg['discount']];
+            if ($pkg['deposit_type'] === 'percent') $pkg['deposit_value'] = round(((float) $pkg['price'] - (float) $pkg['discount']) * (float) $pkg['deposit_value'] / 100, 2);
+            $pkg['deposit_type'] = $pkg['deposit_type'] === 'none' ? 'none' : 'fixed';
+        }
+        render('app/photo/quotation_form', ['title' => $q ? 'Edit quotation ' . $q['number'] : 'New quotation', 'q' => $q, 'enq' => $enq, 'items' => $items, 'pkg' => $pkg, 'pickerJson' => PackageService::pickerJson($tid),
             'customers' => rows('SELECT id, name, phone FROM customers WHERE tenant_id=? AND deleted_at IS NULL ORDER BY name LIMIT 1000', [$tid]),
-            'services' => rows('SELECT id, name, price, deposit_type, deposit_value, terms FROM services WHERE tenant_id=? AND deleted_at IS NULL AND is_active=1 ORDER BY name', [$tid])]);
+            'services' => rows('SELECT id, name, price, discount, kind, deposit_type, deposit_value, terms FROM services WHERE tenant_id=? AND deleted_at IS NULL AND is_active=1 ORDER BY kind="package" DESC, name', [$tid])]);
     }
 
     public function quotation(string $id): void

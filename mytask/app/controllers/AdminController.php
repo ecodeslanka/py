@@ -255,9 +255,9 @@ class AdminController
     }
 
     // ---------------------------------------------------------------- integrations (encrypted credentials)
-    private const SECRET_KEYS = ['smtp_pass', 'sms_api_key', 'wa_access_token', 'wa_app_secret', 'payment_secret'];
+    private const SECRET_KEYS = ['smtp_pass', 'sms_api_key', 'dialog_esmsqk', 'wa_access_token', 'wa_app_secret', 'wa_ecodes_key', 'payment_secret'];
     private const INTEGRATION_KEYS = ['email_driver', 'mail_from_address', 'mail_from_name', 'smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_secure',
-        'sms_driver', 'sms_user_id', 'sms_api_key', 'sms_sender_id', 'sms_http_url', 'whatsapp_driver', 'wa_phone_number_id', 'wa_access_token', 'wa_app_secret', 'wa_verify_token', 'wa_default_template', 'wa_template_lang',
+        'sms_driver', 'sms_user_id', 'sms_api_key', 'sms_sender_id', 'sms_http_url', 'dialog_mode', 'dialog_esmsqk', 'whatsapp_driver', 'wa_ecodes_url', 'wa_ecodes_key', 'wa_phone_number_id', 'wa_access_token', 'wa_app_secret', 'wa_verify_token', 'wa_default_template', 'wa_template_lang',
         'payment_gateway', 'payment_merchant_id', 'payment_secret'];
 
     public function integrations(): void
@@ -278,6 +278,41 @@ class AdminController
         $vals = [];
         foreach (self::INTEGRATION_KEYS as $k) $vals[$k] = in_array($k, self::SECRET_KEYS, true) ? (setting($k) ? '••••••••' : '') : setting($k, '');
         render('admin/integrations', ['title' => 'Integrations', 'v' => $vals, 'webhook' => url('/webhooks/whatsapp')], 'admin');
+    }
+
+    /** Live connection checks for the messaging providers (Dialog eSMS, ECODES WA) and a test send. */
+    public function integrationCheck(): void
+    {
+        require_super('integrations');
+        $what = (string) input('check');
+        $fmt = fn($j) => is_array($j) ? mb_substr(json_encode($j['data'] ?? $j, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 0, 400) : (string) $j;
+        switch ($what) {
+            case 'dialog_login':
+                [$tok, $err, $ud] = MessagingProviders::dialogLogin(true);
+                $tok ? flash('success', 'Dialog eSMS login OK' . ($ud ? ' · default mask: ' . ($ud['defaultMask'] ?? '-') . ' · wallet balance: Rs. ' . ($ud['walletBalance'] ?? '-') : '') . '. Token cached for 12 hours.')
+                     : flash('error', $err);
+                break;
+            case 'wa_status':
+            case 'wa_usage':
+                [$code, $j, $err] = $what === 'wa_status' ? MessagingProviders::ecodesStatus() : MessagingProviders::ecodesUsage();
+                $code >= 200 && $code < 300 ? flash('success', 'ECODES ' . ($what === 'wa_status' ? 'status' : 'usage') . ': ' . $fmt($j))
+                    : flash('error', 'ECODES: ' . (MessagingProviders::ECODES_ERRORS[$code] ?? ($err ?: 'HTTP ' . $code)));
+                break;
+            case 'wa_on':
+                $n = (string) input('number');
+                [$code, $j, $err] = MessagingProviders::ecodesOnWhatsApp($n);
+                $code >= 200 && $code < 300 ? flash('success', e($n) . ': ' . $fmt($j)) : flash('error', 'ECODES: ' . (MessagingProviders::ECODES_ERRORS[$code] ?? ($err ?: 'HTTP ' . $code)));
+                break;
+            case 'send_test':
+                $ch = in_array(input('channel'), ['email', 'sms', 'whatsapp'], true) ? input('channel') : 'sms';
+                $to = trim((string) input('to'));
+                if ($to === '') { flash('error', 'Enter a recipient.'); break; }
+                [$ok, $err] = NotificationService::sendPlatformTest($ch, $to);
+                $ok ? flash('success', 'Test ' . $ch . ' sent to ' . $to . ' via ' . setting($ch . '_driver', 'log') . '.') : flash('error', 'Test failed: ' . $err);
+                break;
+        }
+        audit('admin.integration_check', 'platform', null, ['check' => $what]);
+        redirect('/admin/integrations');
     }
 
     public function notificationTemplates(): void

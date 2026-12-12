@@ -3,9 +3,9 @@
   <h1 style="color:var(--primary)">Book with <?= e($t['name']) ?></h1>
   <?php if (count($modes) > 1): ?>
     <div class="tabs">
-      <a href="?mode=instant" class="<?= $mode === 'instant' ? 'active' : '' ?>"><?= is_industry('photography', $t) ? '📷 Studio session' : '📅 Appointment' ?></a>
-      <?php if (module_on('events', $t) && array_intersect(['multi_day', 'package', 'location'], $modes)): ?><a href="?mode=event" class="<?= $mode === 'event' ? 'active' : '' ?>">🎉 Event / package</a><?php endif; ?>
-      <?php if (in_array('enquiry', $modes, true)): ?><a href="?mode=enquiry" class="<?= $mode === 'enquiry' ? 'active' : '' ?>">📨 Request a quote</a><?php endif; ?>
+      <a href="?mode=instant" class="<?= $mode === 'instant' ? 'active' : '' ?>"><?= is_industry('photography', $t) ? icon('camera') . ' Studio session' : icon('calendar') . ' Appointment' ?></a>
+      <?php if (module_on('events', $t) && array_intersect(['multi_day', 'package', 'location'], $modes)): ?><a href="?mode=event" class="<?= $mode === 'event' ? 'active' : '' ?>"><?= icon('sparkles') ?> Event / package</a><?php endif; ?>
+      <?php if (in_array('enquiry', $modes, true)): ?><a href="?mode=enquiry" class="<?= $mode === 'enquiry' ? 'active' : '' ?>"><?= icon('inbox') ?> Request a quote</a><?php endif; ?>
     </div>
   <?php endif; ?>
 

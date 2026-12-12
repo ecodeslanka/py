@@ -11,7 +11,7 @@
       <label>Language<select name="language"><option value="en">English</option><option value="si" <?= selected($t['language'], 'si') ?>>සිංහල</option><option value="ta" <?= selected($t['language'], 'ta') ?>>தமிழ்</option></select></label>
     </div>
     <?php if (EntitlementService::feature('custom_domain')): ?><label>Custom domain<input name="custom_domain" value="<?= e($t['custom_domain']) ?>" placeholder="book.mysalon.lk"><span class="help">Point a CNAME/A record to this server, then enter the domain here.</span></label>
-    <?php else: ?><p class="small muted">🔒 Custom domains are available on higher plans.</p><?php endif; ?>
+    <?php else: ?><p class="small muted"><?= icon('lock') ?> Custom domains are available on higher plans.</p><?php endif; ?>
     <p class="small muted">Template: <?= e($tpl['name'] ?? '–') ?> v<?= (int) ($tpl['version_no'] ?? 0) ?><?= ($tpl['latest'] ?? 0) > ($tpl['version_no'] ?? 0) ? ' · a newer version is available – ask support to upgrade.' : '' ?></p>
   </div>
   <div class="card"><h3>Words used in your app</h3><p class="small muted">Rename things to suit your business (e.g. "Stylist", "Photographer", "Client").</p>

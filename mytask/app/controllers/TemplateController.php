@@ -15,7 +15,7 @@ class TemplateController
         if (method() === 'POST') {
             $code = preg_replace('/[^a-z0-9_]/', '', strtolower((string) input('code')));
             if (!$code || !input('name')) { flash('error', 'Name and code are required.'); back(); }
-            $data = ['name' => input('name'), 'code' => $code, 'description' => input('description'), 'icon' => mb_substr((string) input('icon'), 0, 8),
+            $data = ['name' => input('name'), 'code' => $code, 'description' => input('description'), 'icon' => mb_substr((string) input('icon'), 0, 20),
                 'status' => in_array(input('status'), ['draft', 'published', 'archived'], true) ? input('status') : 'draft', 'display_order' => (int) input('display_order')];
             if ($id = input_int('id')) update('industries', $data, 'id=?', [$id]);
             else {
@@ -69,7 +69,7 @@ class TemplateController
                 if (!is_array($new)) { flash('error', 'Invalid JSON: ' . json_last_error_msg()); back(); }
                 $cfg = $new;
             } elseif ($section === 'basics') {
-                update('industry_templates', ['name' => input('name') ?: $tp['name'], 'description' => input('description'), 'icon' => mb_substr((string) input('icon'), 0, 8), 'default_language' => input('default_language') ?: 'en'], 'id=?', [$tp['id']]);
+                update('industry_templates', ['name' => input('name') ?: $tp['name'], 'description' => input('description'), 'icon' => mb_substr((string) input('icon'), 0, 20), 'default_language' => input('default_language') ?: 'en'], 'id=?', [$tp['id']]);
                 $cfg['modules'] = array_values(array_intersect(array_keys(TemplateProvisioner::MODULES), (array) ($_POST['modules'] ?? [])));
                 foreach ((array) ($_POST['term'] ?? []) as $k => $v) if (trim($v) !== '') $cfg['terminology'][$k] = mb_substr(trim($v), 0, 40);
                 foreach (['slot_interval', 'lead_time_min', 'horizon_days', 'cancel_cutoff_hours', 'reschedule_cutoff_hours', 'deposit_hold_minutes', 'max_events_per_day', 'capacity'] as $k) if (input('b_' . $k) !== null) $cfg['booking'][$k] = (int) input('b_' . $k);

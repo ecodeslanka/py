@@ -4,11 +4,27 @@
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const csrf = () => (document.querySelector('meta[name=csrf]') || {}).content || '';
 
-  // Mobile sidebar
+  // App drawer (sidebar as a sheet on phones)
+  const sheet = (open) => { const sb = $('.sidebar'); if (!sb) return; sb.classList.toggle('open', open); document.body.style.overflow = open ? 'hidden' : ''; };
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.menu-btn')) { $('.sidebar')?.classList.toggle('open'); return; }
-    if ($('.sidebar.open') && !e.target.closest('.sidebar')) $('.sidebar').classList.remove('open');
+    if (e.target.closest('.menu-btn')) { e.preventDefault(); sheet(!$('.sidebar')?.classList.contains('open')); return; }
+    if (e.target.closest('[data-sheet-close]')) { e.preventDefault(); sheet(false); }
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet(false); });
+
+  // Responsive tables: label each cell with its column header so phones can show rows as cards.
+  function labelTables(root = document) {
+    $$('table.table', root).forEach((t) => {
+      const headRow = t.tHead ? t.tHead.rows[0] : (t.rows[0] && t.rows[0].querySelector('th') && !t.rows[0].querySelector('td') ? t.rows[0] : null);
+      if (!headRow) return;
+      const labels = Array.from(headRow.cells).map((c) => c.textContent.trim());
+      const editor = t.closest('.rows-editor');
+      if (!editor && !t.querySelector('input:not([type=hidden]):not([type=checkbox]), select, textarea')) t.classList.add('stacked');
+      Array.from(t.rows).forEach((r) => { if (r === headRow) return; Array.from(r.cells).forEach((c, i) => { if (!c.hasAttribute('data-label') && c.tagName === 'TD') c.setAttribute('data-label', labels[i] || ''); }); });
+      if (editor) $$('template', editor).forEach((tpl) => { const tr = tpl.content.querySelector('tr'); if (tr) Array.from(tr.cells).forEach((c, i) => c.setAttribute('data-label', labels[i] || '')); });
+    });
+  }
+  window.addEventListener('DOMContentLoaded', () => labelTables());
 
   // Confirm dialogs: <button data-confirm="Are you sure?">
   document.addEventListener('submit', (e) => {
@@ -38,7 +54,7 @@
       return;
     }
     const rm = e.target.closest('[data-remove-row]');
-    if (rm) { e.preventDefault(); rm.closest('.row-item').remove(); recalcQuote(); }
+    if (rm) { e.preventDefault(); rm.closest('.row-item').remove(); recalcQuote(); recalcBill(); }
   });
 
   // Quotation calculator
@@ -55,7 +71,76 @@
     const tax = (sub - disc + travel) * taxp / 100;
     $('#q-sub').textContent = sub.toFixed(2); $('#q-tax').textContent = tax.toFixed(2); $('#q-total').textContent = (sub - disc + travel + tax).toFixed(2);
   }
-  document.addEventListener('input', (e) => { if (e.target.closest('#quote-form')) recalcQuote(); });
+  document.addEventListener('input', (e) => { if (e.target.closest('#quote-form')) recalcQuote(); if (e.target.closest('#bill-form')) recalcBill(); });
+
+  // ---- Packages: shared helpers for the quotation & bill editors
+  const pkgData = () => { try { return JSON.parse(($('#pkg-data') || {}).textContent || '{}'); } catch (x) { return {}; } };
+  const money2 = (n) => (Math.round(n * 100) / 100).toFixed(2);
+  function addLine(editorId, vals) {
+    const ed = document.getElementById(editorId); if (!ed) return null;
+    const html = ed.querySelector('template').innerHTML.replace(/__i__/g, Date.now() + Math.floor(Math.random() * 1000));
+    ed.querySelector('.rows').insertAdjacentHTML('beforeend', html);
+    const r = ed.querySelector('.rows').lastElementChild;
+    for (const [sel, v] of Object.entries(vals)) { const el = r.querySelector(sel); if (el) el.value = v; }
+    labelTables(ed.parentNode);
+    return r;
+  }
+  function addonButtons(pkg, editorId, nameSel, priceSel, after) {
+    const box = $('#addon-box'), wrap = $('#addon-buttons'); if (!box || !wrap) return;
+    wrap.innerHTML = ''; box.hidden = !(pkg && pkg.addons && pkg.addons.length);
+    (pkg ? pkg.addons : []).forEach((a) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm';
+      b.textContent = '+ ' + a.name + (a.price ? ' · ' + money2(a.price) : '');
+      b.addEventListener('click', () => { const v = {}; v[nameSel] = a.name; v[priceSel] = a.price; addLine(editorId, v); after(); });
+      wrap.appendChild(b);
+    });
+  }
+
+  // Bill editor (booking): change package, add add-ons/services, live totals
+  function recalcBill() {
+    const f = $('#bill-form'); if (!f) return;
+    let sub = 0;
+    $$('.row-item', f).forEach((r) => { const t = (parseFloat($('[data-qty]', r)?.value) || 0) * (parseFloat($('[data-price]', r)?.value) || 0); sub += t; const o = $('[data-line-total]', r); if (o) o.textContent = money2(t); });
+    const disc = Math.min(sub, parseFloat($('[data-discount]', f)?.value) || 0), travel = parseFloat($('[data-travel]', f)?.value) || 0, taxp = parseFloat(f.dataset.tax) || 0;
+    const tax = Math.round((sub - disc + travel) * taxp) / 100, total = sub - disc + travel + tax;
+    $('#b-sub').textContent = money2(sub); if ($('#b-tax')) $('#b-tax').textContent = money2(tax);
+    $('#b-total').textContent = money2(total); $('#b-balance').textContent = money2(total - (parseFloat(f.dataset.paid) || 0));
+  }
+  window.addEventListener('DOMContentLoaded', () => {
+    const f = $('#bill-form'); if (!f) return;
+    const data = pkgData();
+    const showAddons = () => { const sel = $('[data-pkg-pick]:checked', f); addonButtons(sel ? data[sel.value] : null, 'bill-items', '[data-name]', '[data-price]', recalcBill); };
+    $$('[data-pkg-pick]', f).forEach((r) => r.addEventListener('change', () => {
+      const p = data[r.value]; if (!p) return;
+      const rows = $$('.row-item', f), ids = Object.keys(data);
+      let line = rows.find((x) => ids.includes($('[data-svc]', x)?.value));
+      if (!line) { line = addLine('bill-items', {}); const tb = line.parentNode; tb.insertBefore(line, tb.firstElementChild); }
+      $('[data-svc]', line).value = p.id; $('[data-name]', line).value = p.name; $('[data-price]', line).value = p.price; $('[data-qty]', line).value = 1;
+      showAddons(); recalcBill();
+    }));
+    $('#svc-add')?.addEventListener('change', (e) => { const o = e.target.selectedOptions[0]; if (!o || !o.value) return; addLine('bill-items', { '[data-svc]': o.value, '[data-name]': o.dataset.name, '[data-price]': o.dataset.price }); e.target.value = ''; recalcBill(); });
+    showAddons(); recalcBill();
+  });
+
+  // Quotation editor: inserting a package fills the lines with the package + its deliverables note, and offers add-ons
+  window.addEventListener('DOMContentLoaded', () => {
+    const f = $('#quote-form'), sel = f && f.querySelector('select[name=service_id]'); if (!sel || !$('#pkg-data')) return;
+    const data = pkgData();
+    const refresh = () => addonButtons(data[sel.value], 'q-items', 'input[name$="[description]"]', '[data-price]', recalcQuote);
+    sel.addEventListener('change', () => {
+      const p = data[sel.value]; refresh(); if (!p) return;
+      const rows = $$('.row-item', f);
+      const blank = rows.find((r) => !$('input[name$="[description]"]', r).value.trim());
+      const desc = p.name + (p.coverage ? ' – ' + p.coverage + 'h coverage' : '') + (p.deliverables.length ? ' (' + p.deliverables.join(', ') + ')' : '');
+      const v = { 'input[name$="[description]"]': desc.slice(0, 250), '[data-qty]': 1, '[data-price]': p.price };
+      if (blank) for (const [s, x] of Object.entries(v)) $(s, blank).value = x; else addLine('q-items', v);
+      if (f.deposit_required && p.deposit_type === 'fixed') f.deposit_required.value = p.deposit_value;
+      if (f.deposit_required && p.deposit_type === 'percent') f.deposit_required.value = money2(p.price * p.deposit_value / 100);
+      if (f.terms && !f.terms.value.trim() && p.terms) f.terms.value = p.terms;
+      recalcQuote();
+    });
+    refresh();
+  });
   window.addEventListener('DOMContentLoaded', recalcQuote);
 
   // Slot picker (public booking & admin new booking)

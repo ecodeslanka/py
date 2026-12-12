@@ -10,12 +10,12 @@
       <td class="small"><?= $s['deposit_type'] === 'none' ? '–' : ($s['deposit_type'] === 'percent' ? (float) $s['deposit_value'] . '%' : money($s['deposit_value'])) ?></td>
       <td class="small"><?= e($s['booking_mode']) ?></td><td class="small"><?= $s['staff_count'] ?: 'All' ?></td>
       <td class="right nowrap"><?php if (can('services.edit')): ?><a class="btn btn-sm" href="<?= url('/app/services/' . $s['id'] . '/edit') ?>">Edit</a><?php endif; ?>
-        <?php if (can('services.delete')): ?><form method="post" action="<?= url('/app/services/' . $s['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Remove this service?">✕</button></form><?php endif; ?></td></tr>
+        <?php if (can('services.delete')): ?><form method="post" action="<?= url('/app/services/' . $s['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Remove this service?"><?= icon('x') ?></button></form><?php endif; ?></td></tr>
     <?php endforeach; ?>
     <?php if (!$services): ?><tr><td colspan="8" class="empty">No services yet.</td></tr><?php endif; ?>
   </table></div></div>
   <div class="card"><h3>Categories</h3>
     <ul class="list-plain"><?php foreach ($categories as $c): ?><li class="flex between"><span><?= e($c['name']) ?> <span class="small muted">(<?= (int) $c['n'] ?>)</span></span>
-      <?php if (can('services.delete')): ?><form method="post" action="<?= url('/app/categories/' . $c['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Delete category?">✕</button></form><?php endif; ?></li><?php endforeach; ?></ul>
+      <?php if (can('services.delete')): ?><form method="post" action="<?= url('/app/categories/' . $c['id'] . '/delete') ?>" class="inline"><?= csrf_field() ?><button class="btn btn-sm btn-danger" data-confirm="Delete category?"><?= icon('x') ?></button></form><?php endif; ?></li><?php endforeach; ?></ul>
     <?php if (can('services.edit')): ?><form method="post" action="<?= url('/app/categories') ?>" class="mt"><?= csrf_field() ?><label>New category<input name="name" required></label><button class="btn btn-sm">Add</button></form><?php endif; ?></div>
 </div>

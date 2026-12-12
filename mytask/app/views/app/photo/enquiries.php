@@ -12,7 +12,7 @@
     <td><?= e($e['event_type'] ?: $e['subject']) ?><br><span class="small muted"><?= e($e['venue']) ?></span></td>
     <td class="nowrap"><?= e($e['event_date'] ?: '–') ?></td><td class="small"><?= e($e['service_name']) ?></td><td class="small"><?= e($e['source']) ?></td>
     <td><span class="badge"><?= e($statuses[$e['status']] ?? $e['status']) ?></span></td>
-    <td class="nowrap <?= $overdue ? 'text-danger' : '' ?>"><?= e($e['follow_up_date'] ?: '') ?><?= $overdue ? ' ⚠' : '' ?></td><td class="small"><?= e($e['assignee']) ?></td></tr>
+    <td class="nowrap <?= $overdue ? 'text-danger' : '' ?>"><?= e($e['follow_up_date'] ?: '') ?><?= $overdue ? ' ' . icon('alert') : '' ?></td><td class="small"><?= e($e['assignee']) ?></td></tr>
   <?php endforeach; ?>
   <?php if (!$page['items']): ?><tr><td colspan="9" class="empty">No enquiries here.</td></tr><?php endif; ?>
 </table></div><?php partial('pagination', ['page' => $page]); ?></div>

@@ -1,5 +1,5 @@
 <?php $b = tcfg('booking', []); ?>
-<div class="page-head"><h1>Availability</h1><a class="btn" href="<?= url('/app/blocks') ?>">⛔ Blocked time, leave & holidays</a></div>
+<div class="page-head"><h1>Availability</h1><a class="btn" href="<?= url('/app/blocks') ?>"><?= icon('lock') ?> Blocked time, leave & holidays</a></div>
 <form method="post"><?= csrf_field() ?>
 <div class="grid grid-2" style="align-items:start">
   <div class="card"><h3>Business hours</h3><?php partial('hours_editor', ['hours' => $hours]); ?></div>

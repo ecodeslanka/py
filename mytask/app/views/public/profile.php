@@ -11,7 +11,7 @@ $ctaLabel = $p['cta_label'] ?: $ctaDefault;
 $show = function ($key) use ($p) { $map = ['services' => 'show_prices', 'team' => 'show_staff', 'gallery' => 'show_gallery', 'reviews' => 'show_reviews', 'contact' => 'show_contact']; return true; };
 $isPhoto = is_industry('photography', $t);
 ?>
-<?php if ($preview): ?><div class="impersonation">👀 Preview mode – status: <?= e($p['status']) ?>. <a href="<?= url('/app/profile') ?>">Back to editor</a></div><?php endif; ?>
+<?php if ($preview): ?><div class="impersonation"><?= icon('eye') ?> Preview mode – status: <?= e($p['status']) ?>. <a href="<?= url('/app/profile') ?>">Back to editor</a></div><?php endif; ?>
 <section class="pub-hero" <?= $cover ? 'style="background-image:url(' . e($cover) . ')"' : '' ?>>
   <div class="inner">
     <?php if ($logo): ?><img class="logo" src="<?= e($logo) ?>" alt="<?= e($t['name']) ?> logo"><?php endif; ?>
@@ -20,10 +20,10 @@ $isPhoto = is_industry('photography', $t);
       <?php if ($p['tagline']): ?><div style="font-size:1.15rem;opacity:.95"><?= e($p['tagline']) ?></div><?php endif; ?>
       <?php if ($p['short_description']): ?><div style="opacity:.85"><?= e($p['short_description']) ?></div><?php endif; ?>
       <div class="small" style="opacity:.85;margin-top:.3rem">
-        <?php if ($p['show_address'] && $t['city']): ?>📍 <?= e($t['city']) ?><?php endif; ?>
+        <?php if ($p['show_address'] && $t['city']): ?><?= icon('map-pin') ?> <?= e($t['city']) ?><?php endif; ?>
         <?php if ($summary['count'] && $p['show_reviews']): ?> · <?= ReviewService::stars($summary['avg']) ?> <?= $summary['avg'] ?> (<?= $summary['count'] ?> reviews)<?php endif; ?>
       </div>
-      <?php if ($p['holiday_notice']): ?><div class="alert alert-warn" style="margin:.6rem 0 0;display:inline-block">📢 <?= e($p['holiday_notice']) ?></div><?php endif; ?>
+      <?php if ($p['holiday_notice']): ?><div class="alert alert-warn" style="margin:.6rem 0 0;display:inline-block"><?= icon('bell') ?> <?= e($p['holiday_notice']) ?></div><?php endif; ?>
     </div>
     <div class="flex">
       <a class="btn btn-lg btn-cta" href="<?= e($ctaUrl) ?>" data-track="<?= e($ctaTrack) ?>"><?= e($ctaLabel) ?></a>
@@ -39,8 +39,8 @@ $isPhoto = is_industry('photography', $t);
     <section class="pub-section"><h2>About us</h2>
       <?php if ($p['about']): ?><p><?= nl2br(e($p['about'])) ?></p><?php endif; ?>
       <div class="flex small muted">
-        <?php if ($p['service_areas']): ?><span>🗺️ Service areas: <?= e($p['service_areas']) ?></span><?php endif; ?>
-        <?php if ($p['languages']): ?><span>🗣️ Languages: <?= e($p['languages']) ?></span><?php endif; ?>
+        <?php if ($p['service_areas']): ?><span><?= icon('map-pin') ?> Service areas: <?= e($p['service_areas']) ?></span><?php endif; ?>
+        <?php if ($p['languages']): ?><span><?= icon('message-square') ?> Languages: <?= e($p['languages']) ?></span><?php endif; ?>
       </div>
     </section>
 
@@ -112,12 +112,12 @@ $isPhoto = is_industry('photography', $t);
       <div class="grid grid-2">
         <div class="card">
           <ul class="list-plain">
-            <?php if ($t['phone']): ?><li>📞 <a href="tel:<?= e($t['phone']) ?>" data-track="call_click"><?= e($t['phone']) ?></a></li><?php endif; ?>
-            <?php if ($t['whatsapp'] ?: $t['phone']): ?><li>💬 <a href="<?= e(PageService::whatsappLink($t['whatsapp'] ?: $t['phone'], 'Hi ' . $t['name'])) ?>" target="_blank" data-track="whatsapp_click">WhatsApp us</a></li><?php endif; ?>
-            <?php if ($t['email']): ?><li>✉️ <a href="mailto:<?= e($t['email']) ?>" data-track="contact_click"><?= e($t['email']) ?></a></li><?php endif; ?>
-            <?php if ($t['website']): ?><li>🌐 <a href="<?= e($t['website']) ?>" target="_blank" rel="noopener"><?= e($t['website']) ?></a></li><?php endif; ?>
-            <?php if ($p['show_address'] && ($t['address'] || $t['city'])): ?><li>📍 <?= e(trim($t['address'] . ', ' . $t['city'], ', ')) ?></li><?php endif; ?>
-            <?php foreach ($social as $s): ?><li>🔗 <a href="<?= e($s['url']) ?>" target="_blank" rel="noopener"><?= e(PageService::SOCIAL[$s['platform']] ?? $s['platform']) ?></a></li><?php endforeach; ?>
+            <?php if ($t['phone']): ?><li><?= icon('phone') ?> <a href="tel:<?= e($t['phone']) ?>" data-track="call_click"><?= e($t['phone']) ?></a></li><?php endif; ?>
+            <?php if ($t['whatsapp'] ?: $t['phone']): ?><li><?= icon('whatsapp') ?> <a href="<?= e(PageService::whatsappLink($t['whatsapp'] ?: $t['phone'], 'Hi ' . $t['name'])) ?>" target="_blank" data-track="whatsapp_click">WhatsApp us</a></li><?php endif; ?>
+            <?php if ($t['email']): ?><li><?= icon('mail') ?> <a href="mailto:<?= e($t['email']) ?>" data-track="contact_click"><?= e($t['email']) ?></a></li><?php endif; ?>
+            <?php if ($t['website']): ?><li><?= icon('globe') ?> <a href="<?= e($t['website']) ?>" target="_blank" rel="noopener"><?= e($t['website']) ?></a></li><?php endif; ?>
+            <?php if ($p['show_address'] && ($t['address'] || $t['city'])): ?><li><?= icon('map-pin') ?> <?= e(trim($t['address'] . ', ' . $t['city'], ', ')) ?></li><?php endif; ?>
+            <?php foreach ($social as $s): ?><li><?= icon('link') ?> <a href="<?= e($s['url']) ?>" target="_blank" rel="noopener"><?= e(PageService::SOCIAL[$s['platform']] ?? $s['platform']) ?></a></li><?php endforeach; ?>
           </ul>
           <?php if (module_on('contact_page', $t)): ?><a class="btn" href="<?= url('/contact/' . $t['slug']) ?>" data-track="contact_click">Send us a message</a><?php endif; ?>
         </div>

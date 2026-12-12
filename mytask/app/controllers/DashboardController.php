@@ -125,7 +125,7 @@ class DashboardController
                         $ob['step'] = 'done';
                         update('tenants', ['onboarding' => jenc($ob)], 'id=?', [$tid]);
                         audit('profile.published', 'business_profile', $tid);
-                        flash('success', '🎉 Your booking page is live! Share your link with customers.');
+                        flash('success', 'Your booking page is live! Share your link with customers.');
                         redirect('/app/share');
                 }
             } catch (DomainException $e) { flash('error', $e->getMessage()); redirect('/app/setup?step=' . $step); }

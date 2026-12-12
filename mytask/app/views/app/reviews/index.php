@@ -9,13 +9,13 @@
 <?php foreach ($page['items'] as $r): ?>
 <div class="card review">
   <div class="flex between"><div><?= ReviewService::stars((float) $r['rating']) ?> <strong><?= e($r['display_name'] ?: $r['customer_name']) ?></strong>
-    <?= $r['is_verified'] ? '<span class="tag">✔ Verified booking</span>' : '' ?> <span class="badge"><?= e($r['status']) ?></span></div>
+    <?= $r['is_verified'] ? '<span class="tag">' . icon('shield-check') . ' Verified booking</span>' : '' ?> <span class="badge"><?= e($r['status']) ?></span></div>
     <span class="small muted"><?= e(nice_dt($r['created_at'])) ?> · <?php if ($r['booking_id']): ?><a href="<?= url('/app/bookings/' . $r['booking_id']) ?>"><?= e($r['reference']) ?></a><?php endif; ?></span></div>
   <p><?= nl2br(e($r['review_text'])) ?></p>
   <?php if ($d = jdec($r['dimensions'])): ?><p class="small"><?php foreach ($d as $k => $v): ?><?= e(ucwords(str_replace('_', ' ', $k))) ?>: <?= (int) $v ?>/5 · <?php endforeach; ?></p><?php endif; ?>
   <?php if ($r['reply']): ?><blockquote class="small"><strong>Your reply:</strong> <?= nl2br(e($r['reply'])) ?></blockquote><?php endif; ?>
   <div class="flex">
-    <?php if (can('reviews.moderate')): foreach (['approve' => '✅ Publish', 'flag' => '🚩 Flag', 'pending' => 'Hide (pending)'] as $a => $l): if (($a === 'approve' && $r['status'] === 'approved') || ($a === 'pending' && $r['status'] === 'pending')) continue; ?>
+    <?php if (can('reviews.moderate')): foreach (['approve' => 'Publish', 'flag' => 'Flag', 'pending' => 'Hide (pending)'] as $a => $l): if (($a === 'approve' && $r['status'] === 'approved') || ($a === 'pending' && $r['status'] === 'pending')) continue; ?>
       <form method="post" class="inline" action="<?= url('/app/reviews/' . $r['id'] . '/moderate') ?>"><?= csrf_field() ?><input type="hidden" name="action" value="<?= $a ?>"><button class="btn btn-sm"><?= $l ?></button></form>
     <?php endforeach; if ($r['status'] !== 'rejected'): ?>
       <form method="post" class="inline flex" action="<?= url('/app/reviews/' . $r['id'] . '/moderate') ?>"><?= csrf_field() ?><input type="hidden" name="action" value="reject"><input name="reason" placeholder="Reason (spam, abusive, private info…)" required style="margin:0;width:240px"><button class="btn btn-sm btn-danger">Reject</button></form>

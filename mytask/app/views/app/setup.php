@@ -2,7 +2,7 @@
 <div class="page-head"><h1>Setup wizard</h1><a href="<?= url('/app') ?>" class="btn btn-sm">Skip for now</a></div>
 <div class="wizard-steps">
   <?php foreach (DashboardController::WIZARD as $k => $label): ?>
-    <a href="?step=<?= $k ?>" class="<?= $k === $step ? 'on' : (in_array($k, $ob['done'], true) ? 'done' : '') ?>"><?= in_array($k, $ob['done'], true) ? '✔ ' : '' ?><?= e($label) ?></a>
+    <a href="?step=<?= $k ?>" class="<?= $k === $step ? 'on' : (in_array($k, $ob['done'], true) ? 'done' : '') ?>"><?= in_array($k, $ob['done'], true) ? icon('check') . ' ' : '' ?><?= e($label) ?></a>
   <?php endforeach; ?>
 </div>
 <div class="card">
@@ -60,13 +60,13 @@
 <?php break; case 'preview': ?>
   <h2>Preview</h2>
   <p>Check how customers will see your pages:</p>
-  <div class="flex"><a class="btn" target="_blank" href="<?= url('/business/' . $t['slug'] . '?preview=1') ?>">🌐 Business profile</a><a class="btn" target="_blank" href="<?= url('/book/' . $t['slug']) ?>">📅 Booking page</a><?php if (module_on('contact_page')): ?><a class="btn" target="_blank" href="<?= url('/contact/' . $t['slug']) ?>">✉️ Contact page</a><?php endif; ?></div>
+  <div class="flex"><a class="btn" target="_blank" href="<?= url('/business/' . $t['slug'] . '?preview=1') ?>"><?= icon('globe') ?> Business profile</a><a class="btn" target="_blank" href="<?= url('/book/' . $t['slug']) ?>"><?= icon('calendar') ?> Booking page</a><?php if (module_on('contact_page')): ?><a class="btn" target="_blank" href="<?= url('/contact/' . $t['slug']) ?>"><?= icon('mail') ?> Contact page</a><?php endif; ?></div>
 <?php break; case 'publish': ?>
   <h2>Publish your booking page</h2>
   <p>Your public link will be <code><?= e(url('/business/' . $t['slug'])) ?></code>. You can unpublish or temporarily close it any time.</p>
 <?php endswitch; ?>
   <div class="form-actions mt">
-    <button class="btn btn-primary"><?= $step === 'publish' ? '🚀 Publish now' : 'Save & continue' ?></button>
+    <button class="btn btn-primary"><?= $step === 'publish' ? icon('rocket') . ' Publish now' : 'Save & continue' ?></button>
     <?php if ($next): ?><a class="btn" href="?step=<?= $next ?>">Skip</a><?php endif; ?>
   </div>
 </form>
