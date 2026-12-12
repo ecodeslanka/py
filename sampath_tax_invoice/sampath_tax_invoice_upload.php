@@ -798,6 +798,7 @@ include 'header.php';
 <?php if ($tab === 'upload' || $tab === 'report'): ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<?php if ($tab === 'report'): ?><script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script><?php endif; ?>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 var TIP_SELF = 'sampath_tax_invoice_upload.php';
@@ -1051,7 +1052,7 @@ function tipWords(amount) {
     return big(r) + (ct ? ' and ' + h(ct) + ' Cents' : '') + ' Only.';
 }
 function tipF2(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-var tipGcCache = {};
+var tipGcCache = {}, tipGcFontBytes = null;
 async function tipGcSet(batch) {
     if (!tipGcCache[batch]) {
         var buf = await (await fetch(TIP_SELF + '?action=pdf&batch=' + batch, { credentials: 'same-origin' })).arrayBuffer();
@@ -1073,8 +1074,9 @@ async function tipGcAppend(out, fonts, d) {
     function replace(pg, it, text, opt) {
         opt = opt || {};
         var x = it.transform[4], y = it.transform[5], fsz = Math.hypot(it.transform[0], it.transform[1]) || 9;
-        var font = opt.bold ? fonts.b : fonts.r;
-        var ref = fonts.b.widthOfTextAtSize(it.str, fsz), scale = ref > 0 ? Math.min(1, Math.max(0.7, it.width / ref)) : 0.85;
+        // same face as the original (Arial Narrow -> metric-compatible Liberation Sans Narrow)
+        var font = opt.bold ? fonts.nb : fonts.nr;
+        var ref = fonts.nr.widthOfTextAtSize(it.str, fsz), scale = ref > 0 ? Math.min(1.1, Math.max(0.85, it.width / ref)) : 1;
         var size = fsz * scale, tw = font.widthOfTextAtSize(text, size);
         if (opt.maxWidth && tw > opt.maxWidth) { size = size * opt.maxWidth / tw; tw = opt.maxWidth; }
         pg.drawRectangle({ x: x - 1.2, y: y - 2.6, width: Math.max(it.width, opt.clearWidth || 0) + 2.4, height: fsz * 1.18, color: white });
@@ -1128,7 +1130,12 @@ async function tipGcBuild(ids, filename) {
     btn.disabled = true;
     try {
         var out = await PDFLib.PDFDocument.create();
-        var fonts = { r: await out.embedFont(PDFLib.StandardFonts.Helvetica), b: await out.embedFont(PDFLib.StandardFonts.HelveticaBold) };
+        out.registerFontkit(fontkit);
+        if (!tipGcFontBytes) tipGcFontBytes = await Promise.all(['fonts/LiberationSansNarrow-Regular.ttf', 'fonts/LiberationSansNarrow-Bold.ttf'].map(function (u) {
+            return fetch(u).then(function (r) { if (!r.ok) throw new Error('Font file missing: ' + u); return r.arrayBuffer(); });
+        }));
+        var fonts = { r: await out.embedFont(PDFLib.StandardFonts.Helvetica), b: await out.embedFont(PDFLib.StandardFonts.HelveticaBold),
+                      nr: await out.embedFont(tipGcFontBytes[0], { subset: true }), nb: await out.embedFont(tipGcFontBytes[1], { subset: true }) };
         for (var i = 0; i < ids.length; i++) { info.textContent = 'Preparing ' + (i + 1) + ' / ' + ids.length + '…'; await tipGcAppend(out, fonts, TIP_GC[ids[i]]); }
         var bytes = await out.save(), a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = filename;
