@@ -258,6 +258,21 @@ if ($action === 'pdf') {
     readfile($f); exit;
 }
 
+// ── Serve the Narrow font (Arial Narrow metrics) used in GRN copies ──
+if ($action === 'font') {
+    $name = ($_GET['f'] ?? '') === 'bold' ? 'LiberationSansNarrow-Bold.ttf' : 'LiberationSansNarrow-Regular.ttf';
+    foreach ([__DIR__ . '/fonts/', __DIR__ . '/sampath_tax_invoice/fonts/', __DIR__ . '/assets/fonts/'] as $dir) {
+        if (is_file($dir . $name)) {
+            while (ob_get_level()) ob_end_clean();
+            header('Content-Type: font/ttf');
+            header('Content-Length: ' . filesize($dir . $name));
+            header('Cache-Control: private, max-age=86400');
+            readfile($dir . $name); exit;
+        }
+    }
+    http_response_code(404); echo 'Font not found: put ' . $name . ' in the fonts folder next to this page'; exit;
+}
+
 // ── CSV export of the report ────────────────────────────────
 if ($action === 'export') {
     [$rows, $tot] = tip_report_rows($conn, $_GET);
@@ -1130,17 +1145,29 @@ async function tipGcBuild(ids, filename) {
     btn.disabled = true;
     try {
         var out = await PDFLib.PDFDocument.create();
-        out.registerFontkit(fontkit);
-        if (!tipGcFontBytes) tipGcFontBytes = await Promise.all(['fonts/LiberationSansNarrow-Regular.ttf', 'fonts/LiberationSansNarrow-Bold.ttf'].map(function (u) {
-            return fetch(u).then(function (r) { if (!r.ok) throw new Error('Font file missing: ' + u); return r.arrayBuffer(); });
-        }));
-        var fonts = { r: await out.embedFont(PDFLib.StandardFonts.Helvetica), b: await out.embedFont(PDFLib.StandardFonts.HelveticaBold),
-                      nr: await out.embedFont(tipGcFontBytes[0], { subset: true }), nb: await out.embedFont(tipGcFontBytes[1], { subset: true }) };
+        var fonts = { r: await out.embedFont(PDFLib.StandardFonts.Helvetica), b: await out.embedFont(PDFLib.StandardFonts.HelveticaBold) };
+        var fontNote = '';
+        try {
+            if (typeof fontkit === 'undefined') throw new Error('font helper (fontkit) did not load');
+            out.registerFontkit(fontkit);
+            if (!tipGcFontBytes) tipGcFontBytes = await Promise.all(['regular', 'bold'].map(function (f) {
+                return fetch(TIP_SELF + '?action=font&f=' + f, { credentials: 'same-origin' }).then(function (r) {
+                    if (!r.ok) return r.text().then(function (t) { throw new Error(t || ('font HTTP ' + r.status)); });
+                    return r.arrayBuffer();
+                });
+            }));
+            fonts.nr = await out.embedFont(tipGcFontBytes[0], { subset: true });
+            fonts.nb = await out.embedFont(tipGcFontBytes[1], { subset: true });
+        } catch (fe) {
+            tipGcFontBytes = null;
+            fonts.nr = fonts.r; fonts.nb = fonts.b;           // fall back to the standard font
+            fontNote = ' (Narrow font not loaded: ' + fe.message + ' – used standard font)';
+        }
         for (var i = 0; i < ids.length; i++) { info.textContent = 'Preparing ' + (i + 1) + ' / ' + ids.length + '…'; await tipGcAppend(out, fonts, TIP_GC[ids[i]]); }
         var bytes = await out.save(), a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = filename;
         document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        info.textContent = ids.length + ' GRN copy(s) downloaded.';
+        info.textContent = ids.length + ' GRN copy(s) downloaded.' + fontNote;
     } catch (e) { info.textContent = 'Error: ' + e.message; }
     btn.disabled = false;
 }
