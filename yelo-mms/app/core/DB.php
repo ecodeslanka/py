@@ -15,6 +15,9 @@ final class DB
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_STRINGIFY_FETCHES => false,
         ]);
+        // Use the same collation as our tables for every string on this connection. Hosts whose server
+        // default differs (e.g. Hostinger) otherwise fail with "Illegal mix of collations" on comparisons.
+        $pdo->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
         $pdo->exec("SET time_zone = '" . date('P') . "'");
         // Shared hosts (MySQL 8 / MariaDB) often enable ONLY_FULL_GROUP_BY. Our reports group by primary
         // keys, which is exact, so drop that one flag for this connection and keep every other strict rule.
