@@ -1109,7 +1109,7 @@ async function viewSettings() {
         <button class="item" id="pwBtn"><div class="it-ic">${ic('lock')}</div><div class="it-main"><div class="it-title">Change login</div><div class="it-sub">Username & password</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
         <button class="item" id="logoutBtn"><div class="it-ic" style="--c:#ef4444">${ic('logout')}</div><div class="it-main"><div class="it-title" style="color:var(--danger)">Sign out</div></div></button>
       </div>
-      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.4.1</p>
+      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.4.2</p>
     </section>`);
   $('[data-theme-ic]', v).onclick = toggleTheme;
   $('#darkSwitch').onchange = (e) => setTheme(e.target.checked ? 'dark' : 'light');

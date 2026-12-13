@@ -54,6 +54,31 @@ const Scanner = (() => {
     return out;
   }
 
+  /** Separable max (isMax) or min filter with a square window of radius r. */
+  function morph(src, w, h, r, isMax) {
+    const tmp = new Float32Array(w * h); const out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        let m = src[row + x];
+        const a = Math.max(0, x - r); const b = Math.min(w - 1, x + r);
+        if (isMax) { for (let k = a; k <= b; k++) if (src[row + k] > m) m = src[row + k]; }
+        else { for (let k = a; k <= b; k++) if (src[row + k] < m) m = src[row + k]; }
+        tmp[row + x] = m;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        let m = tmp[y * w + x];
+        const a = Math.max(0, y - r); const b = Math.min(h - 1, y + r);
+        if (isMax) { for (let k = a; k <= b; k++) if (tmp[k * w + x] > m) m = tmp[k * w + x]; }
+        else { for (let k = a; k <= b; k++) if (tmp[k * w + x] < m) m = tmp[k * w + x]; }
+        out[y * w + x] = m;
+      }
+    }
+    return out;
+  }
+
   function otsu(vals) {
     const hist = new Array(256).fill(0);
     for (const v of vals) hist[Math.max(0, Math.min(255, v | 0))]++;
@@ -245,24 +270,32 @@ const Scanner = (() => {
     if (mode === 'original') return out;
     const img = octx.getImageData(0, 0, W, H); const p = img.data;
 
-    // Paper brightness map: max per block (ignores dark text), then smoothed.
-    const bs = Math.max(8, Math.ceil(Math.max(W, H) / 40));
-    const gw = Math.ceil(W / bs); const gh = Math.ceil(H / bs);
-    const grid = [new Float32Array(gw * gh), new Float32Array(gw * gh), new Float32Array(gw * gh)];
-    for (let by = 0; by < gh; by++) {
-      for (let bx = 0; bx < gw; bx++) {
-        let mr = 0; let mg = 0; let mb = 0;
-        const y1 = Math.min(H, (by + 1) * bs); const x1 = Math.min(W, (bx + 1) * bs);
-        for (let y = by * bs; y < y1; y += 2) {
-          for (let x = bx * bs; x < x1; x += 2) {
-            const i = (y * W + x) * 4;
-            if (p[i] > mr) mr = p[i]; if (p[i + 1] > mg) mg = p[i + 1]; if (p[i + 2] > mb) mb = p[i + 2];
-          }
-        }
-        const k = by * gw + bx; grid[0][k] = mr; grid[1][k] = mg; grid[2][k] = mb;
-      }
+    // Paper brightness map ("background"): remove the text with a morphological
+    // closing (max filter then min filter). Unlike a blur this keeps the sharp
+    // edge of a shadow in place, so the shadow can be divided out completely.
+    const ms = Math.min(1, 700 / Math.max(W, H));
+    const mw = Math.max(4, Math.round(W * ms)); const mh = Math.max(4, Math.round(H * ms));
+    const sc = document.createElement('canvas'); sc.width = mw; sc.height = mh;
+    const sctx = sc.getContext('2d'); sctx.imageSmoothingQuality = 'high'; sctx.drawImage(src, 0, 0, mw, mh);
+    const sd = sctx.getImageData(0, 0, mw, mh).data;
+    const L = new Float32Array(mw * mh);
+    for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = 0.299 * sd[j] + 0.587 * sd[j + 1] + 0.114 * sd[j + 2];
+    const rad = Math.max(3, Math.round(Math.max(mw, mh) / 90));
+    // extra small min-filter: at a shadow edge prefer the darker (shadow) side, so no grey line is left
+    const paper = morph(morph(morph(L, mw, mh, rad, true), mw, mh, rad, false), mw, mh, 2, false);
+
+    // Paper colour cast (yellow light, tinted paper): average colour of paper pixels.
+    let sr = 0; let sg = 0; let sb = 0; let sl = 0;
+    for (let i = 0, j = 0; i < L.length; i++, j += 4) {
+      if (L[i] >= paper[i] * 0.92 && paper[i] > 30) { sr += sd[j]; sg += sd[j + 1]; sb += sd[j + 2]; sl += L[i]; }
     }
-    const bg = grid.map((g) => boxBlur(g, gw, gh, 1));
+    const kr = sl ? sr / sl : 1; const kg = sl ? sg / sl : 1; const kb = sl ? sb / sl : 1;
+    const bgAt = (x, y) => {
+      const gx = Math.max(0, Math.min(mw - 1.001, (x + 0.5) * ms - 0.5)); const gy = Math.max(0, Math.min(mh - 1.001, (y + 0.5) * ms - 0.5));
+      const x0 = gx | 0; const y0 = gy | 0; const fx = gx - x0; const fy = gy - y0;
+      const i = y0 * mw + x0; const x1 = x0 + 1 < mw ? 1 : 0; const y1 = y0 + 1 < mh ? mw : 0;
+      return paper[i] * (1 - fx) * (1 - fy) + paper[i + x1] * fx * (1 - fy) + paper[i + y1] * (1 - fx) * fy + paper[i + x1 + y1] * fx * fy;
+    };
 
     const lo = mode === 'bw' ? 70 : 35; const hi = mode === 'bw' ? 215 : 238;
     const curve = new Uint8ClampedArray(256 * 4);
@@ -270,18 +303,13 @@ const Scanner = (() => {
       let t = (v / 4 - lo) / (hi - lo); t = Math.max(0, Math.min(1, t));
       curve[v] = Math.round(255 * Math.pow(t, mode === 'bw' ? 1.25 : 1.1));
     }
-    const sample = (g, x, y) => {
-      const gx = Math.max(0, Math.min(gw - 1.001, x / bs - 0.5)); const gy = Math.max(0, Math.min(gh - 1.001, y / bs - 0.5));
-      const x0 = gx | 0; const y0 = gy | 0; const fx = gx - x0; const fy = gy - y0;
-      const x1 = Math.min(gw - 1, x0 + 1); const y1 = Math.min(gh - 1, y0 + 1);
-      return g[y0 * gw + x0] * (1 - fx) * (1 - fy) + g[y0 * gw + x1] * fx * (1 - fy) + g[y1 * gw + x0] * (1 - fx) * fy + g[y1 * gw + x1] * fx * fy;
-    };
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = (y * W + x) * 4;
-        const r = (p[i] / Math.max(40, sample(bg[0], x, y))) * 255;
-        const g = (p[i + 1] / Math.max(40, sample(bg[1], x, y))) * 255;
-        const b = (p[i + 2] / Math.max(40, sample(bg[2], x, y))) * 255;
+        const bgl = Math.max(28, bgAt(x, y));
+        const r = (p[i] / (bgl * kr)) * 255;
+        const g = (p[i + 1] / (bgl * kg)) * 255;
+        const b = (p[i + 2] / (bgl * kb)) * 255;
         if (mode === 'bw') {
           const l = curve[Math.min(1023, Math.round((0.299 * r + 0.587 * g + 0.114 * b) * 4))];
           p[i] = p[i + 1] = p[i + 2] = l;
