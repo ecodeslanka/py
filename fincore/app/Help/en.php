@@ -123,6 +123,19 @@ return [
                     'In the notes tab, write a note and press `Add note`. Tick "Restricted" for notes only managers should read.',
                 ],
             ],
+            'score' => [
+                't' => 'Credit score',
+                'p' => 'Every customer has a credit score from 0 to 100, worked out from their own repayment history with your company. It is shown on the customer profile and on each loan application.',
+                'steps' => [
+                    'Open the customer from {menu.customers}. The score, grade and risk band are under the totals.',
+                    'Click `How is this worked out?` to see each factor and its points.',
+                    'On an application the score is shown at the top and in the eligibility checks, so the approver sees it before deciding.',
+                ],
+                'tips' => [
+                    'Grades: A 80 and above very low risk, B 65-79 low, C 50-64 medium, D 35-49 high, E below 35 very high risk.',
+                    'Points: instalments paid on time (+), instalments more than 30 days late (-), days overdue today, loans fully repaid (+), written-off loans (-) and broken promises to pay (-). A blacklisted customer scores 10 or less. A new customer starts at 50.',
+                ],
+            ],
             'location' => [
                 't' => 'Home location and customer map',
                 'p' => 'Field officers save a customer\'s home location in the FINCORE Field app. In the office you see it on the customer\'s profile and on the customer map.',
@@ -220,6 +233,9 @@ return [
                     'Choose the interest `Method` (flat, reducing balance…), `Interest rate %` and rate basis.',
                     'Set processing, service and document fees, insurance, the late penalty and grace days.',
                     'Set the guarantors, approval levels and documents required, then press `Save`.',
+                ],
+                'tips' => [
+                    'Under the repayment rules, `Allow top-up loans`, `Top-up: minimum instalments paid` and `Top-up: minimum % of principal repaid` decide when a running loan can be topped up.',
                 ],
             ],
         ],
@@ -333,6 +349,23 @@ return [
                     '`Write off` removes a loan that will not be recovered; it needs the write-off permission and a reason.',
                 ],
                 'tips' => ['All of these are recorded in the audit log and posted to the accounts.'],
+            ],
+            'topup' => [
+                't' => 'Top-up loan',
+                'p' => 'A top-up gives a customer a new, bigger loan while the old loan is still running. On the day it is paid out, the new loan settles the old loan and the customer gets only the balance.',
+                'steps' => [
+                    'Open the running loan and press `Top up`.',
+                    'FINCORE checks the product rules: no arrears, enough instalments paid and enough of the loan repaid. If a rule is not met, the reason is shown.',
+                    'The application form opens with the customer and product filled in and the settlement amount of the old loan shown. Enter the new amount, instalments and frequency and press `Submit for review`.',
+                    'Approve the application as usual.',
+                    'Under `Disburse loan` you see the net amount, the settlement of the old loan and the cash to the customer. Press `Confirm disbursement`.',
+                    'The old loan is closed as settled. The new loan shows "Top-up loan" with a link to the old loan, and the disbursement voucher shows the deduction.',
+                ],
+                'tips' => [
+                    'The settlement amount is worked out again on the payout date.',
+                    'Set the top-up rules on the loan product: `Allow top-up loans`, the minimum instalments paid and the minimum % repaid.',
+                    'The `Top-up loans` report lists every top-up with the amount used to settle the old loan and the cash paid.',
+                ],
             ],
         ],
     ],
@@ -589,7 +622,7 @@ return [
 
     'reports' => [
         'title' => 'Reports',
-        'intro' => 'Fifteen ready reports for lending, collections, arrears, centers, income and staff. Each can be printed or exported.',
+        'intro' => 'Nineteen ready reports for lending, collections, arrears, credit risk, centers, income and staff. Each can be printed or exported.',
         's' => [
             'overview' => [
                 't' => 'Using reports',
@@ -615,6 +648,10 @@ return [
             'centers' => ['read' => 'For each center: groups, members, active loans, principal outstanding, overdue loans, arrears and the amount collected in the period.'],
             'center_batches' => ['read' => 'Each center collection batch: date, center, who collected it, office or field app, number of receipts, any not posted, attendance and total.'],
             'officers' => ['read' => 'For each officer: loans and amount disbursed, amount collected, active and overdue loans and arrears. Use it for monthly performance reviews.'],
+            'credit_score' => ['read' => 'Every borrower with their credit score (0-100), grade A to E and risk band, number of loans, running loans, outstanding, days overdue, on-time % and broken promises. Highest score first.'],
+            'credit_risk' => ['read' => 'One row per grade: customers, running loans, outstanding, share of the portfolio, arrears and % at risk. In a healthy book most of the money is in grades A and B.'],
+            'risk_watch' => ['read' => 'Borrowers with running loans in grade D or E, lowest score first, with arrears, days overdue, last payment and a suggested action. Use it every week to plan calls and visits.'],
+            'topups' => ['read' => 'Each top-up loan paid out in the period: the new loan, the loan it settled, new principal, fees, the amount used to settle the old loan and the cash given to the customer.'],
         ],
     ],
 

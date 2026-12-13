@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\DB;
 use App\Core\Money;
+use App\Services\CreditScoreService;
 
 /**
  * Operational & financial reports. Every report is branch-scoped, filterable and
@@ -30,6 +31,10 @@ final class ReportController extends Controller
         'centers'       => ['Center portfolio', 'Centers', 'Members, loans, outstanding, arrears and collections per center', ['branch', 'officer', 'date']],
         'center_batches' => ['Center collection batches', 'Centers', 'Center (group) collections posted by cashiers and the field app', ['branch', 'date']],
         'officers'      => ['Officer performance', 'Control', 'Disbursements, collections and arrears by officer', ['branch', 'date']],
+        'credit_score'  => ['Customer credit score', 'Credit risk', 'Score (0-100), grade and risk band of every borrower, from their repayment history', ['branch', 'officer']],
+        'credit_risk'   => ['Credit risk by band', 'Credit risk', 'Customers, outstanding and arrears in each risk band (A very low to E very high)', ['branch', 'officer']],
+        'risk_watch'    => ['High-risk watch list', 'Credit risk', 'Borrowers with running loans in the high and very high risk bands (D and E)', ['branch', 'officer']],
+        'topups'        => ['Top-up loans', 'Lending', 'Top-up loans paid out in a period, the loan each one settled and the cash paid', ['branch', 'officer', 'date']],
     ];
 
     public function index(): void
@@ -287,5 +292,105 @@ final class ReportController extends Controller
             FROM center_collections cc JOIN centers ce ON ce.id = cc.center_id LEFT JOIN users u ON u.id = cc.collected_by
             WHERE cc.tenant_id = ? AND cc.collection_date BETWEEN ? AND ? AND $w ORDER BY cc.collection_date DESC, cc.id DESC", array_merge([$f['tid'], $f['from'], $f['to']], $p));
         return [['Batch', 'Date', 'Center', 'Collected by', 'Source', 'Receipts', 'Not posted', 'Attendance', 'Total'], $rows, ['total_amount'], self::totals($rows, ['total_amount'])];
+    }
+    // ------------------------------------------------------------------ credit risk
+    /** Borrowers (customers with at least one loan) in scope, with their running-loan totals and score. */
+    private function borrowers(array $f): array
+    {
+        [$w, $p] = $this->scope($f, 'c.branch_id', 'c.officer_id');
+        $rows = DB::all("SELECT c.id, c.customer_no, c.full_name, c.mobile, b.name branch, u.full_name officer,
+                (SELECT COUNT(*) FROM loans l WHERE l.customer_id = c.id) loans,
+                (SELECT COUNT(*) FROM loans l WHERE l.customer_id = c.id AND l.status = 'active') active_loans,
+                (SELECT COALESCE(SUM(s.principal_due + s.interest_due + s.fee_due + s.penalty_due - s.principal_paid - s.interest_paid - s.fee_paid - s.penalty_paid - s.interest_waived), 0)
+                   FROM loans l JOIN loan_schedule_versions sv ON sv.loan_id = l.id AND sv.is_current = 1 JOIN loan_schedules s ON s.version_id = sv.id
+                   WHERE l.customer_id = c.id AND l.status = 'active') outstanding,
+                (SELECT COALESCE(SUM(l.arrears_amount), 0) FROM loans l WHERE l.customer_id = c.id AND l.status = 'active') arrears,
+                (SELECT MAX(t.txn_date) FROM loan_transactions t JOIN loans l ON l.id = t.loan_id WHERE l.customer_id = c.id AND t.txn_type IN ('repayment','settlement','recovery') AND t.is_reversed = 0) last_payment
+            FROM customers c JOIN branches b ON b.id = c.branch_id LEFT JOIN users u ON u.id = c.officer_id
+            WHERE c.tenant_id = ? AND c.deleted_at IS NULL AND EXISTS (SELECT 1 FROM loans l WHERE l.customer_id = c.id) AND $w", array_merge([$f['tid']], $p));
+        $scores = CreditScoreService::forCustomers($f['tid'], array_column($rows, 'id'));
+        foreach ($rows as &$r) {
+            $r['cs'] = $scores[(int)$r['id']] ?? CreditScoreService::compute([]);
+        }
+        return $rows;
+    }
+
+    private function r_credit_score(array $f): array
+    {
+        $out = [];
+        foreach ($this->borrowers($f) as $r) {
+            $cs = $r['cs'];
+            $out[] = ['customer_no' => $r['customer_no'], 'full_name' => $r['full_name'], 'mobile' => $r['mobile'], 'branch' => $r['branch'], 'officer' => $r['officer'],
+                'loans' => $r['loans'], 'active_loans' => $r['active_loans'], 'outstanding' => $r['outstanding'], 'dpd' => $cs['facts']['dpd'],
+                'ontime' => $cs['ontime_pct'] === null ? '—' : $cs['ontime_pct'] . '%', 'broken' => $cs['facts']['broken'], 'score' => $cs['score'], 'grade' => $cs['grade'], 'band' => $cs['band']];
+        }
+        usort($out, fn($a, $b) => [$b['score'], $a['customer_no']] <=> [$a['score'], $b['customer_no']]);
+        return [['Customer no', 'Name', 'Mobile', 'Branch', 'Officer', 'Loans', 'Running', 'Outstanding', 'DPD', 'On time', 'Broken promises', 'Score', 'Grade', 'Risk band'], $out, ['outstanding'], self::totals($out, ['outstanding'])];
+    }
+
+    private function r_credit_risk(array $f): array
+    {
+        $bands = [];
+        foreach (CreditScoreService::GRADES as $g => [$min, $label]) {
+            $bands[$g] = ['grade' => $g, 'band' => $label, 'range' => $min . '-' . ($g === 'A' ? 100 : ($prev ?? 100) - 1), 'customers' => 0, 'running' => 0, 'active_loans' => 0, 'outstanding' => 0, 'arrears' => 0, 'in_arrears' => 0, 'share' => '', 'score_sum' => 0];
+            $prev = $min;
+        }
+        $bands['N'] = ['grade' => '—', 'band' => 'No history yet', 'range' => '50', 'customers' => 0, 'running' => 0, 'active_loans' => 0, 'outstanding' => 0, 'arrears' => 0, 'in_arrears' => 0, 'share' => '', 'score_sum' => 0];
+        $total = 0;
+        foreach ($this->borrowers($f) as $r) {
+            $k = $r['cs']['no_history'] ? 'N' : $r['cs']['grade'];
+            $o = Money::toCents($r['outstanding']);
+            $b = &$bands[$k];
+            $b['customers']++;
+            $b['running'] += (int)$r['active_loans'] > 0 ? 1 : 0;
+            $b['active_loans'] += (int)$r['active_loans'];
+            $b['outstanding'] += $o;
+            $b['arrears'] += Money::toCents($r['arrears']);
+            $b['in_arrears'] += Money::toCents($r['arrears']) > 0 ? $o : 0;
+            $b['score_sum'] += $r['cs']['score'];
+            unset($b);
+            $total += $o;
+        }
+        $rows = [];
+        foreach ($bands as $b) {
+            $rows[] = ['grade' => $b['grade'], 'band' => $b['band'], 'range' => $b['range'], 'customers' => $b['customers'], 'running' => $b['running'], 'active_loans' => $b['active_loans'],
+                'avg_score' => $b['customers'] ? (string)round($b['score_sum'] / $b['customers']) : '—',
+                'outstanding' => Money::fromCents($b['outstanding']), 'share' => $total ? round($b['outstanding'] * 100 / $total, 1) . '%' : '0%',
+                'arrears' => Money::fromCents($b['arrears']), 'in_arrears' => Money::fromCents($b['in_arrears']),
+                'par' => $b['outstanding'] ? round($b['in_arrears'] * 100 / $b['outstanding'], 1) . '%' : '0%'];
+        }
+        $n = ['outstanding', 'arrears', 'in_arrears'];
+        return [['Grade', 'Risk band', 'Score', 'Customers', 'With running loans', 'Running loans', 'Average score', 'Outstanding', '% of portfolio', 'Arrears', 'Outstanding of loans in arrears', '% at risk'], $rows, $n, self::totals($rows, $n)];
+    }
+
+    private function r_risk_watch(array $f): array
+    {
+        $out = [];
+        foreach ($this->borrowers($f) as $r) {
+            $cs = $r['cs'];
+            if ((int)$r['active_loans'] === 0 || !in_array($cs['grade'], ['D', 'E'], true)) {
+                continue;
+            }
+            $dpd = $cs['facts']['dpd'];
+            $action = $cs['facts']['written_off'] ? 'Recovery / legal; no new loans'
+                : ($dpd > 60 ? 'Visit with guarantor; recovery case' : ($dpd > 0 ? 'Call and visit; take a promise to pay' : 'Watch closely; no top-up or new loan'));
+            $out[] = ['customer_no' => $r['customer_no'], 'full_name' => $r['full_name'], 'mobile' => $r['mobile'], 'branch' => $r['branch'], 'officer' => $r['officer'],
+                'score' => $cs['score'], 'grade' => $cs['grade'], 'outstanding' => $r['outstanding'], 'arrears' => $r['arrears'], 'dpd' => $dpd,
+                'broken' => $cs['facts']['broken'], 'last_payment' => $r['last_payment'], 'action' => $action];
+        }
+        usort($out, fn($a, $b) => [$a['score'], -$a['dpd']] <=> [$b['score'], -$b['dpd']]);
+        $n = ['outstanding', 'arrears'];
+        return [['Customer no', 'Name', 'Mobile', 'Branch', 'Officer', 'Score', 'Grade', 'Outstanding', 'Arrears', 'DPD', 'Broken promises', 'Last payment', 'Suggested action'], $out, $n, self::totals($out, $n)];
+    }
+
+    private function r_topups(array $f): array
+    {
+        [$w, $p] = $this->scope($f, 'l.branch_id', 'l.officer_id');
+        $rows = DB::all("SELECT l.disbursed_on, l.loan_no, c.customer_no, c.full_name, o.loan_no old_loan, o.principal old_principal, b.name branch, u.full_name officer,
+                l.principal, l.upfront_fees, l.topup_payoff, (l.net_disbursed - l.topup_payoff) cash_paid
+            FROM loans l JOIN loans o ON o.id = l.topup_of_loan_id JOIN customers c ON c.id = l.customer_id JOIN branches b ON b.id = l.branch_id LEFT JOIN users u ON u.id = l.officer_id
+            WHERE l.tenant_id = ? AND l.disbursed_on BETWEEN ? AND ? AND $w ORDER BY l.disbursed_on, l.id", array_merge([$f['tid'], $f['from'], $f['to']], $p));
+        $n = ['old_principal', 'principal', 'upfront_fees', 'topup_payoff', 'cash_paid'];
+        return [['Date', 'New loan', 'Customer no', 'Customer', 'Settled loan', 'Old principal', 'Branch', 'Officer', 'New principal', 'Upfront fees', 'Paid to settle old loan', 'Cash to customer'], $rows, $n, self::totals($rows, $n)];
     }
 }

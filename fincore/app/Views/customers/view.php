@@ -21,6 +21,18 @@ $arrears = array_sum(array_map(fn($l) => $l['status'] === 'active' ? $l['pos']['
   <div class="col-6 col-md-3"><div class="kpi k-red"><div class="kpi-label">Arrears</div><div class="kpi-value"><?= money($arrears) ?></div></div></div>
   <div class="col-6 col-md-3"><div class="kpi k-green"><div class="kpi-label">Settled loans</div><div class="kpi-value"><?= count(array_filter($loans, fn($l) => $l['status'] === 'settled')) ?></div></div></div>
 </div>
+<?php $cs = \App\Services\CreditScoreService::forCustomer((int)$c['id']); $ringC = ['A' => '#198754', 'B' => '#0d6efd', 'C' => '#e0a800', 'D' => '#fd7e14', 'E' => '#dc3545'][$cs['grade']]; ?>
+<div class="card mb-3" id="creditScore"><div class="card-body py-2"><div class="d-flex flex-wrap align-items-center gap-3">
+  <div class="fc-score"><div class="ring" style="--v:<?= (int)$cs['score'] ?>;--c:<?= $ringC ?>"><span><?= (int)$cs['score'] ?></span></div>
+   <div><div class="small text-muted">Credit score</div><div class="fw-semibold"><span class="badge fc-grade fc-grade-<?= e($cs['grade']) ?>"><?= e($cs['grade']) ?></span> <?= e($cs['band']) ?></div>
+   <div class="small text-muted"><?= $cs['ontime_pct'] === null ? 'No instalments due yet' : 'On time: ' . (int)$cs['ontime_pct'] . '% of instalments' ?></div></div></div>
+  <a class="small ms-auto" data-bs-toggle="collapse" href="#csFactors">How is this worked out?</a>
+ </div>
+ <div class="collapse" id="csFactors"><table class="table table-sm mt-2 mb-1"><thead><tr><th>Factor</th><th>Value</th><th class="num">Points</th></tr></thead><tbody>
+  <?php foreach ($cs['factors'] as [$label, $val, $pts]): ?><tr><td><?= e($label) ?></td><td><?= e($val) ?></td><td class="num <?= $pts < 0 ? 'text-danger' : '' ?>"><?= $pts > 0 && $label !== 'Starting score' ? '+' : '' ?><?= (int)$pts ?></td></tr><?php endforeach; ?>
+  <tr class="fw-bold"><td colspan="2">Score (0 to 100)</td><td class="num"><?= (int)$cs['score'] ?></td></tr></tbody></table>
+  <div class="small text-muted">A 80+ very low risk · B 65-79 low · C 50-64 medium · D 35-49 high · E below 35 very high. Based only on this customer's history with your company.</div></div>
+</div></div>
 <ul class="nav nav-tabs mb-0">
 <?php foreach ($tabs as $k => $label): ?><li class="nav-item"><a class="nav-link <?= $tab === $k ? 'active' : '' ?>" href="<?= url('customers/view', ['id' => $c['id'], 'tab' => $k]) ?>"><?= e($label) ?></a></li><?php endforeach; ?>
 </ul>

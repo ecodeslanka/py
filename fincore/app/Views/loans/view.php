@@ -9,6 +9,7 @@ $cur = null; foreach ($versions as $v) if ((int)$v['id'] === (int)$vid) $cur = $
  <div class="fc-actions">
   <?php if (in_array($l['status'], ['active', 'written_off'], true) && can('payments.create')): ?><a class="btn btn-sm btn-success" href="<?= url('loans/pay', ['id' => $l['id']]) ?>"><i class="bi bi-wallet2"></i> Receive payment</a><?php endif; ?>
   <?php if ($l['status'] === 'active' && can('payments.create')): ?><a class="btn btn-sm btn-outline-success" href="<?= url('loans/settle', ['id' => $l['id']]) ?>">Early settlement</a><?php endif; ?>
+  <?php if ($l['status'] === 'active' && $l['allow_topup'] && can('applications.create')): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('applications/new', ['topup' => $l['id']]) ?>"><i class="bi bi-arrow-up-circle"></i> Top up</a><?php endif; ?>
   <div class="dropdown"><button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-printer"></i> Documents</button><ul class="dropdown-menu dropdown-menu-end">
    <li><a class="dropdown-item" target="_blank" href="<?= url('loans/statement', ['id' => $l['id']]) ?>">Customer statement</a></li>
    <li><a class="dropdown-item" target="_blank" href="<?= url('loans/agreement', ['id' => $l['id']]) ?>">Loan agreement & schedule</a></li>
@@ -23,6 +24,10 @@ $cur = null; foreach ($versions as $v) if ((int)$v['id'] === (int)$vid) $cur = $
   </ul></div><?php endif; ?>
  </div>
 </div>
+<?php $topOf = $l['topup_of_loan_id'] ? \App\Core\DB::row('SELECT id, loan_no FROM loans WHERE id = ?', [$l['topup_of_loan_id']]) : null;
+$topBy = \App\Core\DB::row('SELECT id, loan_no, disbursed_on FROM loans WHERE topup_of_loan_id = ?', [$l['id']]); ?>
+<?php if ($topOf): ?><div class="alert alert-info py-2"><i class="bi bi-arrow-up-circle"></i> Top-up loan. It settled loan <a href="<?= url('loans/view', ['id' => $topOf['id']]) ?>"><?= e($topOf['loan_no']) ?></a> with <?= money($l['topup_payoff']) ?>; cash paid to the customer <?= money(Money::fromCents(Money::toCents($l['net_disbursed']) - Money::toCents($l['topup_payoff']))) ?>.</div><?php endif; ?>
+<?php if ($topBy): ?><div class="alert alert-secondary py-2"><i class="bi bi-arrow-up-circle"></i> This loan was settled on <?= e($topBy['disbursed_on']) ?> by top-up loan <a href="<?= url('loans/view', ['id' => $topBy['id']]) ?>"><?= e($topBy['loan_no']) ?></a>.</div><?php endif; ?>
 <div class="row g-2 mb-3">
  <div class="col-6 col-md-2"><div class="kpi"><div class="kpi-label">Principal</div><div class="kpi-value"><?= money($l['principal']) ?></div><div class="kpi-sub">Net paid out <?= money($l['net_disbursed']) ?></div></div></div>
  <div class="col-6 col-md-2"><div class="kpi k-violet"><div class="kpi-label">Terms</div><div class="kpi-value" style="font-size:16px"><?= (int)$l['term'] ?> × <?= e(frequency_label($l['frequency'])) ?></div><div class="kpi-sub"><?= (float)$l['interest_rate'] ?>% <?= $l['rate_period'] === 'monthly' ? 'p.m.' : 'p.a.' ?> <?= e($l['interest_method']) ?></div></div></div>

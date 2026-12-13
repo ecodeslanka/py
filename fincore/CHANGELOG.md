@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0
+
+- **Top-up loans**: on a running loan press *Top up*. FINCORE checks the product rules (no arrears, minimum instalments paid, minimum % of the principal repaid, no other top-up open) and opens a loan application with the customer and product filled in and the settlement amount of the old loan shown. After approval, *Disburse loan* shows the net amount, the settlement of the old loan and the cash to the customer. On payout the old loan is settled from the new loan in the same step (settlement worked out on the payout date, normal settlement journal), and only the balance is paid out. The new loan, the old loan, the application and the disbursement voucher all show the link. A top-up settlement cannot be reversed on its own.
+- **Loan products**: *Allow top-up loans*, *Top-up: minimum instalments paid* and *Top-up: minimum % of principal repaid* (new product version when changed).
+- **Customer credit score**: a score from 0 to 100 and a grade (A very low risk, B low, C medium, D high, E very high) for every customer, from their history with the company: instalments paid on time, instalments more than 30 days late, days overdue today, loans fully repaid, written-off loans, broken promises to pay and blacklisting. Shown on the customer profile with *How is this worked out?*, and on each application (top of the page and in the eligibility checks).
+- **New reports**: *Customer credit score*, *Credit risk by band* (customers, outstanding, share of portfolio, arrears and % at risk per grade), *High-risk watch list* (grade D and E borrowers with running loans and a suggested action) and *Top-up loans*.
+- User manual: *Credit score*, *Top-up loan* and the four new reports in English, Sinhala and Tamil.
+
 ## 1.7.0
 
 - **Company billing (Platform admin)**: every plan now has its prices — a one-time **setup fee**, a **monthly fee**, the **branches included**, and for each extra branch a **one-time branch fee** and a **monthly branch fee**. A ready-made plan *FINCORE Standard* is added: setup LKR 25,000, LKR 1,500 a month, 1 branch included, each extra branch LKR 10,000 once and LKR 1,500 a month.

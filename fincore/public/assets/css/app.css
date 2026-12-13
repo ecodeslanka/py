@@ -194,3 +194,10 @@ fieldset legend { font-size: 13.5px; font-weight: 600; color: var(--fc-navy); bo
 .fc-geo-head .bi-geo-alt-fill { color: #E5484D; }
 .fc-geo-map { height: 260px; border-radius: 8px; margin-top: 10px; z-index: 0; background: #eef1f5; }
 .fc-geo-big { height: calc(100vh - 190px); min-height: 380px; margin: 0; }
+
+/* credit score grades (1.8.0) */
+.fc-grade{min-width:1.7em;font-weight:700;color:#fff}
+.fc-grade-A{background:#198754}.fc-grade-B{background:#0d6efd}.fc-grade-C{background:#e0a800;color:#1f2937}.fc-grade-D{background:#fd7e14}.fc-grade-E{background:#dc3545}
+.fc-score{display:flex;align-items:center;gap:.75rem}
+.fc-score .ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.25rem;background:conic-gradient(var(--c) calc(var(--v)*1%),#e9ecef 0)}
+.fc-score .ring span{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center}

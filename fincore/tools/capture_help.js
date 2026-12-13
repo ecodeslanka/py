@@ -37,6 +37,10 @@ const COMPANY = {
   'customer-new': ['customers/new', '.fc-content form'],
   customers: ['customers', '.filter-bar, form[method=get]'],
   'customer-view': ['customers/view&id=' + ids.customer, '.nav-tabs'],
+  'customer-score': ['customers/view&id=' + ids.customer, '#creditScore', async (p) => {
+    await p.locator('#creditScore a[data-bs-toggle=collapse]').click().catch(() => {});
+    await p.waitForTimeout(600);
+  }],
   'customer-docs': ['customers/view&id=' + ids.customer + '&tab=docs', '.fc-content form[enctype]'],
   'center-edit': ['centers/edit', '.fc-content form'],
   'center-view': ['centers/view&id=' + ids.center, null],
@@ -75,6 +79,9 @@ const COMPANY = {
   loans: ['loans', 'table'],
   'loan-view': ['loans/view&id=' + ids.loan, '.nav-tabs'],
   'loan-statement': ['loans/statement&id=' + ids.loan, null],
+  'loan-topup': ['applications/new&topup=' + ids.topup_loan, '#topupBox', async (p) => {
+    await p.waitForTimeout(1500);
+  }],
   'loan-settle': ['loans/settle&id=' + ids.loan, '.fc-content form'],
   pay: ['loans/pay&id=' + ids.loan, '.fc-content form'],
   receipt: ['loans/receipt&id=' + ids.receipt, null],
@@ -106,7 +113,7 @@ const COMPANY = {
   billing: ['billing', null],
   support: ['support', null],
 };
-for (const k of ['customers', 'pipeline', 'disbursements', 'outstanding', 'portfolio', 'collections', 'daily', 'expected', 'arrears', 'recovery', 'reversals', 'income', 'centers', 'center_batches', 'officers']) {
+for (const k of ['customers', 'pipeline', 'disbursements', 'outstanding', 'portfolio', 'collections', 'daily', 'expected', 'arrears', 'recovery', 'reversals', 'income', 'centers', 'center_batches', 'officers', 'credit_score', 'credit_risk', 'risk_watch', 'topups']) {
   COMPANY['rep-' + k] = ['reports/view&type=' + k + '&from=2024-01-01', '.filter-bar'];
 }
 // Phone app screenshots (field chapter): tools/capture_app.js

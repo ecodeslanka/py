@@ -10,10 +10,12 @@ use App\Core\Money;
 use App\Core\Nic;
 use App\Core\Sequence;
 use App\Core\Upload;
+use App\Services\CreditScoreService;
 use App\Services\CustomLoanService;
 use App\Services\LoanCalculator;
 use App\Services\LoanService;
 use App\Services\SmsService;
+use App\Services\TopupService;
 
 final class ApplicationController extends Controller
 {
@@ -72,7 +74,23 @@ final class ApplicationController extends Controller
         if (is_post()) {
             $this->save(null);
         }
-        $this->render('applications/form', ['title' => 'New loan application', 'a' => ['customer_id' => $customer['id'] ?? '', 'product_id' => '', 'requested_amount' => '', 'requested_term' => '', 'frequency' => 'monthly', 'purpose' => '', 'monthly_income' => $customer['monthly_income'] ?? '', 'monthly_expenses' => $customer['monthly_expenses'] ?? '', 'assessment_notes' => ''],
+        $a = ['customer_id' => $customer['id'] ?? '', 'product_id' => '', 'requested_amount' => '', 'requested_term' => '', 'frequency' => 'monthly', 'purpose' => '', 'monthly_income' => $customer['monthly_income'] ?? '', 'monthly_expenses' => $customer['monthly_expenses'] ?? '', 'assessment_notes' => ''];
+        $topup = null;
+        if ($lid = get_int('topup')) {
+            $old = $this->findOr404('loans', $lid);
+            $topup = TopupService::check($this->tid(), (int)$old['id']);
+            if (!$topup['ok']) {
+                foreach ($topup['reasons'] as $r) {
+                    flash('danger', $r);
+                }
+                redirect('loans/view', ['id' => $old['id']]);
+            }
+            $customer = DB::row('SELECT * FROM customers WHERE id = ?', [$old['customer_id']]);
+            $a = array_merge($a, ['customer_id' => $customer['id'], 'requested_amount' => $old['principal'], 'requested_term' => $old['term'], 'frequency' => $old['frequency'],
+                'purpose' => 'Top-up of loan ' . $old['loan_no'], 'monthly_income' => $customer['monthly_income'] ?? '', 'monthly_expenses' => $customer['monthly_expenses'] ?? '',
+                'product_id' => DB::value('SELECT product_id FROM loan_product_versions WHERE id = ?', [$old['product_version_id']]), 'topup_loan_id' => $old['id']]);
+        }
+        $this->render('applications/form', ['title' => $topup ? 'Top-up loan application' : 'New loan application', 'a' => $a, 'topup' => $topup,
             'customer' => $customer, 'products' => $this->productList($customer ? (int)$customer['branch_id'] : null), 'custom' => CustomLoanService::formValues()]);
     }
 
@@ -92,7 +110,8 @@ final class ApplicationController extends Controller
         if ($isCustom) {
             $a['product_id'] = 'custom';
         }
-        $this->render('applications/form', ['title' => 'Edit application ' . $a['application_no'], 'a' => $a, 'customer' => $customer, 'products' => $this->productList((int)$customer['branch_id']),
+        $topup = $a['topup_loan_id'] ? TopupService::check($this->tid(), (int)$a['topup_loan_id'], (int)$a['id']) : null;
+        $this->render('applications/form', ['title' => 'Edit application ' . $a['application_no'], 'a' => $a, 'customer' => $customer, 'topup' => $topup, 'products' => $this->productList((int)$customer['branch_id']),
             'custom' => CustomLoanService::formValues($isCustom ? DB::row('SELECT * FROM loan_product_versions WHERE id = ?', [$a['product_version_id']]) : null)]);
     }
 
@@ -154,6 +173,19 @@ final class ApplicationController extends Controller
                 $errors[] = 'The selected frequency is not allowed for this product.';
             }
         }
+        $topupId = $existing ? (int)$existing['topup_loan_id'] : (int)post('topup_loan_id');
+        if ($topupId && !post('drop_topup')) {
+            $chk = TopupService::check($tid, $topupId, $existing ? (int)$existing['id'] : null);
+            if (!$chk['loan'] || !$customer || (int)$chk['loan']['customer_id'] !== (int)$customer['id']) {
+                $errors[] = 'The loan being topped up belongs to another customer.';
+            } elseif (!$chk['ok']) {
+                $errors = array_merge($errors, $chk['reasons']);
+            } elseif (is_numeric($amount) && Money::toCents($amount) <= $chk['payoff']) {
+                $errors[] = 'A top-up loan must be more than the settlement amount of ' . $chk['loan']['loan_no'] . ' (' . money(Money::fromCents($chk['payoff'])) . ').';
+            }
+        } else {
+            $topupId = 0;
+        }
         if ($errors) {
             foreach ($errors as $e) {
                 flash('danger', $e);
@@ -173,6 +205,7 @@ final class ApplicationController extends Controller
             'monthly_income' => is_numeric(str_replace(',', '', (string)post('monthly_income'))) ? str_replace(',', '', (string)post('monthly_income')) : null,
             'monthly_expenses' => is_numeric(str_replace(',', '', (string)post('monthly_expenses'))) ? str_replace(',', '', (string)post('monthly_expenses')) : null,
             'assessment_notes' => (string)post('assessment_notes') ?: null,
+            'topup_loan_id' => $topupId ?: null,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
         $submit = post('submit_action') === 'submit';
@@ -230,6 +263,19 @@ final class ApplicationController extends Controller
             $req = count(array_filter(array_map('trim', explode(',', $pv['required_documents']))));
             $out[] = [$docs >= $req ? 'success' : 'warning', "Documents on file: $docs (product requires: {$pv['required_documents']})"];
         }
+        if ($a['topup_loan_id'] && !in_array($a['status'], ['disbursed', 'cancelled', 'rejected'], true)) {
+            $chk = TopupService::check((int)$a['tenant_id'], (int)$a['topup_loan_id'], (int)$a['id']);
+            $no = $chk['loan']['loan_no'] ?? '';
+            if ($chk['ok']) {
+                $out[] = ['success', "Top-up of loan $no: " . $chk['paid_inst'] . ' of ' . $chk['total_inst'] . ' instalments paid, ' . $chk['paid_pct'] . '% repaid, no arrears. Settlement today ' . money(Money::fromCents($chk['payoff']))];
+            } else {
+                foreach ($chk['reasons'] as $r) {
+                    $out[] = ['danger', "Top-up of loan $no: $r"];
+                }
+            }
+        }
+        $cs = CreditScoreService::forCustomer((int)$c['id']);
+        $out[] = [$cs['score'] >= 65 ? 'success' : ($cs['score'] >= 50 ? 'warning' : 'danger'), 'Credit score ' . $cs['score'] . '/100 · grade ' . $cs['grade'] . ' · ' . $cs['band']];
         $active = (int)DB::value("SELECT COUNT(*) FROM loans WHERE customer_id = ? AND status = 'active'", [$c['id']]);
         $arrears = DB::value("SELECT COALESCE(SUM(arrears_amount),0) FROM loans WHERE customer_id = ? AND status = 'active'", [$c['id']]);
         $out[] = [$active ? 'warning' : 'success', "Existing active loans: $active" . ($active ? ' · arrears ' . money($arrears) : '')];
@@ -274,11 +320,16 @@ final class ApplicationController extends Controller
             flash('warning', 'Schedule preview unavailable: ' . $e->getMessage());
         }
         $loan = DB::row('SELECT id, loan_no FROM loans WHERE application_id = ?', [$a['id']]);
+        $topup = null;
+        if ($a['topup_loan_id']) {
+            $topup = $a['status'] === 'disbursed' ? null : TopupService::check($tid, (int)$a['topup_loan_id'], (int)$a['id']);
+            $topup['old'] = DB::row('SELECT id, loan_no, status FROM loans WHERE id = ?', [$a['topup_loan_id']]);
+        }
         $user = Auth::user();
         $approvedLevels = array_map('intval', array_column(DB::all("SELECT user_id FROM loan_approvals WHERE application_id = ? AND action = 'approve' AND id > COALESCE((SELECT MAX(id) FROM loan_approvals WHERE application_id = ? AND action IN ('edit','return','request_info')),0)", [$a['id'], $a['id']]), 'user_id'));
         $this->render('applications/view', [
             'title' => 'Application ' . $a['application_no'], 'a' => $a, 'c' => $c, 'pv' => $pv, 'history' => $history, 'guarantors' => $guarantors,
-            'collateral' => $collateral, 'docs' => $docs, 'calc' => $calc, 'loan' => $loan, 'checks' => $this->checks($a, $pv, $c),
+            'collateral' => $collateral, 'docs' => $docs, 'calc' => $calc, 'loan' => $loan, 'topup' => $topup, 'credit' => CreditScoreService::forCustomer((int)$c['id']), 'checks' => $this->checks($a, $pv, $c),
             'alreadyApproved' => in_array((int)$user['id'], $approvedLevels, true),
             'limit' => $user['approval_limit'] ?? '0',
             'cashAccounts' => \App\Services\AccountingService::cashAccounts($tid),

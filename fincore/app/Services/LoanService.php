@@ -78,9 +78,15 @@ final class LoanService
                 [AccountingService::account($tenantId, 'FEE_INCOME'), 0, $calc['upfront_fees'], 'Upfront fees ' . $loanNo],
             ]);
             DB::update('loan_transactions', ['journal_id' => $jid], ['id' => $txnId]);
+            $payoff = 0;
+            if (!empty($app['topup_loan_id'])) {
+                // Top-up: the old loan is settled from this loan; only the balance goes to the customer.
+                $payoff = TopupService::settleFromNewLoan($tenantId, $app, $loanId, $loanNo, $date, (int)$cash['id'], $calc['net_disbursed']);
+                DB::update('loan_transactions', ['notes' => 'Top-up: ' . Money::fromCents($payoff) . ' settled the previous loan; cash paid ' . Money::fromCents($calc['net_disbursed'] - $payoff)], ['id' => $txnId]);
+            }
             DB::update('loan_applications', ['status' => 'disbursed', 'updated_at' => date('Y-m-d H:i:s')], ['id' => $applicationId]);
             // Link guarantors/collateral history is kept on the application.
-            Audit::log('loan_disbursed', 'loan', $loanId, null, ['loan_no' => $loanNo, 'principal' => Money::fromCents($calc['principal']), 'net' => Money::fromCents($calc['net_disbursed']), 'txn' => $txnNo]);
+            Audit::log('loan_disbursed', 'loan', $loanId, null, ['loan_no' => $loanNo, 'principal' => Money::fromCents($calc['principal']), 'net' => Money::fromCents($calc['net_disbursed']), 'txn' => $txnNo, 'topup_payoff' => Money::fromCents($payoff)]);
             return $loanId;
         });
         SmsService::event($tenantId, 'loan_disbursed', $loanId);
@@ -400,7 +406,9 @@ final class LoanService
             }
             throw $e;
         }
-        SmsService::event($tenantId, 'payment_received', $loanId, $txnId);
+        if (empty($d['no_sms'])) {
+            SmsService::event($tenantId, 'payment_received', $loanId, $txnId);
+        }
         return $txnId;
     }
 
@@ -427,6 +435,9 @@ final class LoanService
         $txn = DB::row('SELECT * FROM loan_transactions WHERE id = ? AND tenant_id = ?', [$txnId, $tenantId]);
         if (!$txn || !in_array($txn['txn_type'], ['repayment', 'settlement', 'recovery'], true) || $txn['is_reversed']) {
             throw new \RuntimeException('This transaction cannot be reversed.');
+        }
+        if ($txn['txn_type'] === 'settlement' && $txn['method'] === 'topup') {
+            throw new \RuntimeException('This loan was settled by top-up loan ' . $txn['reference'] . '. It cannot be reversed here.');
         }
         if (DB::value("SELECT id FROM reversal_requests WHERE txn_id = ? AND status = 'pending'", [$txnId])) {
             throw new \RuntimeException('A reversal request is already pending for this receipt.');

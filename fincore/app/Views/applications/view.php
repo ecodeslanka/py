@@ -9,6 +9,8 @@ $hard = array_filter($checks, fn($c) => $c[0] === 'danger');
  <div><h1>Application <?= e($a['application_no']) ?></h1><span class="fc-sub"><a href="<?= url('customers/view', ['id' => $c['id']]) ?>"><?= e($c['full_name']) ?></a> · <?= e($c['customer_no']) ?> · <?php if ((int)$pv['is_custom']): ?><span class="badge text-bg-primary">Custom loan</span> <?= e(\App\Services\CustomLoanService::summary($pv)) ?><?php else: ?><?= e($pv['product_name']) ?> v<?= (int)$pv['version_no'] ?><?php endif; ?></span>
  <?php if ((int)$pv['is_custom'] && $pv['notes']): ?><div class="small text-muted">Reason for custom terms: <?= e($pv['notes']) ?></div><?php endif; ?></div>
  <?= status_badge($a['status']) ?>
+ <?php if (!empty($topup['old'])): ?><a class="badge text-bg-info text-decoration-none" href="<?= url('loans/view', ['id' => $topup['old']['id']]) ?>"><i class="bi bi-arrow-up-circle"></i> Top-up of <?= e($topup['old']['loan_no']) ?></a><?php endif; ?>
+ <?php if (!empty($credit)): ?><a class="badge fc-grade fc-grade-<?= e($credit['grade']) ?> text-decoration-none" title="Credit score" href="<?= url('customers/view', ['id' => $c['id']]) ?>#creditScore">Score <?= (int)$credit['score'] ?> · <?= e($credit['grade']) ?></a><?php endif; ?>
  <div class="fc-actions">
   <?php if ($loan): ?><a class="btn btn-sm btn-primary" href="<?= url('loans/view', ['id' => $loan['id']]) ?>"><i class="bi bi-cash-stack"></i> Loan <?= e($loan['loan_no']) ?></a><?php endif; ?>
   <?php if (can('applications.create') && in_array($a['status'], ['draft', 'returned', 'info_requested', 'approved'], true)): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('applications/edit', ['id' => $a['id']]) ?>"><i class="bi bi-pencil"></i> <?= e(t('common.edit')) ?></a><?php endif; ?>
@@ -116,7 +118,12 @@ $hard = array_filter($checks, fn($c) => $c[0] === 'danger');
  <div class="card mb-3 border-success"><div class="card-header text-success"><i class="bi bi-cash-coin"></i> Disburse loan</div><div class="card-body">
   <dl class="row dl-compact small mb-2"><dt class="col-6">Gross approved</dt><dd class="col-6 num"><?= money($calc['principal']) ?></dd>
    <dt class="col-6">Less upfront fees</dt><dd class="col-6 num"><?= money($calc['upfront_fees']) ?></dd>
-   <dt class="col-6 fw-bold">Net to release</dt><dd class="col-6 num fw-bold"><?= money($calc['net_disbursed']) ?></dd></dl>
+   <dt class="col-6 fw-bold">Net to release</dt><dd class="col-6 num fw-bold"><?= money($calc['net_disbursed']) ?></dd>
+   <?php if (!empty($topup['loan']) && $topup['loan']['status'] === 'active'): ?>
+   <dt class="col-6">Less settlement of <?= e($topup['loan']['loan_no']) ?></dt><dd class="col-6 num"><?= money(\App\Core\Money::fromCents($topup['payoff'])) ?></dd>
+   <dt class="col-6 fw-bold text-success">Cash to customer</dt><dd class="col-6 num fw-bold text-success"><?= money(\App\Core\Money::fromCents($calc['net_disbursed'] - $topup['payoff'])) ?></dd>
+   <dd class="col-12 text-muted">Settlement amount if paid out today. It is worked out again on the disbursement date.</dd>
+   <?php endif; ?></dl>
   <form method="post" action="<?= url('loans/disburse', ['application_id' => $a['id']]) ?>" data-once data-confirm="Disburse this loan? This creates the loan, schedule and accounting entries."><?= csrf_field() ?><?= idempotency_field() ?>
    <label class="form-label">Disbursement date</label><input class="form-control form-control-sm mb-2" type="date" name="date" value="<?= today() ?>" max="<?= today() ?>">
    <label class="form-label">Method</label><select class="form-select form-select-sm mb-2" name="method"><?= options(['cash' => 'Cash', 'bank_transfer' => 'Bank transfer', 'cheque' => 'Cheque', 'mobile_wallet' => 'Mobile wallet']) ?></select>

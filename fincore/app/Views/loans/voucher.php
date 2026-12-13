@@ -6,6 +6,9 @@
  <tr><th>Loan</th><td><?= e($l['loan_no']) ?></td><th>Application</th><td><?= e($l['application_no']) ?></td></tr>
  <tr><th>Gross approved amount</th><td class="num"><?= money($l['principal']) ?></td><th>Deductions (fees)</th><td class="num"><?= money($l['upfront_fees']) ?></td></tr>
  <tr><th>Net amount released</th><td class="num fw-bold"><?= money($l['net_disbursed']) ?></td><th>Method</th><td><?= e($l['disbursement_method']) ?> <?= e($l['disbursement_ref']) ?></td></tr>
+ <?php if (!empty($l['topup_of_loan_id'])): $old = \App\Core\DB::value('SELECT loan_no FROM loans WHERE id = ?', [$l['topup_of_loan_id']]); ?>
+ <tr><th>Less: settlement of loan <?= e($old) ?> (top-up)</th><td class="num"><?= money($l['topup_payoff']) ?></td><th>Cash paid to customer</th><td class="num fw-bold"><?= money(\App\Core\Money::fromCents(\App\Core\Money::toCents($l['net_disbursed']) - \App\Core\Money::toCents($l['topup_payoff']))) ?></td></tr>
+ <?php endif; ?>
  <tr><th>Source account</th><td><?= e($t['account_name'] ?? '') ?></td><th>Authorised by</th><td><?= e($by) ?></td></tr>
 </tbody></table>
 <div class="row mt-5 small text-center"><div class="col">.......................<br>Prepared by</div><div class="col">.......................<br>Approved by</div><div class="col">.......................<br>Received by (borrower)</div></div>

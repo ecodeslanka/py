@@ -24,6 +24,8 @@ echo json_encode([
     'app_approved' => $v("SELECT id FROM loan_applications WHERE tenant_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 1"),
     'app_draft' => $v("SELECT id FROM loan_applications WHERE tenant_id = ? AND status = 'draft' ORDER BY id DESC LIMIT 1"),
     'loan' => $v("SELECT l.id FROM loans l JOIN loan_transactions t ON t.loan_id = l.id WHERE l.tenant_id = ? AND l.status = 'active' AND t.txn_type = 'repayment' GROUP BY l.id ORDER BY COUNT(*) DESC LIMIT 1"),
+    'topup_loan' => $v("SELECT l.id FROM loans l JOIN loan_product_versions v ON v.id = l.product_version_id WHERE l.tenant_id = ? AND l.status = 'active' AND l.days_overdue = 0 AND l.arrears_amount = 0 AND v.allow_topup = 1
+        AND NOT EXISTS (SELECT 1 FROM loan_applications a WHERE a.topup_loan_id = l.id AND a.status NOT IN ('rejected','cancelled','disbursed')) ORDER BY l.disbursed_on, l.id LIMIT 1"),
     'receipt' => $v("SELECT id FROM loan_transactions WHERE tenant_id = ? AND txn_type = 'repayment' ORDER BY id DESC LIMIT 1"),
     'case' => $v('SELECT id FROM recovery_cases WHERE tenant_id = ? ORDER BY id LIMIT 1'),
     'route' => $v('SELECT id FROM collection_routes WHERE tenant_id = ? ORDER BY id LIMIT 1'),

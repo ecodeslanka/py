@@ -2,12 +2,22 @@
 <div class="fc-page-head"><h1><?= e($title) ?></h1></div>
 <?php if (($a['status'] ?? '') === 'approved'): ?><div class="alert alert-warning py-2">This application is approved. Saving changes will cancel the approval and require re-approval.</div><?php endif; ?>
 <form method="post" id="appForm"><?= csrf_field() ?>
+<?php if (!empty($topup['loan'])): $tl = $topup['loan']; ?>
+<input type="hidden" name="topup_loan_id" value="<?= (int)$tl['id'] ?>">
+<div class="alert alert-info d-flex flex-wrap gap-3 align-items-center" id="topupBox"><div><i class="bi bi-arrow-up-circle"></i> <strong>Top-up of loan <?= e($tl['loan_no']) ?></strong>
+ <div class="small">Paid <?= (int)$topup['paid_inst'] ?> of <?= (int)$topup['total_inst'] ?> instalments · <?= e($topup['paid_pct']) ?>% of <?= money($tl['principal']) ?> repaid ·
+ settlement today <strong data-payoff="<?= e(\App\Core\Money::fromCents($topup['payoff'])) ?>"><?= money(\App\Core\Money::fromCents($topup['payoff'])) ?></strong>.
+ When the new loan is paid out, this amount settles <?= e($tl['loan_no']) ?> and the customer gets the rest (after fees).</div></div>
+ <?php if (!empty($a['id'])): ?><div class="form-check ms-auto"><input class="form-check-input" type="checkbox" name="drop_topup" value="1" id="dropTopup"><label class="form-check-label small" for="dropTopup">Make this a normal loan (no top-up)</label></div><?php endif; ?>
+ <?php foreach ($topup['reasons'] as $r): ?><div class="w-100 text-danger small"><?= e($r) ?></div><?php endforeach; ?>
+</div>
+<?php endif; ?>
 <div class="row g-3">
  <div class="col-xl-5">
   <div class="card mb-3"><div class="card-header"><?= e(t('common.customer')) ?></div><div class="card-body">
    <input type="hidden" name="customer_id" id="customerId" value="<?= e($o('customer_id')) ?>">
    <div id="custSel" class="<?= $customer ? '' : 'd-none' ?>"><div class="d-flex justify-content-between"><div><strong id="custName"><?= e($customer['full_name'] ?? '') ?></strong><div class="small text-muted" id="custMeta"><?= e(($customer['customer_no'] ?? '') . ' · ' . ($customer['nic'] ?? '') . ' · ' . ($customer['mobile'] ?? '')) ?></div></div>
-    <?php if (empty($a['id'])): ?><button type="button" class="btn btn-sm btn-light" id="custChange">Change</button><?php endif; ?></div></div>
+    <?php if (empty($a['id']) && empty($topup)): ?><button type="button" class="btn btn-sm btn-light" id="custChange">Change</button><?php endif; ?></div></div>
    <div id="custSearch" class="<?= $customer ? 'd-none' : '' ?>">
     <input class="form-control" id="custQ" placeholder="Search name, NIC, mobile or customer no…" autocomplete="off">
     <div class="list-group mt-1" id="custResults"></div>

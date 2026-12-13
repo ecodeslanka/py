@@ -19,6 +19,7 @@ return [
         'register' => ['customer-new', ['customers/new']],
         'list' => ['customers', ['customers']],
         'profile' => ['customer-view', ['customers/view', 'customers/edit', 'customers/note']],
+        'score' => ['customer-score', []],
         'location' => ['customer-geo', ['customers/map', 'customers/geo']],
         'documents' => ['customer-docs', ['customers/upload', 'customers/doc', 'customers/verify_doc']],
     ]],
@@ -45,6 +46,7 @@ return [
         'view' => ['loan-view', ['loans/view']],
         'documents' => ['loan-statement', ['loans/statement', 'loans/agreement', 'loans/voucher']],
         'change' => ['loan-settle', ['loans/settle', 'loans/reschedule', 'loans/writeoff']],
+        'topup' => ['loan-topup', []],
     ]],
     'payments' => ['icon' => 'bi-wallet2', 'for' => 'company', 'perm' => 'payments.create', 'sections' => [
         'pay' => ['pay', ['payments', 'loans/pay']],
