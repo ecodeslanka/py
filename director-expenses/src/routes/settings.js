@@ -3,6 +3,7 @@ const settings = require('../settings');
 const r2 = require('../r2');
 const { ah, HttpError } = require('../util');
 
+const SCAN_MODES = ['color', 'bw', 'original'];
 const mask = (v) => (v ? '•'.repeat(8) + String(v).slice(-4) : '');
 
 router.get('/', ah(async (req, res) => {
@@ -10,6 +11,8 @@ router.get('/', ah(async (req, res) => {
   const c = await r2.config();
   res.json({
     currency: s.currency || 'LKR',
+    scan_auto: s.scan_auto !== '0',
+    scan_mode: SCAN_MODES.includes(s.scan_mode) ? s.scan_mode : 'color',
     username: req.user,
     r2: {
       account_id: c.accountId,
@@ -27,6 +30,8 @@ router.put('/', ah(async (req, res) => {
   const b = req.body || {};
   const values = {};
   if (b.currency !== undefined) values.currency = String(b.currency).trim().slice(0, 10);
+  if (b.scan_auto !== undefined) values.scan_auto = b.scan_auto ? '1' : '0';
+  if (b.scan_mode !== undefined && SCAN_MODES.includes(b.scan_mode)) values.scan_mode = b.scan_mode;
   await settings.set(values);
   res.json({ ok: true });
 }));

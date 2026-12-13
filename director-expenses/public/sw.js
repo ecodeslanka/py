@@ -1,6 +1,6 @@
 // Network-first service worker: makes the app installable & opens offline shell.
-const CACHE = 'de-shell-v4';
-const SHELL = ['/', '/css/app.css?v=1.2.1', '/js/app.js?v=1.2.1', '/icons/icon.svg', '/manifest.webmanifest'];
+const CACHE = 'de-shell-v5';
+const SHELL = ['/', '/css/app.css?v=1.3.0', '/js/scanner.js?v=1.3.0', '/js/app.js?v=1.3.0', '/icons/icon.svg', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

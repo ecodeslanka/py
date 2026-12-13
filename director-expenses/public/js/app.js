@@ -45,6 +45,9 @@ const ICONS = {
   star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
   alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
+  rotate: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',
   receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 2 2V2l-2 2-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
@@ -148,6 +151,7 @@ function removeTopSheet() {
   e.onClose?.();
 }
 window.addEventListener('popstate', () => {
+  if (window.__scanEditor) { window.__scanEditor.close(); return; }
   if ($('.viewer')) { $('.viewer').remove(); return; }
   if (sheetStack.length) { removeTopSheet(); pendingCloses.shift()?.(); }
 });
@@ -643,7 +647,7 @@ async function compressImage(file, maxDim = 1600, quality = 0.78) {
 }
 
 function expenseForm(companyId, exp = null) {
-  const files = []; // {file, url}
+  const files = []; // {file, url, src, scan, busy}
   const removeIds = new Set();
   let catId = exp ? exp.category_id : defaultCat()?.id;
   const el = openSheet(`${sheetHead(exp ? 'Edit expense' : 'Add expense')}
@@ -690,21 +694,42 @@ function expenseForm(companyId, exp = null) {
   };
 
   const prev = $('#attPrev', el);
+  const setItemFile = (item, file) => { if (item.url) URL.revokeObjectURL(item.url); item.file = file; item.url = URL.createObjectURL(file); };
+  const editItem = async (item) => {
+    if (item.busy) return;
+    const r = await scanEditor(item.src, item.scan || {});
+    if (r) { setItemFile(item, r.file); item.scan = r.scan; drawPrev(); }
+  };
   const drawPrev = () => {
     const existing = (exp?.attachments || []).filter((a) => !removeIds.has(a.id));
     prev.innerHTML = existing.map((a) => `<div class="att" data-old="${a.id}">${isImg(a) ? `<img src="/api/attachments/${a.id}/file" alt="">` : `<span class="pdf-ic">${ic('file', 'lg')}</span><span class="att-name">${esc(a.file_name)}</span>`}<button type="button" class="att-x" aria-label="Remove">${ic('x', 'xs')}</button></div>`).join('')
-      + files.map((f, i) => `<div class="att" data-new="${i}">${f.url ? `<img src="${f.url}" alt="">` : `<span class="pdf-ic">${ic('file', 'lg')}</span><span class="att-name">${esc(f.file.name)}</span><span>${fileSize(f.file.size)}</span>`}<span class="pill green att-new">New</span><button type="button" class="att-x" aria-label="Remove">${ic('x', 'xs')}</button></div>`).join('');
+      + files.map((f, i) => `<div class="att" data-new="${i}">${f.url
+        ? `<img src="${f.url}" alt="">${f.busy ? '<span class="att-busy"><span class="spinner"></span></span>' : ''}${f.scan && !f.busy ? '<span class="att-tag">Scan</span>' : ''}${f.busy ? '' : `<button type="button" class="att-edit" aria-label="Crop & scan">${ic('crop', 'xs')}</button>`}`
+        : `<span class="pdf-ic">${ic('file', 'lg')}</span><span class="att-name">${esc(f.file.name)}</span><span>${fileSize(f.file.size)}</span>`}<span class="pill green att-new">New</span><button type="button" class="att-x" aria-label="Remove">${ic('x', 'xs')}</button></div>`).join('');
     $$('[data-old] .att-x', prev).forEach((b) => b.onclick = () => { removeIds.add(Number(b.parentElement.dataset.old)); drawPrev(); });
-    $$('[data-new] .att-x', prev).forEach((b) => b.onclick = () => {
-      const i = Number(b.parentElement.dataset.new); if (files[i].url) URL.revokeObjectURL(files[i].url); files.splice(i, 1); drawPrev();
+    $$('[data-new]', prev).forEach((t) => t.onclick = (e) => {
+      const item = files[Number(t.dataset.new)];
+      if (e.target.closest('.att-x')) { if (item.url) URL.revokeObjectURL(item.url); files.splice(files.indexOf(item), 1); drawPrev(); return; }
+      if (item.url) editItem(item);
     });
   };
   drawPrev();
+  const scannable = (f) => /^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(f.type);
   const addFiles = (list) => {
     for (const f of list) {
       if (!/^image\//.test(f.type) && f.type !== 'application/pdf') { toast(`${f.name}: only images or PDF`, 'err'); continue; }
       if (f.size > 25 * 1024 * 1024) { toast(`${f.name} is larger than 25 MB`, 'err'); continue; }
-      files.push({ file: f, url: /^image\//.test(f.type) ? URL.createObjectURL(f) : null });
+      const item = { file: f, src: f, url: /^image\//.test(f.type) ? URL.createObjectURL(f) : null, scan: null, busy: null };
+      files.push(item);
+      if (item.url && scannable(f) && S.settings.scan_auto !== false) {
+        item.busy = Scanner.auto(f, S.settings.scan_mode || 'color')
+          .then((r) => {
+            setItemFile(item, r.file); item.scan = { quad: r.quad, mode: r.mode, rot: 0 };
+            if (!S.scanHintShown) { S.scanHintShown = true; toast('Photo auto-scanned · tap it to adjust the crop', 'ok'); }
+          })
+          .catch(() => {})
+          .finally(() => { item.busy = null; if (prev.isConnected) drawPrev(); });
+      }
     }
     drawPrev();
   };
@@ -731,6 +756,7 @@ function expenseForm(companyId, exp = null) {
       if (catId) fd.set('category_id', catId);
       fd.set('description', $('#eDesc', el).value.trim());
       if (removeIds.size) fd.set('remove_ids', JSON.stringify([...removeIds]));
+      if (files.some((f) => f.busy)) { setProg(0, 'Scanning photos…'); await Promise.all(files.map((f) => f.busy)); }
       if (files.length) {
         setProg(0, 'Optimizing images…');
         const ready = await Promise.all(files.map((f) => compressImage(f.file)));
@@ -754,6 +780,112 @@ function expenseForm(companyId, exp = null) {
   }
   $('#expForm', el).onsubmit = (e) => { e.preventDefault(); save(false); };
   $('#saveNew', el)?.addEventListener('click', () => save(true));
+}
+
+/* ---------------- scan / crop editor ---------------- */
+const SCAN_MODES = [['color', 'Colour scan'], ['bw', 'Black & white'], ['original', 'Original']];
+
+function scanEditor(srcFile, state = {}) {
+  return new Promise((resolve) => {
+    const ed = document.createElement('div');
+    ed.className = 'scan-editor';
+    ed.innerHTML = `<div class="se-top"><button class="glass-btn" data-x aria-label="Cancel">${ic('x')}</button><div class="se-title">Loading…</div><span style="width:40px"></span></div>
+      <div class="se-stage"><div class="se-wrap"></div><div class="se-busy"><span class="spinner"></span></div></div>
+      <div class="se-hint"></div><div class="se-tools"></div><div class="se-bottom btn-row"></div>`;
+    document.body.append(ed);
+    history.pushState({ editor: 1 }, '');
+    let result = null; let closed = false;
+    const finish = (r) => { result = r; history.back(); };
+    window.__scanEditor = { close: () => { if (closed) return; closed = true; ed.remove(); window.__scanEditor = null; resolve(result); } };
+    $('[data-x]', ed).onclick = () => finish(null);
+
+    const stage = $('.se-stage', ed); const wrap = $('.se-wrap', ed); const busyEl = $('.se-busy', ed);
+    const busy = async (on) => { busyEl.classList.toggle('on', on); if (on) await sleep(40); };
+    let work = null; let quad = null; let flat = null;
+    let mode = state.mode || S.settings.scan_mode || 'color'; let rot = state.rot || 0; let scale = 1;
+    const fit = (cw, ch) => {
+      const s = Math.min((stage.clientWidth - 32) / cw, (stage.clientHeight - 32) / ch);
+      wrap.style.width = `${cw * s}px`; wrap.style.height = `${ch * s}px`;
+      return s;
+    };
+
+    function cropView() {
+      $('.se-title', ed).textContent = 'Crop document';
+      $('.se-hint', ed).textContent = 'Drag the corners to fit the paper';
+      wrap.innerHTML = '';
+      work.className = 'se-canvas'; wrap.append(work);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'se-svg'); svg.setAttribute('viewBox', `0 0 ${work.width} ${work.height}`);
+      wrap.append(svg);
+      scale = fit(work.width, work.height);
+      const draw = () => {
+        const W = work.width; const H = work.height; const k = 1 / scale;
+        const pts = quad.map((p) => p.join(',')).join(' ');
+        svg.innerHTML = `<path d="M0,0H${W}V${H}H0Z M${quad.map((p) => p.join(',')).join(' L')} Z" fill-rule="evenodd" fill="rgba(2,6,23,.55)"/>
+          <polygon points="${pts}" fill="rgba(59,130,246,.10)" stroke="#60a5fa" stroke-width="${2.5 * k}"/>
+          ${quad.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="${12 * k}" fill="#fff" stroke="#2563eb" stroke-width="${3.5 * k}"/>`).join('')}`;
+      };
+      draw();
+      const toImg = (e) => {
+        const r = svg.getBoundingClientRect();
+        return [Math.max(0, Math.min(work.width, ((e.clientX - r.left) / r.width) * work.width)),
+          Math.max(0, Math.min(work.height, ((e.clientY - r.top) / r.height) * work.height))];
+      };
+      let drag = -1;
+      svg.addEventListener('pointerdown', (e) => {
+        const pt = toImg(e); let bd = Infinity; let bi = -1;
+        quad.forEach((p, i) => { const d = Math.hypot(p[0] - pt[0], p[1] - pt[1]); if (d < bd) { bd = d; bi = i; } });
+        if (bd > 56 / scale) return;
+        drag = bi; svg.setPointerCapture(e.pointerId); e.preventDefault();
+      });
+      svg.addEventListener('pointermove', (e) => { if (drag < 0) return; quad[drag] = toImg(e); flat = null; draw(); });
+      const up = () => { drag = -1; };
+      svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+
+      $('.se-tools', ed).innerHTML = `<button class="chip" data-auto>${ic('scan', 'xs')}Auto detect</button><button class="chip" data-full>${ic('image', 'xs')}Full photo</button>`;
+      $('[data-auto]', ed).onclick = () => {
+        const q = Scanner.detect(work);
+        if (!q) toast('No document edges found, adjust the corners by hand', 'err');
+        quad = q || Scanner.fullQuad(work); flat = null; draw();
+      };
+      $('[data-full]', ed).onclick = () => { quad = Scanner.fullQuad(work); flat = null; draw(); };
+      $('.se-bottom', ed).innerHTML = `<button class="btn" data-cancel>Cancel</button><button class="btn primary" data-next>Next ${ic('chev', 'sm')}</button>`;
+      $('[data-cancel]', ed).onclick = () => finish(null);
+      $('[data-next]', ed).onclick = () => resultView();
+    }
+
+    async function resultView() {
+      await busy(true);
+      if (!flat) flat = Scanner.warp(work, Scanner.order(quad.map((p) => p.slice())));
+      const out = Scanner.rotate(Scanner.enhance(flat, mode), rot);
+      $('.se-title', ed).textContent = 'Scan result';
+      $('.se-hint', ed).textContent = 'Choose a style';
+      wrap.innerHTML = ''; out.className = 'se-canvas'; wrap.append(out);
+      fit(out.width, out.height);
+      $('.se-tools', ed).innerHTML = SCAN_MODES.map(([k, l]) => `<button class="chip ${mode === k ? 'sel' : ''}" data-m="${k}">${l}</button>`).join('')
+        + `<button class="chip" data-rot aria-label="Rotate">${ic('rotate', 'xs')}</button>`;
+      $$('[data-m]', ed).forEach((b) => b.onclick = () => { mode = b.dataset.m; resultView(); });
+      $('[data-rot]', ed).onclick = () => { rot = (rot + 1) % 4; resultView(); };
+      $('.se-bottom', ed).innerHTML = `<button class="btn" data-back>${ic('crop', 'sm')}Crop</button><button class="btn primary" data-use>${ic('check', 'sm')}Use photo</button>`;
+      $('[data-back]', ed).onclick = () => cropView();
+      $('[data-use]', ed).onclick = async () => {
+        await busy(true);
+        try { finish({ file: await Scanner.toFile(out, srcFile.name), scan: { quad, mode, rot } }); }
+        catch (e) { toast(e.message, 'err'); busy(false); }
+      };
+      busy(false);
+    }
+
+    (async () => {
+      await busy(true);
+      try {
+        work = await Scanner.load(srcFile);
+        quad = state.quad ? state.quad.map((p) => p.slice()) : (Scanner.detect(work) || Scanner.fullQuad(work));
+        cropView();
+      } catch (e) { toast(e.message, 'err'); finish(null); }
+      busy(false);
+    })();
+  });
 }
 
 /* =====================================================================
@@ -874,8 +1006,14 @@ async function viewSettings() {
       </div>
       <div class="group-title">Expenses</div>
       <div class="group">
-        <a class="item" href="#/categories"><div class="it-ic" style="--c:#f97316">${ic('tag')}</div><div class="it-main"><div class="it-title">Expense categories</div><div class="it-sub">${S.categories.length} categories · default: ${esc(defaultCat()?.name || 'none')}</div></div><span class="chev">${ic('chev', 'sm')}</span></a>
+        <a class="item" href="#/categories"><div class="it-ic" style="--c:#f97316">${ic('tag')}</div><div class="it-main"><div class="it-title">Expense categories</div><div class="it-sub">${S.categories.length} categor${S.categories.length === 1 ? 'y' : 'ies'} · default: ${esc(defaultCat()?.name || 'none')}</div></div><span class="chev">${ic('chev', 'sm')}</span></a>
         <button class="item" id="curBtn"><div class="it-ic" style="--c:#10b981">${ic('coins')}</div><div class="it-main"><div class="it-title">Currency</div><div class="it-sub" id="curSub">${esc(st.currency || 'None')}</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
+      </div>
+      <div class="group-title">Photo scanning</div>
+      <div class="group">
+        <div class="item static"><div class="it-ic" style="--c:#8b5cf6">${ic('scan')}</div><div class="it-main"><div class="it-title">Auto scan photos</div><div class="it-sub">Detect paper edges, crop & clean like a scanner</div></div>
+          <label class="switch"><input type="checkbox" id="scanSwitch" ${st.scan_auto !== false ? 'checked' : ''}><span></span></label></div>
+        <button class="item" id="scanModeBtn"><div class="it-ic" style="--c:#0ea5e9">${ic('image')}</div><div class="it-main"><div class="it-title">Scan style</div><div class="it-sub" id="scanModeSub">${esc((SCAN_MODES.find(([k]) => k === (st.scan_mode || 'color')) || SCAN_MODES[0])[1])}</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
       </div>
       <div class="group-title">Storage</div>
       <div class="group">
@@ -887,11 +1025,25 @@ async function viewSettings() {
         <button class="item" id="pwBtn"><div class="it-ic">${ic('lock')}</div><div class="it-main"><div class="it-title">Change login</div><div class="it-sub">Username & password</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
         <button class="item" id="logoutBtn"><div class="it-ic" style="--c:#ef4444">${ic('logout')}</div><div class="it-main"><div class="it-title" style="color:var(--danger)">Sign out</div></div></button>
       </div>
-      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.2.0</p>
+      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.3.0</p>
     </section>`);
   $('[data-theme-ic]', v).onclick = toggleTheme;
   $('#darkSwitch').onchange = (e) => setTheme(e.target.checked ? 'dark' : 'light');
   $('#curBtn').onclick = currencyForm;
+  $('#scanSwitch').onchange = async (e) => {
+    try { await api('PUT', '/api/settings', { scan_auto: e.target.checked }); S.settings.scan_auto = e.target.checked; toast(e.target.checked ? 'Auto scan on' : 'Auto scan off', 'ok'); }
+    catch (err) { e.target.checked = !e.target.checked; toast(err.message, 'err'); }
+  };
+  $('#scanModeBtn').onclick = async () => {
+    const m = await actionSheet('Scan style', [
+      { icon: 'scan', label: 'Colour scan (clean white paper)', value: 'color' },
+      { icon: 'receipt', label: 'Black & white (high contrast)', value: 'bw' },
+      { icon: 'image', label: 'Original colours (crop only)', value: 'original' },
+    ]);
+    if (!m) return;
+    try { await api('PUT', '/api/settings', { scan_mode: m }); S.settings.scan_mode = m; $('#scanModeSub').textContent = SCAN_MODES.find(([k]) => k === m)[1]; toast('Scan style saved', 'ok'); }
+    catch (err) { toast(err.message, 'err'); }
+  };
   $('#pwBtn').onclick = passwordForm;
   $('#logoutBtn').onclick = async () => {
     if (!(await confirmDlg({ title: 'Sign out?', text: 'You will need your password to sign in again.', ok: 'Sign out', icon: 'logout' }))) return;
