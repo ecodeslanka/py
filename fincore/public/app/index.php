@@ -41,6 +41,7 @@ header('Cache-Control: no-cache');
 <script>window.FCF = { version: <?= json_encode($ver) ?>, api: '../index.php?r=mapi/' };</script>
 <script src="<?= $v('vendor/leaflet/leaflet.js') ?>" defer></script>
 <script src="<?= $v('i18n.js') ?>" defer></script>
+<script src="<?= $v('print.js') ?>" defer></script>
 <script src="<?= $v('app.js') ?>" defer></script>
 </body>
 </html>

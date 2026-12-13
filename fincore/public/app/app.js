@@ -71,6 +71,7 @@
     pos: null,          // last GPS position {lat,lng,acc,at}
     device: null, update: false, installEvt: null,
     view: 'home', param: null,
+    print: null,        // receipt printer settings for this phone
     f: { collect: 'due', mine: true, cust: 'mine', q: '', cq: '', sort: 'route', mapMine: true },
   };
 
@@ -215,7 +216,7 @@
           if (batch.length && size + n > 1500000) break;
           batch.push(todo.shift()); size += n;
         }
-        const send = batch.map((q) => { const o = { ...q }; delete o.uid; delete o.state; delete o.tries; delete o.error; delete o.result; delete o.created; delete o.done_at; delete o.retryable; delete o.preview; return o; });
+        const send = batch.map((q) => { const o = { ...q }; delete o.uid; delete o.state; delete o.tries; delete o.error; delete o.result; delete o.created; delete o.done_at; delete o.retryable; delete o.preview; delete o.rc; return o; });
         let j;
         try { j = await api('sync', { body: { device_id: S.device, items: send }, timeout: 60000 }); } catch (e) { S.syncError = 'offline'; break; }
         if (j.status === 401 && j.code === 'auth') { S.authError = j.error; stop = true; break; }
@@ -255,6 +256,7 @@
       if (j.status === 401 && j.code === 'auth') { S.authError = j.error; }
       else if (j.ok) {
         S.data = j; S.authError = null; await IDB.set('data_' + S.acc.uid, j);
+        if (S.print && !S.print.chosen) S.print.auto = !!(j.settings && j.settings.auto_print);
         if (j.user) { S.acc.name = j.user.name; S.acc.user = j.user; await saveAccount(); }
         if (!quiet) toast(t('list_updated'), 'ok');
       } else if (!quiet) toast(j.error || t('err_server'), 'err');
@@ -310,6 +312,7 @@
     S.lastSync = (await IDB.get('lastSync_' + S.acc.uid)) || null;
     LANG = (await IDB.get('lang')) || (S.acc.user && S.acc.user.language) || 'en';
     await loadQueue();
+    await loadPrint();
     $('#app').hidden = false; buildShell(); route();
     if (navigator.onLine) { await refresh(!!S.data); sync(); ping(); }
   }
@@ -576,18 +579,74 @@
             const x = rows[+i.dataset.i], v = num(i.value), absent = $(`.abs[data-i="${i.dataset.i}"]`, sh).checked;
             if (i.value.trim() !== '' && !(v > 0)) { toast(t('bad_amount_for', { n: x.c.name }), 'err'); i.focus(); return; }
             if (v > num(x.l.outstanding) + 0.005) { toast(t('over_outstanding_for', { n: x.c.name }), 'err'); i.focus(); return; }
-            if (v > 0) items.push({ client_uuid: uuid(), type: 'payment', loan_id: x.l.id, loan_no: x.l.loan_no, name: x.c.name, amount: v.toFixed(2), outcome: 'paid', date: today(), note: 'Center collection', center_batch: batch });
+            if (v > 0) items.push({ client_uuid: uuid(), type: 'payment', loan_id: x.l.id, loan_no: x.l.loan_no, name: x.c.name, amount: v.toFixed(2), outcome: 'paid', date: today(), note: 'Center collection', center_batch: batch, rc: rcSnap(x.l, x.c, v), created: Date.now() });
             else if (absent) items.push({ client_uuid: uuid(), type: 'visit', loan_id: x.l.id, loan_no: x.l.loan_no, name: x.c.name, amount: null, outcome: 'not_home', date: today(), note: 'Absent at center meeting' });
           }
           if (!items.length) { toast(t('enter_one'), 'err'); return; }
           const pays = items.filter((x) => x.type === 'payment'); const total = pays.reduce((a, x) => a + num(x.amount), 0);
           if (!confirm(t('confirm_center', { n: pays.length, t: money(total) }))) return;
+          if (S.print && S.print.auto) printReceipts(pays);
           const p = S.pos && Date.now() - S.pos.at < 300000 ? S.pos : await getPos(3000, false);
           if (p) items.forEach((x) => { x.lat = p.lat.toFixed(7); x.lng = p.lng.toFixed(7); });
           closeSheet(); await enqueue(items); toast(t('saved_n', { n: items.length }), 'ok');
         };
       },
     });
+  }
+
+  // --- receipt printing (print.js)
+  async function loadPrint() {
+    const saved = await IDB.get('print');
+    const companyAuto = !!(S.data && S.data.settings && S.data.settings.auto_print);
+    S.print = Object.assign({ auto: companyAuto, method: window.FCP && FCP.BT.supported ? 'bt' : 'system', paper: 58, font: 'normal', copies: 1, header: true }, saved || {});
+    if (!saved || !saved.chosen) S.print.auto = companyAuto;
+    if (S.print.method === 'bt' && S.print.auto && window.FCP) FCP.BT.connect(false).then(() => render()).catch(() => {});
+  }
+  async function savePrint(patch) { Object.assign(S.print, patch, { chosen: true }); await IDB.set('print', S.print); render(); }
+  /** What the receipt needs, kept with the entry so it can be printed again later (also offline). */
+  function rcSnap(l, c, amt) {
+    const ctr = c.center_id && S.data ? (S.data.centers || []).find((x) => x.id === c.center_id) : null;
+    const bal = Math.max(0, num(l.outstanding) - l.queued - amt);
+    const arr = Math.max(0, num(l.arrears) - amt);
+    return { customer_no: c.no || '', center: ctr ? ctr.name : '', balance: bal, arrears: arr,
+      next_due: bal > 0.005 && l.next_due ? l.next_due + ' ' + money(l.next_due_amount) : '' };
+  }
+  function receiptOf(q, reprint) {
+    const rc = q.rc || {}; const st = (S.data && S.data.settings && S.data.settings.receipt) || {};
+    const d = new Date(q.created || Date.now()); const pad = (x) => String(x).padStart(2, '0');
+    return { company: st.company || (S.acc.user && S.acc.user.company) || '', address: st.address || '', phone: st.phone || '', footer: st.footer || '',
+      receipt_no: q.result && q.result.receipt_no ? q.result.receipt_no : '', ref: 'FC-' + q.client_uuid.slice(0, 8).toUpperCase(),
+      date: q.date || today(), time: pad(d.getHours()) + ':' + pad(d.getMinutes()),
+      customer: q.name || '', customer_no: rc.customer_no || '', loan_no: q.loan_no || '', center: rc.center || '',
+      amount: money(q.amount), balance: rc.balance != null ? money(rc.balance) : '', arrears: rc.arrears > 0.005 ? money(rc.arrears) : '', next_due: rc.next_due || '',
+      officer: S.acc.name || S.acc.username, note: q.outcome === 'partial' ? 'Part payment' : '', reprint: !!reprint };
+  }
+  async function printReceipts(qs, reprint) {
+    if (!window.FCP || !qs.length) return;
+    try {
+      await FCP.print(qs.map((q) => receiptOf(q, reprint)), S.print);
+      if (S.print.method === 'bt') toast(t('printed'), 'ok');
+    } catch (e) {
+      const m = e && e.message;
+      toast(m === 'nobt' ? t('print_nobt') : m === 'nochar' ? t('print_nochar') : (e && e.name === 'NotFoundError') ? t('print_cancelled') : t('print_failed'), 'err');
+    }
+    render();
+  }
+  function printCard() {
+    const P = S.print || {}; const bt = window.FCP && FCP.BT;
+    const chip = (k, v, label) => `<button class="chip ${String(P[k]) === String(v) ? 'on' : ''}" data-act="pset" data-k="${k}" data-v="${v}">${label}</button>`;
+    return `<div class="sec">${t('printer')}</div><div class="card">
+      <label class="switch-row"><span class="grow"><b>${t('auto_print')}</b><span class="tiny muted" style="display:block">${t('auto_print_hint')}</span></span><input type="checkbox" id="pauto" ${P.auto ? 'checked' : ''}></label>
+      <div class="field mt"><label>${t('printer_type')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${chip('method', 'bt', '<i class="fa-brands fa-bluetooth-b"></i> ' + t('p_bt'))}${chip('method', 'rawbt', t('p_rawbt'))}${chip('method', 'system', t('p_system'))}</div></div>
+      ${P.method === 'bt' ? `<div class="info small">${!bt || !bt.supported ? `<span class="t-red">${t('print_nobt')}</span>` : bt.connected ? `<i class="fa-solid fa-circle-check t-green"></i> ${t('p_connected', { n: esc(bt.name) })}` : bt.name ? `<i class="fa-solid fa-plug-circle-xmark muted"></i> ${t('p_saved', { n: esc(bt.name) })}` : t('p_none')}</div>
+        <div class="row wrapbtns mb">${bt && bt.supported ? `<button class="btn sm pri" data-act="pconnect"><i class="fa-brands fa-bluetooth-b"></i> ${bt.connected ? t('p_change') : t('p_connect')}</button>` : ''}${bt && bt.name ? `<button class="btn sm" data-act="pforget">${t('p_forget')}</button>` : ''}</div>` : ''}
+      ${P.method === 'rawbt' ? `<div class="hint mb">${t('p_rawbt_hint')}</div>` : ''}${P.method === 'system' ? `<div class="hint mb">${t('p_system_hint')}</div>` : ''}
+      <div class="field"><label>${t('paper')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${chip('paper', 80, '80 mm')}${chip('paper', 58, '58 mm')}${chip('paper', 48, '48 mm')}</div></div>
+      <div class="field"><label>${t('text_size')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${chip('font', 'small', t('fs_small'))}${chip('font', 'normal', t('fs_normal'))}${chip('font', 'large', t('fs_large'))}</div>
+        <div class="tiny muted mt">${t('p_cols', { n: window.FCP ? FCP.cols(P) : 32 })}</div></div>
+      <div class="field"><label>${t('copies')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${chip('copies', 1, '1')}${chip('copies', 2, '2')}</div></div>
+      <button class="btn sm" data-act="ptest"><i class="fa-solid fa-print"></i> ${t('p_test')}</button>
+      <div class="hint mt">${t('p_font_hint')}</div></div>`;
   }
 
   // --- collect one loan
@@ -621,6 +680,7 @@
           $('#csave', sh).disabled = true;
           const it = { client_uuid: uuid(), type: pay ? 'payment' : 'visit', loan_id: l.id, loan_no: l.loan_no, name: c.name, amount: pay ? amt.toFixed(2) : null, outcome: o, date: today(), note: $('#note', sh).value.trim(),
             ptp_date: o === 'promise' ? $('#pdate', sh).value : null, ptp_amount: o === 'promise' ? ($('#pamt', sh).value || null) : null };
+          if (pay) { it.rc = rcSnap(l, c, amt); it.created = Date.now(); if (S.print && S.print.auto) printReceipts([it]); }
           const p = S.pos && Date.now() - S.pos.at < 120000 ? S.pos : await getPos(3000, false);
           if (p) { it.lat = p.lat.toFixed(7); it.lng = p.lng.toFixed(7); }
           closeSheet(); await enqueue([it]);
@@ -829,7 +889,9 @@
       <div class="card" style="padding:4px 14px">${items.map((q) => `<div class="q"><div class="ic ${q.state}"><i class="fa-solid ${icons[q.type]}"></i></div>
         <div class="grow"><div class="b ell">${esc(q.name || q.loan_no || '')}</div><div class="small">${esc(label(q))}${q.loan_no ? ' · ' + esc(q.loan_no) : ''}</div>
           <div class="tiny ${q.state === 'failed' ? 't-red' : q.state === 'done' ? 't-green' : 'muted'}">${q.state === 'done' ? '<i class="fa-solid fa-check"></i> ' + esc((q.result && (q.result.receipt_no || q.result.customer_no)) || t('synced')) : q.state === 'failed' ? esc(q.error) : (q.error ? esc(q.error) : t('waiting_sync'))} · ${new Date(q.created).toLocaleString()}</div>
+          ${q.type === 'payment' && q.state !== 'failed' ? `<button class="btn xs" style="margin-top:6px" data-act="reprint" data-id="${q.client_uuid}"><i class="fa-solid fa-print"></i> ${t('print_receipt')}</button>` : ''}
           ${q.state === 'failed' ? `<div class="row" style="gap:6px;margin-top:6px">${q.type === 'customer' ? `<button class="btn xs pri" data-act="fixcust" data-id="${q.client_uuid}">${t('fix')}</button>` : `<button class="btn xs" data-act="retry" data-id="${q.client_uuid}">${t('retry')}</button>`}<button class="btn xs red" data-act="delq" data-id="${q.client_uuid}">${t('delete')}</button></div>` : ''}</div></div>`).join('') || `<div class="empty" style="padding:24px"><i class="fa-solid fa-inbox"></i>${t('no_entries')}</div>`}</div>
+      ${printCard()}
       <div class="sec">${t('settings')}</div>
       <div class="card">
         <div class="field"><label>${t('language')}</label><div class="chips" style="margin:0">${[['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']].map(([l, n]) => `<button class="chip ${LANG === l ? 'on' : ''}" data-act="lang" data-l="${l}">${n}</button>`).join('')}</div></div>
@@ -900,10 +962,16 @@
       case 'install': if (S.installEvt) { S.installEvt.prompt(); S.installEvt = null; render(); } break;
       case 'locate': toast(t('gps_finding')); if (await getPos(15000)) { S.fresh = true; render(); } else toast(t('gps_none'), 'err'); break;
       case 'nopin': S.f.cust = 'nopin'; go('customers'); break;
+      case 'pset': { const k = a.dataset.k; let v = a.dataset.v; if (k === 'paper' || k === 'copies') v = +v; await savePrint({ [k]: v }); break; }
+      case 'pconnect': try { await FCP.BT.connect(true); toast(t('p_connected', { n: FCP.BT.name }), 'ok'); } catch (err) { toast(err && err.name === 'NotFoundError' ? t('print_cancelled') : err && err.message === 'nochar' ? t('print_nochar') : t('print_failed'), 'err'); } render(); break;
+      case 'pforget': FCP.BT.forget(); render(); break;
+      case 'ptest': printReceipts([{ client_uuid: 'test0000', type: 'payment', name: 'Test Customer', loan_no: 'LN-TEST', amount: '1234.50', date: today(), created: Date.now(), outcome: 'paid', rc: { customer_no: 'C-0001', balance: 25000, arrears: 0, next_due: addDays(7) + ' ' + money(1234.5) } }]); break;
+      case 'reprint': { const q = S.queue.find((x) => x.client_uuid === a.dataset.id); if (q) printReceipts([q], true); break; }
       default: break;
     }
   });
 
+  document.addEventListener('change', (e) => { if (e.target && e.target.id === 'pauto' && S.acc) savePrint({ auto: e.target.checked }); });
   window.addEventListener('hashchange', () => { if (S.acc) route(); });
   window.addEventListener('online', () => { S.online = true; render(); if (S.acc) { sync(); if (!S.data || Date.now() - genAt() > 600000) refresh(true); } });
   window.addEventListener('offline', () => { S.online = false; render(); });

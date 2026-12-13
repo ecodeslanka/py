@@ -217,3 +217,10 @@ main.view { padding: 14px 14px calc(var(--nav-h) + var(--safe-b) + 24px); max-wi
 /* button rows wrap when the words are long (Sinhala / Tamil) */
 .wrapbtns { flex-wrap: wrap; }
 .wrapbtns .btn { flex: 1 1 auto; white-space: normal; text-align: center; line-height: 1.25; }
+/* receipt printer settings */
+.switch-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.switch-row input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 26px; border-radius: 99px; background: #CBD5E1; position: relative; transition: background .2s; margin: 0; }
+.switch-row input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s; }
+.switch-row input:checked { background: var(--green, #15803D); }
+.switch-row input:checked::after { left: 23px; }
+.chips .chip .fa-bluetooth-b { margin-right: 2px; }

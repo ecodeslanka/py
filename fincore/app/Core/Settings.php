@@ -32,6 +32,7 @@ final class Settings
         'sms_due_reminder'     => '1',
         'sms_overdue_notice'   => '1',
         'receipt_footer'       => 'Thank you for your payment.',
+        'app_auto_print'       => '0',      // FINCORE Field: print a receipt after each payment (phones can change it)
         'email_enabled'        => '1',
         'email_own_smtp'       => '0',
     ];

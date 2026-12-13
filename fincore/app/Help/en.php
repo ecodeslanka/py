@@ -450,6 +450,19 @@ return [
                 ],
                 'tips' => ['Do not use "Sign out and clear" while entries are waiting.', 'The office sees synced entries under {menu.collections} › {menu.sync_log}.'],
             ],
+            'print' => [
+                't' => 'Printing receipts (Bluetooth printer)',
+                'p' => 'The app can print a receipt for the customer as soon as a payment is saved - also without internet. It works with small thermal receipt printers: 80 mm, 58 mm and 48 mm paper.',
+                'steps' => [
+                    'Turn on the printer and the phone\'s Bluetooth. Open `Sync` and go down to *Receipt printer*.',
+                    'Choose the printer type: `Bluetooth` (most Bluetooth receipt printers, Chrome on Android), `RawBT app` (printers that only use classic Bluetooth - install the free RawBT app first) or `Phone print` (the phone\'s print screen).',
+                    'For Bluetooth press `Connect printer` and pick your printer from the list. The app remembers it.',
+                    'Choose the paper width (80, 58 or 48 mm), the text size and the number of copies, then press `Test print`.',
+                    'Turn on *Print receipt automatically*. Every payment and every member of a center collection now prints a receipt.',
+                    'To print again, open `Sync` and press `Print receipt` on the payment. After the phone has synced the receipt shows the official receipt number; before that it shows a reference (FC-…).',
+                ],
+                'tips' => ['Receipts print in the printer\'s own font with English letters, so they are sharp and fast. Use *Phone print* if names must print in Sinhala or Tamil.', 'The company can turn automatic printing on for all phones in {menu.settings} (each phone can still change it). The receipt heading uses the company name, address, phone and receipt footer from the same page.'],
+            ],
             'routes' => [
                 't' => 'Collection routes',
                 'steps' => [

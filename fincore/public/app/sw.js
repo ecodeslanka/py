@@ -4,7 +4,7 @@
 const VERSION = new URL(self.location.href).searchParams.get('v') || '1';
 const SHELL = 'fcf-shell-' + VERSION;
 const TILES = 'fcf-tiles';
-const PRECACHE = ['./', 'app.css', 'app.js', 'i18n.js', 'manifest.webmanifest',
+const PRECACHE = ['./', 'app.css', 'app.js', 'print.js', 'i18n.js', 'manifest.webmanifest',
   'vendor/fontawesome/css/fontawesome.min.css', 'vendor/fontawesome/css/solid.min.css', 'vendor/fontawesome/css/brands.min.css',
   'vendor/fontawesome/webfonts/fa-solid-900.woff2', 'vendor/fontawesome/webfonts/fa-brands-400.woff2',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',

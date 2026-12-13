@@ -31,6 +31,8 @@ function save(png, name, lang) {
   for (const lang of LANGS) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
       geolocation: { latitude: 7.4863, longitude: 80.3623, accuracy: 9 }, permissions: ['geolocation'] });
+    // a stand-in for Web Bluetooth so the printer settings look as they do on an Android phone
+    await ctx.addInitScript(() => { if (!navigator.bluetooth) Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: () => Promise.reject(new Error('none')) } }); });
     const p = await ctx.newPage();
     p.on('dialog', (d) => d.dismiss());
     const shot = async (name) => { await p.addStyleTag({ content: '#toast{display:none!important}' }).catch(() => {}); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400); const f = path.join(TMP, name + '.png'); await p.screenshot({ path: f }); save(f, name, lang); };
@@ -43,13 +45,15 @@ function save(png, name, lang) {
     await shot('field');
     await p.goto(BASE + 'app/#collect'); await p.waitForSelector('[data-act=collect]');
     await p.click('[data-act=collect] >> nth=0'); await p.waitForSelector('.sheet'); await shot('field-collect'); await close();
-    await p.goto(BASE + 'app/#home'); await p.waitForSelector('[data-act=center]');
+    await p.goto(BASE + 'app/#centers'); await p.waitForSelector('[data-act=center]');
     await p.click('[data-act=center] >> nth=0'); await p.waitForSelector('#csave'); await p.click('[data-c=fill]'); await shot('field-center'); await close();
     await p.goto(BASE + 'app/#customers'); await p.waitForSelector('#view .item');
     await p.click('#view a.item >> nth=0'); await p.waitForSelector('.acts'); await shot('field-customer');
     await p.goto(BASE + 'app/#home'); await p.waitForSelector('.hero');
     await p.click('[data-act=register] >> nth=0'); await p.waitForSelector('.sheet'); await p.waitForTimeout(1500); await shot('field-register'); await close();
     await p.goto(BASE + 'app/#sync'); await p.waitForTimeout(600); await shot('field-sync');
+    await p.evaluate(() => { const c = document.querySelector('#pauto').closest('.card'); c.previousElementSibling.scrollIntoView(); (document.scrollingElement || document.documentElement).scrollTop -= 130; });
+    await shot('field-print');
     await ctx.close();
   }
   await b.close();

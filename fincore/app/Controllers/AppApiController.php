@@ -221,7 +221,8 @@ final class AppApiController
         $mineIds = array_column(array_filter($cust, fn($c) => $c['mine']), 'id');
         $this->out([
             'ok' => true, 'generated_at' => date('c'), 'date' => today(), 'user' => $this->profile(), 'collected_today' => $collected,
-            'settings' => ['nic_validation' => Settings::get($tid, 'nic_validation') ?: 'warn', 'currency' => 'Rs.'],
+            'settings' => ['nic_validation' => Settings::get($tid, 'nic_validation') ?: 'warn', 'currency' => 'Rs.', 'auto_print' => Settings::get($tid, 'app_auto_print') === '1',
+                'receipt' => $this->receiptHead($tid)],
             'branches' => array_map(fn($b) => ['id' => (int)$b['id'], 'name' => $b['name']], $branches),
             'centers' => array_map(fn($c) => ['id' => (int)$c['id'], 'code' => $c['code'], 'name' => $c['name'], 'branch_id' => (int)$c['branch_id'],
                 'meeting_day' => $c['meeting_day'] ? (int)$c['meeting_day'] : null, 'meeting_time' => $c['meeting_time'] ? substr($c['meeting_time'], 0, 5) : null,
@@ -230,6 +231,13 @@ final class AppApiController
             'customers' => $cust, 'loans' => $loans, 'mine' => count($mineIds),
             'districts' => CustomerController::DISTRICTS,
         ]);
+    }
+
+    /** Company name, address, phone and footer printed on receipts from the phone. */
+    private function receiptHead(int $tid): array
+    {
+        $t = DB::row('SELECT name, address, phone FROM tenants WHERE id = ?', [$tid]) ?: [];
+        return ['company' => $t['name'] ?? '', 'address' => $t['address'] ?? '', 'phone' => $t['phone'] ?? '', 'footer' => Settings::get($tid, 'receipt_footer') ?: ''];
     }
 
     // ------------------------------------------------------------------ sync

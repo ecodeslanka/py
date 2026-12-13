@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.1
+
+- **Receipt printing in the FINCORE Field app** (Sync → *Receipt printer*): turn on *Print receipt automatically* and a receipt prints for the customer as soon as a payment is saved — also without internet — and one receipt per member for a whole-center collection.
+  - Paper **80 mm, 58 mm or 48 mm**; text size small, normal or large; 1 or 2 copies (the second marked COPY); *Test print*.
+  - Printed as text in the printer's own font (ESC/POS), so receipts are sharp and fast on cheap thermal printers.
+  - Printers: **Bluetooth** directly from the app (Bluetooth LE receipt printers, Chrome on Android; the printer is remembered), the free **RawBT** app for classic-Bluetooth printers, or the phone's own print screen (which also prints Sinhala and Tamil names).
+  - The receipt shows the company name, address and phone, a reference (or the official receipt number once synced), customer, loan, amount paid, balance, arrears, next due date, the officer and the receipt footer. *Print receipt* on any payment in Sync prints it again.
+- Company → Settings: new option to switch automatic receipt printing on for all phones (each phone can still change it).
+- User manual: new section *Printing receipts (Bluetooth printer)* in the field chapter, in three languages.
+
 ## 1.6.0
 
 - **FINCORE Field phone app** (`/app`, replaces the old field collection page): a separate, modern phone app for field officers with Font Awesome icons in English, Sinhala and Tamil, installable to the home screen.

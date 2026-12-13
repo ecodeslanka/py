@@ -249,7 +249,7 @@ final class OrgController extends Controller
         Auth::require('settings.manage');
         $tid = $this->tid();
         $keys = ['prefix_customer', 'prefix_application', 'prefix_loan', 'prefix_receipt', 'prefix_journal', 'reversal_threshold', 'nic_validation', 'dup_match_nic', 'dup_match_mobile', 'dup_match_name',
-            'ageing_bands', 'reminder_days_before', 'receipt_footer'];
+            'ageing_bands', 'reminder_days_before', 'receipt_footer', 'app_auto_print'];
         if (is_post()) {
             $t = DB::row('SELECT * FROM tenants WHERE id = ?', [$tid]);
             $company = ['name' => mb_substr(trim((string)post('name')), 0, 150) ?: $t['name'], 'legal_name' => mb_substr((string)post('legal_name'), 0, 200) ?: null,
@@ -263,7 +263,7 @@ final class OrgController extends Controller
                 $v = trim((string)post($k, ''));
                 if (str_starts_with($k, 'prefix_')) {
                     $v = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', $v)) ?: Settings::DEFAULTS[$k];
-                } elseif (str_starts_with($k, 'dup_match_')) {
+                } elseif (str_starts_with($k, 'dup_match_') || $k === 'app_auto_print') {
                     $v = post($k) ? '1' : '0';
                 } elseif ($k === 'nic_validation') {
                     $v = in_array($v, ['strict', 'warn', 'off'], true) ? $v : 'strict';

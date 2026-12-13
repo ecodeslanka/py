@@ -59,6 +59,7 @@ return [
         'register' => ['field-register', []],
         'customer' => ['field-customer', []],
         'offline' => ['field-sync', []],
+        'print' => ['field-print', []],
         'routes' => ['routes', ['collections/routes', 'collections/route']],
         'reconcile' => ['reconcile', ['collections/reconcile']],
         'sync' => ['sync-log', ['collections/sync_log']],
