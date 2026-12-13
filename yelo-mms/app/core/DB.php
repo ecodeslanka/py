@@ -16,6 +16,9 @@ final class DB
             PDO::ATTR_STRINGIFY_FETCHES => false,
         ]);
         $pdo->exec("SET time_zone = '" . date('P') . "'");
+        // Shared hosts (MySQL 8 / MariaDB) often enable ONLY_FULL_GROUP_BY. Our reports group by primary
+        // keys, which is exact, so drop that one flag for this connection and keep every other strict rule.
+        $pdo->exec("SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(@@SESSION.sql_mode, 'ONLY_FULL_GROUP_BY', ''), ',,', ','))");
         return $pdo;
     }
 
