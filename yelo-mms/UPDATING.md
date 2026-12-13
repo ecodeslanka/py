@@ -51,7 +51,7 @@ During the update:
 In **System → Updates → Update history**, click **Roll back** on an update and confirm with your password.
 
 - The files are restored from the backup taken before that update.
-- Files that the update added are removed.
+- Files that the update added are removed (except new migration files, which stay because their database changes are kept).
 - Database changes are **not** undone automatically. If a migration changed data, restore the matching `db_before_…sql` backup in phpMyAdmin.
 
 ## Backups

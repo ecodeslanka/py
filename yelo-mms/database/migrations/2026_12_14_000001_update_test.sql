@@ -1,1 +1,0 @@
-CREATE TABLE IF NOT EXISTS zz_update_test (id INT PRIMARY KEY);
