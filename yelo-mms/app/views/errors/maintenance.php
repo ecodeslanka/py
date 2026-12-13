@@ -1,0 +1,1 @@
+<div class="center-box"><div class="center-card"><img src="<?= e(asset('img/logo.png')) ?>" alt="" style="width:48px"><h2 style="font-size:16px;margin:10px 0 6px">We'll be right back</h2><p class="muted"><?= e($msg ?: 'The system is being updated.') ?>. Please try again in a few minutes.</p><button class="btn btn-primary" onclick="location.reload()">Try again</button></div></div>

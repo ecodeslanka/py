@@ -1,0 +1,1 @@
+<div class="center-box" style="min-height:60vh"><div class="center-card"><div class="big">403</div><h2 style="font-size:16px;margin:6px 0">You do not have access to this page</h2><p class="muted"><?= e($msg ?: 'Ask your administrator to give your role this permission.') ?></p><a class="btn btn-primary" href="<?= e(url('dashboard')) ?>">Go to dashboard</a></div></div>
