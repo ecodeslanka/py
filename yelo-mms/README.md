@@ -1,0 +1,90 @@
+# Yelo Marketing Management System (v2)
+
+Stock, samples, loading and purchasing for Yelo Marketing (Pvt) Ltd.
+Plain **PHP 8.1+ and MySQL / MariaDB**. No Composer, no build step. It runs on normal shared hosting (Hostinger, cPanel).
+
+## What is inside
+
+| Area | Screens |
+|---|---|
+| Masters | Branches, categories, items (codes per category, markups, reorder levels), pricing tools, plans, routes, employees (SR/DR codes), customers (CSV import), suppliers |
+| Purchasing | Purchase orders (also from low stock), GRN against the supplier invoice (net must equal invoice total, attachment, landed cost), supplier returns, supplier payments with invoice allocation, supplier ledger |
+| Stock | Batches (one per GRN line, FIFO issue, block/unblock, labels 38×25 mm), stock balance, item in/out log, price change log with approval, opening stock, stock adjustments |
+| Samples | Sample templates, assign to customer (stock check), status updates with history, reverse, bulk remove (items return to the same batch) |
+| Sales & loading | Sales orders (route or customer), order sheets (single, bulk, bulk add items), loading, stock out, unloading with tally check, print A4 sheets with signatures |
+| Reports | 23 reports with filters, totals and CSV export (samples, stock, loading, purchasing, users) |
+| Admin | Users, roles and permissions (`module.action`), audit log, settings, month lock, **System → Updates** (Super Admin) |
+
+### Business rules the system enforces
+
+- `loading = order + sample`. It is always calculated on the server. Saving is blocked when loading is more than the warehouse stock.
+- Stock can never go below zero. Every stock change locks the rows (`SELECT … FOR UPDATE`) inside a transaction.
+- Every quantity change is written to `item_movements`. Every price change is written to `item_price_logs`, with an alert above the limit set in Settings (10% by default).
+- Unloading: for every item, `Unload + Damage + Remaining − Route balance = 0`. Good stock returns to the warehouse in the same batch; damaged stock goes to warehouse damaged.
+- Each GRN gets a unique supplier invoice number. In the supplier ledger a GRN is a credit, and returns and payments are debits.
+- Deletes, approvals and reversals are POST requests with a CSRF token. Reversals ask for a reason, and all of them are audited.
+- Login locks for 15 minutes after 5 failed tries. Sessions time out after 30 minutes idle. Passwords need 8+ characters with a letter and a number, and must be changed at first login.
+
+## Install (Hostinger / cPanel)
+
+1. Create a MySQL database and a database user in hPanel → Databases.
+2. Upload the contents of `yelo-mms/` to `public_html/` (or a sub-folder) with File Manager or FTP.
+3. Open `https://your-domain/install/` and enter the database details, the company name and the **Super Admin** login.
+4. The installer creates the tables, roles and settings and writes `config/config.php`, then locks itself.
+5. Sign in. Check **Settings** (company details, prefixes, price alert %), then add masters.
+
+Requirements: PHP 8.1 or newer with `pdo_mysql`, `zip`, `mbstring` and `fileinfo`; MySQL 5.7+ or MariaDB 10.4+.
+
+Recommended: move `config/config.php` one folder **above** the web root and name it `yelo-config.php`. The app looks there first.
+
+## Default roles
+
+| Role | Can do |
+|---|---|
+| Super Admin | Everything, including System → Updates. Cannot be deleted; the last one cannot be disabled. |
+| Admin | Everything except system updates |
+| Manager | Approvals, reversals, reports, prices |
+| Stock Keeper | GRN, batches, stock, loading, unloading |
+| Data Entry | Masters, samples, sales orders, order sheets |
+| Viewer | View only |
+
+Permissions can be changed per role in **Roles & permissions**. Buttons a user is not allowed to use are hidden, and the server also refuses the action (403).
+
+## Moving data from the old system
+
+Run this on a **copy** of the old database first:
+
+```bash
+php tools/migrate_old.php --host=localhost --db=OLD_DB --user=USER --pass=PASS --dry-run
+php tools/migrate_old.php --host=localhost --db=OLD_DB --user=USER --pass=PASS
+```
+
+- Master and sample tables are copied where column names match. IDs are kept.
+- Old stock becomes one opening batch per item, in the warehouse and on the routes.
+- Users are not copied; create them again.
+
+## Updating
+
+See [UPDATING.md](UPDATING.md). In short: a Super Admin uploads a ZIP in **System → Updates**, reviews the file list, confirms with their password, and the system backs up the files and database before applying. A rollback button is available.
+
+## Security notes
+
+- **The old system's `connect.php` contains the database password in plain text. Change that database password in hPanel now**, and do not upload the old files to the new site.
+- `config/`, `storage/`, `app/`, `database/` and `tools/` are blocked from the web by `.htaccess`.
+- Keep `debug` set to `false` in the config file on the live site.
+- Take a database backup (System → Updates → Backups) before month-end work.
+
+## Folder layout
+
+```
+index.php            front controller (index.php?r=module/action)
+app/core             DB, Auth, permissions, migrator, updater, helpers
+app/services         stock (FIFO), prices, supplier ledger, codes
+app/controllers      one controller per module
+app/views            screens, layouts, print layouts
+assets/              CSS, JS, logo
+database/migrations  SQL migrations (run by installer and by updates)
+install/             first-time installer
+storage/             logs, uploads, backups, update packages (not web-accessible)
+tools/               command-line tools: make_update.php, migrate_old.php
+```

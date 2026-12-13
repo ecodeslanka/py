@@ -1,7 +1,7 @@
 <?php
 partial('page_head', ['title' => 'Unloading · ' . $s['order_sheet_no'], 'crumbs' => ['Unloading' => url('unloading'), $s['order_sheet_no'] => url('order-sheets/show', ['id' => $s['id']]), 'Entry' => null],
     'actions' => '<a class="btn" target="_blank" href="' . e(url('order-sheets/print', ['id' => $s['id']])) . '">' . icon('printer') . 'Loading sheet</a>']); ?>
-<div class="alert alert-info mb"><?= icon('alert') ?> For every item: <b>Unload + Damage + Remaining on route − Route balance = 0</b>. Rows that do not tally are red and saving is blocked. Route balance is the good stock on <?= e($s['route_code']) ?> right now.</div>
+<div class="alert alert-info mb"><?= icon('alert') ?> <span>For every item: <b>Unload + Damage + Remaining on route − Route balance = 0</b>. Rows that do not tally are red and saving is blocked. Route balance is the good stock on <?= e($s['route_code']) ?> right now.</span></div>
 <form method="post" action="<?= e(url('unloading/save-unload')) ?>" class="card" id="un-form" data-confirm="Save unloading for <?= e($s['order_sheet_no']) ?>?" data-confirm-text="Good stock returns to the warehouse (same batches), damaged stock goes to warehouse damaged." data-tone="info" data-ok="Save unloading"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
   <div class="pad flex gap wrap"><div class="search-wrap" style="max-width:280px"><?= icon('search') ?><input class="input input-sm" type="search" placeholder="Find item" id="un-find"></div>
     <button type="button" class="btn btn-sm" id="un-all-unload">Unload everything</button><button type="button" class="btn btn-sm" id="un-all-remain">Leave everything on route</button><button type="button" class="btn btn-sm btn-ghost" id="un-clear">Clear</button>
