@@ -39,12 +39,16 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin !== location.origin) return;
   if (url.searchParams.has('r')) return; // API: never cached here
-  // The app page: open instantly from the cache, refresh the cached copy in the background.
+  // The app page: the newest copy from the server when it answers within 4 seconds (so a new version
+  // loads by itself), else the copy kept on the phone (offline / weak signal).
   if (req.mode === 'navigate' && url.pathname.startsWith(scopePath)) {
     e.respondWith(caches.open(SHELL).then(async (c) => {
       const hit = await c.match('./');
-      const net = fetch(req).then((r) => { if (r.ok && !r.redirected) c.put('./', r.clone()); return r; });
-      if (hit) { e.waitUntil(net.catch(() => null)); return hit; }
+      const net = fetch(req, { cache: 'no-store' }).then((r) => { if (r.ok && !r.redirected) c.put('./', r.clone()); return r; });
+      if (hit) {
+        e.waitUntil(net.catch(() => null));
+        return Promise.race([net.then((r) => (r.ok && !r.redirected ? r : hit)).catch(() => hit), new Promise((res) => setTimeout(() => res(hit), 4000))]);
+      }
       return net.catch(() => new Response('<h3 style="font-family:sans-serif;padding:20px">FINCORE Field needs internet the first time it is opened.</h3>', { headers: { 'Content-Type': 'text/html' } }));
     }));
     return;

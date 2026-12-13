@@ -73,6 +73,7 @@
     kv('PAID', r.amount, true, true);
     kv('Balance', r.balance);
     if (r.arrears) kv('Arrears', r.arrears);
+    if (r.still_due) kv('Still due', r.still_due);
     if (r.next_due) kv('Next due', r.next_due);
     rule('-');
     kv('Collected by', r.officer);
@@ -161,35 +162,36 @@
   }
 
   // ------------------------------------------------------------------ phone print screen
+  // Printed from the page itself (not a frame) so it works in Safari on iPhone/iPad as well as Chrome.
   function systemPrint(list, cfg) {
-    return new Promise((resolve) => {
-      const n = cols(cfg); const mm = PRINT_MM[cfg.paper] || 48;
-      const px = Math.max(7, Math.min(16, (mm * 3.78) / (n * 0.6)));
-      const body = list.map((r, i) => `<div class="rc"${i ? ' style="break-before:page"' : ''}>` + lines(r, cfg, true).map((l) =>
+    const n = cols(cfg); const mm = PRINT_MM[cfg.paper] || 48;
+    const px = Math.max(7, Math.min(16, (mm * 3.78) / (n * 0.6)));
+    let box = document.getElementById('fcprint');
+    if (!box) { box = document.createElement('div'); box.id = 'fcprint'; document.body.appendChild(box); }
+    box.innerHTML = `<style>
+      #fcprint{display:none}
+      @media print{@page{size:${cfg.paper}mm auto;margin:0}html,body{background:#fff!important;height:auto!important;overflow:visible!important}
+        body>*:not(#fcprint){display:none!important}#fcprint{display:block!important}}
+      #fcprint .rc{width:${mm}mm;margin:0 auto;padding:2mm 0 6mm;font:${px.toFixed(2)}px/1.25 "Courier New",Courier,"Noto Sans Sinhala","Noto Sans Tamil",monospace;color:#000;white-space:pre}
+      #fcprint .rc+.rc{break-before:page;page-break-before:always}
+      #fcprint .c{text-align:center}#fcprint .b{font-weight:700}#fcprint .h{font-weight:700;transform:scaleY(1.45);margin:.22em 0}</style>` +
+      list.map((r) => '<div class="rc">' + lines(r, cfg, true).map((l) =>
         `<div class="${l.a === 'c' ? 'c' : ''}${l.b ? ' b' : ''}${l.h || cfg.font === 'large' ? ' h' : ''}">${escH(l.t) || '&nbsp;'}</div>`).join('') + '</div>').join('');
-      const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-        @page{size:${cfg.paper}mm auto;margin:0}html,body{margin:0;padding:0}
-        .rc{width:${mm}mm;margin:0 auto;padding:2mm 0 6mm;font:${px.toFixed(2)}px/1.25 "Courier New",Courier,"Noto Sans Sinhala","Noto Sans Tamil",monospace;color:#000;white-space:pre}
-        .c{text-align:center}.b{font-weight:700}.h{font-size:1.35em;line-height:1.2}</style></head><body>${body}</body></html>`;
-      const f = document.createElement('iframe');
-      f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-      document.body.appendChild(f);
-      const d = f.contentDocument; d.open(); d.write(html); d.close();
-      setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { /* ignore */ } setTimeout(() => { f.remove(); resolve(); }, 1500); }, 250);
-    });
+    window.print(); // opens the print preview; must run straight after the tap (no waiting before it)
   }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   /** Print receipts with the chosen printer. Throws Error('nobt' | 'notconnected' | 'nochar' | other). */
   async function print(list, cfg) {
     if (!list.length) return;
     const copies = Math.max(1, Math.min(3, +cfg.copies || 1));
     const all = []; for (const r of list) for (let i = 0; i < copies; i++) all.push(i ? { ...r, reprint: true } : r);
-    if (cfg.method === 'system') return systemPrint(all, cfg);
+    if (cfg.method === 'system' || (cfg.method === 'bt' && !BT.supported) || (cfg.method === 'rawbt' && isIOS)) return systemPrint(all, cfg);
     const bytes = escpos(all, cfg);
     if (cfg.method === 'rawbt') return rawbt(bytes);
     await BT.connect(false).catch(async (e) => { if (e.message === 'nobt') throw e; await BT.connect(true); });
     await BT.write(bytes);
   }
 
-  window.FCP = { print, lines, escpos, cols, BT };
+  window.FCP = { print, lines, escpos, cols, BT, isIOS };
 })();

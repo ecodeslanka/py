@@ -1,4 +1,4 @@
--- FINCORE 1.6.1 database (demo) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_demo.sql
+-- FINCORE 1.6.2 database (demo) - import with phpMyAdmin (Import tab) or: mysql -u USER -p DBNAME < fincore_demo.sql
 -- Then copy config/config.local.example.php to config/config.local.php and enter the database details.
 -- Login: superadmin / Admin@12345 (you must change it at first login). Three demo companies, every user password Demo@1234:
 --   DEMO   Demo Micro Credit (mixed):      demo.admin, demo.manager, demo.officer, demo.credit, demo.collector, demo.recovery, demo.cashier, demo.accountant, demo.auditor
@@ -9562,7 +9562,7 @@ CREATE TABLE `platform_settings` (
 LOCK TABLES `platform_settings` WRITE;
 /*!40000 ALTER TABLE `platform_settings` DISABLE KEYS */;
 INSERT INTO `platform_settings` VALUES
-('app_version','1.6.1'),
+('app_version','1.6.2'),
 ('site_enabled','1'),
 ('site_home','0'),
 ('site_show_releases','0'),

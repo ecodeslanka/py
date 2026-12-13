@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.2
+
+- **Receipt printing in Safari (iPhone, iPad) and any browser**: when the browser cannot reach Bluetooth printers, the app uses *Phone print* by itself — after each payment the print preview opens with the receipt sized for 80, 58 or 48 mm paper, ready to print (AirPrint or a printer app). Options the phone cannot use are hidden, so the "cannot use Bluetooth" message no longer appears.
+- **The app updates itself**: when a new version is installed on the server, the phone app loads it automatically at a quiet moment (not while a form is open). No *Update* button; entries waiting to sync stay on the phone.
+- Receipt: shows *Still due* when a payment does not cover the amount due, and the next due date only when it is still ahead.
+- Includes everything in 1.6.1.
+
 ## 1.6.1
 
 - **Receipt printing in the FINCORE Field app** (Sync → *Receipt printer*): turn on *Print receipt automatically* and a receipt prints for the customer as soon as a payment is saved — also without internet — and one receipt per member for a whole-center collection.

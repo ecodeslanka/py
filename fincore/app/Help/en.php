@@ -461,7 +461,7 @@ return [
                     'Turn on *Print receipt automatically*. Every payment and every member of a center collection now prints a receipt.',
                     'To print again, open `Sync` and press `Print receipt` on the payment. After the phone has synced the receipt shows the official receipt number; before that it shows a reference (FC-…).',
                 ],
-                'tips' => ['Receipts print in the printer\'s own font with English letters, so they are sharp and fast. Use *Phone print* if names must print in Sinhala or Tamil.', 'The company can turn automatic printing on for all phones in {menu.settings} (each phone can still change it). The receipt heading uses the company name, address, phone and receipt footer from the same page.'],
+                'tips' => ['On iPhone (Safari) the app uses Phone print: the print preview opens after each payment. Choose an AirPrint printer, or a printer app that appears in the print screen.', 'Receipts print in the printer\'s own font with English letters, so they are sharp and fast. Use *Phone print* if names must print in Sinhala or Tamil.', 'The company can turn automatic printing on for all phones in {menu.settings} (each phone can still change it). The receipt heading uses the company name, address, phone and receipt footer from the same page.'],
             ],
             'routes' => [
                 't' => 'Collection routes',

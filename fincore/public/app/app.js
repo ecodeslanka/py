@@ -318,7 +318,17 @@
   }
 
   async function ping() {
-    try { const j = await api('ping', { timeout: 10000 }); if (j.status === 401 && j.code === 'auth') { S.authError = j.error; render(); } else if (j.ok && j.version && j.version !== VERSION) { S.update = true; render(); } } catch (e) { /* offline */ }
+    try { const j = await api('ping', { timeout: 10000 }); if (j.status === 401 && j.code === 'auth') { S.authError = j.error; render(); } else if (j.ok && j.version && j.version !== VERSION) { S.update = j.version; autoUpdate(); } } catch (e) { /* offline */ }
+  }
+  /** A new version is on the server: reload into it by itself when the officer is not in the middle of something. Entries stay on the phone. */
+  async function autoUpdate() {
+    if (!S.update || SH || S.syncing || !navigator.onLine) return;
+    const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    if (sessionStorage.getItem('fcf_upd') === S.update) return; // tried once already for this version
+    sessionStorage.setItem('fcf_upd', S.update);
+    try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { /* ignore */ }
+    toast(t('updating'));
+    setTimeout(() => location.reload(), 600);
   }
 
   function showLogin(prefill, msg) {
@@ -392,7 +402,6 @@
 
   function banners() {
     let h = '';
-    if (S.update) h += `<div class="banner info"><i class="fa-solid fa-arrows-rotate"></i><div>${t('update_ready')}</div><button class="btn xs pri" data-act="reload">${t('update')}</button></div>`;
     if (S.authError) h += `<div class="banner err"><i class="fa-solid fa-key"></i><div><b>${t('signin_again')}</b><br>${esc(S.authError)}</div><button class="btn xs pri" data-act="relogin">${t('sign_in')}</button></div>`;
     if (S.readonly) h += `<div class="banner warn"><i class="fa-solid fa-lock"></i><div>${t('readonly')}</div></div>`;
     if (!S.data) h += `<div class="banner warn"><i class="fa-solid fa-cloud-arrow-down"></i><div>${t(S.online ? 'no_data_online' : 'no_data_offline')}</div></div>`;
@@ -599,6 +608,7 @@
     const saved = await IDB.get('print');
     const companyAuto = !!(S.data && S.data.settings && S.data.settings.auto_print);
     S.print = Object.assign({ auto: companyAuto, method: window.FCP && FCP.BT.supported ? 'bt' : 'system', paper: 58, font: 'normal', copies: 1, header: true }, saved || {});
+    if (window.FCP && ((S.print.method === 'bt' && !FCP.BT.supported) || (S.print.method === 'rawbt' && FCP.isIOS))) S.print.method = 'system';
     if (!saved || !saved.chosen) S.print.auto = companyAuto;
     if (S.print.method === 'bt' && S.print.auto && window.FCP) FCP.BT.connect(false).then(() => render()).catch(() => {});
   }
@@ -608,8 +618,9 @@
     const ctr = c.center_id && S.data ? (S.data.centers || []).find((x) => x.id === c.center_id) : null;
     const bal = Math.max(0, num(l.outstanding) - l.queued - amt);
     const arr = Math.max(0, num(l.arrears) - amt);
-    return { customer_no: c.no || '', center: ctr ? ctr.name : '', balance: bal, arrears: arr,
-      next_due: bal > 0.005 && l.next_due ? l.next_due + ' ' + money(l.next_due_amount) : '' };
+    const still = Math.max(0, num(l.due_now) - l.queued - amt);
+    return { customer_no: c.no || '', center: ctr ? ctr.name : '', balance: bal, arrears: arr, still_due: still,
+      next_due: bal > 0.005 && still < 0.005 && l.next_due && l.next_due > today() ? l.next_due + ' ' + money(l.next_due_amount) : '' };
   }
   function receiptOf(q, reprint) {
     const rc = q.rc || {}; const st = (S.data && S.data.settings && S.data.settings.receipt) || {};
@@ -618,7 +629,7 @@
       receipt_no: q.result && q.result.receipt_no ? q.result.receipt_no : '', ref: 'FC-' + q.client_uuid.slice(0, 8).toUpperCase(),
       date: q.date || today(), time: pad(d.getHours()) + ':' + pad(d.getMinutes()),
       customer: q.name || '', customer_no: rc.customer_no || '', loan_no: q.loan_no || '', center: rc.center || '',
-      amount: money(q.amount), balance: rc.balance != null ? money(rc.balance) : '', arrears: rc.arrears > 0.005 ? money(rc.arrears) : '', next_due: rc.next_due || '',
+      amount: money(q.amount), balance: rc.balance != null ? money(rc.balance) : '', arrears: rc.arrears > 0.005 ? money(rc.arrears) : '', still_due: rc.still_due > 0.005 ? money(rc.still_due) : '', next_due: rc.next_due || '',
       officer: S.acc.name || S.acc.username, note: q.outcome === 'partial' ? 'Part payment' : '', reprint: !!reprint };
   }
   async function printReceipts(qs, reprint) {
@@ -637,10 +648,10 @@
     const chip = (k, v, label) => `<button class="chip ${String(P[k]) === String(v) ? 'on' : ''}" data-act="pset" data-k="${k}" data-v="${v}">${label}</button>`;
     return `<div class="sec">${t('printer')}</div><div class="card">
       <label class="switch-row"><span class="grow"><b>${t('auto_print')}</b><span class="tiny muted" style="display:block">${t('auto_print_hint')}</span></span><input type="checkbox" id="pauto" ${P.auto ? 'checked' : ''}></label>
-      <div class="field mt"><label>${t('printer_type')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${chip('method', 'bt', '<i class="fa-brands fa-bluetooth-b"></i> ' + t('p_bt'))}${chip('method', 'rawbt', t('p_rawbt'))}${chip('method', 'system', t('p_system'))}</div></div>
+      <div class="field mt"><label>${t('printer_type')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${bt && bt.supported ? chip('method', 'bt', '<i class="fa-brands fa-bluetooth-b"></i> ' + t('p_bt')) : ''}${window.FCP && FCP.isIOS ? '' : chip('method', 'rawbt', t('p_rawbt'))}${chip('method', 'system', '<i class="fa-solid fa-print"></i> ' + t('p_system'))}</div></div>
       ${P.method === 'bt' ? `<div class="info small">${!bt || !bt.supported ? `<span class="t-red">${t('print_nobt')}</span>` : bt.connected ? `<i class="fa-solid fa-circle-check t-green"></i> ${t('p_connected', { n: esc(bt.name) })}` : bt.name ? `<i class="fa-solid fa-plug-circle-xmark muted"></i> ${t('p_saved', { n: esc(bt.name) })}` : t('p_none')}</div>
         <div class="row wrapbtns mb">${bt && bt.supported ? `<button class="btn sm pri" data-act="pconnect"><i class="fa-brands fa-bluetooth-b"></i> ${bt.connected ? t('p_change') : t('p_connect')}</button>` : ''}${bt && bt.name ? `<button class="btn sm" data-act="pforget">${t('p_forget')}</button>` : ''}</div>` : ''}
-      ${P.method === 'rawbt' ? `<div class="hint mb">${t('p_rawbt_hint')}</div>` : ''}${P.method === 'system' ? `<div class="hint mb">${t('p_system_hint')}</div>` : ''}
+      ${P.method === 'rawbt' ? `<div class="hint mb">${t('p_rawbt_hint')}</div>` : ''}${P.method === 'system' ? `<div class="hint mb">${t('p_system_hint')}${bt && bt.supported ? '' : ' ' + t('p_browser_hint')}</div>` : ''}
       <div class="field"><label>${t('paper')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${chip('paper', 80, '80 mm')}${chip('paper', 58, '58 mm')}${chip('paper', 48, '48 mm')}</div></div>
       <div class="field"><label>${t('text_size')}</label><div class="chips" style="margin:0;flex-wrap:wrap">${chip('font', 'small', t('fs_small'))}${chip('font', 'normal', t('fs_normal'))}${chip('font', 'large', t('fs_large'))}</div>
         <div class="tiny muted mt">${t('p_cols', { n: window.FCP ? FCP.cols(P) : 32 })}</div></div>
@@ -922,7 +933,7 @@
   function closeSheet(silent) {
     if (!SH) return;
     const { bg, sh, o } = SH; SH = null;
-    bg.classList.remove('show'); sh.classList.remove('show'); setTimeout(() => { bg.remove(); sh.remove(); }, 260);
+    bg.classList.remove('show'); sh.classList.remove('show'); setTimeout(() => { bg.remove(); sh.remove(); if (S.update) setTimeout(autoUpdate, 1500); }, 260);
     document.body.style.overflow = '';
     if (o.onClose) o.onClose();
     if (!silent && history.state && history.state.sheet) history.back();
@@ -972,12 +983,13 @@
   });
 
   document.addEventListener('change', (e) => { if (e.target && e.target.id === 'pauto' && S.acc) savePrint({ auto: e.target.checked }); });
-  window.addEventListener('hashchange', () => { if (S.acc) route(); });
+  window.addEventListener('hashchange', () => { if (S.acc) { route(); if (S.update) autoUpdate(); } });
   window.addEventListener('online', () => { S.online = true; render(); if (S.acc) { sync(); if (!S.data || Date.now() - genAt() > 600000) refresh(true); } });
   window.addEventListener('offline', () => { S.online = false; render(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.acc && navigator.onLine) { sync(); if (Date.now() - genAt() > 600000) refresh(true); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.acc && navigator.onLine) { if (S.update) autoUpdate(); else ping(); sync(); if (Date.now() - genAt() > 600000) refresh(true); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; render(); });
   setInterval(() => { if (S.acc && navigator.onLine) { sync(); if (Date.now() - genAt() > 900000) refresh(true); } }, 60000);
+  setInterval(() => { if (S.acc && navigator.onLine && !S.update) ping(); }, 900000);
 
   // ------------------------------------------------------------------ start
   (async () => {
