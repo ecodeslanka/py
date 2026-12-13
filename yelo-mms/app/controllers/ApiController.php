@@ -54,6 +54,27 @@ final class ApiController
         json_out(['ok' => true, 'items' => $items, 'route' => DB::row('SELECT default_rep_id, default_driver_id FROM routes WHERE id=?', [$route])]);
     }
 
+    /**
+     * Old "Load Items" for an order sheet: every sales order of the route for the month, added up.
+     * Lines with a customer are order qty; sample lines (no customer, or a sample line) are sample qty.
+     */
+    public function routeOrders(): void
+    {
+        Auth::authorize('order_sheets.create');
+        $route = input_int('route_id');
+        $month = (string)input('month');
+        if (!$route || !preg_match('/^\d{4}-\d{2}$/', $month)) json_out(['ok' => false, 'message' => 'Choose the route and month first.'], 422);
+        $orders = DB::all("SELECT id, order_no FROM sales_orders WHERE route_id=? AND order_month=? AND status<>'cancelled' AND deleted_at IS NULL ORDER BY id", [$route, $month]);
+        $lines = DB::all("SELECT soi.item_id,
+                SUM(CASE WHEN so.customer_id IS NOT NULL AND soi.sample_id IS NULL THEN soi.qty*soi.qty_multiplier ELSE 0 END) order_qty,
+                SUM(CASE WHEN so.customer_id IS NULL OR soi.sample_id IS NOT NULL THEN soi.qty*soi.qty_multiplier ELSE 0 END) sample_qty
+            FROM sales_order_items soi JOIN sales_orders so ON so.id=soi.order_id JOIN items i ON i.id=soi.item_id
+            WHERE so.route_id=? AND so.order_month=? AND so.status<>'cancelled' AND so.deleted_at IS NULL
+            GROUP BY soi.item_id, i.item_code ORDER BY i.item_code", [$route, $month]);
+        $sheet = DB::row('SELECT id, order_sheet_no FROM order_sheets WHERE route_id=? AND order_month=? AND deleted_at IS NULL', [$route, $month]);
+        json_out(['ok' => true, 'orders' => $orders, 'lines' => $lines, 'sheet' => $sheet]);
+    }
+
     public function salesOrder(): void
     {
         Auth::authorize('sales_orders.view');

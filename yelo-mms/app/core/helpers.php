@@ -321,14 +321,64 @@ function status_badge(string $status): string
     return '<span class="badge badge-' . $c . '">' . e($label) . '</span>';
 }
 
+/** Main status codes, as in the old system. The detail goes in status2. */
 function sample_statuses(): array
 {
-    return ['On & Return', '1st premium', 'On & Hold', 'Return - Price Issue', 'Return - Free Issue', 'Other Chit', 'Free', 'Exchange', 'Ready Cash', 'Return', 'SO', 'SR', 'SH'];
+    return ['SO', 'SR', 'SH', 'Reason'];
+}
+
+/** Detail choices for SO / SR. $hold = the "Samples On & Hold" list, which has its own choices. */
+function sample_status_options(string $status, bool $hold = false): array
+{
+    return match ($status) {
+        'SO' => $hold ? ['On & Return', '1st premium'] : ['On & Return', '1st premium', 'On & Hold'],
+        'SR' => $hold ? ['Return', 'Other Chit', 'Free', 'Exchange', 'Ready Cash'] : ['Return - Price Issue', 'Return - Free Issue', 'Other Chit', 'Free', 'Exchange', 'Ready Cash'],
+        default => [],
+    };
 }
 
 function sample_reasons(): array
 {
-    return [1 => 'One more month left', 2 => 'Okay next month', 3 => 'Shop closed / not at home', 4 => 'Phone not working'];
+    return [1 => 'The sample has one more month [left]', 2 => 'Sample will be okay next month.', 3 => 'The shop is closed. / Not at home.', 4 => 'Phone is not working.'];
+}
+
+/** Options for a single status select: value "SO|On & Return", "SH|", "Reason|2". */
+function sample_status_choices(bool $hold = false): string
+{
+    $h = '';
+    foreach (['SO', 'SR'] as $st) {
+        $h .= '<optgroup label="' . $st . '">';
+        foreach (sample_status_options($st, $hold) as $o) $h .= '<option value="' . e($st . '|' . $o) . '">' . e($st . ' · ' . $o) . '</option>';
+        $h .= '</optgroup>';
+    }
+    $h .= '<optgroup label="SH"><option value="SH|">SH · members (type the number)</option></optgroup><optgroup label="Reason">';
+    foreach (sample_reasons() as $k => $v) $h .= '<option value="Reason|' . $k . '">Reason · ' . e($v) . '</option>';
+    return $h . '</optgroup>';
+}
+
+/** "SO | On & Return", "SH | 5(no) Members", "Reason | Phone is not working." or "Assigned". */
+function sample_status_label(?string $status, $status2 = null): string
+{
+    $status = (string)$status;
+    $d = (string)($status2 ?? '');
+    if ($status === 'Reason' || ($d !== '' && ctype_digit($d) && !in_array($status, ['SO', 'SR', 'SH'], true))) {
+        $d = sample_reasons()[(int)$d] ?? $d;
+    }
+    return $d === '' ? $status : $status . ' | ' . $d;
+}
+
+/** SQL expression giving the same text as sample_status_label(), for reports. */
+function sample_status_sql(string $a, string $st = 'status', string $d = 'status2'): string
+{
+    $r = implode(',', array_map(fn($x) => "'" . str_replace("'", "''", $x) . "'", sample_reasons()));
+    return "CASE WHEN $a.$st='Reason' THEN CONCAT('Reason | ', COALESCE(ELT($a.$d+0, $r), $a.$d)) ELSE CONCAT_WS(' | ', $a.$st, NULLIF($a.$d,'')) END";
+}
+
+function sample_status_badge(?string $status, $status2 = null): string
+{
+    $c = match ((string)$status) { 'SO' => 'green', 'SR' => 'amber', 'SH' => 'blue', 'Reason' => 'gray', default => 'blue' };
+    if ($status === 'SO' && $status2 === 'On & Hold') $c = 'red';
+    return '<span class="badge badge-' . $c . '">' . e(sample_status_label($status, $status2)) . '</span>';
 }
 
 function select_options(array $rows, $selected = null, string $valKey = 'id', string $labelKey = 'name', bool $blank = true, string $blankLabel = '— Select —'): string

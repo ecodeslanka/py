@@ -111,10 +111,51 @@ final class Updater
         if ($zip->open($zipPath) !== true) {
             throw new UserError('This is not a valid zip file.');
         }
+        // Find the manifest. Accepted: update.json at the root, update.json inside one folder
+        // (a package that was extracted and zipped again), or a full install zip (VERSION + app/).
+        $root = '';
+        $full = false;
         $manifestRaw = $zip->getFromName('update.json');
         if ($manifestRaw === false) {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $n = (string)$zip->getNameIndex($i);
+                if (str_starts_with($n, '__MACOSX/')) {
+                    continue;
+                }
+                if (preg_match('#^([^/]+/)update\.json$#', $n, $mm)) {
+                    $root = $mm[1];
+                    $manifestRaw = $zip->getFromIndex($i);
+                    break;
+                }
+            }
+        }
+        if ($manifestRaw === false) {
+            foreach (['', null] as $try) {
+                $prefix = $try;
+                if ($prefix === null) {
+                    $prefix = '';
+                    for ($i = 0; $i < $zip->numFiles; $i++) {
+                        if (preg_match('#^([^/]+/)VERSION$#', (string)$zip->getNameIndex($i), $mm)) {
+                            $prefix = $mm[1];
+                            break;
+                        }
+                    }
+                    if ($prefix === '') {
+                        break;
+                    }
+                }
+                $ver = $zip->getFromName($prefix . 'VERSION');
+                if ($ver !== false && $zip->locateName($prefix . 'app/core/Updater.php') !== false) {
+                    $root = $prefix;
+                    $full = true;
+                    $manifestRaw = json_encode(['version' => trim((string)$ver), 'notes' => 'Full system package (all program files). Your settings, uploads and data are kept.']);
+                    break;
+                }
+            }
+        }
+        if ($manifestRaw === false) {
             $zip->close();
-            throw new UserError('update.json is missing from the package root.');
+            throw new UserError('update.json is missing from the package root. Upload the "yelo-mms-update-x.x.x.zip" file, or a full system zip.');
         }
         $m = json_decode($manifestRaw, true);
         if (!is_array($m) || empty($m['version']) || !preg_match('/^\d+\.\d+\.\d+([.-][A-Za-z0-9.]+)?$/', (string)$m['version'])) {
@@ -122,10 +163,12 @@ final class Updater
             throw new UserError('update.json must contain a "version" like 2.0.1.');
         }
         $hasFilesDir = false;
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            if (str_starts_with((string)$zip->getNameIndex($i), 'files/')) {
-                $hasFilesDir = true;
-                break;
+        if (!$full) {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                if (str_starts_with((string)$zip->getNameIndex($i), $root . 'files/')) {
+                    $hasFilesDir = true;
+                    break;
+                }
             }
         }
         $files = [];
@@ -135,16 +178,23 @@ final class Updater
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $st = $zip->statIndex($i);
             $entry = (string)$st['name'];
-            if (str_ends_with($entry, '/') || $entry === 'update.json') {
+            if (str_ends_with($entry, '/') || $entry === $root . 'update.json' || !str_starts_with($entry, $root) || str_starts_with($entry, '__MACOSX/')) {
                 continue;
             }
+            $rel = substr($entry, strlen($root));
             if ($hasFilesDir) {
-                if (!str_starts_with($entry, 'files/')) {
+                if (!str_starts_with($rel, 'files/')) {
                     continue; // extra docs in the package root are ignored
                 }
-                $rel = substr($entry, 6);
-            } else {
-                $rel = $entry;
+                $rel = substr($rel, 6);
+            }
+            if ($full) {
+                // A full package also holds config/storage placeholders and dot files: skip them quietly.
+                $c = self::cleanPath($rel);
+                $ext = strtolower(pathinfo((string)$c, PATHINFO_EXTENSION));
+                if ($c === null || self::isProtected($c) || ($c !== 'VERSION' && basename($c) !== '.htaccess' && !in_array($ext, self::ALLOWED_EXT, true))) {
+                    continue;
+                }
             }
             $clean = self::cleanPath($rel);
             if ($clean === null) {

@@ -1,5 +1,8 @@
 <?php
-$a = Auth::can('samples.create') ? '<a class="btn btn-primary" href="' . e(url('samples/create')) . '">' . icon('plus') . 'New sample</a>' : '';
+$a = (Auth::can('sample_assign.view') ? '<a class="btn" href="' . e(url('assigned-samples')) . '">' . icon('eye') . 'View assigned</a>' : '')
+    . (Auth::can('sample_status.edit') ? '<a class="btn" href="' . e(url('assigned-samples/update')) . '">' . icon('refresh') . 'Update sample</a>' : '')
+    . (Auth::can('sample_assign.create') ? '<a class="btn" href="' . e(url('assigned-samples/create')) . '">' . icon('send') . 'Assign sample</a>' : '')
+    . (Auth::can('samples.create') ? '<a class="btn btn-primary" href="' . e(url('samples/create')) . '">' . icon('plus') . 'New sample</a>' : '');
 partial('page_head', ['title' => 'Samples', 'crumbs' => ['Samples' => null], 'actions' => $a]); ?>
 <div class="card">
   <form class="filters" method="get"><input type="hidden" name="r" value="samples">

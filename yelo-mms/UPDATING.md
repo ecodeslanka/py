@@ -31,6 +31,11 @@ Rules:
 
 ## 2. Install it (Super Admin)
 
+Upload the **update** package (`yelo-mms-update-x.x.x.zip`), not the full install zip
+(`yelo-mms-vx.x.x.zip`). Versions up to 2.0.3 reject the full install zip with
+"update.json is missing from the package root". From 2.0.4 the updater also accepts a package that
+was unzipped and zipped again inside one folder, and a full system zip (settings and data are kept).
+
 1. Go to **System → Updates**, choose the ZIP (50 MB at most) and click **Upload & check**.
 2. Review the screen. It shows:
    - the current and new version, and the release notes;

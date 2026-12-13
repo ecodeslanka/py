@@ -3,6 +3,7 @@
 $u = Auth::user();
 $cur = (string)($_GET['r'] ?? 'dashboard');
 $curModule = explode('/', $cur)[0];
+$exact = ['assigned-samples/update']; // menu entries that point at one screen of a module
 $nav = [
     ['', [
         ['dashboard', 'Dashboard', 'dashboard', 'dashboard.view'],
@@ -34,6 +35,7 @@ $nav = [
     ]],
     ['Samples & sales', [
         ['samples', 'Samples', 'clipboard', 'samples.view'],
+        ['assigned-samples/update', 'Update samples', 'refresh', 'sample_status.edit'],
         ['assigned-samples', 'Assigned samples', 'users', 'sample_assign.view'],
         ['sales-orders', 'Sales orders', 'cart', 'sales_orders.view'],
     ]],
@@ -81,7 +83,7 @@ $company = setting('company_name', 'Yelo Marketing (Pvt) Ltd');
           if (!$vis) continue; ?>
         <?php if ($group): ?><div class="nav-group"><?= e($group) ?></div><?php endif; ?>
         <?php foreach ($vis as [$r, $label, $ic]): ?>
-          <a href="<?= e(url($r)) ?>" class="nav-link<?= $curModule === $r ? ' active' : '' ?>" title="<?= e($label) ?>">
+          <a href="<?= e(url($r)) ?>" class="nav-link<?= ($cur === $r || ($curModule === $r && !in_array($cur, $exact, true))) ? ' active' : '' ?>" title="<?= e($label) ?>">
             <?= icon($ic) ?><span><?= e($label) ?></span>
           </a>
         <?php endforeach; ?>

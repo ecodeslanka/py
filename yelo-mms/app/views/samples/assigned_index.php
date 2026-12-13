@@ -28,8 +28,9 @@ $canRemove = Auth::can('sample_assign.delete') && !$removed;
     <span class="muted small"><b id="bulk-n">0</b> ticked</span>
     <?php if ($canStatus): ?>
     <form method="post" action="<?= e(url('assigned-samples/update-status')) ?>" class="flex gap" data-bulk data-confirm="Update status of the ticked samples?" data-tone="info" data-ok="Update status"><?= csrf_field() ?>
-      <select class="input input-sm" name="status" required><option value="">New status…</option><?php foreach (sample_statuses() as $s): ?><option><?= e($s) ?></option><?php endforeach; ?></select>
-      <select class="input input-sm" name="status2"><option value="">Reason code (optional)</option><?php foreach (sample_reasons() as $k => $v): ?><option value="<?= $k ?>"><?= $k ?> · <?= e($v) ?></option><?php endforeach; ?></select>
+      <select class="input input-sm" name="choice" required data-search><option value="">New status…</option><?= sample_status_choices() ?></select>
+      <input class="input input-sm" name="members" placeholder="SH members" maxlength="60" style="width:110px">
+      <input class="input input-sm" type="date" name="update_date" value="<?= e(today()) ?>" max="<?= e(today()) ?>" title="Update date">
       <input class="input input-sm" name="remarks" placeholder="Remarks" maxlength="255">
       <button class="btn btn-sm btn-primary"><?= icon('check') ?>Update</button>
     </form>
@@ -50,7 +51,7 @@ $canRemove = Auth::can('sample_assign.delete') && !$removed;
       <tr><?php if ($canStatus || $canRemove): ?><td><input type="checkbox" class="cs-pick" value="<?= (int)$r['id'] ?>"></td><?php endif; ?>
         <td class="nowrap"><a href="<?= e(url('assigned-samples/show', ['id' => $r['id']])) ?>"><b><?= e($r['customer_sample_code']) ?></b></a></td><td><?= e($r['assigned_date']) ?></td><td class="num <?= $r['age'] > 60 ? 'text-red' : '' ?>"><?= (int)$r['age'] ?>d</td><td><?= e($r['route_code']) ?></td>
         <td><?= e($r['customer_code']) ?> <span class="muted"><?= e($r['customer_name']) ?></span></td><td><?= e($r['sample_code']) ?></td><td class="hide-md small"><?= e(trim($r['rep_code'] . ' / ' . $r['driver_code'], ' /')) ?></td>
-        <td><span class="badge badge-<?= $r['status'] === 'Assigned' ? 'blue' : (str_starts_with($r['status'], 'Return') ? 'amber' : 'gray') ?>"><?= e($r['status']) ?></span><?= $r['status2'] ? ' <span class="muted small" title="' . e(sample_reasons()[$r['status2']] ?? '') . '">R' . (int)$r['status2'] . '</span>' : '' ?><?= $r['is_removed'] ? ' ' . status_badge('cancelled') : '' ?></td>
+        <td><?= sample_status_badge($r['status'], $r['status2']) ?><?= (int)$r['sor'] === 2 ? ' <span class="muted small">hold list</span>' : '' ?><?= $r['is_removed'] ? ' ' . status_badge('cancelled') : '' ?></td>
         <td class="num"><?= money($r['total']) ?></td><td class="hide-md small muted"><?= e(fdate($r['last_update'], 'Y-m-d H:i')) ?></td></tr>
     <?php endforeach; ?>
     </tbody>

@@ -116,6 +116,30 @@
   // A script that sets select.value directly can call Yelo.setValue(sel, v) to redraw the box.
   const setValue = (sel, v) => { sel.value = v; if (jq && sel.dataset.comboReady) jq(sel).trigger('change.select2'); };
 
+  // Table columns follow their heading -------------------------------------
+  // A cell with no alignment of its own takes the heading's (num / right / center), so numbers,
+  // inputs and totals always line up under the heading. Rows added later are aligned too.
+  const ALIGN = ['num', 'right', 'center'];
+  function alignTable(t) {
+    const hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1];
+    if (!hr) return;
+    const cols = [];
+    for (const th of hr.cells) { const a = ALIGN.find((c) => th.classList.contains(c)) || ''; for (let k = 0; k < th.colSpan; k++) cols.push(a); }
+    const rows = [...t.tBodies].flatMap((b) => [...b.rows]).concat(t.tFoot ? [...t.tFoot.rows] : []);
+    rows.forEach((tr) => {
+      let c = 0;
+      for (const td of tr.cells) {
+        if (td.colSpan === 1 && cols[c] && !ALIGN.some((x) => td.classList.contains(x)) && !td.classList.contains('left')) td.classList.add(cols[c]);
+        c += td.colSpan;
+      }
+    });
+  }
+  const alignTables = (root = document) => $$('table.tbl', root).forEach((t) => {
+    alignTable(t);
+    if (!t.dataset.alignWatch) { t.dataset.alignWatch = '1'; [...t.tBodies].forEach((b) => new MutationObserver(() => alignTable(t)).observe(b, { childList: true })); }
+  });
+  ready(() => alignTables());
+
   // Line tables: <tbody data-lines> + <template data-line-tpl> ---------------
   document.addEventListener('click', (e) => {
     const add = e.target.closest('[data-add-line]');
@@ -159,5 +183,5 @@
     const j = await r.json().catch(() => ({ ok: false, message: 'Unexpected server response' }));
     return j;
   }
-  window.Yelo = { modal, initCombos, setValue, fmt, api, $, $$ };
+  window.Yelo = { modal, initCombos, alignTables, setValue, fmt, api, $, $$ };
 })();

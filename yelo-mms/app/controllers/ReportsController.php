@@ -28,7 +28,7 @@ final class ReportsController
                 $p = [];
                 $w = $eq('cs.route_id', 'route_id', $p) . $eq('cs.representative_id', 'rep_id', $p);
                 if ($s = input('status')) { $w .= ' AND cs.status=?'; $p[] = $s; }
-                return ["SELECT cs.customer_sample_code code, r.route_code route, CONCAT(c.customer_code,' ',c.customer_name) customer, s.sample_code sample, cs.status, cs.assigned_date,
+                return ["SELECT cs.customer_sample_code code, r.route_code route, CONCAT(c.customer_code,' ',c.customer_name) customer, s.sample_code sample, " . sample_status_sql('cs') . " status, cs.assigned_date,
                     DATEDIFF(CURDATE(), cs.assigned_date) age, CASE WHEN DATEDIFF(CURDATE(), cs.assigned_date)<=30 THEN '0-30' WHEN DATEDIFF(CURDATE(), cs.assigned_date)<=60 THEN '31-60' WHEN DATEDIFF(CURDATE(), cs.assigned_date)<=90 THEN '61-90' ELSE '90+' END bucket, cs.total
                     FROM customer_samples cs JOIN customers c ON c.id=cs.customer_id JOIN routes r ON r.id=cs.route_id JOIN samples s ON s.id=cs.sample_id
                     WHERE cs.is_removed=0 $w ORDER BY age DESC", $p,
@@ -38,15 +38,15 @@ final class ReportsController
                 $p = [];
                 $w = $dateRange('h.updated_at', $p) . $eq('cs.route_id', 'route_id', $p);
                 if ($s = input('status')) { $w .= ' AND h.status=?'; $p[] = $s; }
-                return ["SELECT h.updated_at, cs.customer_sample_code code, r.route_code route, CONCAT(c.customer_code,' ',c.customer_name) customer, h.previous_status, h.status, h.status2 reason, h.remarks, IF(h.is_reversed,'yes','') reversed, u.name user
+                return ["SELECT h.updated_at, cs.customer_sample_code code, r.route_code route, CONCAT(c.customer_code,' ',c.customer_name) customer, " . sample_status_sql('h', 'previous_status', 'previous_status2') . " previous_status, " . sample_status_sql('h') . " status, h.status_date, h.remarks, IF(h.is_reversed,'yes','') reversed, u.name user
                     FROM status_history h JOIN customer_samples cs ON cs.id=h.sample_id JOIN customers c ON c.id=cs.customer_id JOIN routes r ON r.id=cs.route_id LEFT JOIN users u ON u.id=h.updated_by
                     WHERE 1=1 $w ORDER BY h.id DESC", $p,
-                    ['updated_at' => ['When', 'date'], 'code' => 'Code', 'route' => 'Route', 'customer' => 'Customer', 'previous_status' => 'From', 'status' => 'To', 'reason' => 'Reason code', 'remarks' => 'Remarks', 'reversed' => 'Reversed', 'user' => 'User']];
+                    ['updated_at' => ['When', 'date'], 'code' => 'Code', 'route' => 'Route', 'customer' => 'Customer', 'previous_status' => 'From', 'status' => 'To', 'status_date' => ['For date', 'date'], 'remarks' => 'Remarks', 'reversed' => 'Reversed', 'user' => 'User']];
             }],
             'sample_summary' => ['Sample summary by route and status', 'Samples', ['route_id'], function () use ($eq) {
                 $p = [];
                 $w = $eq('cs.route_id', 'route_id', $p);
-                return ["SELECT r.route_code route, cs.status, COUNT(*) samples, SUM(cs.total) value FROM customer_samples cs JOIN routes r ON r.id=cs.route_id WHERE cs.is_removed=0 $w GROUP BY r.route_code, cs.status ORDER BY r.route_code, samples DESC", $p,
+                return ["SELECT r.route_code route, " . sample_status_sql('cs') . " status, COUNT(*) samples, SUM(cs.total) value FROM customer_samples cs JOIN routes r ON r.id=cs.route_id WHERE cs.is_removed=0 $w GROUP BY 1, 2 ORDER BY r.route_code, samples DESC", $p,
                     ['route' => 'Route', 'status' => 'Status', 'samples' => ['Samples', 'num'], 'value' => ['Value', 'money']]];
             }],
             'sample_activation' => ['Sample activation (assigned per month)', 'Samples', ['from', 'to', 'route_id'], function () use ($eq, $dateRange) {
@@ -67,7 +67,7 @@ final class ReportsController
             'sample_log' => ['Route sample history', 'Samples', ['from', 'to', 'route_id'], function () use ($eq, $dateRange) {
                 $p = [];
                 $w = $dateRange('cs.assigned_date', $p) . $eq('cs.route_id', 'route_id', $p);
-                return ["SELECT cs.assigned_date, r.route_code route, cs.customer_sample_code code, CONCAT(c.customer_code,' ',c.customer_name) customer, s.sample_code sample, cs.status, IF(cs.is_removed, CONCAT('Removed ', DATE(cs.removed_at)), 'Active') state, cs.removed_reason, cs.total
+                return ["SELECT cs.assigned_date, r.route_code route, cs.customer_sample_code code, CONCAT(c.customer_code,' ',c.customer_name) customer, s.sample_code sample, " . sample_status_sql('cs') . " status, IF(cs.is_removed, CONCAT('Removed ', DATE(cs.removed_at)), 'Active') state, cs.removed_reason, cs.total
                     FROM customer_samples cs JOIN customers c ON c.id=cs.customer_id JOIN routes r ON r.id=cs.route_id JOIN samples s ON s.id=cs.sample_id WHERE 1=1 $w ORDER BY cs.id DESC", $p,
                     ['assigned_date' => ['Assigned', 'date'], 'route' => 'Route', 'code' => 'Code', 'customer' => 'Customer', 'sample' => 'Sample', 'status' => 'Status', 'state' => 'State', 'removed_reason' => 'Removal reason', 'total' => ['Value', 'money']]];
             }],

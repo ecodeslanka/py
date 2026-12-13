@@ -193,7 +193,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .tbl td { padding: 0 10px; height: 34px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
 .tbl tbody tr:hover td { background: #fafbfc; }
 .tbl tfoot td { font-weight: 600; background: #f9fafb; border-top: 1px solid var(--line); }
-.tbl .num, .tbl th.num { text-align: right; }
+.tbl .num, .tbl th.num, .tbl th.right, .tbl td.right { text-align: right; }
+.tbl th.center, .tbl td.center { text-align: center; }
+/* Inputs follow their column: number columns put the box on the right, under the heading. */
+.tbl td.num > .input, .tbl td.right > .input { text-align: right; }
+.tbl td.center > .input { text-align: center; }
 .tbl td.wrap { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
 .tbl tr.row-bad td { background: var(--red-bg) !important; }
 .tbl tr.row-ok td.tally { color: var(--green); }
@@ -362,3 +366,39 @@ body.blank { background: #f3f4f6; }
 .report-list a:hover { background: var(--gray-bg); text-decoration: none; }
 .report-list a span { flex: 1; }
 .report-list .ic { width: 14px; height: 14px; color: var(--muted); }
+
+/* Update samples screen (old SO / SR / SH / Reason method) */
+.upd-pick { display: flex; align-items: center; gap: 4px; }
+.upd-pick { gap: 8px; }
+.upd-ctl { display: flex; align-items: center; min-width: 250px; }
+.upd-ctl .input { width: 250px; }
+.upd-ctl [hidden] { display: none !important; }
+.seg-group { display: inline-flex; }
+.seg-group .seg { border-radius: 0; margin-left: -1px; }
+.seg-group .seg:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg-group .seg:last-child { border-radius: 0 6px 6px 0; }
+.seg-group .seg.active { position: relative; z-index: 1; }
+.upd-tbl td { padding-top: 6px; padding-bottom: 6px; }
+.seg { height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.seg:hover:not(:disabled) { border-color: var(--ink); }
+.seg.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.seg:disabled { opacity: .45; cursor: not-allowed; }
+.tbl tr.row-locked td { background: #f3f4f6; color: var(--muted); }
+.card-head > .muted { margin-left: auto; }
+/* Sample entry: categories | items | selected (old system method) */
+.smp-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.5fr); gap: 14px; align-items: start; }
+.smp-col { display: flex; flex-direction: column; min-height: 0; }
+.smp-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.smp-sel { max-height: 460px; overflow: auto; }
+.pad-sm { padding: 8px 10px; border-bottom: 1px solid var(--line-2); }
+.pick-list { list-style: none; margin: 0; padding: 6px; max-height: 560px; overflow: auto; }
+.pick-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 6px; cursor: pointer; font-size: 13px; border: 1px solid transparent; }
+.pick-list li:hover { background: #f3f4f6; }
+.pick-list li.active { background: var(--brand-soft); border-color: #f6c6cc; color: var(--brand); font-weight: 600; }
+.pick-items li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-items li.picked { background: #f0fdf4; border-color: #bbf7d0; }
+.pick-meta { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 12px; }
+.pick-list li.empty-li { cursor: default; justify-content: center; font-style: italic; }
+.pick-list li.empty-li:hover { background: none; }
+@media (max-width: 1200px) { .smp-grid { grid-template-columns: 200px minmax(0, 1fr); } .smp-grid > .smp-col:last-child { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .smp-grid { grid-template-columns: 1fr; } .pick-list { max-height: 260px; } }

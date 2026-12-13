@@ -9,7 +9,7 @@ $canReverse = Auth::can('samples.reverse') && !$cs['is_removed'] && array_filter
   <div><span>Assigned</span><b><?= e($cs['assigned_date']) ?></b></div>
   <div><span>Sales rep</span><b><?= e($cs['rep'] ?: '—') ?></b></div>
   <div><span>Driver</span><b><?= e($cs['driver'] ?: '—') ?></b></div>
-  <div><span>Status</span><b><?= e($cs['status']) ?><?= $cs['status2'] ? ' · ' . e(sample_reasons()[$cs['status2']] ?? '') : '' ?></b></div>
+  <div><span>Status</span><b><?= sample_status_badge($cs['status'], $cs['status2']) ?><?= $cs['seettu_code'] ? ' <span class="muted small">' . e($cs['seettu_code']) . '</span>' : '' ?></b></div>
   <div><span>Total</span><b><?= money($cs['total']) ?></b></div>
   <?php if ($cs['is_removed']): ?><div style="grid-column:span 4"><span>Removed</span><b class="text-red"><?= e(fdate($cs['removed_at'], 'Y-m-d H:i')) ?> by <?= e($cs['removed_user']) ?> · <?= e($cs['removed_reason']) ?></b></div><?php endif; ?>
 </div></div></div>
@@ -19,10 +19,12 @@ $canReverse = Auth::can('samples.reverse') && !$cs['is_removed'] && array_filter
     <div class="card mb"><div class="card-head"><h3>Update</h3></div><div class="card-body">
       <?php if (Auth::can('sample_status.edit')): ?>
       <form method="post" action="<?= e(url('assigned-samples/update-status')) ?>" class="form-grid"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$cs['id'] ?>">
-        <div class="field col-2"><label class="req">New status</label><select class="input" name="status" required><option value="">— Select —</option><?php foreach (sample_statuses() as $s): ?><option <?= $s === $cs['status'] ? 'selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?></select></div>
-        <div class="field col-2"><label>Reason code</label><select class="input" name="status2"><option value="">—</option><?php foreach (sample_reasons() as $k => $v): ?><option value="<?= $k ?>"><?= $k ?> · <?= e($v) ?></option><?php endforeach; ?></select></div>
-        <div class="field col-3"><label>Remarks</label><input class="input" name="remarks" maxlength="255"></div>
-        <div class="field"><label>&nbsp;</label><button class="btn btn-primary"><?= icon('check') ?>Save status</button></div>
+        <?php if (AssignedSamplesController::isLocked($cs)): ?><div class="field col-full"><div class="alert alert-info"><span>This sample is on <?= e($cs['status']) ?>. Reverse the last status to change it.</span></div></div><?php else: ?>
+        <div class="field col-2"><label class="req">New status</label><select class="input" name="choice" required data-search><option value="">— Select —</option><?= sample_status_choices((int)$cs['sor'] === 2) ?></select></div>
+        <div class="field"><label>SH members</label><input class="input" name="members" maxlength="60" placeholder="5(no) Members"></div>
+        <div class="field"><label class="req">Update date</label><input class="input" type="date" name="update_date" value="<?= e(today()) ?>" max="<?= e(today()) ?>" required></div>
+        <div class="field col-2"><label>Remarks</label><input class="input" name="remarks" maxlength="255"></div><?php endif; ?>
+        <?php if (!AssignedSamplesController::isLocked($cs)): ?><div class="field"><label>&nbsp;</label><button class="btn btn-primary"><?= icon('check') ?>Save status</button></div><?php endif; ?>
       </form>
       <?php endif; ?>
       <div class="flex gap mt">
@@ -36,6 +38,6 @@ $canReverse = Auth::can('samples.reverse') && !$cs['is_removed'] && array_filter
     </tbody></table></div></div>
   </div>
   <div class="card"><div class="card-head"><h3>Status history</h3></div><div class="table-wrap"><table class="tbl"><thead><tr><th>When</th><th>Status</th><th>From</th><th>Remarks</th><th>By</th></tr></thead><tbody>
-  <?php foreach ($history as $h): ?><tr style="<?= $h['is_reversed'] && $h['status'] !== 'Removed' && !str_starts_with((string)$h['remarks'], 'Reversed') ? 'text-decoration:line-through;color:var(--muted)' : '' ?>"><td class="nowrap"><?= e(fdate($h['updated_at'], 'Y-m-d H:i')) ?></td><td><b><?= e($h['status']) ?></b><?= $h['status2'] ? ' <span class="muted small">R' . (int)$h['status2'] . '</span>' : '' ?></td><td class="muted"><?= e($h['previous_status']) ?></td><td class="small"><?= e($h['remarks']) ?></td><td><?= e($h['user']) ?></td></tr><?php endforeach; ?>
+  <?php foreach ($history as $h): ?><tr style="<?= $h['is_reversed'] && $h['status'] !== 'Removed' && !str_starts_with((string)$h['remarks'], 'Reversed') ? 'text-decoration:line-through;color:var(--muted)' : '' ?>"><td class="nowrap"><?= e(fdate($h['updated_at'], 'Y-m-d H:i')) ?></td><td><b><?= e(sample_status_label($h['status'], $h['status2'])) ?></b><?= $h['status_date'] && $h['status_date'] !== substr((string)$h['updated_at'], 0, 10) ? ' <span class="muted small">for ' . e($h['status_date']) . '</span>' : '' ?></td><td class="muted"><?= e($h['previous_status'] ? sample_status_label($h['previous_status'], $h['previous_status2']) : '') ?></td><td class="small"><?= e($h['remarks']) ?></td><td><?= e($h['user']) ?></td></tr><?php endforeach; ?>
   </tbody></table></div></div>
 </div>
