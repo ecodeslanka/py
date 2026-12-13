@@ -40,8 +40,8 @@ partial('page_head', ['title' => 'Assign sample to customer', 'crumbs' => ['Assi
     $('as-msg').innerHTML = short ? `<span class="text-red strong">${short} item(s) short on this route. Load them with an order sheet first.</span>` : '<span class="text-green">All items are on the route.</span>';
     $('as-save').disabled = $('as-save2').disabled = !!short;
     if (j.route) {
-      if (j.route.default_rep_id && !$('as-rep').value) $('as-rep').value = j.route.default_rep_id;
-      if (j.route.default_driver_id && !$('as-drv').value) $('as-drv').value = j.route.default_driver_id;
+      if (j.route.default_rep_id && !$('as-rep').value) Yelo.setValue($('as-rep'), j.route.default_rep_id);
+      if (j.route.default_driver_id && !$('as-drv').value) Yelo.setValue($('as-drv'), j.route.default_driver_id);
     }
   }
   $('as-route').addEventListener('change', () => { loadCustomers(); loadItems(); });

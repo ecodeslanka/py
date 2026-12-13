@@ -28,9 +28,9 @@ $row = function ($i, $l) use ($opts) { ob_start(); ?>
 <script>
 (() => {
   const f = document.getElementById('smp-form');
-  const calc = () => { let t = 0; f.querySelectorAll('#smp-lines tr').forEach(tr => { const a = (+tr.querySelector('[name$="[qty]"]').value || 0) * (+tr.querySelector('[data-price]').value || 0); tr.querySelector('[data-amount]').textContent = Yelo.fmt(a); t += a; }); document.getElementById('smp-total').textContent = Yelo.fmt(t); };
+  const calc = () => { let t = 0; f.querySelectorAll('#smp-lines tr').forEach(tr => { const a = (+tr.querySelector('[name$="[qty]"]').value || 0) * (+tr.querySelector('input[data-price]').value || 0); tr.querySelector('[data-amount]').textContent = Yelo.fmt(a); t += a; }); document.getElementById('smp-total').textContent = Yelo.fmt(t); };
   f.addEventListener('input', calc); f.addEventListener('lines:changed', calc);
-  f.addEventListener('change', (e) => { if (e.target.matches('[data-item]')) { const o = e.target.selectedOptions[0], p = e.target.closest('tr').querySelector('[data-price]'); if (o && !+p.value) p.value = o.dataset.price || ''; calc(); } });
+  f.addEventListener('change', (e) => { if (e.target.matches('[data-item]')) { const o = e.target.selectedOptions[0], p = e.target.closest('tr').querySelector('input[data-price]'); if (o && !+p.value) p.value = o.dataset.price || ''; calc(); } });
   calc();
 })();
 </script>

@@ -62,7 +62,11 @@ $company = setting('company_name', 'Yelo Marketing (Pvt) Ltd');
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <title><?= e(($title ?? 'Dashboard') . ' · ' . $company) ?></title>
 <link rel="icon" href="<?= e(asset('img/logo.png')) ?>">
+<link rel="stylesheet" href="<?= e(asset('vendor/select2/select2.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+<script src="<?= e(asset('vendor/jquery/jquery.min.js')) ?>"></script>
+<script src="<?= e(asset('vendor/select2/select2.min.js')) ?>"></script>
+<script src="<?= e(asset('js/app.js')) ?>"></script>
 </head>
 <body>
 <div class="shell" id="shell">
@@ -125,6 +129,5 @@ $company = setting('company_name', 'Yelo Marketing (Pvt) Ltd');
   </div>
 </div>
 <div class="backdrop" data-toggle-sidebar></div>
-<script src="<?= e(asset('js/app.js')) ?>"></script>
 </body>
 </html>

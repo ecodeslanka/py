@@ -6,11 +6,14 @@
   const csrf = () => ($('meta[name="csrf-token"]') || {}).content || ($('input[name="_csrf"]') || {}).value || '';
 
   // Sidebar ---------------------------------------------------------------
-  const body = document.body;
-  if (localStorage.getItem('yelo.side') === 'collapsed' && window.innerWidth >= 1024) body.classList.add('side-collapsed');
+  // app.js loads in <head> so page scripts can use window.Yelo straight away;
+  // anything that needs the page itself waits for DOMContentLoaded.
+  const ready = (fn) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn());
+  ready(() => { if (localStorage.getItem('yelo.side') === 'collapsed' && window.innerWidth >= 1024) document.body.classList.add('side-collapsed'); });
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-toggle-sidebar]');
     if (t) {
+      const body = document.body;
       if (window.innerWidth >= 1024) {
         body.classList.toggle('side-collapsed');
         localStorage.setItem('yelo.side', body.classList.contains('side-collapsed') ? 'collapsed' : 'open');
@@ -80,60 +83,38 @@
   });
 
   // Searchable select ------------------------------------------------------
+  // Select2 dropdowns -------------------------------------------------------
+  // Every select.input becomes a Select2 box (same look everywhere). Lists marked data-search,
+  // or longer than 8 options, get a search field. Add data-native to keep a plain select.
+  const jq = window.jQuery;
   function initCombo(sel) {
-    if (sel.dataset.comboReady) return;
+    if (!jq || !jq.fn.select2 || sel.dataset.comboReady || sel.multiple || sel.closest('template')) return;
     sel.dataset.comboReady = '1';
-    const wrap = document.createElement('div');
-    wrap.className = 'combo';
-    const inp = document.createElement('input');
-    inp.type = 'text';
-    inp.className = sel.className.replace('combo-native', '') + ' input';
-    inp.placeholder = sel.dataset.placeholder || 'Type to search…';
-    inp.autocomplete = 'off';
-    if (sel.required) inp.required = true;
-    const list = document.createElement('div');
-    list.className = 'combo-list';
-    sel.parentNode.insertBefore(wrap, sel);
-    wrap.appendChild(inp); wrap.appendChild(list); wrap.appendChild(sel);
-    sel.classList.add('combo-native');
-    sel.required = false;
-    let hl = -1;
-    const label = () => { const o = sel.options[sel.selectedIndex]; return o && o.value !== '' ? o.text : ''; };
-    inp.value = label();
-    const render = (q) => {
-      q = (q || '').toLowerCase();
-      const opts = Array.from(sel.options).filter((o) => o.value !== '' && (!q || o.text.toLowerCase().includes(q)));
-      list.innerHTML = '';
-      opts.slice(0, 300).forEach((o, i) => {
-        const d = document.createElement('div');
-        d.className = 'combo-opt' + (o.value === sel.value ? ' sel' : '');
-        d.textContent = o.text; d.dataset.v = o.value;
-        d.onmousedown = (ev) => { ev.preventDefault(); pick(o.value); };
-        list.appendChild(d);
-      });
-      if (!opts.length) list.innerHTML = '<div class="combo-empty">No match</div>';
-      hl = -1;
-    };
-    const pick = (v) => {
-      sel.value = v; inp.value = label(); wrap.classList.remove('open');
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    inp.addEventListener('focus', () => { inp.select(); render(''); wrap.classList.add('open'); });
-    inp.addEventListener('input', () => { render(inp.value); wrap.classList.add('open'); });
-    inp.addEventListener('blur', () => { setTimeout(() => { wrap.classList.remove('open'); if (!inp.value) { if (sel.value) { sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); } } else inp.value = label(); }, 120); });
-    inp.addEventListener('keydown', (ev) => {
-      const items = $$('.combo-opt', list);
-      if (ev.key === 'ArrowDown') { hl = Math.min(hl + 1, items.length - 1); ev.preventDefault(); }
-      else if (ev.key === 'ArrowUp') { hl = Math.max(hl - 1, 0); ev.preventDefault(); }
-      else if (ev.key === 'Enter') { ev.preventDefault(); if (items[Math.max(hl, 0)]) pick(items[Math.max(hl, 0)].dataset.v); return; }
-      else if (ev.key === 'Escape') { wrap.classList.remove('open'); return; }
-      items.forEach((it, i) => it.classList.toggle('hl', i === hl));
-      if (items[hl]) items[hl].scrollIntoView({ block: 'nearest' });
+    const $s = jq(sel);
+    const modal = sel.closest('.modal');
+    $s.select2({
+      width: '100%',
+      placeholder: sel.dataset.placeholder || (sel.options[0] && sel.options[0].value === '' ? sel.options[0].text : ''),
+      allowClear: false,
+      minimumResultsForSearch: sel.hasAttribute('data-search') ? 0 : 8,
+      dropdownParent: modal ? jq(modal) : jq(document.body),
+      language: { noResults: () => 'No match', searching: () => 'Searching…' },
     });
-    sel.addEventListener('combo:refresh', () => { inp.value = label(); });
+    const box = $s.next('.select2');
+    if (sel.classList.contains('input-sm')) box.addClass('select2-sm');
+    if (sel.disabled) box.addClass('select2-disabled');
+    // Select2 fires jQuery events only; send a real "change" so page scripts (and data-autosubmit) see it.
+    $s.on('select2:select select2:clear', () => sel.dispatchEvent(new Event('change', { bubbles: true })));
+    // Focus the search box when opened, and keep keyboard flow (Enter opens the next list).
+    $s.on('select2:open', () => { const f = document.querySelector('.select2-container--open .select2-search__field'); if (f) f.focus(); });
+    // Options replaced by a script (e.g. customers for a route): redraw the box.
+    new MutationObserver(() => $s.trigger('change.select2')).observe(sel, { childList: true });
+    sel.addEventListener('combo:refresh', () => $s.trigger('change.select2'));
   }
-  const initCombos = (root = document) => $$('select[data-search]', root).forEach(initCombo);
-  initCombos();
+  const initCombos = (root = document) => $$('select.input:not([data-native]), select[data-search]', root).forEach(initCombo);
+  ready(() => initCombos());
+  // A script that sets select.value directly can call Yelo.setValue(sel, v) to redraw the box.
+  const setValue = (sel, v) => { sel.value = v; if (jq && sel.dataset.comboReady) jq(sel).trigger('change.select2'); };
 
   // Line tables: <tbody data-lines> + <template data-line-tpl> ---------------
   document.addEventListener('click', (e) => {
@@ -178,5 +159,5 @@
     const j = await r.json().catch(() => ({ ok: false, message: 'Unexpected server response' }));
     return j;
   }
-  window.Yelo = { modal, initCombos, fmt, api, $, $$ };
+  window.Yelo = { modal, initCombos, setValue, fmt, api, $, $$ };
 })();

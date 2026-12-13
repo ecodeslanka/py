@@ -188,27 +188,28 @@ function client_ip(): string
 }
 
 // Views ------------------------------------------------------------------------
-function view(string $name, array $data = [], ?string $layout = 'app'): void
+function view(string $__view, array $__vars = [], ?string $__layout = 'app'): void
 {
-    $file = APP_PATH . '/views/' . $name . '.php';
-    if (!is_file($file)) {
-        throw new RuntimeException("View not found: $name");
+    // Internal names start with __ so a view variable such as $data or $name is never skipped by extract().
+    $__file = APP_PATH . '/views/' . $__view . '.php';
+    if (!is_file($__file)) {
+        throw new RuntimeException("View not found: $__view");
     }
-    extract($data, EXTR_SKIP);
+    extract($__vars, EXTR_SKIP);
     ob_start();
-    require $file;
+    require $__file;
     $content = ob_get_clean();
-    if ($layout === null) {
+    if ($__layout === null) {
         echo $content;
         return;
     }
-    require APP_PATH . '/views/layouts/' . $layout . '.php';
+    require APP_PATH . '/views/layouts/' . $__layout . '.php';
 }
 
-function partial(string $name, array $data = []): void
+function partial(string $__partial, array $__vars = []): void
 {
-    extract($data, EXTR_SKIP);
-    require APP_PATH . '/views/partials/' . $name . '.php';
+    extract($__vars, EXTR_SKIP);
+    require APP_PATH . '/views/partials/' . $__partial . '.php';
 }
 
 function abort(int $code, string $msg = ''): never
