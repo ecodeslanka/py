@@ -715,23 +715,38 @@ function expenseForm(companyId, exp = null) {
   };
   drawPrev();
   const scannable = (f) => /^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(f.type);
-  const addFiles = (list) => {
+  const autoScanItem = (item) => {
+    item.busy = Scanner.auto(item.src, S.settings.scan_mode || 'color')
+      .then((r) => { setItemFile(item, r.file); item.scan = { quad: r.quad, mode: r.mode, rot: 0 }; })
+      .catch(() => {})
+      .finally(() => { item.busy = null; if (prev.isConnected) drawPrev(); });
+  };
+  const addFiles = async (list) => {
+    const added = [];
     for (const f of list) {
       if (!/^image\//.test(f.type) && f.type !== 'application/pdf') { toast(`${f.name}: only images or PDF`, 'err'); continue; }
       if (f.size > 25 * 1024 * 1024) { toast(`${f.name} is larger than 25 MB`, 'err'); continue; }
       const item = { file: f, src: f, url: /^image\//.test(f.type) ? URL.createObjectURL(f) : null, scan: null, busy: null };
       files.push(item);
-      if (item.url && scannable(f) && S.settings.scan_auto !== false) {
-        item.busy = Scanner.auto(f, S.settings.scan_mode || 'color')
-          .then((r) => {
-            setItemFile(item, r.file); item.scan = { quad: r.quad, mode: r.mode, rot: 0 };
-            if (!S.scanHintShown) { S.scanHintShown = true; toast('Photo auto-scanned · tap it to adjust the crop', 'ok'); }
-          })
-          .catch(() => {})
-          .finally(() => { item.busy = null; if (prev.isConnected) drawPrev(); });
-      }
+      if (item.url && scannable(f)) added.push(item);
     }
     drawPrev();
+    if (!added.length) return;
+    if (S.settings.scan_review !== false) {
+      // open the adjust screen for each new photo, one after another
+      for (let i = 0; i < added.length; i++) {
+        const item = added[i];
+        if (!files.includes(item) || !prev.isConnected) continue;
+        const r = await scanEditor(item.src, { step: added.length > 1 ? `${i + 1}/${added.length}` : '' });
+        if (r) { setItemFile(item, r.file); item.scan = r.scan; drawPrev(); }
+        else if (S.settings.scan_auto !== false) autoScanItem(item);
+      }
+      drawPrev();
+    } else if (S.settings.scan_auto !== false) {
+      added.forEach(autoScanItem);
+      drawPrev();
+      if (!S.scanHintShown) { S.scanHintShown = true; toast('Photo auto-scanned · tap it to adjust the crop', 'ok'); }
+    }
   };
   $('#camBtn', el).onclick = () => $('#camInput', el).click();
   $('#fileBtn', el).onclick = () => $('#fileInput', el).click();
@@ -810,7 +825,7 @@ function scanEditor(srcFile, state = {}) {
     };
 
     function cropView() {
-      $('.se-title', ed).textContent = 'Crop document';
+      $('.se-title', ed).textContent = `Adjust photo${state.step ? ` (${state.step})` : ''}`;
       $('.se-hint', ed).textContent = 'Drag the corners to fit the paper';
       wrap.innerHTML = '';
       work.className = 'se-canvas'; wrap.append(work);
@@ -858,7 +873,7 @@ function scanEditor(srcFile, state = {}) {
       await busy(true);
       if (!flat) flat = Scanner.warp(work, Scanner.order(quad.map((p) => p.slice())));
       const out = Scanner.rotate(Scanner.enhance(flat, mode), rot);
-      $('.se-title', ed).textContent = 'Scan result';
+      $('.se-title', ed).textContent = `Scan result${state.step ? ` (${state.step})` : ''}`;
       $('.se-hint', ed).textContent = 'Choose a style';
       wrap.innerHTML = ''; out.className = 'se-canvas'; wrap.append(out);
       fit(out.width, out.height);
@@ -1013,6 +1028,8 @@ async function viewSettings() {
       <div class="group">
         <div class="item static"><div class="it-ic" style="--c:#8b5cf6">${ic('scan')}</div><div class="it-main"><div class="it-title">Auto scan photos</div><div class="it-sub">Detect paper edges, crop & clean like a scanner</div></div>
           <label class="switch"><input type="checkbox" id="scanSwitch" ${st.scan_auto !== false ? 'checked' : ''}><span></span></label></div>
+        <div class="item static"><div class="it-ic" style="--c:#f97316">${ic('crop')}</div><div class="it-main"><div class="it-title">Adjust after each photo</div><div class="it-sub">Open the crop screen right after taking or choosing a photo</div></div>
+          <label class="switch"><input type="checkbox" id="reviewSwitch" ${st.scan_review !== false ? 'checked' : ''}><span></span></label></div>
         <button class="item" id="scanModeBtn"><div class="it-ic" style="--c:#0ea5e9">${ic('image')}</div><div class="it-main"><div class="it-title">Scan style</div><div class="it-sub" id="scanModeSub">${esc((SCAN_MODES.find(([k]) => k === (st.scan_mode || 'color')) || SCAN_MODES[0])[1])}</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
       </div>
       <div class="group-title">Storage</div>
@@ -1025,13 +1042,17 @@ async function viewSettings() {
         <button class="item" id="pwBtn"><div class="it-ic">${ic('lock')}</div><div class="it-main"><div class="it-title">Change login</div><div class="it-sub">Username & password</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
         <button class="item" id="logoutBtn"><div class="it-ic" style="--c:#ef4444">${ic('logout')}</div><div class="it-main"><div class="it-title" style="color:var(--danger)">Sign out</div></div></button>
       </div>
-      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.3.0</p>
+      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.4.0</p>
     </section>`);
   $('[data-theme-ic]', v).onclick = toggleTheme;
   $('#darkSwitch').onchange = (e) => setTheme(e.target.checked ? 'dark' : 'light');
   $('#curBtn').onclick = currencyForm;
   $('#scanSwitch').onchange = async (e) => {
     try { await api('PUT', '/api/settings', { scan_auto: e.target.checked }); S.settings.scan_auto = e.target.checked; toast(e.target.checked ? 'Auto scan on' : 'Auto scan off', 'ok'); }
+    catch (err) { e.target.checked = !e.target.checked; toast(err.message, 'err'); }
+  };
+  $('#reviewSwitch').onchange = async (e) => {
+    try { await api('PUT', '/api/settings', { scan_review: e.target.checked }); S.settings.scan_review = e.target.checked; toast(e.target.checked ? 'Adjust screen will open after each photo' : 'Adjust screen off', 'ok'); }
     catch (err) { e.target.checked = !e.target.checked; toast(err.message, 'err'); }
   };
   $('#scanModeBtn').onclick = async () => {

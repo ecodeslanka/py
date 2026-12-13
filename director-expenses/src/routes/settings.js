@@ -12,6 +12,7 @@ router.get('/', ah(async (req, res) => {
   res.json({
     currency: s.currency || 'LKR',
     scan_auto: s.scan_auto !== '0',
+    scan_review: s.scan_review !== '0',
     scan_mode: SCAN_MODES.includes(s.scan_mode) ? s.scan_mode : 'color',
     username: req.user,
     r2: {
@@ -31,6 +32,7 @@ router.put('/', ah(async (req, res) => {
   const values = {};
   if (b.currency !== undefined) values.currency = String(b.currency).trim().slice(0, 10);
   if (b.scan_auto !== undefined) values.scan_auto = b.scan_auto ? '1' : '0';
+  if (b.scan_review !== undefined) values.scan_review = b.scan_review ? '1' : '0';
   if (b.scan_mode !== undefined && SCAN_MODES.includes(b.scan_mode)) values.scan_mode = b.scan_mode;
   await settings.set(values);
   res.json({ ok: true });

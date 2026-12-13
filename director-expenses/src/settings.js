@@ -8,7 +8,7 @@ const ENV_MAP = {
   r2_public_url: 'R2_PUBLIC_URL',
 };
 
-const DEFAULTS = { currency: 'LKR', scan_auto: '1', scan_mode: 'color' };
+const DEFAULTS = { currency: 'LKR', scan_auto: '1', scan_review: '1', scan_mode: 'color' };
 
 let cache = null;
 let cacheAt = 0;

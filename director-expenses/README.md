@@ -11,7 +11,7 @@ Built to run on **Hostinger** Node.js hosting (Business / Cloud plans).
 - 🏢 Companies: add / edit / delete (name only). Tap a company on Home to open its expenses
 - 🏷️ Expense categories: add / edit / delete, emoji icon + colour, set the ⭐ default category (pre-selected for new expenses)
 - 🧾 Expenses: amount, category, date (Today / Yesterday shortcuts), description, multiple photos (camera) or PDFs; edit, delete, "Save & new" for fast entry
-- 📄 Document scanner: photos are auto-detected, cropped, straightened and cleaned into a scan-style copy (Colour / Black & white / Original). Tap a photo to drag the corners by hand or rotate. Turn it on/off in Settings → Photo scanning
+- 📄 Document scanner: photos are auto-detected, cropped, straightened and cleaned into a scan-style copy (Colour / Black & white / Original). The adjust screen opens right after each photo so you can drag the corners or rotate; both auto scan and the adjust screen can be turned on/off in Settings → Photo scanning
 - ⚡ Fast uploads: photos are resized/compressed in the phone before upload, with a progress bar
 - ☁️ Cloudflare R2 settings inside the app (Settings → Cloud storage) with a **Test** button; view receipts, share / copy file links
 - 📊 Reports by company, category and date range: on-screen summary, **Excel** (Expenses, By Category, Files sheets with links) and **PDF** with all receipt images embedded
