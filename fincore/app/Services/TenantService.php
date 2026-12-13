@@ -45,6 +45,9 @@ final class TenantService
                 'phone' => $d['phone'] ?? null, 'email' => $d['email'] ?? null, 'status' => $status,
                 'plan_id' => $plan['id'] ?? null, 'subscription_start' => $start, 'subscription_end' => $end,
                 'default_language' => $d['language'] ?? 'en', 'verified' => (int)($d['verified'] ?? 0),
+                'auto_billing' => (int)($d['auto_billing'] ?? 0), 'billed_branches' => 1,
+                // monthly invoices start one cycle after setup (the setup invoice covers the first cycle)
+                'next_invoice_date' => date('Y-m-d', strtotime('+' . max(1, (int)($plan['cycle_months'] ?? 1)) . ' months')),
             ]);
             $branchId = DB::insert('branches', ['tenant_id' => $tid, 'code' => 'HO', 'name' => 'Head Office', 'address' => $d['address'] ?? null, 'phone' => $d['phone'] ?? null]);
             $roles = Permissions::seedRoles($tid);
@@ -61,6 +64,14 @@ final class TenantService
             Audit::log('tenant_created', 'tenant', $tid, null, ['name' => $d['name'], 'code' => $d['code'], 'admin' => $d['admin_username']], $tid);
             return $tid;
         });
+    }
+
+    /** A temporary password that meets the rules, easy to read out (no 0/O, 1/l). */
+    public static function tempPassword(): string
+    {
+        $a = 'abcdefghjkmnpqrstuvwxyz';
+        $p = strtoupper($a[random_int(0, 22)]) . $a[random_int(0, 22)] . $a[random_int(0, 22)] . $a[random_int(0, 22)] . '@' . random_int(2, 9) . random_int(2, 9) . random_int(2, 9) . random_int(2, 9);
+        return $p;
     }
 
     public static function assertPassword(string $p): void

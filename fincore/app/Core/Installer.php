@@ -139,6 +139,7 @@ final class Installer
         $log('Version ' . Migrator::codeVersion());
 
         if (!DB::value('SELECT COUNT(*) FROM subscription_plans')) {
+            DB::insert('subscription_plans', ['name' => 'FINCORE Standard', 'billing_cycle' => 'monthly', 'cycle_months' => 1, 'price' => '1500.00', 'setup_fee' => '25000.00', 'included_branches' => 1, 'branch_setup_fee' => '10000.00', 'branch_monthly_fee' => '1500.00', 'max_users' => 0, 'max_branches' => 0, 'max_storage_mb' => 5120, 'trial_days' => 14, 'features' => 'Every feature, the FINCORE Field app, setup, training, updates and support']);
             DB::insert('subscription_plans', ['name' => 'Starter', 'billing_cycle' => 'monthly', 'cycle_months' => 1, 'price' => '7500.00', 'max_users' => 5, 'max_branches' => 1, 'max_storage_mb' => 1024, 'trial_days' => 14, 'features' => 'Core lending, SMS']);
             DB::insert('subscription_plans', ['name' => 'Growth', 'billing_cycle' => 'monthly', 'cycle_months' => 1, 'price' => '18000.00', 'max_users' => 25, 'max_branches' => 5, 'max_storage_mb' => 5120, 'trial_days' => 14, 'features' => 'Core lending, accounting, field collection, SMS']);
             DB::insert('subscription_plans', ['name' => 'Enterprise (Annual)', 'billing_cycle' => 'annual', 'cycle_months' => 12, 'price' => '480000.00', 'max_users' => 0, 'max_branches' => 0, 'max_storage_mb' => 51200, 'trial_days' => 30, 'features' => 'Unlimited users and branches']);

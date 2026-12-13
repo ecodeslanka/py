@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS subscription_plans (
   max_branches INT NOT NULL DEFAULT 1,
   max_storage_mb INT NOT NULL DEFAULT 500,
   trial_days INT NOT NULL DEFAULT 14,
+  setup_fee DECIMAL(15,2) NOT NULL DEFAULT 0,
+  included_branches INT NOT NULL DEFAULT 1,
+  branch_setup_fee DECIMAL(15,2) NOT NULL DEFAULT 0,
+  branch_monthly_fee DECIMAL(15,2) NOT NULL DEFAULT 0,
   features TEXT NULL,
   status ENUM('active','inactive') NOT NULL DEFAULT 'active',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -37,6 +41,9 @@ CREATE TABLE IF NOT EXISTS tenants (
   grace_days INT NOT NULL DEFAULT 7,
   default_language ENUM('en','si','ta') NOT NULL DEFAULT 'en',
   verified TINYINT(1) NOT NULL DEFAULT 0,
+  auto_billing TINYINT(1) NOT NULL DEFAULT 0,
+  next_invoice_date DATE NULL,
+  billed_branches INT NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (plan_id) REFERENCES subscription_plans(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -49,6 +56,10 @@ CREATE TABLE IF NOT EXISTS subscription_invoices (
   period_start DATE NOT NULL,
   period_end DATE NOT NULL,
   amount DECIMAL(15,2) NOT NULL,
+  kind VARCHAR(20) NOT NULL DEFAULT 'subscription',
+  description VARCHAR(255) NULL,
+  line_items TEXT NULL,
+  emailed_at DATETIME NULL,
   status ENUM('unpaid','paid','void') NOT NULL DEFAULT 'unpaid',
   due_date DATE NULL,
   paid_at DATETIME NULL,

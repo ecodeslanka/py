@@ -30,6 +30,8 @@ $today = today();
 
 // 1. Subscription states and expired support access
 $log('Subscription status changes: ' . TenantService::refreshStatuses());
+// Company invoices due today (automatic billing), emailed to each company
+$log('Company invoices created: ' . \App\Services\BillingService::runDue($log));
 DB::query("UPDATE support_access SET status = 'expired' WHERE status = 'approved' AND expires_at < NOW()");
 
 $tenants = DB::all("SELECT id, name FROM tenants WHERE status IN ('trial','active','payment_pending','expired')");

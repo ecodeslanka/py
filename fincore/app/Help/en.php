@@ -743,11 +743,18 @@ return [
                 ],
             ],
             'plans' => [
-                't' => 'Plans and invoices',
+                't' => 'Prices, plans and invoices',
+                'p' => 'Each plan carries the prices: a one-time setup fee, a fee per cycle (monthly), the branches included, and for each extra branch a one-time fee and a monthly fee.',
                 'steps' => [
-                    'Open Subscription plans to set prices and limits (users, branches, customers, storage).',
-                    'Open Invoices & payments to create invoices and record payments. Overdue companies become read-only automatically.',
+                    'Open Subscription plans, pick a plan (for example *FINCORE Standard*: setup 25,000, monthly 1,500, 1 branch included, each extra branch 10,000 once and 1,500 a month) and set its prices.',
+                    'Open Platform settings & SMS and fill in *Billing*: your company details, the bank account for transfers, the days to pay and a note. These print on every invoice and email.',
+                    'New company: choose the plan, and keep *Create the setup invoice*, *Email it* and *Automatic monthly invoices* ticked. The username (code + .admin) and a temporary password are filled in for you. The company receives the invoice with the bank details and its sign-in details by email.',
+                    'The setup invoice covers the first month. From one month later, an invoice for each month is created and emailed automatically by the daily job.',
+                    'When a company adds a branch beyond its plan, a one-time branch invoice is made and emailed, and the monthly invoice includes the new branch.',
+                    'Existing companies: under Subscription plans › *Existing companies*, move them to a plan and turn on automatic monthly invoices. Their first invoice starts after their current period; branches they already have are not charged a branch fee.',
+                    'Invoices & payments: open, print or email any invoice, and mark it paid with the bank reference. Paying extends the subscription and reactivates the company. Overdue companies become read-only automatically.',
                 ],
+                'tips' => ['Invoice emails use the platform email settings (Email (SMTP)).', 'On a company page, *Email + new sign-in* on the setup invoice makes a new temporary password and emails it with the invoice.'],
             ],
             'support' => [
                 't' => 'Support requests and announcements',

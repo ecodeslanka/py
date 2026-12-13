@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0
+
+- **Company billing (Platform admin)**: every plan now has its prices — a one-time **setup fee**, a **monthly fee**, the **branches included**, and for each extra branch a **one-time branch fee** and a **monthly branch fee**. A ready-made plan *FINCORE Standard* is added: setup LKR 25,000, LKR 1,500 a month, 1 branch included, each extra branch LKR 10,000 once and LKR 1,500 a month.
+- **New companies**: the admin username (company code + `.admin`) and a temporary password are filled in for you. On creation FINCORE makes the **setup invoice** (it covers the first month) and **emails it** to the company with the **bank details for the money transfer** and the **sign-in details** (address, username, temporary password, phone app link).
+- **Automatic monthly invoices**: from one month after setup, the daily job creates each month's invoice (monthly fee plus extra branches) and emails it. Never twice for the same month.
+- **New branches**: when a company adds a branch beyond its plan, a one-time branch invoice is created and emailed, and later monthly invoices include the branch. The company's Branches page tells them the price before they add one.
+- **Existing companies**: Subscription plans → *Existing companies* moves companies to a plan and turns on automatic invoices from the end of their current period; branches they already have are not charged a branch fee. Each company page has a *Billing* box (automatic on/off, next invoice date, branches charged, the next invoice amount, *Setup invoice*, *Next cycle invoice now*) and *Email* / *Email + new sign-in* on each invoice.
+- **Printable invoices** with your company details, line items and bank details, for the platform admin and for each company (Subscription page, which also shows the bank details while an invoice is unpaid).
+- Platform settings → *Billing*: your company name, address, phone, email, website, bank, branch, account name and number, SWIFT, days to pay, a note, and the system address used in emails.
+- User manual: *Prices, plans and invoices* rewritten in three languages.
+
 ## 1.6.2
 
 - **Receipt printing in Safari (iPhone, iPad) and any browser**: when the browser cannot reach Bluetooth printers, the app uses *Phone print* by itself — after each payment the print preview opens with the receipt sized for 80, 58 or 48 mm paper, ready to print (AirPrint or a printer app). Options the phone cannot use are hidden, so the "cannot use Bluetooth" message no longer appears.

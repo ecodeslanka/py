@@ -38,6 +38,9 @@ final class OrgController extends Controller
                     }
                     DB::update('branches', $data, ['id' => $id, 'tenant_id' => $tid]);
                     Audit::log('branch_update', 'branch', $id, $old, $data);
+                    if (($old['status'] ?? '') !== 'active' && $data['status'] === 'active') {
+                        \App\Services\BillingService::branchAdded($tid, (string)$data['name']);
+                    }
                 } else {
                     $max = (int)($this->plan()['max_branches'] ?? 0);
                     $count = (int)DB::value("SELECT COUNT(*) FROM branches WHERE tenant_id = ? AND status = 'active'", [$tid]);
@@ -46,6 +49,10 @@ final class OrgController extends Controller
                     }
                     $id = DB::insert('branches', $data + ['tenant_id' => $tid]);
                     Audit::log('branch_create', 'branch', $id, null, $data);
+                    if ($inv = \App\Services\BillingService::branchAdded($tid, (string)$data['name'])) {
+                        $no = DB::value('SELECT invoice_no FROM subscription_invoices WHERE id = ?', [$inv]);
+                        flash('info', "Branch fee invoice $no was added under Subscription & billing.");
+                    }
                 }
                 flash('success', 'Branch saved.');
             } catch (\PDOException $e) {
@@ -59,7 +66,8 @@ final class OrgController extends Controller
                 (SELECT COUNT(*) FROM loans l WHERE l.branch_id = b.id AND l.status = 'active') loans,
                 (SELECT COUNT(*) FROM user_branches ub WHERE ub.branch_id = b.id) staff
             FROM branches b WHERE b.tenant_id = ? ORDER BY b.code", [$tid]);
-        $this->render('org/branches', ['title' => t('menu.branches'), 'rows' => $rows, 'edit' => get_int('edit') ? DB::row('SELECT * FROM branches WHERE id = ? AND tenant_id = ?', [get_int('edit'), $tid]) : null, 'plan' => $this->plan()]);
+        $this->render('org/branches', ['title' => t('menu.branches'), 'rows' => $rows, 'edit' => get_int('edit') ? DB::row('SELECT * FROM branches WHERE id = ? AND tenant_id = ?', [get_int('edit'), $tid]) : null,
+            'plan' => $this->plan() + (\App\Services\BillingService::plan((int)($this->plan()['plan_id'] ?? 0) ?: null) ?? [])]);
     }
 
     // ------------------------------------------------------------------ users
@@ -349,14 +357,29 @@ final class OrgController extends Controller
     public function billing(): void
     {
         $tid = $this->tid();
-        $t = DB::row('SELECT t.*, p.name plan_name, p.price, p.billing_cycle, p.max_users, p.max_branches, p.max_storage_mb FROM tenants t LEFT JOIN subscription_plans p ON p.id = t.plan_id WHERE t.id = ?', [$tid]);
+        $t = DB::row('SELECT t.*, p.name plan_name, p.price, p.billing_cycle, p.max_users, p.max_branches, p.max_storage_mb, p.setup_fee, p.included_branches, p.branch_setup_fee, p.branch_monthly_fee FROM tenants t LEFT JOIN subscription_plans p ON p.id = t.plan_id WHERE t.id = ?', [$tid]);
         $usage = [
             'users' => (int)DB::value("SELECT COUNT(*) FROM users WHERE tenant_id = ? AND status = 'active'", [$tid]),
             'branches' => (int)DB::value("SELECT COUNT(*) FROM branches WHERE tenant_id = ? AND status = 'active'", [$tid]),
             'storage_mb' => round((int)DB::value('SELECT COALESCE(SUM(size_bytes),0) FROM customer_documents WHERE tenant_id = ?', [$tid]) / 1048576, 1),
         ];
         $invoices = DB::all('SELECT * FROM subscription_invoices WHERE tenant_id = ? ORDER BY id DESC', [$tid]);
-        $this->render('org/billing', ['title' => t('menu.billing'), 't' => $t, 'usage' => $usage, 'invoices' => $invoices, 'access' => Auth::tenantAccess()]);
+        $plan = \App\Services\BillingService::plan($t['plan_id'] ? (int)$t['plan_id'] : null);
+        $this->render('org/billing', ['title' => t('menu.billing'), 't' => $t, 'usage' => $usage, 'invoices' => $invoices, 'access' => Auth::tenantAccess(),
+            'cycle' => $plan ? \App\Services\BillingService::cycleLines($plan, max(1, $usage['branches'])) : [], 'bank' => \App\Services\BillingService::bank()]);
+    }
+
+    /** The company's own invoice, printable. */
+    public function billingInvoice(): void
+    {
+        $id = (int)DB::value('SELECT id FROM subscription_invoices WHERE id = ? AND tenant_id = ?', [get_int('id'), $this->tid()]);
+        $i = $id ? \App\Services\BillingService::doc($id) : null;
+        if (!$i) {
+            http_response_code(404);
+            $this->render('errors/404');
+            return;
+        }
+        \App\Core\View::render('billing/invoice', ['title' => 'Invoice ' . $i['invoice_no'], 'i' => $i], 'print_layout');
     }
 
     public function support(): void

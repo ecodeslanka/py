@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Core\Money;
 use App\Core\Settings;
+use App\Services\BillingService;
 use App\Services\MailService;
 use App\Services\SmsService;
 use App\Services\UpdateService;
@@ -30,8 +31,8 @@ final class AdminController extends Controller
     {
         $byStatus = array_column(DB::all('SELECT status, COUNT(*) n FROM tenants GROUP BY status'), 'n', 'status');
         $mrr = 0;
-        foreach (DB::all("SELECT p.price, p.cycle_months FROM tenants t JOIN subscription_plans p ON p.id = t.plan_id WHERE t.status IN ('active','payment_pending')") as $r) {
-            $mrr += Money::divRound(Money::toCents($r['price']), max(1, (int)$r['cycle_months']));
+        foreach (DB::all("SELECT p.*, (SELECT COUNT(*) FROM branches b WHERE b.tenant_id = t.id AND b.status = 'active') nb FROM tenants t JOIN subscription_plans p ON p.id = t.plan_id WHERE t.status IN ('active','payment_pending')") as $r) {
+            $mrr += Money::divRound(BillingService::cycleCents($r, max(1, (int)$r['nb'])), max(1, (int)$r['cycle_months']));
         }
         $this->render('admin/dashboard', [
             'title' => 'Platform dashboard', 'byStatus' => $byStatus, 'mrr' => $mrr,
@@ -72,14 +73,30 @@ final class AdminController extends Controller
     {
         if (is_post()) {
             try {
+                $code = preg_replace('/[^A-Za-z0-9]/', '', (string)post('code'));
+                // default sign-in: <code>.admin and a generated temporary password (both can be typed instead)
+                $username = trim((string)post('admin_username')) ?: strtolower($code) . '.admin';
+                $password = (string)post('admin_password') ?: TenantService::tempPassword();
+                $_POST['admin_username'] = $username;
+                $_POST['admin_password'] = $password;
                 $tid = TenantService::create([
                     'name' => trim((string)post('name')), 'code' => preg_replace('/[^A-Za-z0-9]/', '', (string)post('code')), 'legal_name' => post('legal_name'), 'registration_no' => post('registration_no'),
                     'address' => post('address'), 'phone' => post('phone'), 'email' => filter_var(post('email'), FILTER_VALIDATE_EMAIL) ?: null, 'plan_id' => (int)post('plan_id') ?: null,
                     'status' => post('status') === 'active' ? 'active' : 'trial', 'language' => in_array(post('language'), ['en', 'si', 'ta'], true) ? post('language') : 'en',
                     'admin_username' => trim((string)post('admin_username')), 'admin_password' => (string)post('admin_password'), 'admin_name' => trim((string)post('admin_name')),
                     'admin_email' => filter_var(post('admin_email'), FILTER_VALIDATE_EMAIL) ?: null, 'verified' => post('verified') ? 1 : 0,
+                    'auto_billing' => post('auto_billing') ? 1 : 0,
                 ]);
-                flash('success', 'Company created. Share the admin username and temporary password securely; they must change it at first login.');
+                $msg = 'Company created. Sign-in: ' . $username . ' / ' . $password . ' (must be changed at first login).';
+                if (post('setup_invoice') && ($inv = BillingService::setupInvoice($tid))) {
+                    $no = DB::value('SELECT invoice_no FROM subscription_invoices WHERE id = ?', [$inv]);
+                    $msg .= " Setup invoice $no created.";
+                    if (post('email_invoice')) {
+                        [$ok, $err] = BillingService::email($inv, ['username' => $username, 'password' => $password]);
+                        $msg .= $ok ? ' The invoice, bank details and sign-in details were emailed to the company.' : ' Email not sent: ' . $err . '.';
+                    }
+                }
+                flash('success', $msg);
                 redirect('admin/tenant', ['id' => $tid]);
             } catch (\RuntimeException $e) {
                 keep_old($_POST);
@@ -87,12 +104,14 @@ final class AdminController extends Controller
                 redirect('admin/tenant_new');
             }
         }
-        $this->render('admin/tenant_new', ['title' => 'New company', 'plans' => array_column(DB::all("SELECT id, CONCAT(name, ' - ', price, ' / ', billing_cycle) n FROM subscription_plans WHERE status = 'active'"), 'n', 'id')]);
+        $plans = DB::all("SELECT * FROM subscription_plans WHERE status = 'active' ORDER BY (setup_fee > 0) DESC, price");
+        $this->render('admin/tenant_new', ['title' => 'New company', 'plans' => array_column(array_map(fn($p) => ['id' => $p['id'], 'n' => $p['name'] . ' - setup ' . money($p['setup_fee']) . ', ' . money($p['price']) . ' / ' . $p['billing_cycle']], $plans), 'n', 'id'),
+            'planRows' => $plans, 'tempPassword' => TenantService::tempPassword(), 'mailOn' => MailService::enabled(null)]);
     }
 
     public function tenant(): void
     {
-        $t = DB::row('SELECT t.*, p.name plan, p.price, p.cycle_months, p.max_users, p.max_branches, p.max_storage_mb FROM tenants t LEFT JOIN subscription_plans p ON p.id = t.plan_id WHERE t.id = ?', [get_int('id')]);
+        $t = DB::row('SELECT t.*, p.name plan, p.price, p.cycle_months, p.max_users, p.max_branches, p.max_storage_mb, p.setup_fee, p.included_branches, p.branch_setup_fee, p.branch_monthly_fee FROM tenants t LEFT JOIN subscription_plans p ON p.id = t.plan_id WHERE t.id = ?', [get_int('id')]);
         if (!$t) {
             http_response_code(404);
             $this->render('errors/404');
@@ -114,14 +133,54 @@ final class AdminController extends Controller
                 $id = SmsService::send((int)$t['id'], (string)post('test_mobile'), 'FINCORE test message for ' . $t['name'], 'custom');
                 $log = DB::row('SELECT status, provider_response FROM sms_logs WHERE id = ?', [$id]);
                 flash($log['status'] === 'sent' ? 'success' : 'danger', $log['status'] === 'sent' ? 'Test SMS sent from the company account.' : 'Test failed: ' . mb_substr((string)$log['provider_response'], 0, 300));
+            } elseif ($do === 'billing') {
+                $data = ['auto_billing' => post('auto_billing') ? 1 : 0, 'next_invoice_date' => $this->d((string)post('next_invoice_date')) ?? $t['next_invoice_date'],
+                    'billed_branches' => max(1, (int)post('billed_branches'))];
+                DB::update('tenants', $data, ['id' => $t['id']]);
+                Audit::log('tenant_billing', 'tenant', (int)$t['id'], ['auto_billing' => $t['auto_billing'], 'next_invoice_date' => $t['next_invoice_date']], $data, (int)$t['id']);
+                flash('success', 'Billing saved.');
+            } elseif ($do === 'setup_invoice' || $do === 'cycle_invoice') {
+                $id = $do === 'setup_invoice' ? BillingService::setupInvoice((int)$t['id']) : BillingService::cycleInvoice((int)$t['id'], $this->d((string)post('start')) ?? ($t['next_invoice_date'] ?: today()));
+                if (!$id) {
+                    flash('danger', 'Choose a plan for this company first.');
+                } else {
+                    if ($do === 'cycle_invoice' && (string)post('start') === '' && $t['next_invoice_date']) {
+                        $plan = BillingService::plan((int)$t['plan_id']);
+                        DB::update('tenants', ['next_invoice_date' => date('Y-m-d', strtotime($t['next_invoice_date'] . ' +' . max(1, (int)$plan['cycle_months']) . ' months'))], ['id' => $t['id']]);
+                    }
+                    $msg = 'Invoice ' . DB::value('SELECT invoice_no FROM subscription_invoices WHERE id = ?', [$id]) . ' created.';
+                    if (post('email')) {
+                        [$ok, $err] = BillingService::email($id);
+                        $msg .= $ok ? ' Emailed to the company.' : ' Not emailed: ' . $err;
+                    }
+                    flash('success', $msg);
+                }
+            } elseif ($do === 'email_invoice') {
+                $inv = DB::row('SELECT id, invoice_no FROM subscription_invoices WHERE id = ? AND tenant_id = ?', [(int)post('invoice_id'), $t['id']]);
+                if ($inv) {
+                    $login = null;
+                    if (post('reset_login')) {
+                        $admin = DB::row("SELECT u.id, u.username FROM users u JOIN roles r ON r.id = u.role_id WHERE u.tenant_id = ? AND r.slug = 'company_admin' AND u.status = 'active' ORDER BY u.id LIMIT 1", [$t['id']]);
+                        if ($admin) {
+                            $pw = TenantService::tempPassword();
+                            DB::update('users', ['password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'must_change_password' => 1], ['id' => $admin['id']]);
+                            Audit::log('admin_password_reset', 'user', (int)$admin['id'], null, ['by' => 'platform', 'emailed' => true], (int)$t['id']);
+                            $login = ['username' => $admin['username'], 'password' => $pw];
+                        }
+                    }
+                    [$ok, $err] = BillingService::email((int)$inv['id'], $login);
+                    flash($ok ? 'success' : 'danger', $ok ? 'Invoice ' . $inv['invoice_no'] . ' emailed' . ($login ? ' with new sign-in details (' . $login['username'] . ' / ' . $login['password'] . ')' : '') . '.' : 'Not emailed: ' . $err);
+                }
             } elseif ($do === 'invoice') {
                 $start = $this->d((string)post('period_start')) ?? today();
                 $plan = DB::row('SELECT * FROM subscription_plans WHERE id = ?', [$t['plan_id']]);
                 $end = $this->d((string)post('period_end')) ?? date('Y-m-d', strtotime($start . ' +' . (int)($plan['cycle_months'] ?? 1) . ' months -1 day'));
                 $amt = Money::toCents((string)post('amount', $plan['price'] ?? '0'));
                 $no = 'INV-' . date('Ym') . '-' . str_pad((string)((int)DB::value('SELECT COALESCE(MAX(id),0)+1 FROM subscription_invoices')), 5, '0', STR_PAD_LEFT);
+                $desc = mb_substr(trim((string)post('description')), 0, 200) ?: (($plan['name'] ?? 'FINCORE subscription') . ' ' . $start . ' to ' . $end);
                 $id = DB::insert('subscription_invoices', ['tenant_id' => $t['id'], 'invoice_no' => $no, 'plan_id' => $t['plan_id'], 'period_start' => $start, 'period_end' => $end,
-                    'amount' => Money::fromCents($amt), 'due_date' => $this->d((string)post('due_date')) ?? $start]);
+                    'amount' => Money::fromCents($amt), 'kind' => 'other', 'description' => $desc, 'line_items' => json_encode([['text' => $desc, 'amount' => Money::fromCents($amt)]], JSON_UNESCAPED_UNICODE),
+                    'due_date' => $this->d((string)post('due_date')) ?? $start]);
                 Audit::log('invoice_create', 'subscription_invoice', $id, null, ['no' => $no, 'amount' => $amt], (int)$t['id']);
                 flash('success', "Invoice $no created.");
             }
@@ -144,7 +203,9 @@ final class AdminController extends Controller
         $sms['own_username'] = (string)Settings::get((int)$t['id'], 'sms_username');
         $sms['own_mask'] = (string)Settings::get((int)$t['id'], 'sms_mask');
         $sms['switch'] = Settings::get((int)$t['id'], 'sms_enabled') === '1';
-        $this->render('admin/tenant', ['title' => $t['name'], 't' => $t, 'usage' => $usage, 'sms' => $sms, 'allowPlatform' => SmsService::platformSharingAllowed(), 'admins' => $admins, 'invoices' => $invoices, 'access' => $access, 'statuses' => self::STATUSES,
+        $plan = BillingService::plan($t['plan_id'] ? (int)$t['plan_id'] : null);
+        $cycle = $plan ? BillingService::cycleLines($plan, max(1, $usage['branches'])) : [];
+        $this->render('admin/tenant', ['title' => $t['name'], 't' => $t, 'usage' => $usage, 'cycle' => $cycle, 'hasSetup' => (bool)DB::value("SELECT id FROM subscription_invoices WHERE tenant_id = ? AND kind = 'setup' AND status <> 'void'", [$t['id']]), 'sms' => $sms, 'allowPlatform' => SmsService::platformSharingAllowed(), 'admins' => $admins, 'invoices' => $invoices, 'access' => $access, 'statuses' => self::STATUSES,
             'plans' => array_column(DB::all('SELECT id, name FROM subscription_plans ORDER BY name'), 'name', 'id')]);
     }
 
@@ -169,11 +230,36 @@ final class AdminController extends Controller
     // ------------------------------------------------------------------ plans & invoices
     public function plans(): void
     {
+        if (is_post() && post('do') === 'apply') {
+            // existing companies: move them onto a plan and/or turn automatic monthly invoices on
+            $pid = (int)post('plan_id');
+            $plan = BillingService::plan($pid);
+            $from = post('from_plan');
+            if (!$plan) {
+                flash('danger', 'Choose a plan.');
+                redirect('admin/plans');
+            }
+            $where = "status NOT IN ('closed')" . ($from === 'all' ? '' : ($from === 'none' ? ' AND plan_id IS NULL' : ' AND plan_id = ' . (int)$from));
+            $ids = array_map('intval', array_column(DB::all("SELECT id FROM tenants WHERE $where"), 'id'));
+            foreach ($ids as $tid) {
+                $set = ['plan_id' => $pid];
+                if (post('auto_billing')) {
+                    $set['auto_billing'] = 1;
+                }
+                DB::update('tenants', $set, ['id' => $tid]);
+                DB::query('UPDATE tenants SET next_invoice_date = DATE_ADD(GREATEST(COALESCE(subscription_end, CURDATE()), CURDATE()), INTERVAL 1 DAY) WHERE id = ? AND (next_invoice_date IS NULL OR next_invoice_date < CURDATE())', [$tid]);
+            }
+            Audit::log('plan_apply', 'subscription_plan', $pid, null, ['companies' => count($ids), 'auto_billing' => post('auto_billing') ? 1 : 0]);
+            flash('success', count($ids) . ' compan' . (count($ids) === 1 ? 'y is' : 'ies are') . ' now on ' . $plan['name'] . (post('auto_billing') ? ', with automatic monthly invoices from the end of their current period' : '') . '. Branches they already have are not charged a branch fee.');
+            redirect('admin/plans');
+        }
         if (is_post()) {
             $id = (int)post('id');
             $data = ['name' => mb_substr(trim((string)post('name')), 0, 100), 'billing_cycle' => in_array(post('billing_cycle'), ['monthly', 'quarterly', 'annual', 'custom'], true) ? post('billing_cycle') : 'monthly',
                 'cycle_months' => max(1, (int)post('cycle_months', 1)), 'price' => Money::fromCents(max(0, Money::toCents((string)post('price', '0')))), 'max_users' => max(0, (int)post('max_users')),
                 'max_branches' => max(0, (int)post('max_branches')), 'max_storage_mb' => max(0, (int)post('max_storage_mb')), 'trial_days' => max(0, (int)post('trial_days')),
+                'setup_fee' => Money::fromCents(max(0, Money::toCents((string)post('setup_fee', '0')))), 'included_branches' => max(1, (int)post('included_branches', 1)),
+                'branch_setup_fee' => Money::fromCents(max(0, Money::toCents((string)post('branch_setup_fee', '0')))), 'branch_monthly_fee' => Money::fromCents(max(0, Money::toCents((string)post('branch_monthly_fee', '0')))),
                 'features' => mb_substr((string)post('features'), 0, 2000), 'status' => post('status') === 'inactive' ? 'inactive' : 'active'];
             if ($data['name'] === '') {
                 flash('danger', 'Plan name is required.');
@@ -189,14 +275,17 @@ final class AdminController extends Controller
             redirect('admin/plans');
         }
         $rows = DB::all('SELECT p.*, (SELECT COUNT(*) FROM tenants t WHERE t.plan_id = p.id) tenants FROM subscription_plans p ORDER BY p.price');
-        $this->render('admin/plans', ['title' => 'Subscription plans', 'rows' => $rows, 'edit' => get_int('edit') ? DB::row('SELECT * FROM subscription_plans WHERE id = ?', [get_int('edit')]) : null]);
+        $this->render('admin/plans', ['title' => 'Subscription plans', 'rows' => $rows, 'autoCount' => (int)DB::value('SELECT COUNT(*) FROM tenants WHERE auto_billing = 1'), 'edit' => get_int('edit') ? DB::row('SELECT * FROM subscription_plans WHERE id = ?', [get_int('edit')]) : null]);
     }
 
     public function invoices(): void
     {
         if (is_post()) {
             $inv = DB::row('SELECT * FROM subscription_invoices WHERE id = ?', [(int)post('id')]);
-            if ($inv && $inv['status'] === 'unpaid') {
+            if ($inv && post('do') === 'email') {
+                [$ok, $err] = BillingService::email((int)$inv['id']);
+                flash($ok ? 'success' : 'danger', $ok ? 'Invoice ' . $inv['invoice_no'] . ' emailed to the company.' : 'Not emailed: ' . $err);
+            } elseif ($inv && $inv['status'] === 'unpaid') {
                 if (post('do') === 'paid') {
                     $ref = mb_substr(trim((string)post('payment_ref')), 0, 100);
                     DB::transaction(function () use ($inv, $ref) {
@@ -219,6 +308,18 @@ final class AdminController extends Controller
         $st = get('status', 'unpaid');
         $rows = DB::all('SELECT i.*, t.name tenant, t.code FROM subscription_invoices i JOIN tenants t ON t.id = i.tenant_id' . ($st !== 'all' ? ' WHERE i.status = ?' : '') . ' ORDER BY i.id DESC LIMIT 500', $st !== 'all' ? [$st] : []);
         $this->render('admin/invoices', ['title' => 'Invoices & payments', 'rows' => $rows, 'status' => $st]);
+    }
+
+    /** Printable invoice. */
+    public function invoice(): void
+    {
+        $i = BillingService::doc(get_int('id'));
+        if (!$i) {
+            http_response_code(404);
+            $this->render('errors/404');
+            return;
+        }
+        \App\Core\View::render('billing/invoice', ['title' => 'Invoice ' . $i['invoice_no'], 'i' => $i], 'print_layout');
     }
 
     // ------------------------------------------------------------------ communication & support
@@ -326,6 +427,15 @@ final class AdminController extends Controller
                 Settings::setPlatform('sms_password', (string)post('sms_password'));
                 Settings::setPlatform('sms_token', '');
             }
+            foreach (['billing_company', 'billing_address', 'billing_phone', 'billing_email', 'billing_website', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_no', 'bank_swift', 'billing_due_days', 'billing_note', 'billing_system_url'] as $k) {
+                $v = trim((string)post($k));
+                if ($k === 'billing_due_days') {
+                    $v = (string)max(0, min(60, (int)$v));
+                } elseif ($k === 'billing_system_url') {
+                    $v = filter_var($v, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $v) ? $v : '';
+                }
+                Settings::setPlatform($k, mb_substr($v, 0, $k === 'billing_note' ? 1000 : 200));
+            }
             Settings::setPlatform('support_email', filter_var(post('support_email'), FILTER_VALIDATE_EMAIL) ?: '');
             Settings::setPlatform('support_phone', mb_substr((string)post('support_phone'), 0, 30));
             Audit::log('platform_settings', 'platform', null, null, ['sms_enabled' => post('sms_enabled') ? 1 : 0, 'mask' => post('sms_mask')]);
@@ -333,10 +443,11 @@ final class AdminController extends Controller
             redirect('admin/settings');
         }
         $s = [];
-        foreach (['sms_enabled', 'sms_allow_platform', 'sms_username', 'sms_mask', 'support_email', 'support_phone', 'sms_wallet_balance', 'sms_token_exp'] as $k) {
+        foreach (array_merge(['sms_enabled', 'sms_allow_platform', 'sms_username', 'sms_mask', 'support_email', 'support_phone', 'sms_wallet_balance', 'sms_token_exp'], ['billing_company', 'billing_address', 'billing_phone', 'billing_email', 'billing_website', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_no', 'bank_swift', 'billing_due_days', 'billing_note', 'billing_system_url']) as $k) {
             $s[$k] = Settings::platform($k);
         }
-        $this->render('admin/settings', ['title' => 'Platform settings', 's' => $s, 'hasPassword' => (string)Settings::platform('sms_password') !== '' || (string)config('sms.password') !== '']);
+        $s['billing_due_days'] = $s['billing_due_days'] ?? '7';
+        $this->render('admin/settings', ['title' => 'Platform settings', 's' => $s, 'systemUrl' => BillingService::systemUrl(), 'hasPassword' => (string)Settings::platform('sms_password') !== '' || (string)config('sms.password') !== '']);
     }
 
     public function health(): void
