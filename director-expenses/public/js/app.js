@@ -811,7 +811,7 @@ function scanEditor(srcFile, state = {}) {
     history.pushState({ editor: 1 }, '');
     let result = null; let closed = false;
     const finish = (r) => { result = r; history.back(); };
-    window.__scanEditor = { close: () => { if (closed) return; closed = true; ed.remove(); window.__scanEditor = null; resolve(result); } };
+    window.__scanEditor = { close: () => { if (closed) return; closed = true; window.removeEventListener('resize', onResize); ed.remove(); window.__scanEditor = null; resolve(result); } };
     $('[data-x]', ed).onclick = () => finish(null);
 
     const stage = $('.se-stage', ed); const wrap = $('.se-wrap', ed); const busyEl = $('.se-busy', ed);
@@ -819,43 +819,105 @@ function scanEditor(srcFile, state = {}) {
     let work = null; let quad = null; let flat = null;
     let mode = state.mode || S.settings.scan_mode || 'color'; let rot = state.rot || 0; let scale = 1;
     const fit = (cw, ch) => {
-      const s = Math.min((stage.clientWidth - 32) / cw, (stage.clientHeight - 32) / ch);
+      const s = Math.min((stage.clientWidth - 56) / cw, (stage.clientHeight - 56) / ch);
       wrap.style.width = `${cw * s}px`; wrap.style.height = `${ch * s}px`;
       return s;
     };
 
+    let view = 'crop';
     function cropView() {
+      view = 'crop';
       $('.se-title', ed).textContent = `Adjust photo${state.step ? ` (${state.step})` : ''}`;
-      $('.se-hint', ed).textContent = 'Drag the corners to fit the paper';
+      $('.se-hint', ed).textContent = 'Drag the corners or sides to fit the paper';
       wrap.innerHTML = '';
+      $$('.se-loupe', stage).forEach((x) => x.remove());
       work.className = 'se-canvas'; wrap.append(work);
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'se-svg'); svg.setAttribute('viewBox', `0 0 ${work.width} ${work.height}`);
       wrap.append(svg);
+      const dpr = Math.min(3, window.devicePixelRatio || 1); const L = 120;
+      const loupe = document.createElement('canvas');
+      loupe.className = 'se-loupe'; loupe.width = loupe.height = Math.round(L * dpr);
+      stage.append(loupe);
       scale = fit(work.width, work.height);
+
+      const W = work.width; const H = work.height;
+      const mid = (i) => { const a = quad[i]; const b2 = quad[(i + 1) % 4]; return [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2]; };
+      let active = -1;
       const draw = () => {
-        const W = work.width; const H = work.height; const k = 1 / scale;
-        const pts = quad.map((p) => p.join(',')).join(' ');
-        svg.innerHTML = `<path d="M0,0H${W}V${H}H0Z M${quad.map((p) => p.join(',')).join(' L')} Z" fill-rule="evenodd" fill="rgba(2,6,23,.55)"/>
-          <polygon points="${pts}" fill="rgba(59,130,246,.10)" stroke="#60a5fa" stroke-width="${2.5 * k}"/>
-          ${quad.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="${12 * k}" fill="#fff" stroke="#2563eb" stroke-width="${3.5 * k}"/>`).join('')}`;
+        const k = 1 / scale;
+        const pts = quad.map((pt) => pt.join(',')).join(' ');
+        svg.innerHTML = `<path d="M0,0H${W}V${H}H0Z M${quad.map((pt) => pt.join(',')).join(' L')} Z" fill-rule="evenodd" fill="rgba(2,6,23,.55)"/>
+          <polygon points="${pts}" fill="rgba(59,130,246,.08)" stroke="#60a5fa" stroke-width="${2 * k}"/>
+          ${[0, 1, 2, 3].map((i) => { const m = mid(i); return `<circle cx="${m[0]}" cy="${m[1]}" r="${7 * k}" fill="${active === i + 4 ? '#2563eb' : '#fff'}" stroke="#2563eb" stroke-width="${2.5 * k}"/>`; }).join('')}
+          ${quad.map((pt, i) => `<circle cx="${pt[0]}" cy="${pt[1]}" r="${(active === i ? 15 : 12) * k}" fill="${active === i ? 'rgba(37,99,235,.35)' : 'rgba(255,255,255,.95)'}" stroke="#2563eb" stroke-width="${3 * k}"/><circle cx="${pt[0]}" cy="${pt[1]}" r="${2 * k}" fill="#2563eb"/>`).join('')}`;
+      };
+      const showLoupe = (pt) => {
+        const ctx = loupe.getContext('2d'); const Z = 2.5; const lp = L * dpr;
+        const size = L / (scale * Z); // image px visible in the loupe
+        const sx = pt[0] - size / 2; const sy = pt[1] - size / 2; const f = lp / size;
+        ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, lp, lp);
+        const x0 = Math.max(0, sx); const y0 = Math.max(0, sy); const x1 = Math.min(W, sx + size); const y1 = Math.min(H, sy + size);
+        if (x1 > x0 && y1 > y0) ctx.drawImage(work, x0, y0, x1 - x0, y1 - y0, (x0 - sx) * f, (y0 - sy) * f, (x1 - x0) * f, (y1 - y0) * f);
+        ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2 * dpr; ctx.beginPath();
+        quad.forEach((q, i) => { const X = (q[0] - sx) * f; const Y = (q[1] - sy) * f; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
+        ctx.closePath(); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath();
+        ctx.moveTo(lp / 2 - 10 * dpr, lp / 2); ctx.lineTo(lp / 2 + 10 * dpr, lp / 2);
+        ctx.moveTo(lp / 2, lp / 2 - 10 * dpr); ctx.lineTo(lp / 2, lp / 2 + 10 * dpr); ctx.stroke();
+        // keep the loupe away from the finger
+        const r = svg.getBoundingClientRect(); const sr = stage.getBoundingClientRect();
+        const fx = r.left + pt[0] * scale - sr.left; const fy = r.top + pt[1] * scale - sr.top;
+        const left = fx < sr.width / 2 ? sr.width - L - 12 : 12;
+        loupe.style.left = `${left}px`; loupe.style.top = `${fy < L + 40 ? sr.height - L - 12 : 12}px`;
+        loupe.classList.add('on');
       };
       draw();
+
       const toImg = (e) => {
         const r = svg.getBoundingClientRect();
-        return [Math.max(0, Math.min(work.width, ((e.clientX - r.left) / r.width) * work.width)),
-          Math.max(0, Math.min(work.height, ((e.clientY - r.top) / r.height) * work.height))];
+        return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
       };
-      let drag = -1;
-      svg.addEventListener('pointerdown', (e) => {
-        const pt = toImg(e); let bd = Infinity; let bi = -1;
-        quad.forEach((p, i) => { const d = Math.hypot(p[0] - pt[0], p[1] - pt[1]); if (d < bd) { bd = d; bi = i; } });
-        if (bd > 56 / scale) return;
-        drag = bi; svg.setPointerCapture(e.pointerId); e.preventDefault();
-      });
-      svg.addEventListener('pointermove', (e) => { if (drag < 0) return; quad[drag] = toImg(e); flat = null; draw(); });
-      const up = () => { drag = -1; };
-      svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+      const clamp = (pt) => [Math.max(0, Math.min(W, pt[0])), Math.max(0, Math.min(H, pt[1]))];
+      let start = null; let startQuad = null; let pid = null;
+      const onDown = (e) => {
+        if (pid !== null || e.target.closest('.se-loupe')) return;
+        const pt = toImg(e);
+        let bi = -1; let bd = Infinity;
+        quad.forEach((q, i) => { const d = Math.hypot(q[0] - pt[0], q[1] - pt[1]) * scale; if (d < bd) { bd = d; bi = i; } });
+        if (bd > 44) { // no corner close: try the sides
+          bi = -1; bd = Infinity;
+          for (let i = 0; i < 4; i++) { const m = mid(i); const d = Math.hypot(m[0] - pt[0], m[1] - pt[1]) * scale; if (d < bd) { bd = d; bi = i + 4; } }
+          if (bd > 36) return;
+        }
+        active = bi; start = pt; startQuad = quad.map((q) => q.slice()); pid = e.pointerId;
+        stage.setPointerCapture(e.pointerId); e.preventDefault();
+        draw(); showLoupe(active < 4 ? quad[active] : mid(active - 4));
+      };
+      const onMove = (e) => {
+        if (e.pointerId !== pid || active < 0) return;
+        e.preventDefault();
+        const pt = toImg(e); const dx = pt[0] - start[0]; const dy = pt[1] - start[1];
+        const nq = startQuad.map((q) => q.slice());
+        if (active < 4) nq[active] = clamp([startQuad[active][0] + dx, startQuad[active][1] + dy]);
+        else {
+          const i = active - 4; const j = (i + 1) % 4;
+          // move the whole side, but stop at the photo edge
+          let mx = dx; let my = dy;
+          for (const k of [i, j]) {
+            mx = Math.max(-startQuad[k][0], Math.min(W - startQuad[k][0], mx));
+            my = Math.max(-startQuad[k][1], Math.min(H - startQuad[k][1], my));
+          }
+          nq[i] = [startQuad[i][0] + mx, startQuad[i][1] + my]; nq[j] = [startQuad[j][0] + mx, startQuad[j][1] + my];
+        }
+        if (!Scanner.convex(nq)) return; // never let the shape fold over itself
+        quad = nq; flat = null; draw(); showLoupe(active < 4 ? quad[active] : mid(active - 4));
+      };
+      const onUp = (e) => {
+        if (e.pointerId !== pid) return;
+        pid = null; active = -1; loupe.classList.remove('on'); draw();
+      };
+      stage.onpointerdown = onDown; stage.onpointermove = onMove; stage.onpointerup = onUp; stage.onpointercancel = onUp;
 
       $('.se-tools', ed).innerHTML = `<button class="chip" data-auto>${ic('scan', 'xs')}Auto detect</button><button class="chip" data-full>${ic('image', 'xs')}Full photo</button>`;
       $('[data-auto]', ed).onclick = () => {
@@ -868,8 +930,13 @@ function scanEditor(srcFile, state = {}) {
       $('[data-cancel]', ed).onclick = () => finish(null);
       $('[data-next]', ed).onclick = () => resultView();
     }
+    const onResize = () => { if (view === 'crop' && work) cropView(); };
+    window.addEventListener('resize', onResize);
 
     async function resultView() {
+      view = 'result';
+      stage.onpointerdown = stage.onpointermove = stage.onpointerup = stage.onpointercancel = null;
+      $$('.se-loupe', stage).forEach((x) => x.remove());
       await busy(true);
       if (!flat) flat = Scanner.warp(work, Scanner.order(quad.map((p) => p.slice())));
       const out = Scanner.rotate(Scanner.enhance(flat, mode), rot);
@@ -1042,7 +1109,7 @@ async function viewSettings() {
         <button class="item" id="pwBtn"><div class="it-ic">${ic('lock')}</div><div class="it-main"><div class="it-title">Change login</div><div class="it-sub">Username & password</div></div><span class="chev">${ic('chev', 'sm')}</span></button>
         <button class="item" id="logoutBtn"><div class="it-ic" style="--c:#ef4444">${ic('logout')}</div><div class="it-main"><div class="it-title" style="color:var(--danger)">Sign out</div></div></button>
       </div>
-      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.4.0</p>
+      <p class="muted" style="text-align:center;font-size:12.5px;margin:24px 0">Director Expenses v1.4.1</p>
     </section>`);
   $('[data-theme-ic]', v).onclick = toggleTheme;
   $('#darkSwitch').onchange = (e) => setTheme(e.target.checked ? 'dark' : 'light');

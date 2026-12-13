@@ -325,5 +325,5 @@ const Scanner = (() => {
     return { file: await toFile(done, file.name), quad, mode, rot: 0 };
   }
 
-  return { load, detect, warp, enhance, rotate, toFile, auto, fullQuad, order };
+  return { load, detect, warp, enhance, rotate, toFile, auto, fullQuad, order, convex };
 })();
