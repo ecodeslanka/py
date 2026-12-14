@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#2196f3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="My Expenses">
+  <meta name="description" content="Personal expense and income manager">
+  <title>My Expenses</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>try { var t = localStorage.getItem('pm-theme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
+  <link rel="stylesheet" href="/css/app.css?v=1.0.0">
+</head>
+<body>
+  <div id="splash"><div class="sp-logo"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fff"/><path d="M32 8a24 24 0 1 1-24 24h24z" fill="#2196f3"/><path d="M32 8v24H8A24 24 0 0 1 32 8z" fill="#f4736b"/></svg></div><div class="sp-name">My Expenses</div><div class="sp-bar"><span></span></div></div>
+  <div id="app"></div>
+  <div id="sheets"></div>
+  <div id="toasts"></div>
+  <script src="/js/app.js?v=1.0.0" defer></script>
+</body>
+</html>

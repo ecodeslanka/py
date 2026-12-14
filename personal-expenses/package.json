@@ -1,0 +1,15 @@
+{
+  "name": "personal-expenses",
+  "version": "1.0.0",
+  "description": "Personal expense & income manager (Node.js + MySQL)",
+  "main": "server.js",
+  "private": true,
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "compression": "^1.7.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5"
+  }
+}
