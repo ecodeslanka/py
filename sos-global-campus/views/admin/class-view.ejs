@@ -6,15 +6,30 @@
   <% if (perms.includes('notifications.send')) { %><a class="btn clay" href="/admin/notifications?audience=class&class_id=<%= c.id %>"><i data-lucide="megaphone"></i>Notify class</a><% } %>
   <% if (perms.includes('classes.manage')) { %><a class="btn white" href="/admin/classes/<%= c.id %>/edit"><i data-lucide="pencil"></i></a><% } %></div></div>
 </section>
+<% if (perms.includes('classes.zoom') || perms.includes('classes.manage')) { %>
+<div class="card mb">
+  <div class="card-h"><h3>Zoom class link</h3><span class="small muted">Only the link can be changed here</span></div>
+  <% zmonths.forEach(ym => { const z = zoomBy[ym] || {}; %>
+  <form method="post" action="/admin/classes/<%= c.id %>/zoom" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px">
+    <input type="hidden" name="month" value="<%= ym %>">
+    <div class="field" style="margin:0;min-width:90px"><label>Month</label><div style="padding:11px 0;font-weight:700"><%= h.monthLabel(ym, true) %></div></div>
+    <div class="field" style="margin:0;flex:2;min-width:220px"><label>Zoom meeting link</label><input type="url" name="zoom_link" value="<%= z.zoom_link || '' %>" placeholder="https://zoom.us/j/…"></div>
+    <div class="field" style="margin:0;flex:1;min-width:130px"><label>Meeting ID</label><input type="text" name="zoom_meeting_id" value="<%= z.zoom_meeting_id || '' %>"></div>
+    <div class="field" style="margin:0;flex:1;min-width:110px"><label>Passcode</label><input type="text" name="zoom_passcode" value="<%= z.zoom_passcode || '' %>"></div>
+    <button class="btn"><i data-lucide="save"></i>Save</button>
+  </form>
+  <% }) %>
+</div>
+<% } %>
 <div class="row between mb"><h3 style="margin:0">Students · <%= h.monthLabel(cur) %> status</h3><% if (perms.includes('classes.manage')) { %><div class="row" style="gap:8px"><% if (students.length) { %><a class="btn clay" href="/admin/classes/<%= c.id %>/upgrade"><i data-lucide="arrow-up-circle"></i>Upgrade class</a><% } %><button class="btn" data-open="#am"><i data-lucide="user-plus"></i>Assign students</button></div><% } %></div>
 <% if (scheduled.length) { %><div class="card mb" style="background:var(--warn-bg);border-color:#EED9B5">
   <div class="card-h"><h3 style="color:var(--warn)">Scheduled upgrades (<%= scheduled.length %>)</h3><% if (perms.includes('classes.manage')) { %><form method="post" action="/admin/upgrades/run"><button class="btn ghost sm">Apply due now</button></form><% } %></div>
   <div class="list"><% scheduled.forEach(u => { %><div class="li"><span class="b"><b><%= u.sid %> · <%= u.name %></b><span>→ <%= u.to_name %> on <%= h.fmtDate(u.effective_date) %></span></span><% if (perms.includes('classes.manage')) { %><form method="post" action="/admin/upgrades/<%= u.id %>/cancel" data-confirm="Cancel this upgrade?"><button class="btn ghost sm">Cancel</button></form><% } %></div><% }) %></div>
 </div><% } %>
-<div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>Mobile</th><th>Joined</th><th><%= h.monthLabel(cur, true) %></th><th></th></tr></thead><tbody>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><% if (canContact) { %><th>Mobile</th><% } %><th>Joined</th><th><%= h.monthLabel(cur, true) %></th><th></th></tr></thead><tbody>
 <% students.forEach(s => { %><tr>
   <td class="lead"><a href="/admin/students/<%= s.id %>" class="who" style="color:inherit"><span class="avatar sm"><% if (s.photo) { %><img src="<%= s.photo %>"><% } else { %><%= h.initials(s.name) %><% } %></span><span><b><%= s.name %></b><span class="small muted"><%= s.student_id %></span></span></a></td>
-  <td data-label="Mobile">0<%= s.mobile %></td><td data-label="Joined"><%= s.class_joined ? h.fmtDate(s.class_joined) : h.monthLabel(s.class_start, true) %></td>
+  <% if (canContact) { %><td data-label="Mobile">0<%= s.mobile %></td><% } %><td data-label="Joined"><%= s.class_joined ? h.fmtDate(s.class_joined) : h.monthLabel(s.class_start, true) %></td>
   <td data-label="Status"><span class="badge <%= s.cur_status === 'approved' ? 'paid' : s.cur_status || 'unpaid' %>"><%= s.cur_status === 'approved' ? 'paid' : s.cur_status || 'unpaid' %></span></td>
   <td class="acts"><% if (perms.includes('classes.manage')) { %><form method="post" action="/admin/classes/<%= c.id %>/unassign/<%= s.id %>" data-confirm="Remove <%= s.name %> from this class?"><button class="btn ghost sm"><i data-lucide="user-minus"></i></button></form><% } %></td>
 </tr><% }) %>

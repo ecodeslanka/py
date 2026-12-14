@@ -7,6 +7,10 @@ const PERMISSIONS = {
   'branches.manage': 'Manage branches',
   'classes.manage': 'Manage classes & assign students',
   'content.manage': 'Manage class content (Zoom, documents, recordings)',
+  'students.contact': 'See student phone numbers, WhatsApp, parent contact & email (privacy)',
+  'updates.manage': 'Write Pre-class and Post-class updates',
+  'updates.view_all': 'View all teachers\' class updates',
+  'classes.zoom': 'Update a class Zoom link only (no other class edits)',
   'speaking.test': 'AI Speaking test trial (admin testing)',
   'payments.view': 'View payments',
   'payments.approve': 'Approve / reject payments & clear months',
@@ -23,10 +27,10 @@ const PERMISSIONS = {
 
 const DEFAULT_ROLES = [
   { name: 'Super Admin', is_system: 1, permissions: Object.keys(PERMISSIONS) },
-  { name: 'Branch Manager', is_system: 0, permissions: ['dashboard.view', 'students.view', 'students.manage', 'classes.manage', 'content.manage', 'payments.view', 'payments.approve', 'payments.collect', 'attendance.mark', 'attendance.manage', 'notifications.send', 'reports.view', 'exams.manage'] },
+  { name: 'Branch Manager', is_system: 0, permissions: ['dashboard.view', 'students.view', 'students.manage', 'students.contact', 'classes.manage', 'content.manage', 'classes.zoom', 'updates.manage', 'updates.view_all', 'payments.view', 'payments.approve', 'payments.collect', 'attendance.mark', 'attendance.manage', 'notifications.send', 'reports.view', 'exams.manage'] },
   { name: 'Cashier', is_system: 0, permissions: ['dashboard.view', 'students.view', 'payments.view', 'payments.collect', 'attendance.mark'] },
   { name: 'Accountant', is_system: 0, permissions: ['dashboard.view', 'students.view', 'payments.view', 'payments.approve', 'reports.view'] },
-  { name: 'Teacher', is_system: 0, permissions: ['dashboard.view', 'students.view', 'content.manage', 'attendance.mark', 'notifications.send', 'exams.manage'] },
+  { name: 'Teacher', is_system: 0, permissions: ['dashboard.view', 'students.view', 'content.manage', 'classes.zoom', 'updates.manage', 'attendance.mark', 'notifications.send', 'exams.manage'] },
 ];
 
 // Sri Lanka time helpers

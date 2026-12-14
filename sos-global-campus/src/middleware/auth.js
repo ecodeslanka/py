@@ -17,6 +17,7 @@ async function loadIdentity(req, res, next) {
       if (s) { req.student = s; res.locals.student = s; } else delete req.session.studentId;
     }
     res.locals.can = (p) => !!(req.user && req.user.perms.includes(p));
+    res.locals.canContact = !!(req.user && req.user.perms.includes('students.contact'));
     next();
   } catch (e) { next(e); }
 }

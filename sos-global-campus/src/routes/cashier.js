@@ -32,12 +32,13 @@ async function findStudent(req, sid) {
 router.get('/lookup', can('attendance.mark', 'payments.collect'), async (req, res) => {
   try {
     const st = await findStudent(req, req.query.sid);
+    const canC = req.user.perms.includes('students.contact');
     const led = await studentsSvc.ledger(st);
     const att = st.class_id ? await db.one('SELECT * FROM attendance WHERE student_id=? AND class_id=? AND att_date=?', [st.id, st.class_id, todayLK()]) : null;
     const last = await db.query("SELECT att_date FROM attendance WHERE student_id=? ORDER BY att_date DESC LIMIT 5", [st.id]);
     res.json({
       ok: true,
-      student: { id: st.id, sid: st.student_id, name: st.name, photo: st.photo, mobile: displayMobile(st.mobile), parent: st.parent_name, parent_mobile: displayMobile(st.parent_mobile), branch: st.branch_name, cls: st.class_name, type: st.class_type, status: st.status },
+      student: { id: st.id, sid: st.student_id, name: st.name, photo: st.photo, mobile: canC ? displayMobile(st.mobile) : null, parent: canC ? st.parent_name : null, parent_mobile: canC ? displayMobile(st.parent_mobile) : null, branch: st.branch_name, cls: st.class_name, type: st.class_type, status: st.status },
       items: led.items.map(i => ({ key: i.key, type: i.type, past: !!i.past, label: i.label, amount: i.amount, amountTxt: money(i.amount), status: i.status, overdue: i.overdue, grace: i.grace, due: fmtDate(i.dueDate), receipt: i.payment && i.payment.receipt_no })),
       payable: led.payable ? { key: led.payable.key, label: led.payable.label, amount: led.payable.amount, amountTxt: money(led.payable.amount) } : null,
       admission: led.admission ? { status: led.admission.status, amountTxt: money(led.admission.amount), overdue: led.admission.overdue } : null,

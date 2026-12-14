@@ -1,0 +1,28 @@
+<%- include('../partials/admin-top') %>
+<% const bk = (i) => (u.bookList && u.bookList[i]) || {}; %>
+<form method="post" action="/admin/updates/pre/save" enctype="multipart/form-data" class="card pad-lg" style="max-width:820px">
+  <input type="hidden" name="id" value="<%= u.id || '' %>">
+  <h3><%= u.id ? 'Edit' : 'New' %> pre-class update</h3>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Class date *</label><input type="date" name="update_date" value="<%= u.update_date ? String(u.update_date).slice(0,10) : '' %>" required></div>
+    <div class="field"><label>Class *</label><select name="class_id" required><option value="">Select class</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= u.class_id===c.id?'selected':'' %>><%= c.name %></option><% }) %></select></div>
+  </div>
+  <div class="grid g2" style="gap:12px">
+    <% if (teachers.length) { %><div class="field"><label>Teacher</label><select name="teacher_id"><% teachers.forEach(t => { %><option value="<%= t.id %>" <%= (u.teacher_id || user.id)===t.id?'selected':'' %>><%= t.name %></option><% }) %></select></div><% } %>
+    <div class="field"><label>Duration of the session</label><select name="duration"><option value="">Select</option><% DURATIONS.forEach(d => { %><option <%= u.duration===d?'selected':'' %>><%= d %></option><% }) %></select></div>
+  </div>
+  <h4 class="mt">Lesson plan</h4>
+  <div class="field"><label>Warmer activity</label><div class="grid g2" style="gap:8px"><input type="text" name="warmer_time" value="<%= u.warmer_time || '' %>" placeholder="Time (e.g. 5 min)"><input type="text" name="warmer_desc" value="<%= u.warmer_desc || '' %>" placeholder="Activity description"></div></div>
+  <label class="l">Content to cover</label>
+  <% [0,1,2].forEach(i => { %><div class="grid" style="grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px"><input type="text" name="book<%= i+1 %>_name" value="<%= bk(i).name || '' %>" placeholder="Book <%= i+1 %> name"><input type="text" name="book<%= i+1 %>_from" value="<%= bk(i).from || '' %>" placeholder="Page from"><input type="text" name="book<%= i+1 %>_to" value="<%= bk(i).to || '' %>" placeholder="Page to"></div><% }) %>
+  <div class="field"><label>Production task</label><div class="grid" style="grid-template-columns:1fr 1fr 2fr;gap:8px"><input type="text" name="production_time" value="<%= u.production_time || '' %>" placeholder="Time"><input type="text" name="production_skill" value="<%= u.production_skill || '' %>" placeholder="Skill"><input type="text" name="production_activity" value="<%= u.production_activity || '' %>" placeholder="Activity"></div></div>
+  <div class="field"><label>Class hook activity</label><div class="grid g2" style="gap:8px"><input type="text" name="hook_time" value="<%= u.hook_time || '' %>" placeholder="Time"><input type="text" name="hook_desc" value="<%= u.hook_desc || '' %>" placeholder="Activity description"></div></div>
+  <div class="field"><label>Upload documents / PPT <span class="muted">(optional)</span></label><input type="file" name="upload"><% if (u.file_path) { %><div class="hint">Current file: <a href="<%= u.file_path %>" target="_blank">view</a> — choose a new file to replace it.</div><% } %></div>
+  <div class="grid g2" style="gap:12px">
+    <div class="field"><label>Lesson plan</label><select name="lesson_plan" id="lp"><option value="">Select</option><% ['Own lesson plan','Refer to Lesson Plan'].forEach(x => { %><option <%= u.lesson_plan===x?'selected':'' %>><%= x %></option><% }) %></select></div>
+    <div class="field" id="lpc" style="<%= u.lesson_plan==='Refer to Lesson Plan' ? '' : 'display:none' %>"><label>Lesson plan code</label><input type="text" name="lesson_plan_code" value="<%= u.lesson_plan_code || '' %>" placeholder="e.g. 001"></div>
+  </div>
+  <div class="row mt"><button class="btn"><i data-lucide="save"></i>Submit</button><a class="btn ghost" href="/admin/updates">Cancel</a></div>
+</form>
+<script>document.getElementById('lp').onchange=function(){document.getElementById('lpc').style.display=this.value==='Refer to Lesson Plan'?'':'none'};</script>
+<%- include('../partials/admin-bottom') %>

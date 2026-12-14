@@ -1,7 +1,7 @@
 <%- include('../partials/admin-top') %>
 <form class="card mb" style="padding:14px" id="sf">
   <div class="row">
-    <input type="search" name="q" value="<%= f.q || '' %>" placeholder="Search ID, name, mobile" class="grow" style="flex:2;min-width:180px">
+    <input type="search" name="q" value="<%= f.q || '' %>" placeholder="<%= canContact ? 'Search ID, name, mobile' : 'Search ID or name' %>" class="grow" style="flex:2;min-width:180px">
     <select name="type" style="flex:1;min-width:120px"><option value="">All types</option><option value="physical" <%= f.type==='physical'?'selected':'' %>>Physical</option><option value="online" <%= f.type==='online'?'selected':'' %>>Online</option></select>
     <% if (!user.branch_id) { %><select name="branch" style="flex:1;min-width:120px"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= String(f.branch)===String(b.id)?'selected':'' %>><%= b.name %></option><% }) %></select><% } %>
     <select name="class" style="flex:1;min-width:140px"><option value="">All classes</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(f.class)===String(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select>
@@ -28,13 +28,13 @@
     <% if (perms.includes('students.manage')) { %><a href="/admin/reg-links" class="btn soft sm"><i data-lucide="link-2"></i>Registration links</a><a href="/admin/students/new" class="btn clay sm"><i data-lucide="user-plus"></i>Add student</a><% } %>
   </div>
 </div>
-<div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>Type</th><th>Branch</th><th>Class</th><th>Mobile</th><th>Registered</th><th></th></tr></thead><tbody>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Student</th><th>Type</th><th>Branch</th><th>Class</th><% if (canContact) { %><th>Mobile</th><% } %><th>Registered</th><th></th></tr></thead><tbody>
 <% rows.forEach(s => { %><tr>
   <td class="lead"><a class="who" href="/admin/students/<%= s.id %>" style="color:inherit"><span class="avatar sm"><% if (s.photo) { %><img src="<%= s.photo %>"><% } else { %><%= h.initials(s.name) %><% } %></span><span><b><%= s.name %></b><span class="small muted mono"><%= s.student_id %></span></span></a></td>
   <td data-label="Type"><span class="badge <%= s.class_type %>"><%= s.class_type %></span><% if (s.shareable) { %> <span class="badge warn" style="text-transform:none" title="<%= s.link_label ? 'Registered via: ' + s.link_label : 'Shareable income' %>">Shareable</span><% } %></td>
   <td data-label="Branch"><%= s.branch_name || '—' %></td>
   <td data-label="Class"><%= s.class_name || '—' %></td>
-  <td data-label="Mobile">0<%= s.mobile %></td>
+  <% if (canContact) { %><td data-label="Mobile">0<%= s.mobile %></td><% } %>
   <td data-label="Registered"><%= h.fmtDate(s.created_at) %></td>
   <td class="acts"><a href="/admin/students/<%= s.id %>" class="btn soft sm"><i data-lucide="eye"></i>View</a></td>
 </tr><% }) %>

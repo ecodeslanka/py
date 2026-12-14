@@ -62,9 +62,27 @@ async function migrate(conn) {
   await conn.query("UPDATE students SET class_joined = CONCAT(class_start, '-01') WHERE class_joined IS NULL AND class_start IS NOT NULL");
 }
 
+// One-time permission upgrade for existing installs (v18): keep today's access, add the new permissions sensibly.
+async function upgradePermissions() {
+  const done = await db.one("SELECT v FROM settings WHERE k='perm_upgrade_v18'").catch(() => null);
+  if (done) return;
+  const roles = await db.query('SELECT id, name, permissions, is_system FROM roles');
+  for (const r of roles) {
+    if (r.is_system) continue;
+    let p = []; try { p = JSON.parse(r.permissions); } catch {}
+    const add = (x) => { if (!p.includes(x)) p.push(x); };
+    if (p.includes('students.manage') || p.includes('users.manage')) add('students.contact'); // admins keep seeing contacts
+    if (p.includes('content.manage')) { add('classes.zoom'); add('updates.manage'); }
+    if (p.includes('classes.manage')) add('updates.view_all');
+    await db.query('UPDATE roles SET permissions=? WHERE id=?', [JSON.stringify(p), r.id]);
+  }
+  await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v18','1') ON DUPLICATE KEY UPDATE v='1'");
+}
+
 async function ensureSchema() {
   const conn = await db.getPool().getConnection();
   try { await runSchema(conn); await migrate(conn); } finally { conn.release(); }
+  await upgradePermissions().catch(e => console.error('[SOS] permission upgrade:', e.message));
 }
 
 async function isInstalled() {

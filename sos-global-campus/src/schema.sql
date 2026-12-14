@@ -402,3 +402,47 @@ CREATE TABLE IF NOT EXISTS ai_jobs (
   finished_at DATETIME NULL,
   KEY (status, id), KEY (exam_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS pre_class_updates (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  class_id INT NOT NULL,
+  teacher_id INT NOT NULL,
+  update_date DATE NOT NULL,
+  duration VARCHAR(30) NULL,
+  warmer_time VARCHAR(40) NULL,
+  warmer_desc VARCHAR(500) NULL,
+  books TEXT NULL,
+  production_time VARCHAR(40) NULL,
+  production_skill VARCHAR(80) NULL,
+  production_activity VARCHAR(500) NULL,
+  hook_time VARCHAR(40) NULL,
+  hook_desc VARCHAR(500) NULL,
+  lesson_plan VARCHAR(40) NULL,
+  lesson_plan_code VARCHAR(20) NULL,
+  file_path VARCHAR(600) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY (class_id), KEY (teacher_id), KEY (update_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS post_class_updates (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pre_id INT NULL,
+  class_id INT NOT NULL,
+  teacher_id INT NOT NULL,
+  update_date DATE NOT NULL,
+  on_time VARCHAR(5) NULL,
+  reason VARCHAR(500) NULL,
+  students_present VARCHAR(20) NULL,
+  teaching_aids VARCHAR(200) NULL,
+  warmer VARCHAR(5) NULL,
+  content_covered VARCHAR(5) NULL,
+  focus_areas VARCHAR(300) NULL,
+  production_tasks VARCHAR(200) NULL,
+  class_hook VARCHAR(5) NULL,
+  assessment VARCHAR(5) NULL,
+  notes TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_pre (pre_id), KEY (class_id), KEY (teacher_id), KEY (update_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

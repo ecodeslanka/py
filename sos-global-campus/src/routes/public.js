@@ -37,6 +37,7 @@ router.get('/receipt/:no', async (req, res, next) => {
       WHERE p.receipt_no=? AND p.status='approved'`, [req.params.no]);
     const allowed = p && (req.user || (req.student && req.student.id === p.student_id) || (req.query.t && p.card_token.startsWith(req.query.t) && req.query.t.length >= 10));
     if (!allowed) return res.status(404).render('error', { title: 'Receipt not found', message: 'This receipt is not available.' });
+    if (req.user && !req.user.perms.includes('students.contact')) p.mobile = null; // staff without contact permission
     p.item = p.pay_type === 'admission' ? 'Admission fee' : p.pay_type === 'course' ? 'Course fee' : `Class fee — ${monthLabel(p.month)}`;
     res.render('receipt', { title: 'Receipt ' + p.receipt_no, p, qr: await qr(`${notify.baseUrl(res.locals.S)}/receipt/${p.receipt_no}?t=${p.card_token.slice(0, 10)}`, 200) });
   } catch (e) { next(e); }

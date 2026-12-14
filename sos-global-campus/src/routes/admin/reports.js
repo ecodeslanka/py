@@ -95,8 +95,9 @@ module.exports = (router, can) => {
           JOIN students s ON s.id=e.sid JOIN classes c ON c.id=e.cid LEFT JOIN branches b ON b.id=s.branch_id
           WHERE ${w.join(' AND ')} ${bw} ORDER BY c.name, s.student_id`, [f.month, f.month, f.month, f.month, ...p]);
         const list = rows.filter(r => r.pstatus !== 'approved');
+        const cc = req.user.perms.includes('students.contact');
         if (f.csv) return csv(res, `pending_${f.month}`, ['Student ID', 'Name', 'Mobile', 'Parent mobile', 'Class', 'Branch', 'Shareable', 'Fee', 'Status'],
-          list.map(r => [r.student_id, r.name, displayMobile(r.mobile), displayMobile(r.parent_mobile), r.class_name, r.branch_name || 'Online', r.shareable ? 'Yes' : 'No', r.monthly_fee, r.pstatus || 'unpaid']));
+          list.map(r => [r.student_id, r.name, cc ? displayMobile(r.mobile) : '', cc ? displayMobile(r.parent_mobile) : '', r.class_name, r.branch_name || 'Online', r.shareable ? 'Yes' : 'No', r.monthly_fee, r.pstatus || 'unpaid']));
         data = { rows: list, paidCount: rows.length - list.length, totalCount: rows.length, due: list.reduce((a, r) => a + Number(r.monthly_fee), 0) };
       }
 

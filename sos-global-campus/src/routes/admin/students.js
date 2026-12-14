@@ -18,7 +18,10 @@ module.exports = (router, can) => {
   // Build the WHERE for the student list (shared by the page and CSV export)
   function studentFilter(req) {
     const f = req.query; const w = ['1=1']; const p = [];
-    if (f.q) { w.push('(s.student_id LIKE ? OR s.name LIKE ? OR s.mobile LIKE ? OR s.parent_mobile LIKE ?)'); const q = `%${f.q.trim().replace(/^0/, '')}%`; p.push(q, q, q, q); }
+    if (f.q) {
+      if (req.user.perms.includes('students.contact')) { w.push('(s.student_id LIKE ? OR s.name LIKE ? OR s.mobile LIKE ? OR s.parent_mobile LIKE ?)'); const q = `%${f.q.trim().replace(/^0/, '')}%`; p.push(q, q, q, q); }
+      else { w.push('(s.student_id LIKE ? OR s.name LIKE ?)'); const q = `%${f.q.trim()}%`; p.push(q, q); }
+    }
     if (f.branch) { w.push('s.branch_id=?'); p.push(f.branch); }
     if (f.class) { w.push('s.class_id=?'); p.push(f.class); }
     if (f.type) { w.push('s.class_type=?'); p.push(f.type); }
@@ -51,8 +54,9 @@ module.exports = (router, can) => {
         WHERE ${where} ORDER BY s.id DESC`;
       if (f.csv) {
         const rows = await db.query(sql, p);
+        const cc = req.user.perms.includes('students.contact');
         return csvOut(res, 'students', ['Student ID', 'Name', 'Mobile', 'WhatsApp', 'Email', 'Type', 'Branch', 'Class', 'Joined class', 'Parent', 'Parent mobile', 'Shareable income', 'Registration link', 'Status', 'Registered'],
-          rows.map(r => [r.student_id, r.name, displayMobile(r.mobile), displayMobile(r.whatsapp), r.email, r.class_type, r.branch_name || 'Online', r.class_name, r.class_joined, r.parent_name, displayMobile(r.parent_mobile), r.shareable ? 'Yes' : 'No', r.link_label || '', r.status, r.created_at]));
+          rows.map(r => [r.student_id, r.name, cc ? displayMobile(r.mobile) : '', cc ? displayMobile(r.whatsapp) : '', cc ? r.email : '', r.class_type, r.branch_name || 'Online', r.class_name, r.class_joined, cc ? r.parent_name : '', cc ? displayMobile(r.parent_mobile) : '', r.shareable ? 'Yes' : 'No', r.link_label || '', r.status, r.created_at]));
       }
       const page = Math.max(1, Number(f.page) || 1); const per = 40;
       const [{ n }] = await db.query(`SELECT COUNT(*) n FROM students s WHERE ${where}`, p);
@@ -90,14 +94,17 @@ module.exports = (router, can) => {
         req.flash('success', `Student ${r.studentId} created.` + (b.inform === '1' ? ` Login details (ID, PIN ${r.pin}, link) sent by SMS & WhatsApp.` : ` PIN: ${r.pin}`));
         return res.redirect('/admin/students/' + r.id);
       }
-      const mobile = normalizeMobile(b.mobile);
-      if (!isValidLKMobile(mobile)) throw new Error('Invalid mobile number');
       const type = b.class_type === 'online' ? 'online' : 'physical';
       const data = {
-        name: b.name.trim(), mobile, whatsapp: normalizeMobile(b.whatsapp) || mobile, email: b.email || null, class_type: type,
-        branch_id: type === 'physical' ? Number(b.branch_id) || null : null, parent_name: b.parent_name || null, parent_mobile: normalizeMobile(b.parent_mobile) || null,
+        name: b.name.trim(), class_type: type,
+        branch_id: type === 'physical' ? Number(b.branch_id) || null : null,
         status: b.status === 'inactive' ? 'inactive' : 'active',
       };
+      if (req.user.perms.includes('students.contact')) { // contact details can only be changed by staff who may see them
+        const mobile = normalizeMobile(b.mobile);
+        if (!isValidLKMobile(mobile)) throw new Error('Invalid mobile number');
+        Object.assign(data, { mobile, whatsapp: normalizeMobile(b.whatsapp) || mobile, email: b.email || null, parent_name: b.parent_name || null, parent_mobile: normalizeMobile(b.parent_mobile) || null });
+      }
       if (b.shareable_field === '1') data.shareable = b.shareable === '1' ? 1 : 0;
       if (b.pin) { if (!/^\d{6}$/.test(b.pin)) throw new Error('PIN must be 6 digits'); data.pin_hash = await bcrypt.hash(b.pin, 10); }
       if (req.file) data.photo = url('students', req.file);
