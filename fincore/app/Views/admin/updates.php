@@ -16,7 +16,7 @@
  </div>
  <form method="post" class="mt-3 border-top pt-3"><?= csrf_field() ?><input type="hidden" name="do" value="apply"><input type="hidden" name="id" value="<?= (int)$sel['id'] ?>">
   <div class="form-check"><input class="form-check-input" type="checkbox" name="confirm" value="1" id="cf"><label class="form-check-label" for="cf">I have a recent database backup. Install now (changed files are backed up automatically and can be rolled back).</label></div>
-  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="notify" value="1" id="nt" checked><label class="form-check-label" for="nt">Email the release notes to company admins after installing</label></div>
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="notify" value="1" id="nt" checked><label class="form-check-label" for="nt">Email the update to company admins after installing (designed email in each admin's language)</label></div>
   <button class="btn btn-primary" <?= $preview['unwritable'] ? 'disabled' : '' ?>><i class="bi bi-cloud-arrow-down"></i> Install FINCORE <?= e($sel['version']) ?></button>
  </form>
  <?php endif; ?>
@@ -57,6 +57,20 @@
   <?php if (in_array($r['status'], ['uploaded', 'failed'], true) && !$r['backup_path']): ?><a class="btn btn-sm btn-primary py-0" href="<?= url('admin/updates', ['id' => $r['id']]) ?>">Review</a><?php endif; ?>
   <?php if ($r['status'] === 'uploaded' && $r['backup_path']): ?><form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="do" value="finish"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-warning py-0">Finish install</button></form><?php endif; ?>
   <?php if ($r['backup_path'] && in_array($r['status'], ['applied', 'failed', 'uploaded'], true)): ?><form method="post" class="d-inline" onsubmit="return confirm('Restore the files from before this update? Database changes are kept.')"><?= csrf_field() ?><input type="hidden" name="do" value="rollback"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline-danger py-0">Roll back files</button></form><?php endif; ?>
+  <?php if (in_array($r['status'], ['applied', 'release_note'], true)): ?>
+   <a class="btn btn-sm btn-light py-0" target="_blank" href="<?= url('admin/update_email', ['id' => $r['id']]) ?>" title="Preview the email"><i class="bi bi-eye"></i></a>
+   <button class="btn btn-sm btn-outline-primary py-0" type="button" data-bs-toggle="collapse" data-bs-target="#em<?= (int)$r['id'] ?>"><i class="bi bi-envelope"></i> Email</button>
+  <?php endif; ?>
   <?php if (in_array($r['status'], ['uploaded', 'failed', 'rolled_back'], true) && !($r['status'] === 'failed' && $r['backup_path'])): ?><form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-light py-0" title="Remove"><i class="bi bi-trash"></i></button></form><?php endif; ?>
- </td></tr><?php endforeach; ?>
+ </td></tr>
+ <?php if (in_array($r['status'], ['applied', 'release_note'], true)): ?><tr class="collapse" id="em<?= (int)$r['id'] ?>"><td colspan="7" class="bg-light">
+  <div class="d-flex flex-wrap align-items-center gap-2 small">
+   <span><i class="bi bi-envelope-paper"></i> Email FINCORE <?= e($r['version']) ?> to the admins of every company<?= !empty($r['emailed_at']) ? ' · last sent ' . e(substr($r['emailed_at'], 0, 16)) . ' to ' . (int)$r['emailed_count'] : '' ?>.
+    Preview: <a target="_blank" href="<?= url('admin/update_email', ['id' => $r['id']]) ?>">English</a> · <a target="_blank" href="<?= url('admin/update_email', ['id' => $r['id'], 'lang' => 'si']) ?>">සිංහල</a> · <a target="_blank" href="<?= url('admin/update_email', ['id' => $r['id'], 'lang' => 'ta']) ?>">தமிழ்</a></span>
+   <form method="post" class="d-flex gap-1 ms-auto"><?= csrf_field() ?><input type="hidden" name="do" value="email_test"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+    <input class="form-control form-control-sm" style="width:220px" type="email" name="test_email" placeholder="Test to (your email)" value="<?= e(\App\Core\Auth::user()['email'] ?? '') ?>"><button class="btn btn-sm btn-light">Send test</button></form>
+   <form method="post" onsubmit="return confirm('Email this update to the admins of every company now?')"><?= csrf_field() ?><input type="hidden" name="do" value="email"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+    <button class="btn btn-sm btn-primary"><i class="bi bi-send"></i> Email all companies (<?= (int)($recipients ?? 0) ?>)</button></form>
+  </div></td></tr><?php endif; ?>
+ <?php endforeach; ?>
 <?php if (!$rows): ?><tr><td colspan="7" class="text-muted">No updates yet.</td></tr><?php endif; ?></tbody></table></div></div>

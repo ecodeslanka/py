@@ -100,6 +100,7 @@ return [
                     'Press `Save`. FINCORE gives the customer a number automatically.',
                 ],
                 'tips' => [
+                    '`Name with initials` and `Preferred name` fill in by themselves as you type the full name (Herath Mudiyanselage Nimal Perera gives H.M.N. Perera and Nimal). Change them if they are not right; once you type your own, FINCORE leaves them alone.',
                     'FINCORE checks the NIC number and warns you if a customer with the same NIC, mobile or name already exists. Check the warning before you save a second record.',
                     'Tick "Customer consents to receive SMS" only if the customer agreed to receive messages.',
                 ],
@@ -840,7 +841,7 @@ return [
                     'Tick the confirmation and press `Install now` (changed files are backed up automatically). Users see a short maintenance page while it installs; the database is updated automatically.',
                     'Companies see the release notes under What\'s new.',
                 ],
-                'tips' => ['If Cloudflare CDN is on, publish the files for the new version afterwards (see the Cloudflare chapter).', 'If the ZIP is too large to upload, copy it into `storage/updates/inbox/` with your hosting File Manager or FTP, then click `Check` next to it on the Updates page.'],
+                'tips' => ['After installing (or for any update in the history), press `Email` to send a designed email to the admin of every company, in each admin\'s own language, with what is new and what they need to do. Use the eye button to preview it and `Send test` to send one copy to yourself first. The install screen sends it automatically when "Email the update to company admins" is ticked.', 'If Cloudflare CDN is on, publish the files for the new version afterwards (see the Cloudflare chapter).', 'If the ZIP is too large to upload, copy it into `storage/updates/inbox/` with your hosting File Manager or FTP, then click `Check` next to it on the Updates page.'],
             ],
             'email' => [
                 't' => 'Platform email (SMTP)',

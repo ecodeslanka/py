@@ -428,18 +428,9 @@ final class UpdateService
         return array_values(array_filter($rows, fn($r) => version_compare($r['version'], $lastSeen, '>')));
     }
 
-    /** Email the release note to every active company admin (and platform admins) with an email address. */
+    /** Email the update to the admins of every company (designed email, see UpdateMailService). Returns the number sent. */
     public static function notifyAdmins(array $u): int
     {
-        $n = 0;
-        $rows = DB::all("SELECT u.email, u.full_name, u.tenant_id FROM users u LEFT JOIN roles r ON r.id = u.role_id
-            WHERE u.status = 'active' AND u.email IS NOT NULL AND u.email <> '' AND (u.is_super = 1 OR r.slug = 'company_admin')");
-        $base = config('app_url') ?: ((($_SERVER['HTTPS'] ?? '') === 'on' ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/'));
-        foreach ($rows as $r) {
-            [$ok] = MailService::send($r['tenant_id'] ? (int)$r['tenant_id'] : null, $r['email'], "FINCORE updated to {$u['version']}: {$u['title']}",
-                "Hello {$r['full_name']},\n\nFINCORE has been updated to version {$u['version']}.\n\n{$u['title']}\n\n{$u['notes']}\n\nSee what's new: $base/index.php?r=whats-new\n", 'system_update');
-            $n += $ok ? 1 : 0;
-        }
-        return $n;
+        return UpdateMailService::sendAll($u)[0];
     }
 }

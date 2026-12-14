@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1
+
+- **Name with initials and preferred name** fill in by themselves as the customer's full name is typed (*Herath Mudiyanselage Nimal Kumara Perera* gives *H.M.N.K. Perera* and *Nimal*; titles such as Mr. are skipped; Sinhala and Tamil names keep their vowel signs). They can still be changed; once someone types their own value it is left alone. Customers registered from the phone app or saved with the boxes empty get them filled in too.
+- **Update emails to companies**: when the platform admin installs an update (or presses *Email* on any update in the history), the admin of every company gets a designed email in their own language (English, Sinhala or Tamil): version and title, what is new as a clear list, what they need to do (nothing; staff refresh; the phone app updates itself), buttons to *What's new* and the user manual, and the platform's contact details. Companies with no admin email get it at the company email. *Preview* (in each language) and *Send test* come first; the page shows when it was last sent and to how many.
+- User manual: tips for both in three languages.
+
 ## 1.8.0
 
 - **Top-up loans**: on a running loan press *Top up*. FINCORE checks the product rules (no arrears, minimum instalments paid, minimum % of the principal repaid, no other top-up open) and opens a loan application with the customer and product filled in and the settlement amount of the old loan shown. After approval, *Disburse loan* shows the net amount, the settlement of the old loan and the cash to the customer. On payout the old loan is settled from the new loan in the same step (settlement worked out on the payout date, normal settlement journal), and only the balance is paid out. The new loan, the old loan, the application and the disbursement voucher all show the link. A top-up settlement cannot be reversed on its own.

@@ -71,6 +71,7 @@ $routes = [
     'admin/health' => ['AdminController', 'health'],
     'admin/updates' => ['AdminController', 'updates'],
     'admin/update_finish' => ['AdminController', 'updateFinish'],
+    'admin/update_email' => ['AdminController', 'updateEmail'],
     'admin/migrate' => ['AdminController', 'migrate'],
     'admin/email' => ['AdminController', 'email'],
     'admin/demo' => ['AdminController', 'demo'],

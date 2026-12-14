@@ -12,10 +12,10 @@ $isNew = empty($c['id']);
    <fieldset><legend>Personal details</legend>
     <div class="row g-2">
       <div class="col-md-2"><label class="form-label">Title</label><select class="form-select" name="title"><?= options(['' => '', 'Mr' => 'Mr', 'Mrs' => 'Mrs', 'Miss' => 'Miss', 'Ms' => 'Ms', 'Rev' => 'Rev', 'Dr' => 'Dr'], old('title', $c['title'])) ?></select></div>
-      <div class="col-md-7"><label class="form-label req">Full name</label><input class="form-control" name="full_name" id="fullName" value="<?= $v('full_name') ?>" required maxlength="200"></div>
-      <div class="col-md-3"><label class="form-label">Initials</label><input class="form-control" name="initials" value="<?= $v('initials') ?>"></div>
-      <div class="col-md-4"><label class="form-label">Preferred name</label><input class="form-control" name="preferred_name" value="<?= $v('preferred_name') ?>"></div>
-      <div class="col-md-8"><label class="form-label">Name in Sinhala / Tamil</label><input class="form-control" name="name_local" value="<?= $v('name_local') ?>"></div>
+      <div class="col-md-10"><label class="form-label req">Full name</label><input class="form-control" name="full_name" id="fullName" value="<?= $v('full_name') ?>" required maxlength="200"></div>
+      <div class="col-md-4"><label class="form-label">Name with initials</label><input class="form-control" name="initials" id="nameIni" maxlength="50" value="<?= $v('initials') ?>" placeholder="e.g. H.M.N. Perera"><div class="form-text">Filled in from the full name. You can change it.</div></div>
+      <div class="col-md-3"><label class="form-label">Preferred name</label><input class="form-control" name="preferred_name" id="namePref" maxlength="100" value="<?= $v('preferred_name') ?>"></div>
+      <div class="col-md-5"><label class="form-label">Name in Sinhala / Tamil</label><input class="form-control" name="name_local" value="<?= $v('name_local') ?>"></div>
       <div class="col-md-3"><label class="form-label req">ID type</label><select class="form-select" name="id_type" id="idType"><?= options(['nic' => 'NIC', 'passport' => 'Passport', 'driving_licence' => 'Driving licence', 'other' => 'Other'], old('id_type', $c['id_type'])) ?></select></div>
       <div class="col-md-3"><label class="form-label">ID / NIC number</label><input class="form-control text-uppercase" name="nic" id="nic" value="<?= $v('nic') ?>" maxlength="20"><div class="form-text" id="nicInfo"></div></div>
       <div class="col-md-3"><label class="form-label">Date of birth</label><input class="form-control" type="date" name="dob" id="dob" value="<?= $v('dob') ?>"></div>
@@ -112,6 +112,25 @@ push_script('<script>
   }
   cs.addEventListener('change', () => { const o = cs.selectedOptions[0]; if (o && o.dataset.branch && bs) bs.value = o.dataset.branch; fill(); });
   fill();
+})();
+</script>
+JS); ?>
+<?php push_script(<<<'JS'
+<script>
+(function(){
+  // Same rules as App\Services\NameService: "Herath Mudiyanselage Nimal Perera" -> "H.M.N. Perera" / "Nimal"
+  const full = document.getElementById('fullName'), ini = document.getElementById('nameIni'), pref = document.getElementById('namePref');
+  if (!full || !ini || !pref) return;
+  const TITLES = ['mr','mrs','miss','ms','dr','rev','prof','mst','master'];
+  const words = (s) => { const w = s.trim().split(/[\s,]+/).filter(Boolean); while (w.length && TITLES.includes(w[0].replace(/\.$/, '').toLowerCase())) w.shift(); return w; };
+  const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+  const isGe = (w) => w.length > 3 && (/ge$/i.test(w) || /ගේ$/.test(w));
+  const first = (w) => { const m = w.match(/^.\p{M}*/u); return (m ? m[0] : w.charAt(0)).toUpperCase(); };
+  const withInitials = (s) => { const w = words(s); if (!w.length) return ''; const last = cap(w.pop()); return (w.map((x) => first(x) + '.').join('') + ' ' + last).trim().slice(0, 50); };
+  const preferred = (s) => { const w = words(s); let st = 0; w.forEach((y, i) => { if (isGe(y)) st = i + 1; }); return cap(w[st] || w[0] || '').slice(0, 100); };
+  // A box follows the full name until someone types their own value in it.
+  [[ini, withInitials], [pref, preferred]].forEach(([el, fn]) => { el.dataset.auto = el.value === '' || el.value === fn(full.value) ? '1' : ''; el.addEventListener('input', () => { el.dataset.auto = el.value === '' ? '1' : ''; }); });
+  full.addEventListener('input', () => { [[ini, withInitials], [pref, preferred]].forEach(([el, fn]) => { if (el.dataset.auto === '1') el.value = fn(full.value); }); });
 })();
 </script>
 JS); ?>

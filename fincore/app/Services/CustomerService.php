@@ -27,6 +27,15 @@ final class CustomerService
         $errors = [];
         if (!$d['full_name']) {
             $errors[] = 'Full name is required.';
+        } else {
+            $d['full_name'] = preg_replace('/\s+/u', ' ', trim($d['full_name']));
+            // Name with initials and preferred name are filled in from the full name when left empty.
+            if (empty($d['initials'])) {
+                $d['initials'] = NameService::withInitials($d['full_name']) ?: null;
+            }
+            if (empty($d['preferred_name'])) {
+                $d['preferred_name'] = NameService::preferred($d['full_name']) ?: null;
+            }
         }
         if (!$d['mobile'] || !preg_match('/^(?:\+?94|0)?7\d{8}$/', preg_replace('/[\s-]/', '', $d['mobile']))) {
             $errors[] = 'A valid Sri Lankan mobile number is required (e.g. 0771234567).';

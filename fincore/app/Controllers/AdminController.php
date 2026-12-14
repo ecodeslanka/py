@@ -510,6 +510,24 @@ final class AdminController extends Controller
                     // Recovery: files are installed but the database step did not run (e.g. the browser was closed).
                     $ran = UpdateService::finish((int)post('id'));
                     flash('success', 'Update completed.' . ($ran ? ' Migrations: ' . implode(', ', $ran) : ''));
+                } elseif ($do === 'email' || $do === 'email_test') {
+                    $u = DB::row("SELECT * FROM system_updates WHERE id = ? AND status IN ('applied','release_note')", [(int)post('id')]);
+                    if (!$u) {
+                        throw new \RuntimeException('Only installed updates and release notes can be emailed.');
+                    }
+                    if ($do === 'email_test') {
+                        $me = Auth::user();
+                        $to = trim((string)post('test_email')) ?: (string)($me['email'] ?? '');
+                        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                            throw new \RuntimeException('Type the email address to send the test to.');
+                        }
+                        [$ok, $err] = \App\Services\UpdateMailService::sendTest($u, $to, (string)($me['full_name'] ?? 'Admin'));
+                        flash($ok ? 'success' : 'danger', $ok ? "Test email sent to $to." : 'Test email not sent: ' . $err);
+                    } else {
+                        [$n, $total, $err] = \App\Services\UpdateMailService::sendAll($u);
+                        Audit::log('update_emailed', 'system_update', (int)$u['id'], null, ['version' => $u['version'], 'sent' => $n, 'recipients' => $total]);
+                        flash($n ? 'success' : 'warning', "Update {$u['version']} emailed to $n of $total company admin(s)." . ($err ? ' Not sent: ' . $err : ''));
+                    }
                 } elseif ($do === 'rollback') {
                     UpdateService::rollback((int)post('id'));
                     flash('success', 'Files restored from the backup. Database changes made by the update were kept.');
@@ -559,7 +577,7 @@ final class AdminController extends Controller
             }
         }
         $limits = ['upload_max_filesize' => ini_get('upload_max_filesize'), 'post_max_size' => ini_get('post_max_size'), 'zip' => class_exists(\ZipArchive::class)];
-        $this->render('admin/updates', ['title' => 'System updates', 'rows' => $rows, 'sel' => $sel, 'preview' => $preview, 'current' => \App\Core\Migrator::currentVersion(),
+        $this->render('admin/updates', ['title' => 'System updates', 'rows' => $rows, 'recipients' => count(\App\Services\UpdateMailService::recipients()), 'sel' => $sel, 'preview' => $preview, 'current' => \App\Core\Migrator::currentVersion(),
             'pending' => \App\Core\Migrator::pending(), 'limits' => $limits, 'inbox' => UpdateService::inbox(), 'maintenance' => UpdateService::inMaintenance()]);
     }
 
@@ -584,6 +602,20 @@ final class AdminController extends Controller
             flash('danger', $e->getMessage());
         }
         redirect('admin/updates');
+    }
+
+    /** Preview of the update email exactly as company admins receive it. */
+    public function updateEmail(): void
+    {
+        $u = DB::row("SELECT * FROM system_updates WHERE id = ?", [get_int('id')]);
+        if (!$u) {
+            redirect('admin/updates');
+        }
+        $lang = in_array(get('lang'), ['en', 'si', 'ta'], true) ? get('lang') : 'en';
+        [, , $html] = \App\Services\UpdateMailService::render($u, ['email' => '', 'name' => 'Company Admin', 'company' => 'Demo Micro Credit (Pvt) Ltd', 'tenant_id' => 0, 'language' => $lang]);
+        header('Content-Type: text/html; charset=utf-8');
+        echo $html;
+        exit;
     }
 
     /** Run pending migrations (e.g. after files were copied by hand). */

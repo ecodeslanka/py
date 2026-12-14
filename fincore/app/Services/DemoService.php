@@ -443,7 +443,7 @@ final class DemoService
         $id = DB::insert('customers', [
             'tenant_id' => $tid, 'branch_id' => $branchId, 'officer_id' => $officer, 'center_id' => $slot[0] ?? null, 'group_id' => $slot[1] ?? null,
             'customer_no' => Sequence::forTenant($tid, 'customer'), 'title' => $female ? self::pick(['Mrs', 'Ms']) : 'Mr', 'full_name' => $name,
-            'preferred_name' => explode(' ', $first)[0], 'id_type' => 'nic', 'nic' => $nic, 'dob' => $parsed['dob'] ?? null, 'gender' => $female ? 'female' : 'male',
+            'initials' => NameService::withInitials($name), 'preferred_name' => explode(' ', $first)[0], 'id_type' => 'nic', 'nic' => $nic, 'dob' => $parsed['dob'] ?? null, 'gender' => $female ? 'female' : 'male',
             'mobile' => $mobile, 'language' => $lang, 'perm_address' => $addr, 'curr_address' => $addr, 'district' => $district, 'occupation' => $occ,
             'monthly_income' => (string)$inc, 'monthly_expenses' => (string)intdiv($inc * self::rnd(40, 70), 100),
             'emergency_name' => self::pick($pool[$female ? 'm' : 'f']) . ' ' . $sur, 'emergency_phone' => '07' . self::rnd(10000000, 89999999),

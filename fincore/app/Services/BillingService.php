@@ -201,6 +201,14 @@ final class BillingService
     // ------------------------------------------------------------------ links + email
 
     /** Address of the system (ending in /), for links in emails. */
+    /** The platform owner's details (from Platform settings › Billing). */
+    public static function seller(): array
+    {
+        return ['name' => Settings::platform('billing_company') ?: 'ECODES IT SOLUTIONS', 'address' => (string)Settings::platform('billing_address'),
+            'phone' => (string)(Settings::platform('billing_phone') ?: Settings::platform('support_phone')), 'email' => (string)(Settings::platform('billing_email') ?: Settings::platform('support_email')),
+            'web' => (string)Settings::platform('billing_website')];
+    }
+
     public static function systemUrl(): string
     {
         if ($u = trim((string)Settings::platform('billing_system_url'))) {
@@ -251,9 +259,7 @@ final class BillingService
         }
         $i['lines'] = $lines;
         $i['bank'] = self::bank();
-        $i['seller'] = ['name' => Settings::platform('billing_company') ?: 'ECODES IT SOLUTIONS', 'address' => (string)Settings::platform('billing_address'),
-            'phone' => (string)(Settings::platform('billing_phone') ?: Settings::platform('support_phone')), 'email' => (string)(Settings::platform('billing_email') ?: Settings::platform('support_email')),
-            'web' => (string)Settings::platform('billing_website')];
+        $i['seller'] = self::seller();
         $i['note'] = (string)Settings::platform('billing_note');
         return $i;
     }
