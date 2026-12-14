@@ -6,7 +6,7 @@ It is built with **Node.js, Express and MySQL** and runs on **Hostinger** Node.j
 ## Features
 
 - 👤 **Register with name, mobile number, password and re-entered password.** Sign in with mobile number and password. Each person sees only their own data.
-- 💸 **Expenses and 💰 income.** Each record has an amount, a category, a date and a note. Tap a record to edit or delete it.
+- 💸 **Expenses and 💰 income.** Each record has an amount, a category (searchable Select2-style dropdown with icons, plus "Add category" right in the list), a date and a note. Tap a record to edit or delete it.
 - 📅 **Records page.** Move between months with ‹ ›. The top shows Expense, Income and Balance. Records are grouped by day with day totals. You can search notes.
 - 📊 **Charts page.**
   - Pick a date range: this month, last month, last 7 or 30 days, this year, last year, or a custom range; ‹ › moves to the previous or next range.

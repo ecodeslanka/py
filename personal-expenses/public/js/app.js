@@ -163,6 +163,7 @@
     return w;
   }
   function removeTop() {
+    if (openSelect) openSelect();
     const e = sheetStack.pop();
     if (!e) return;
     e.el.classList.remove('open');
@@ -177,6 +178,7 @@
     return p;
   }
   window.addEventListener('popstate', () => {
+    if (openSelect) openSelect();
     if (window.__scanEditor) { window.__scanEditor.close(); return; }
     const v = $('.viewer'); if (v) { v.remove(); return; }
     if (sheetStack.length) removeTop(); else route();
@@ -195,6 +197,92 @@
   function busy(btn, on) {
     if (on) { btn.dataset.html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; }
     else { btn.disabled = false; if (btn.dataset.html) btn.innerHTML = btn.dataset.html; }
+  }
+
+  // ---------- Select2-style searchable select box ----------
+  let openSelect = null;
+  function selectBox(host, opts) {
+    let value = opts.value;
+    let dd = null; let hi = -1; let shown = [];
+    host.innerHTML = `<button type="button" class="s2" aria-haspopup="listbox" aria-expanded="false"><span class="s2-val"></span><span class="s2-arrow">${ic('caret', 'sm')}</span></button>`;
+    const btn = $('.s2', host);
+    const find = (id) => opts.items().find((c) => c.id === id);
+    const paintVal = () => {
+      const it = find(value);
+      $('.s2-val', host).innerHTML = it ? `${cic(it.icon, it.color, 'xs')}<span class="s2-text">${esc(it.name)}</span>` : `<span class="s2-ph">${esc(opts.placeholder || 'Select')}</span>`;
+    };
+    const place = () => {
+      if (!dd) return;
+      const r = btn.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const below = vh - r.bottom - 8; const above = r.top - 8;
+      const up = below < 240 && above > below;
+      dd.style.left = `${r.left}px`; dd.style.width = `${r.width}px`;
+      dd.style.maxHeight = `${Math.max(160, Math.min(340, up ? above : below))}px`;
+      if (up) { dd.style.top = ''; dd.style.bottom = `${vh - r.top + 4}px`; } else { dd.style.bottom = ''; dd.style.top = `${r.bottom + 4}px`; }
+      dd.classList.toggle('up', up);
+    };
+    const outside = (e) => { if (dd && !dd.contains(e.target) && !btn.contains(e.target)) close(); };
+    function close() {
+      if (!dd) return;
+      dd.remove(); dd = null; openSelect = null;
+      btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false');
+      window.removeEventListener('resize', place);
+      document.removeEventListener('scroll', place, true);
+      document.removeEventListener('pointerdown', outside, true);
+    }
+    function choose(i) {
+      const it = shown[i];
+      if (!it) return;
+      close();
+      if (it.add) { opts.onAdd(); return; }
+      value = it.id; paintVal(); opts.onChange(value);
+      btn.focus({ preventScroll: true });
+    }
+    function renderList() {
+      const q = $('.s2-search input', dd).value.trim().toLowerCase();
+      shown = opts.items().filter((c) => !q || c.name.toLowerCase().includes(q));
+      if (opts.onAdd) shown.push({ add: true });
+      if (hi < 0 || hi >= shown.length) hi = Math.max(0, shown.findIndex((c) => c.id === value));
+      const list = $('.s2-list', dd);
+      const items = shown.filter((c) => !c.add);
+      list.innerHTML = (items.length ? '' : '<div class="s2-empty">No results found</div>')
+        + shown.map((c, i) => (c.add
+          ? `<button type="button" class="s2-opt s2-add ${i === hi ? 'hi' : ''}" data-i="${i}">${ic('plus', 'sm')}<span>${esc(opts.addLabel ? opts.addLabel() : 'Add new')}</span></button>`
+          : `<button type="button" class="s2-opt ${i === hi ? 'hi' : ''} ${c.id === value ? 'sel' : ''}" role="option" aria-selected="${c.id === value}" data-i="${i}">${cic(c.icon, c.color, 'xs')}<span class="s2-text">${esc(c.name)}</span>${c.id === value ? ic('check', 'sm') : ''}</button>`)).join('');
+      $$('.s2-opt', list).forEach((b) => {
+        b.onclick = () => choose(+b.dataset.i);
+        b.onpointerenter = (e) => { if (e.pointerType === 'mouse') { hi = +b.dataset.i; $$('.s2-opt', list).forEach((x) => x.classList.toggle('hi', x === b)); } };
+      });
+    }
+    const scrollHi = () => { const el = dd && $('.s2-opt.hi', dd); if (el) el.scrollIntoView({ block: 'nearest' }); };
+    function open() {
+      if (openSelect) openSelect();
+      dd = document.createElement('div');
+      dd.className = 's2-dd';
+      dd.innerHTML = `<div class="s2-search">${ic('search', 'sm')}<input type="search" placeholder="Search…" autocomplete="off" aria-label="Search categories"></div><div class="s2-list" role="listbox"></div>`;
+      document.body.append(dd);
+      openSelect = close;
+      btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      hi = -1; renderList(); place(); scrollHi();
+      const input = $('input', dd);
+      input.oninput = () => { hi = 0; renderList(); };
+      input.onkeydown = (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(shown.length - 1, hi + 1); renderList(); scrollHi(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, hi - 1); renderList(); scrollHi(); }
+        else if (e.key === 'Enter') { e.preventDefault(); choose(hi); }
+        else if (e.key === 'Escape' || e.key === 'Tab') { close(); btn.focus(); }
+      };
+      // phones: don't pop the keyboard up straight away; tap the search box to type
+      if (!matchMedia('(pointer: coarse)').matches) input.focus();
+      window.addEventListener('resize', place);
+      document.addEventListener('scroll', place, true);
+      document.addEventListener('pointerdown', outside, true);
+    }
+    btn.onclick = () => (dd ? close() : open());
+    btn.onkeydown = (e) => { if (['ArrowDown', 'ArrowUp', ' ', 'Enter'].includes(e.key) && !dd) { e.preventDefault(); open(); } };
+    paintVal();
+    return { set(v) { value = v; paintVal(); if (dd) renderList(); }, get: () => value, close };
   }
 
   // ---------- state ----------
@@ -369,8 +457,8 @@
     const w = openSheet(`<div class="sheet-head"><h3>${editing ? 'Edit record' : 'Add record'}</h3><button class="ibtn" data-close aria-label="Close">${ic('x', 'sm')}</button></div>
       <div class="seg-ctl"><button data-type="expense">Expense</button><button data-type="income">Income</button></div>
       <div class="amount-in"><span>${esc(cur())}</span><input data-amt type="text" inputmode="decimal" placeholder="0" autocomplete="off" value="${tx ? esc(String(+tx.amount)) : ''}"></div>
-      <div class="pick-grid" data-grid></div>
-      <div class="row2" style="margin-top:14px">
+      <div class="field"><label>Category</label><div data-catsel></div></div>
+      <div class="row2">
         <div class="field"><label>Date</label><input class="input" type="date" data-date value="${tx ? tx.tx_date : ymd(new Date())}"></div>
         <div class="field"><label>Note</label><input class="input" data-note maxlength="500" placeholder="Optional" value="${tx ? esc(tx.note) : ''}"></div>
       </div>
@@ -386,18 +474,23 @@
       <div class="row-btns">${editing ? `<button class="btn danger" data-del>${ic('trash', 'sm')}Delete</button>` : ''}<button class="btn primary" data-save>${ic('check', 'sm')}Save</button></div>`,
     { onClose: () => files.forEach((f) => f.url && URL.revokeObjectURL(f.url)) });
     const amt = $('[data-amt]', w);
+    const catSel = selectBox($('[data-catsel]', w), {
+      items: () => catsOf(type),
+      value: catId,
+      placeholder: 'Select category',
+      addLabel: () => `Add ${type} category`,
+      onChange: (id) => { catId = id; },
+      onAdd: async () => {
+        const c = await catSheet(null, type);
+        if (c) { catId = c.id; catSel.set(catId); }
+      },
+    });
     function paint() {
       $$('[data-type]', w).forEach((b) => { b.classList.toggle('sel', b.dataset.type === type); b.classList.toggle('income', b.dataset.type === 'income'); });
       $('.amount-in', w).classList.toggle('income', type === 'income');
       const list = catsOf(type);
       if (!list.some((c) => c.id === catId)) catId = list.length ? list[0].id : null;
-      $('[data-grid]', w).innerHTML = list.map((c) => `<button class="pick ${c.id === catId ? 'sel' : ''}" data-cat="${c.id}">${cic(c.icon, c.color)}<span>${esc(c.name)}</span></button>`).join('')
-        + `<button class="pick" data-newcat><span class="cic" style="background:var(--input);color:var(--muted)">${ic('plus')}</span><span>Add</span></button>`;
-      $$('[data-cat]', w).forEach((b) => { b.onclick = () => { catId = +b.dataset.cat; $$('[data-cat]', w).forEach((x) => x.classList.toggle('sel', x === b)); }; });
-      $('[data-newcat]', w).onclick = async () => {
-        const c = await catSheet(null, type);
-        if (c) { catId = c.id; paint(); }
-      };
+      catSel.set(catId);
     }
     $$('[data-type]', w).forEach((b) => { b.onclick = () => { type = b.dataset.type; paint(); }; });
     paint();
@@ -876,7 +969,7 @@
           <label class="item">${cic('moon', '#7c9ee6', 'sm')}<div class="grow">Dark mode</div><span class="switch"><input type="checkbox" data-dark ${dark ? 'checked' : ''}><span></span></span></label>
         </div>
         <div class="card list" style="margin-top:12px"><button class="item" data-logout style="color:#e5534b">${cic('logout', '#e5534b', 'sm')}<div class="grow">Sign out</div></button></div>
-        <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">My Expenses v1.1.0</p>
+        <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">My Expenses v1.2.0</p>
       </div></div>${tabbar('me')}`;
     $('[data-dark]', app).onchange = (e) => {
       const d = e.target.checked;
