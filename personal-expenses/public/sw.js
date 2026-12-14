@@ -1,5 +1,5 @@
-const CACHE = 'pm-shell-v1';
-const SHELL = ['/', '/css/app.css?v=1.0.0', '/js/app.js?v=1.0.0', '/icons/icon.svg', '/manifest.webmanifest'];
+const CACHE = 'pm-shell-v2';
+const SHELL = ['/', '/css/app.css?v=1.1.0', '/js/scanner.js?v=1.1.0', '/js/app.js?v=1.1.0', '/icons/icon.svg', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

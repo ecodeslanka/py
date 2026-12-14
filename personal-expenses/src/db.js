@@ -63,6 +63,19 @@ const SCHEMA = [
      CONSTRAINT fk_pmtx_user FOREIGN KEY (user_id) REFERENCES pm_users(id) ON DELETE CASCADE,
      CONSTRAINT fk_pmtx_cat FOREIGN KEY (category_id) REFERENCES pm_categories(id) ON DELETE SET NULL
    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS pm_attachments (
+     id INT AUTO_INCREMENT PRIMARY KEY,
+     user_id INT NOT NULL,
+     transaction_id INT NOT NULL,
+     storage_key VARCHAR(400) NOT NULL,
+     file_name VARCHAR(200) NOT NULL,
+     mime_type VARCHAR(100) NOT NULL,
+     size_bytes INT NOT NULL DEFAULT 0,
+     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+     INDEX idx_att_tx (transaction_id),
+     CONSTRAINT fk_pmatt_tx FOREIGN KEY (transaction_id) REFERENCES pm_transactions(id) ON DELETE CASCADE,
+     CONSTRAINT fk_pmatt_user FOREIGN KEY (user_id) REFERENCES pm_users(id) ON DELETE CASCADE
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS pm_settings (
      skey VARCHAR(64) PRIMARY KEY,
      svalue TEXT

@@ -1,6 +1,46 @@
+const crypto = require('crypto');
+const path = require('path');
+const multer = require('multer');
 const router = require('express').Router();
 const db = require('../db');
+const r2 = require('../r2');
 const { ah, HttpError, isDate, toId } = require('../util');
+
+const MAX_FILES = 15;
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024, files: MAX_FILES },
+  fileFilter: (req, file, cb) => {
+    const ok = /^image\//.test(file.mimetype) || file.mimetype === 'application/pdf';
+    cb(ok ? null : new HttpError(400, `Only images or PDF allowed (${file.originalname})`), ok);
+  },
+});
+const files = upload.array('files', MAX_FILES);
+
+function safeName(name) {
+  const base = path.basename(String(name || 'file')).replace(/[^\w.\- ()]+/g, '_').slice(-120);
+  return base || 'file';
+}
+
+async function storeFiles(userId, txId, date, list) {
+  if (!list || !list.length) return;
+  const [y, m] = date.split('-');
+  const rows = await Promise.all(list.map(async (f) => {
+    const name = safeName(Buffer.from(f.originalname, 'latin1').toString('utf8'));
+    const ext = (path.extname(name) || (f.mimetype === 'application/pdf' ? '.pdf' : '.jpg')).toLowerCase();
+    const key = `personal/u${userId}/${y}/${m}/t${txId}-${crypto.randomBytes(8).toString('hex')}${ext}`;
+    await r2.upload(key, f.buffer, f.mimetype);
+    return [userId, txId, key, name, f.mimetype, f.size];
+  }));
+  await db.query('INSERT INTO pm_attachments (user_id, transaction_id, storage_key, file_name, mime_type, size_bytes) VALUES ?', [rows]);
+}
+
+async function loadTx(id, userId) {
+  const [row] = await db.query(`${SELECT_ONE} WHERE t.id = ? AND t.user_id = ?`, [id, userId]);
+  if (!row) throw new HttpError(404, 'Record not found');
+  row.attachments = await db.query('SELECT id, file_name, mime_type, size_bytes FROM pm_attachments WHERE transaction_id = ? ORDER BY id', [id]);
+  return row;
+}
 
 async function parse(req) {
   const b = req.body || {};
@@ -19,9 +59,12 @@ async function parse(req) {
   return { type, amount: Math.round(amount * 100) / 100, date: b.tx_date, categoryId, note: String(b.note || '').trim().slice(0, 500) };
 }
 
-const SELECT = `SELECT t.id, t.type, t.amount, t.tx_date, t.note, t.category_id,
+const SELECT_ONE = `SELECT t.id, t.type, t.amount, t.tx_date, t.note, t.category_id,
     c.name AS category_name, c.icon AS category_icon, c.color AS category_color
   FROM pm_transactions t LEFT JOIN pm_categories c ON c.id = t.category_id`;
+const SELECT = SELECT_ONE.replace(' FROM pm_transactions', `,
+    (SELECT COUNT(*) FROM pm_attachments a WHERE a.transaction_id = t.id) AS file_count
+  FROM pm_transactions`);
 
 router.get('/', ah(async (req, res) => {
   const where = ['t.user_id = ?']; const params = [req.user.id];
@@ -38,27 +81,55 @@ router.get('/', ah(async (req, res) => {
   res.json({ items, expense: r2(expense), income: r2(income), balance: r2(income - expense) });
 }));
 
-router.post('/', ah(async (req, res) => {
-  const t = await parse(req);
-  const r = await db.query('INSERT INTO pm_transactions (user_id, type, category_id, amount, tx_date, note) VALUES (?,?,?,?,?,?)',
-    [req.user.id, t.type, t.categoryId, t.amount, t.date, t.note]);
-  const [row] = await db.query(`${SELECT} WHERE t.id = ?`, [r.insertId]);
-  res.status(201).json(row);
+router.get('/:id(\\d+)', ah(async (req, res) => {
+  res.json(await loadTx(toId(req.params.id), req.user.id));
 }));
 
-router.put('/:id', ah(async (req, res) => {
+router.post('/', files, ah(async (req, res) => {
+  const t = await parse(req);
+  if (req.files?.length && !r2.isConfigured(await r2.config())) {
+    throw new HttpError(400, 'Cloud storage is not set up yet, so files cannot be uploaded (Me → Cloud storage).');
+  }
+  const r = await db.query('INSERT INTO pm_transactions (user_id, type, category_id, amount, tx_date, note) VALUES (?,?,?,?,?,?)',
+    [req.user.id, t.type, t.categoryId, t.amount, t.date, t.note]);
+  try {
+    await storeFiles(req.user.id, r.insertId, t.date, req.files);
+  } catch (err) {
+    await db.query('DELETE FROM pm_transactions WHERE id = ?', [r.insertId]);
+    throw new HttpError(502, 'Upload failed: ' + err.message);
+  }
+  res.status(201).json(await loadTx(r.insertId, req.user.id));
+}));
+
+router.put('/:id(\\d+)', files, ah(async (req, res) => {
   const id = toId(req.params.id);
   const t = await parse(req);
   const r = await db.query('UPDATE pm_transactions SET type = ?, category_id = ?, amount = ?, tx_date = ?, note = ? WHERE id = ? AND user_id = ?',
     [t.type, t.categoryId, t.amount, t.date, t.note, id, req.user.id]);
   if (!r.affectedRows) throw new HttpError(404, 'Record not found');
-  const [row] = await db.query(`${SELECT} WHERE t.id = ?`, [id]);
-  res.json(row);
+  let remove = [];
+  try { remove = JSON.parse(req.body.remove_ids || '[]').map(Number).filter(Number.isInteger); } catch { /* ignore */ }
+  if (remove.length) {
+    const rows = await db.query('SELECT id, storage_key FROM pm_attachments WHERE transaction_id = ? AND user_id = ? AND id IN (?)', [id, req.user.id, remove]);
+    if (rows.length) {
+      await db.query('DELETE FROM pm_attachments WHERE id IN (?)', [rows.map((x) => x.id)]);
+      r2.removeMany(rows.map((x) => x.storage_key));
+    }
+  }
+  if (req.files?.length) {
+    try { await storeFiles(req.user.id, id, t.date, req.files); } catch (err) {
+      throw new HttpError(502, 'Saved, but file upload failed: ' + err.message);
+    }
+  }
+  res.json(await loadTx(id, req.user.id));
 }));
 
-router.delete('/:id', ah(async (req, res) => {
-  const r = await db.query('DELETE FROM pm_transactions WHERE id = ? AND user_id = ?', [toId(req.params.id), req.user.id]);
+router.delete('/:id(\\d+)', ah(async (req, res) => {
+  const id = toId(req.params.id);
+  const filesToGo = await db.query('SELECT storage_key FROM pm_attachments WHERE transaction_id = ? AND user_id = ?', [id, req.user.id]);
+  const r = await db.query('DELETE FROM pm_transactions WHERE id = ? AND user_id = ?', [id, req.user.id]);
   if (!r.affectedRows) throw new HttpError(404, 'Record not found');
+  r2.removeMany(filesToGo.map((f) => f.storage_key));
   res.json({ ok: true });
 }));
 

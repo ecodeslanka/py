@@ -26,11 +26,14 @@ app.use('/api', auth.requireAuth);
 app.use('/api/me', require('./src/routes/me'));
 app.use('/api/categories', require('./src/routes/categories'));
 app.use('/api/transactions', require('./src/routes/transactions'));
+app.use('/api/attachments', require('./src/routes/attachments'));
+app.use('/api/storage', require('./src/routes/storage'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
+  let status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
+  if (err.name === 'MulterError') { status = 400; err.message = err.code === 'LIMIT_FILE_SIZE' ? 'File is larger than 25 MB' : err.message; }
   if (status >= 500) console.error(err);
   if (res.headersSent) return res.end();
   res.status(status).json({ error: status >= 500 ? 'Server error' : err.message });
