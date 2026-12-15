@@ -11,16 +11,16 @@ final class PricingController
         $start = input('range_start');
         $end = input('range_end');
         if ($start !== null && $start !== '' && $end !== null && $end !== '') {
-            $preview = DB::all('SELECT id, item_code, item_name, cost_price, assortment_price, ready_cash_price FROM items WHERE deleted_at IS NULL AND is_active=1 AND cost_price BETWEEN ? AND ? ORDER BY cost_price, item_code', [(float)$start, (float)$end]);
+            $preview = DB::all('SELECT id, item_code, item_name, ref_name, cost_price, assortment_price, ready_cash_price FROM items WHERE deleted_at IS NULL AND is_active=1 AND cost_price BETWEEN ? AND ? ORDER BY cost_price, item_code', [(float)$start, (float)$end]);
         }
         $bulk = null;
         if (input('tab') === 'bulk' && (input('category_id') || input('code_from') || input('q'))) {
-            $sql = 'SELECT id, item_code, item_name, cost_price, purchase_price, assortment_price, ready_cash_price FROM items WHERE deleted_at IS NULL';
+            $sql = 'SELECT id, item_code, item_name, ref_name, cost_price, purchase_price, assortment_price, ready_cash_price FROM items WHERE deleted_at IS NULL';
             $p = [];
             if ($c = input_int('category_id')) { $sql .= ' AND category_id=?'; $p[] = $c; }
             if ($f = input('code_from')) { $sql .= ' AND item_code >= ?'; $p[] = $f; }
             if ($t = input('code_to')) { $sql .= ' AND item_code <= ?'; $p[] = $t; }
-            if ($q = input('q')) { $sql .= ' AND (item_code LIKE ? OR item_name LIKE ?)'; array_push($p, "%$q%", "%$q%"); }
+            if ($q = input('q')) { $sql .= ' AND (item_code LIKE ? OR item_name LIKE ? OR ref_name LIKE ?)'; array_push($p, "%$q%", "%$q%", "%$q%"); }
             $bulk = DB::all($sql . ' ORDER BY item_code LIMIT 500', $p);
         }
         view('masters/pricing', compact('history', 'preview', 'bulk') + ['title' => 'Pricing', 'tab' => (string)input('tab', 'range')]);

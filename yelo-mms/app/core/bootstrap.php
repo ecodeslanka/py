@@ -13,6 +13,8 @@ require APP_PATH . '/core/Migrator.php';
 require APP_PATH . '/core/Crud.php';
 require APP_PATH . '/core/Updater.php';
 require APP_PATH . '/core/Seeder.php';
+require APP_PATH . '/core/SqlReader.php';
+require APP_PATH . '/core/FmSinhala.php';
 require APP_PATH . '/services/CodeService.php';
 require APP_PATH . '/services/StockService.php';
 require APP_PATH . '/services/PriceService.php';

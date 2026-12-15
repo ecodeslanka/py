@@ -19,7 +19,7 @@ $ed = Auth::can('pricing.edit');
     <div class="pad"><b><?= count($preview) ?></b> item(s) found with cost between <?= money(input('range_start')) ?> and <?= money(input('range_end')) ?>.</div>
     <div class="table-wrap scroll-y"><table class="tbl"><thead><tr><th>Code</th><th>Item</th><th class="num">Cost</th><th class="num">Assortment now</th><th class="num">Assortment new</th><th class="num">Ready cash now</th><th class="num">Ready cash new</th></tr></thead><tbody>
       <?php if (!$preview) partial('empty', ['cols' => 7]); ?>
-      <?php foreach ($preview as $i): ?><tr><td><?= e($i['item_code']) ?></td><td><?= e($i['item_name']) ?></td><td class="num"><?= money($i['cost_price']) ?></td><td class="num"><?= money($i['assortment_price']) ?></td><td class="num strong"><?= money($i['cost_price'] * (1 + $ap / 100)) ?></td><td class="num"><?= money($i['ready_cash_price']) ?></td><td class="num strong"><?= money($i['cost_price'] * (1 + $rp / 100)) ?></td></tr><?php endforeach; ?>
+      <?php foreach ($preview as $i): ?><tr><td><?= e($i['item_code']) ?></td><td><?= e($i['item_name']) ?><?= ref_si($i['ref_name']) ?></td><td class="num"><?= money($i['cost_price']) ?></td><td class="num"><?= money($i['assortment_price']) ?></td><td class="num strong"><?= money($i['cost_price'] * (1 + $ap / 100)) ?></td><td class="num"><?= money($i['ready_cash_price']) ?></td><td class="num strong"><?= money($i['cost_price'] * (1 + $rp / 100)) ?></td></tr><?php endforeach; ?>
     </tbody></table></div>
     <?php if ($ed && $preview): ?>
     <form method="post" action="<?= e(url('pricing/apply-range')) ?>" class="sticky-actions" data-confirm="Update prices of <?= count($preview) ?> item(s)?" data-confirm-text="Every change is written to the price log." data-tone="info"><?= csrf_field() ?>
@@ -40,7 +40,7 @@ $ed = Auth::can('pricing.edit');
   <form method="post" action="<?= e(url('pricing/apply-bulk')) ?>"><?= csrf_field() ?>
     <div class="table-wrap scroll-y"><table class="tbl"><thead><tr><th>Code</th><th>Item</th><?php if (Auth::can('items.price')): ?><th class="num">Cost</th><?php endif; ?><th class="num">Assortment</th><th class="num">Ready cash</th></tr></thead><tbody>
       <?php if (!$bulk) partial('empty', ['cols' => 5]); ?>
-      <?php foreach ($bulk as $i): ?><tr><td><?= e($i['item_code']) ?></td><td><?= e($i['item_name']) ?></td>
+      <?php foreach ($bulk as $i): ?><tr><td><?= e($i['item_code']) ?></td><td><?= e($i['item_name']) ?><?= ref_si($i['ref_name']) ?></td>
         <?php if (Auth::can('items.price')): ?><td class="num" style="width:140px"><input class="input input-sm num" type="number" step="0.01" min="0" name="p[<?= (int)$i['id'] ?>][cost_price]" value="<?= e($i['cost_price']) ?>" <?= $ed ? '' : 'readonly' ?>></td><?php endif; ?>
         <td class="num" style="width:140px"><input class="input input-sm num" type="number" step="0.01" min="0" name="p[<?= (int)$i['id'] ?>][assortment_price]" value="<?= e($i['assortment_price']) ?>" <?= $ed ? '' : 'readonly' ?>></td>
         <td class="num" style="width:140px"><input class="input input-sm num" type="number" step="0.01" min="0" name="p[<?= (int)$i['id'] ?>][ready_cash_price]" value="<?= e($i['ready_cash_price']) ?>" <?= $ed ? '' : 'readonly' ?>></td></tr><?php endforeach; ?>

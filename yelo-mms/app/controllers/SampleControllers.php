@@ -35,7 +35,7 @@ final class SamplesController
     private function formData(int $exclude = 0): array
     {
         $stock = StockService::balances(0);
-        $items = DB::all('SELECT id, category_id cat, item_code code, item_name name, assortment_price price FROM items WHERE deleted_at IS NULL AND is_active=1 ORDER BY item_code');
+        $items = DB::all('SELECT id, category_id cat, item_code code, item_name name, COALESCE(ref_name, \'\') ref, assortment_price price FROM items WHERE deleted_at IS NULL AND is_active=1 ORDER BY item_code');
         foreach ($items as &$i) {
             $i['id'] = (int)$i['id']; $i['cat'] = (int)$i['cat']; $i['price'] = (float)$i['price']; $i['stock'] = (int)($stock[$i['id']] ?? 0);
         }
@@ -132,7 +132,7 @@ final class SamplesController
 
     private function lines(int $id): array
     {
-        return DB::all('SELECT si.*, i.item_code, i.item_name FROM sample_items si JOIN items i ON i.id=si.item_id WHERE si.sample_id=? ORDER BY si.id', [$id]);
+        return DB::all('SELECT si.*, i.item_code, i.item_name, i.ref_name FROM sample_items si JOIN items i ON i.id=si.item_id WHERE si.sample_id=? ORDER BY si.id', [$id]);
     }
 }
 
@@ -213,7 +213,7 @@ final class AssignedSamplesController
     {
         Auth::authorize('sample_assign.view');
         $cs = $this->find(input_int('id'));
-        $items = DB::all('SELECT csi.*, i.item_code, i.item_name, b.batch_no FROM customer_sample_items csi JOIN items i ON i.id=csi.item_id LEFT JOIN item_batches b ON b.id=csi.batch_id WHERE csi.customer_sample_id=? ORDER BY csi.id', [$cs['id']]);
+        $items = DB::all('SELECT csi.*, i.item_code, i.item_name, i.ref_name, b.batch_no FROM customer_sample_items csi JOIN items i ON i.id=csi.item_id LEFT JOIN item_batches b ON b.id=csi.batch_id WHERE csi.customer_sample_id=? ORDER BY csi.id', [$cs['id']]);
         $history = DB::all('SELECT h.*, u.name user FROM status_history h LEFT JOIN users u ON u.id=h.updated_by WHERE h.sample_id=? ORDER BY h.id DESC', [$cs['id']]);
         view('samples/assigned_show', ['cs' => $cs, 'items' => $items, 'history' => $history, 'title' => $cs['customer_sample_code']]);
     }

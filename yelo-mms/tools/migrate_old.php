@@ -8,7 +8,8 @@
  * --wipe     deletes the data in the new system first (users, roles, settings and branches are kept)
  * --parts    comma list of parts (default: all): categories, plans, employees, routes, customers, suppliers,
  *            items, samples, customer_samples, sales_orders, order_sheets, stock
- * Users are NOT copied (create them again with new passwords). Make a database backup before running.
+ * Users are NOT copied (create them again with new passwords). A database backup is made first;
+ * the run is listed on System → Import old data, where it can be undone.
  */
 declare(strict_types=1);
 
@@ -40,5 +41,5 @@ if (isset($o['dry-run'])) {
     exit(0);
 }
 $parts = !empty($o['parts']) ? array_map('trim', explode(',', (string)$o['parts'])) : array_keys(OldImport::PARTS);
-foreach ($imp->run($parts, isset($o['wipe'])) as $line) echo $line, "\n";
+foreach ($imp->runAll($parts, isset($o['wipe']), 'Command line: ' . $o['db']) as $line) echo $line, "\n";
 echo "Done.\n";

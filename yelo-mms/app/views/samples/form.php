@@ -65,9 +65,9 @@ if (is_array($oldLines)) {
   function drawItems() {
     const q = $('#smp-search').value.trim().toLowerCase();
     const inSel = new Set(sel.map(l => l.id));
-    const list = ITEMS.filter(i => (!cat || i.cat === cat) && (!q || (i.code + ' ' + i.name).toLowerCase().includes(q)));
+    const list = ITEMS.filter(i => (!cat || i.cat === cat) && (!q || (i.code + ' ' + i.name + ' ' + (i.ref || '')).toLowerCase().includes(q)));
     $('#smp-items').innerHTML = list.length ? list.slice(0, 400).map(i =>
-      `<li data-id="${i.id}" class="${inSel.has(i.id) ? 'picked' : ''}"><span><b>${esc(i.code)}</b> <span class="muted">${esc(i.name)}</span></span>
+      `<li data-id="${i.id}" class="${inSel.has(i.id) ? 'picked' : ''}"><span><b>${esc(i.code)}</b> <span class="muted">${esc(i.name)}</span>${i.ref ? ' <span class="ref-si">' + esc(i.ref) + '</span>' : ''}</span>
         <span class="pick-meta"><span class="num">${fmt(i.price)}</span><span class="badge ${i.stock > 0 ? 'badge-green' : 'badge-gray'}" title="Warehouse stock">${i.stock}</span></span></li>`).join('')
       : '<li class="muted empty-li">No items found</li>';
   }
@@ -76,7 +76,7 @@ if (is_array($oldLines)) {
     if (!sel.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No items selected. Click items on the left.</td></tr>'; }
     else tb.innerHTML = sel.map((l, n) => { const i = byId[l.id]; return `<tr data-n="${n}">
       <td class="num muted">${n + 1}</td>
-      <td><input type="hidden" name="lines[${n}][item_id]" value="${l.id}"><b>${esc(i.code)}</b> <span class="muted">${esc(i.name)}</span></td>
+      <td><input type="hidden" name="lines[${n}][item_id]" value="${l.id}"><b>${esc(i.code)}</b> <span class="muted">${esc(i.name)}</span>${i.ref ? ' <span class="ref-si">' + esc(i.ref) + '</span>' : ''}</td>
       <td class="num"><input class="input input-sm num" type="number" min="1" name="lines[${n}][qty]" value="${l.qty}" style="width:70px" data-q></td>
       <td class="num"><input class="input input-sm num" type="number" min="0" step="0.01" name="lines[${n}][price]" value="${l.price}" style="width:96px" data-p></td>
       <td class="num" data-a>${fmt(l.qty * l.price)}</td>

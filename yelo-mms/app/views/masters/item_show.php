@@ -7,7 +7,7 @@ $tot = array_sum(array_column($locations, 'good'));
   <div class="card-body">
     <div class="dl">
       <div><span>Category</span><b><?= e($item['category']) ?></b></div>
-      <div><span>Ref name</span><b><?= e($item['ref_name'] ?? '' ?: '—') ?></b></div>
+      <div><span>Reference name</span><b class="si"><?= e(($item['ref_name'] ?? '') ?: '—') ?></b></div>
       <div><span>Warranty</span><b><?= e(($item['warranty'] ?? '') ?: 'No') ?></b></div>
       <div><span>Manufacturer</span><b><?= e(trim(($item['manufacturer_name'] ?? '') . ' ' . ($item['manufacturer_code'] ?? '') . ' ' . ($item['manufacturer_item_name'] ?? '')) ?: '—') ?></b></div>
       <div><span>Status</span><b><?= status_badge((int)$item['is_active'] ? 'active' : 'inactive') ?></b></div>

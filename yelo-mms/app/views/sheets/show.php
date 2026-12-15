@@ -38,7 +38,7 @@ $stamp = ['pending' => [$s['created_at'], $s['created_user']], 'processed' => [$
   <?php $t = ['o' => 0, 's' => 0, 'l' => 0, 'u' => 0, 'd' => 0, 'r' => 0, 'b' => 0];
   foreach ($lines as $l): $t['o'] += $l['order_qty']; $t['s'] += $l['sample_qty']; $t['l'] += $l['loading_qty']; $t['u'] += $l['unloading_qty']; $t['d'] += $l['damaged_qty']; $t['r'] += $l['remain_qty']; $t['b'] += $l['route_balance_qty'];
     $short = $st === 'pending' && $l['loading_qty'] > ($avail[$l['item_id']] ?? 0); ?>
-    <tr class="<?= $short ? 'row-red' : '' ?>"><td><?= e($l['item_code']) ?> <span class="muted"><?= e($l['item_name']) ?></span></td>
+    <tr class="<?= $short ? 'row-red' : '' ?>"><td><?= e($l['item_code']) ?> <span class="muted"><?= e($l['item_name']) ?></span><?= ref_si($l['ref_name'] ?? '') ?></td>
       <?php if ($st === 'pending'): ?><td class="num <?= $short ? 'text-red strong' : '' ?>"><?= qty($avail[$l['item_id']] ?? 0) ?></td><?php endif; ?>
       <td class="num"><?= qty($l['order_qty']) ?></td><td class="num"><?= qty($l['sample_qty']) ?></td><td class="num strong"><?= qty($l['loading_qty']) ?></td>
       <td class="small muted"><?= e(implode(', ', array_map(fn($b) => $b['batch_no'] . ' ×' . $b['qty'], $batches[$l['item_id']]['loading'] ?? []))) ?></td>

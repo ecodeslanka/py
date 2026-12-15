@@ -15,7 +15,7 @@ final class ItemsController extends CrudController
             'columns' => [
                 'category' => ['label' => 'Category', 'class' => 'hide-md'],
                 'item_code' => ['label' => 'Item code', 'render' => fn($r) => '<a href="' . e(url('items/show', ['id' => $r['id']])) . '">' . e($r['item_code']) . '</a>'],
-                'item_name' => 'Item name',
+                'item_name' => ['label' => 'Item name', 'render' => fn($r) => e($r['item_name']) . (($r['ref_name'] ?? '') !== '' ? '<div><span class="ref-si">' . e($r['ref_name']) . '</span></div>' : '')],
                 'purchase_price' => ['label' => 'Price', 'type' => 'money', 'perm' => 'items.price'],
                 'assortment_price' => ['label' => 'Assortment price', 'type' => 'money'],
                 'ready_cash_price' => ['label' => 'Ready cash price', 'type' => 'money'],
@@ -31,7 +31,7 @@ final class ItemsController extends CrudController
                 'category_id' => ['label' => 'Category', 'type' => 'select', 'options' => 'categories', 'required' => true, 'resolve' => 'SELECT id FROM categories WHERE code=? AND deleted_at IS NULL'],
                 'item_code' => ['label' => 'Item code', 'required' => true, 'auto' => true, 'unique' => true, 'max' => 40, 'attrs' => 'readonly', 'help' => 'Made from the category: CODE-001, CODE-002 …'],
                 'item_name' => ['label' => 'Item name', 'required' => true, 'max' => 200, 'span' => 2],
-                'ref_name' => ['label' => 'Reference name', 'max' => 200, 'span' => 2],
+                'ref_name' => ['label' => 'Reference name (Sinhala)', 'max' => 200, 'span' => 2, 'help' => 'Type in Sinhala. Typed with the FM keys like in the old system? Press "FM → Sinhala".'],
                 'purchase_price' => ['label' => 'Purchase price', 'type' => 'decimal', 'required' => true, 'perm' => 'items.price'],
                 'assortment_price' => ['label' => 'Assortment price', 'type' => 'decimal', 'perm' => 'items.price'],
                 'ready_cash_price' => ['label' => 'Ready cash price', 'type' => 'decimal', 'perm' => 'items.price'],
@@ -50,6 +50,14 @@ final class ItemsController extends CrudController
 (function(){const cat=document.getElementById("f_category_id"),code=document.getElementById("f_item_code"),id=document.querySelector("input[name=id]");
 if(!cat||!code||+id.value)return;const fill=async()=>{if(!cat.value){code.value="";return;}const j=await Yelo.api("' . url('items/next-code') . '&category_id="+cat.value);if(j.ok)code.value=j.code;};
 cat.addEventListener("change",fill);if(cat.value&&!code.value)fill();})();
+</script>
+<script src="' . e(asset('js/fm-sinhala.js')) . '"></script>
+<script>
+(function(){const ref=document.getElementById("f_ref_name");if(!ref||!window.FmSinhala)return;ref.classList.add("si");
+const box=document.createElement("div");box.className="fm-help mt-xs small";box.innerHTML="<button type=\\"button\\" class=\\"btn btn-sm\\">FM → Sinhala</button><span class=\\"muted\\"></span>";
+ref.insertAdjacentElement("afterend",box);const btn=box.querySelector("button"),prev=box.querySelector("span");
+const show=()=>{const v=ref.value.trim();const fm=v!==""&&!FmSinhala.isUnicode(v);box.hidden=!fm;prev.textContent=fm?"will be: "+FmSinhala.toUnicode(v):"";prev.classList.add("si");};
+btn.addEventListener("click",()=>{ref.value=FmSinhala.toUnicode(ref.value);show();ref.focus();});ref.addEventListener("input",show);show();})();
 </script>',
         ];
     }

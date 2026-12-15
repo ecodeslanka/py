@@ -6,7 +6,7 @@
 <table>
   <thead><tr><th>#</th><th>Item code</th><th>Item</th><?php if ($unl): ?><th class="num">Loading</th><th class="num">Route bal.</th><th class="num">Unload</th><th class="num">Damage</th><th class="num">Remain</th><?php else: ?><th class="num">Order</th><th class="num">Sample</th><th class="num">Loading</th><th>Batches</th><th class="num">Checked</th><?php endif; ?></tr></thead>
   <tbody><?php $n = 0; $t = [0, 0, 0, 0, 0]; foreach ($lines as $l): $n++; ?>
-    <tr><td><?= $n ?></td><td><?= e($l['item_code']) ?></td><td><?= e($l['item_name']) ?></td>
+    <tr><td><?= $n ?></td><td><?= e($l['item_code']) ?></td><td><?= e($l['item_name']) ?><?php if (!empty($l['ref_name'])): ?> <span class="si">(<?= e($l['ref_name']) ?>)</span><?php endif; ?></td>
     <?php if ($unl): $t[0] += $l['loading_qty']; $t[1] += $l['route_balance_qty']; $t[2] += $l['unloading_qty']; $t[3] += $l['damaged_qty']; $t[4] += $l['remain_qty']; ?>
       <td class="num"><?= (int)$l['loading_qty'] ?></td><td class="num"><?= (int)$l['route_balance_qty'] ?></td><td class="num"><?= (int)$l['unloading_qty'] ?></td><td class="num"><?= (int)$l['damaged_qty'] ?></td><td class="num"><?= (int)$l['remain_qty'] ?></td>
     <?php else: $t[0] += $l['order_qty']; $t[1] += $l['sample_qty']; $t[2] += $l['loading_qty']; ?>

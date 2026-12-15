@@ -55,21 +55,36 @@ Permissions can be changed per role in **Roles & permissions**. Buttons a user i
 Log in as **Super Admin** → **System → Import old data**.
 
 1. Give the old database details (from the old `connect.php`), **or** upload an export of the old database
-   (phpMyAdmin → Export → Quick → SQL). The details are used for this import only and are not saved.
+   (phpMyAdmin → Export → Quick → SQL, `.sql` or `.sql.gz`). A file bigger than the upload limit can be put in
+   `storage/import` with the hPanel File Manager and picked from the list. Database details are never saved.
 2. Check the counts and notes, tick what to import. Tick **Delete the data in the new system first** to replace
    test data (users, roles, settings and branches are kept), type `DELETE`, confirm with your password.
-3. A database backup is made first (System → Backups), then the data is imported.
+3. The page runs the work in short steps (no time-out on big data) and shows the progress. Keep it open until
+   it says Finished. If a step fails, press **Try again**: it goes on from where it stopped. A database backup is made first.
 
 What comes across, with the same ids so every link stays the same:
 
 - categories, plans, employees, routes, customers, suppliers;
 - items, linked to their category (the old system stored the category code); items whose category is gone go under "Imported (no category)";
+- item reference names: the old system typed them with the **FM-Gangani** font; they are changed to Unicode Sinhala, shown with the bundled Noto Sans Sinhala font
+  (text the old database saved as `Â¾` instead of `¾` is repaired first);
 - samples and their items; samples with customers, with the SO / SR / SH / Reason status, the On & Hold copies (`-SO&H`) and the status history;
 - sales orders; old order sheets as completed history;
 - stock balances as opening stock: warehouse (good and damaged) from the old `stock` table, and the routes from the order sheets still on the road.
 
+**Reverse an import** (list of imports at the bottom of the page):
+
+- **Undo** deletes exactly the rows that import added (and status updates made on them later). Data that was there before stays.
+- **Restore** puts back the data tables (items, customers, samples, orders, stock …) from the backup made before that import.
+  Use it to get back test data deleted by "delete first". Users, roles and settings are not touched.
+
+Item reference names that were imported before 2.0.6 (still in FM letters) are listed on the same page with a button to change them to Sinhala.
+In the item form, Sinhala can be typed directly, or typed with the FM keys and changed with the **FM → Sinhala** button.
+
 Users are not imported (create them with new passwords). Copy the old `uploads` folder next to `index.php` to keep the item pictures.
 Command line, same rules: `php tools/migrate_old.php --db=OLD_DB --user=USER --pass=PASS --dry-run` (then without `--dry-run`, add `--wipe` to delete first).
+
+The FM → Unicode rules come from the MIT-licensed "sinhala-unicode" package by Ravindu Manoj; the Sinhala font is Noto Sans Sinhala (SIL Open Font License, `assets/fonts`).
 
 ## Updating
 

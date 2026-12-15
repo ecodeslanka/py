@@ -322,6 +322,6 @@ final class OrderSheetsController
 
     public function lines(int $id): array
     {
-        return DB::all('SELECT osi.*, i.item_code, i.item_name FROM order_sheet_items osi JOIN items i ON i.id=osi.item_id WHERE osi.order_sheet_id=? ORDER BY i.item_code', [$id]);
+        return DB::all('SELECT osi.*, i.item_code, i.item_name, i.ref_name FROM order_sheet_items osi JOIN items i ON i.id=osi.item_id WHERE osi.order_sheet_id=? ORDER BY i.item_code', [$id]);
     }
 }

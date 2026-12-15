@@ -457,3 +457,10 @@ function query_except(array $remove = [], array $add = []): array
     }
     return array_merge($q, $add);
 }
+
+/** The item's Sinhala reference name as a small badge (as the old system showed it), or ''. */
+function ref_si(?string $ref): string
+{
+    $ref = trim((string)$ref);
+    return $ref === '' ? '' : ' <span class="ref-si">' . e($ref) . '</span>';
+}

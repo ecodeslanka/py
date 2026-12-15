@@ -442,6 +442,9 @@ final class Updater
         $pdo = DB::pdo();
         fwrite($fh, "-- Yelo MMS database backup\n-- Version " . app_version() . ' at ' . now() . "\nSET FOREIGN_KEY_CHECKS=0;\nSET NAMES utf8mb4;\n\n");
         foreach ($pdo->query('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"')->fetchAll(PDO::FETCH_NUM) as [$table]) {
+            if (str_starts_with((string)$table, 'zz_old_')) {
+                continue; // staging copy of an old-system export: not part of this system's data
+            }
             $create = $pdo->query('SHOW CREATE TABLE `' . str_replace('`', '', $table) . '`')->fetch(PDO::FETCH_NUM)[1];
             fwrite($fh, "DROP TABLE IF EXISTS `$table`;\n$create;\n\n");
             $st = $pdo->query('SELECT * FROM `' . str_replace('`', '', $table) . '`', PDO::FETCH_ASSOC);

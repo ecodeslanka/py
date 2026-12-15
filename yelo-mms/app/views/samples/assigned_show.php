@@ -34,7 +34,7 @@ $canReverse = Auth::can('samples.reverse') && !$cs['is_removed'] && array_filter
     </div></div>
     <?php endif; ?>
     <div class="card"><div class="card-head"><h3>Items placed</h3></div><div class="table-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Batch</th><th class="num">Qty</th><th class="num">Price</th></tr></thead><tbody>
-    <?php foreach ($items as $i): ?><tr><td><?= e($i['item_code']) ?> <span class="muted"><?= e($i['item_name']) ?></span></td><td><?= e($i['batch_no']) ?></td><td class="num"><?= qty($i['qty']) ?></td><td class="num"><?= money($i['price']) ?></td></tr><?php endforeach; ?>
+    <?php foreach ($items as $i): ?><tr><td><?= e($i['item_code']) ?> <span class="muted"><?= e($i['item_name']) ?></span><?= ref_si($i['ref_name'] ?? '') ?></td><td><?= e($i['batch_no']) ?></td><td class="num"><?= qty($i['qty']) ?></td><td class="num"><?= money($i['price']) ?></td></tr><?php endforeach; ?>
     </tbody></table></div></div>
   </div>
   <div class="card"><div class="card-head"><h3>Status history</h3></div><div class="table-wrap"><table class="tbl"><thead><tr><th>When</th><th>Status</th><th>From</th><th>Remarks</th><th>By</th></tr></thead><tbody>

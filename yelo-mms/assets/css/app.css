@@ -22,10 +22,13 @@
   --side: 232px;
   --top: 48px;
 }
+/* Sinhala letters (item reference names): Noto Sans Sinhala, used only for Sinhala characters */
+@font-face { font-family: "Yelo Sinhala"; src: url("../fonts/noto-sans-sinhala-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
+@font-face { font-family: "Yelo Sinhala"; src: url("../fonts/noto-sans-sinhala-600.woff2") format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  font-family: Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: Inter, "Yelo Sinhala", -apple-system, "Segoe UI", Roboto, Arial, "Iskoola Pota", "Nirmala UI", sans-serif;
   font-size: 13px; line-height: 1.45; color: var(--text); background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
@@ -410,3 +413,15 @@ body.blank { background: #f3f4f6; }
 .img-field > div { flex: 1; min-width: 0; }
 .img-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f9fafb; }
 .mt-xs { margin-top: 4px; }
+
+/* Sinhala text a little larger so it reads as easily as the Latin text */
+.si, .ref-si { font-family: "Yelo Sinhala", "Iskoola Pota", "Nirmala UI", Inter, sans-serif; font-size: 1.08em; }
+.ref-si { display: inline-block; color: var(--blue); background: var(--blue-bg); border-radius: 4px; padding: 0 6px; font-size: 12px; line-height: 18px; }
+.fm-help { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* Progress of long jobs (old data import) */
+.progress { height: 10px; background: var(--gray-bg); border-radius: 99px; overflow: hidden; }
+.progress-bar { height: 100%; background: var(--blue); border-radius: 99px; transition: width .3s; }
+details.od-rev { display: inline-block; text-align: left; position: relative; }
+details.od-rev > summary { list-style: none; cursor: pointer; }
+details.od-rev > summary::-webkit-details-marker { display: none; }
+details.od-rev[open] .od-rev-form { position: absolute; right: 0; z-index: 20; width: 280px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); margin-top: 4px; }
