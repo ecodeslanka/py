@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1
+
+- **Schedule balance setting** on loan products (*Repayment schedule* → *Schedule balance shows*) and custom loans: *Total payable remaining* starts the Balance column at the total payable (loan + interest + financed fees) and reduces it by each rental to zero; *Principal outstanding* keeps the previous behaviour. New products use total payable; existing products keep principal until they are edited. The calculator, application preview, loan page and loan agreement label the column *Balance payable* or *Principal balance*.
+- **Rental rounding** (*Round rental up to*: none, Rs. 1, 5, 10, 50, 100) on products and custom loans. Every rental is rounded up and the last instalment takes the difference; totals and the principal still reconcile exactly.
+- **Level flat-rate rentals**: with the flat method every instalment is now the same amount (interest is spread evenly and principal is the rental less interest); only the last instalment absorbs the cents.
+- Upfront fees and compulsory savings still reduce only the amount paid out (net disbursed); the rental and total payable are worked out on the full loan.
+
 ## 1.9.0
 
 - **Customer savings accounts**, turned on for each company by the platform admin (company page → *Modules* → *Customer savings accounts*). The company then sees *Savings* in the menu.

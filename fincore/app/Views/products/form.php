@@ -43,6 +43,11 @@ $bsel = array_filter(explode(',', (string)($p['branch_ids'] ?? '')));
   <div class="col-md-4"><label class="form-label">Rate basis</label><select class="form-select" name="rate_period"><?= options(['annual' => 'Per annum', 'monthly' => 'Per month'], $o('rate_period')) ?></select></div>
   <div class="col-12 form-text">Periodic rate = annual rate ÷ periods per year (daily 365, weekly 52, fortnightly 26, monthly 12). Amounts are rounded half-up to the cent; the final instalment absorbs rounding so totals reconcile exactly.</div>
  </div></div></div>
+ <div class="card mb-3" id="scheduleBox"><div class="card-header">Repayment schedule</div><div class="card-body"><div class="row g-2">
+  <div class="col-md-6"><label class="form-label">Schedule balance shows</label><select class="form-select" name="balance_basis" id="balBasis"><?= options(['total' => 'Total payable remaining', 'principal' => 'Principal outstanding'], $o('balance_basis') ?: 'principal') ?></select></div>
+  <div class="col-md-6"><label class="form-label">Round rental up to</label><select class="form-select" name="rental_rounding" id="rentRound"><?= options(\App\Services\LoanCalculator::roundingOptions(), (string)(int)$o('rental_rounding')) ?></select></div>
+  <div class="col-12 form-text">Total payable remaining: the balance starts at the total payable (loan + interest + financed fees) and goes down by each rental to zero. Upfront fees and compulsory savings only reduce the amount paid out. With rounding, every rental is rounded up and the last instalment takes the difference.</div>
+ </div></div></div>
  <div class="card mb-3"><div class="card-header">Fees & charges</div><div class="card-body"><div class="row g-2">
   <div class="col-md-4"><label class="form-label">Processing fee type</label><select class="form-select" name="processing_fee_type"><?= options(['percent' => '% of amount', 'fixed' => 'Fixed amount'], $o('processing_fee_type')) ?></select></div>
   <div class="col-md-4"><label class="form-label">Processing fee</label><input class="form-control" name="processing_fee" value="<?= e($o('processing_fee')) ?>" inputmode="decimal"></div>

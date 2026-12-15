@@ -99,6 +99,29 @@ final class LoanService
         return $loanId;
     }
 
+    /**
+     * Which balance a stored schedule shows in balance_after: 'total' (total payable remaining) when the first row's
+     * balance equals the schedule total less the first instalment, otherwise 'principal'.
+     */
+    public static function scheduleBasis(array $schedule): string
+    {
+        if (!$schedule) {
+            return 'principal';
+        }
+        $row = fn($s) => Money::toCents($s['principal_due']) + Money::toCents($s['interest_due']) + Money::toCents($s['fee_due']);
+        $all = 0;
+        foreach ($schedule as $s) {
+            $all += $row($s);
+        }
+        $first = $schedule[0];
+        $asTotal = $all - $row($first);
+        $asPrin = 0;
+        foreach (array_slice($schedule, 1) as $s) {
+            $asPrin += Money::toCents($s['principal_due']);
+        }
+        return $asTotal !== $asPrin && abs(Money::toCents($first['balance_after']) - $asTotal) <= 1 ? 'total' : 'principal';
+    }
+
     public static function calcParams(array $pv, $amount, int $term, string $frequency, $rate, string $startDate): array
     {
         return [
@@ -110,6 +133,8 @@ final class LoanService
             'insurance_fee' => $pv['insurance_fee'], 'fee_collection' => $pv['fee_collection'],
             'savings_type' => SavingsService::enabled(isset($pv['tenant_id']) ? (int)$pv['tenant_id'] : Auth::tenantIdOrNull()) ? ($pv['savings_type'] ?? 'none') : 'none',
             'savings_value' => (string)($pv['savings_value'] ?? '0'),
+            'balance_basis' => ($pv['balance_basis'] ?? 'principal') === 'total' ? 'total' : 'principal',
+            'rental_rounding' => max(0, (int)($pv['rental_rounding'] ?? 0)) * 100,
         ];
     }
 

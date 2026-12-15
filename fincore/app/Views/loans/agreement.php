@@ -13,7 +13,7 @@
  <tr><th>Early settlement</th><td colspan="3">Permitted. Settlement charge <?= (float)$l['early_settlement_pct'] ?>% of outstanding principal; unearned future interest is waived.</td></tr>
 </tbody></table>
 <h6>Repayment schedule</h6>
-<table class="table table-sm table-bordered small"><thead><tr><th>#</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Instalment</th><th class="num">Balance</th></tr></thead><tbody>
+<table class="table table-sm table-bordered small"><thead><tr><th>#</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Instalment</th><th class="num"><?= \App\Services\LoanService::scheduleBasis($schedule) === 'total' ? 'Balance payable' : 'Principal balance' ?></th></tr></thead><tbody>
 <?php foreach ($schedule as $s): ?><tr><td><?= (int)$s['inst_no'] ?></td><td><?= e($s['due_date']) ?></td><td class="num"><?= money($s['principal_due']) ?></td><td class="num"><?= money($s['interest_due']) ?></td><td class="num"><?= money($s['fee_due']) ?></td><td class="num"><?= money(Money::toCents($s['principal_due']) + Money::toCents($s['interest_due']) + Money::toCents($s['fee_due'])) ?></td><td class="num"><?= money($s['balance_after']) ?></td></tr><?php endforeach; ?>
 </tbody></table>
 <p class="small">The Borrower agrees to repay the loan according to the schedule above and acknowledges receipt of the disclosed terms. Payments are allocated in the order: <?= e($l['allocation_order']) ?>.</p>

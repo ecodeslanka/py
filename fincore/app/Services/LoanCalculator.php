@@ -29,6 +29,12 @@ final class LoanCalculator
      *                 first_due_rule?, due_day?, processing_fee_type?, processing_fee?, service_fee?,
      *                 documentation_fee?, insurance_fee?, fee_collection?
      */
+    /** "Round rental up to" choices for forms: rupees => label. */
+    public static function roundingOptions(): array
+    {
+        return ['0' => 'No rounding (to the cent)', '1' => 'Rs. 1', '5' => 'Rs. 5', '10' => 'Rs. 10', '50' => 'Rs. 50', '100' => 'Rs. 100'];
+    }
+
     public static function calculate(array $p): array
     {
         $P = Money::toCents($p['principal']);
@@ -77,47 +83,8 @@ final class LoanCalculator
         // ---------- dates
         $dates = self::dueDates($p['start_date'], $n, $freq, $p['first_due_rule'] ?? 'one_period', isset($p['due_day']) ? (int)$p['due_day'] : null, $method === 'bullet');
 
-        // ---------- principal & interest
-        $rows = [];
-        if ($method === 'bullet') {
-            $interest = self::flatInterest($P, $annualMicro, $n, $den);
-            $rows[] = ['principal' => $P, 'interest' => $interest];
-        } elseif ($method === 'flat') {
-            $interest = self::flatInterest($P, $annualMicro, $n, $den);
-            $pEach = intdiv($P, $n);
-            $iEach = intdiv($interest, $n);
-            for ($k = 1; $k <= $n; $k++) {
-                $last = $k === $n;
-                $rows[] = [
-                    'principal' => $last ? $P - $pEach * ($n - 1) : $pEach,
-                    'interest' => $last ? $interest - $iEach * ($n - 1) : $iEach,
-                ];
-            }
-        } elseif ($method === 'reducing') {
-            if ($annualMicro === 0) {
-                $pEach = intdiv($P, $n);
-                for ($k = 1; $k <= $n; $k++) {
-                    $rows[] = ['principal' => $k === $n ? $P - $pEach * ($n - 1) : $pEach, 'interest' => 0];
-                }
-            } else {
-                // Level instalment amount. Float is used only to find the instalment size,
-                // which is then fixed to whole cents; all per-period math is integer.
-                $r = $annualMicro / $den;
-                $emi = (int)round($P * $r / (1 - (1 + $r) ** (-$n)));
-                $bal = $P;
-                for ($k = 1; $k <= $n; $k++) {
-                    $int = Money::divRound($bal * $annualMicro, $den);
-                    $prin = $k === $n ? $bal : min($bal, max(0, $emi - $int));
-                    $rows[] = ['principal' => $prin, 'interest' => $int];
-                    $bal -= $prin;
-                }
-            }
-        } else {
-            throw new \InvalidArgumentException('Unsupported interest method.');
-        }
-
-        // ---------- fees into rows
-        $count = count($rows);
+        // ---------- fees spread into the instalments (financed) or all in the first (separate)
+        $count = $method === 'bullet' ? 1 : $n;
         $feeRows = array_fill(0, $count, 0);
         if ($feeMode === 'financed' && $totalFees > 0) {
             $fEach = intdiv($totalFees, $count);
@@ -126,6 +93,67 @@ final class LoanCalculator
             }
         } elseif ($feeMode === 'separate' && $totalFees > 0) {
             $feeRows[0] = $totalFees;
+        }
+        // Rental rounding: the instalment (rental) is rounded UP to this many cents (100 = whole rupees);
+        // the last instalment takes the difference, so totals never change.
+        $unit = max(0, (int)($p['rental_rounding'] ?? 0));
+        $roundUp = fn(int $c) => $unit > 0 ? intdiv($c + $unit - 1, $unit) * $unit : $c;
+
+        // ---------- principal & interest
+        $rows = [];
+        if ($method === 'bullet') {
+            $interest = self::flatInterest($P, $annualMicro, $n, $den);
+            $rows[] = ['principal' => $P, 'interest' => $interest];
+        } elseif ($method === 'flat') {
+            $interest = self::flatInterest($P, $annualMicro, $n, $den);
+            $iEach = intdiv($interest, $n);
+            $fin = $feeMode === 'financed' ? $totalFees : 0;
+            // Level rental = (principal + interest + financed fees) / instalments, rounded to the cent
+            // (or up to the rounding unit). Interest is spread evenly; principal is the rest of the rental.
+            $rental = $roundUp(Money::divRound($P + $interest + $fin, $n));
+            if ($n > 1 && $rental * ($n - 1) >= $P + $interest + $fin) {
+                $rental = Money::divRound($P + $interest + $fin, $n); // rounding would leave nothing for the last instalment
+            }
+            $remP = $P;
+            $remI = $interest;
+            for ($k = 1; $k <= $n; $k++) {
+                $last = $k === $n;
+                $int = $last ? $remI : min($iEach, $remI);
+                $prin = $last ? $remP : max(0, min($remP, $rental - $int - $feeRows[$k - 1]));
+                $rows[] = ['principal' => $prin, 'interest' => $int];
+                $remP -= $prin;
+                $remI -= $int;
+            }
+        } elseif ($method === 'reducing') {
+            if ($annualMicro === 0) {
+                $pEach = $roundUp(intdiv($P, $n));
+                if ($n > 1 && $pEach * ($n - 1) >= $P) {
+                    $pEach = intdiv($P, $n);
+                }
+                for ($k = 1; $k <= $n; $k++) {
+                    $rows[] = ['principal' => $k === $n ? $P - $pEach * ($n - 1) : $pEach, 'interest' => 0];
+                }
+            } else {
+                // Level instalment amount. Float is used only to find the instalment size,
+                // which is then fixed to whole cents; all per-period math is integer.
+                $r = $annualMicro / $den;
+                $emi0 = (int)round($P * $r / (1 - (1 + $r) ** (-$n)));
+                foreach ($unit > 0 ? [$roundUp($emi0), $emi0] : [$emi0] as $emi) {
+                    $rows = [];
+                    $bal = $P;
+                    for ($k = 1; $k <= $n; $k++) {
+                        $int = Money::divRound($bal * $annualMicro, $den);
+                        $prin = $k === $n ? $bal : min($bal, max(0, $emi - $int));
+                        $rows[] = ['principal' => $prin, 'interest' => $int];
+                        $bal -= $prin;
+                    }
+                    if ($rows[$n - 1]['principal'] > 0 || $n === 1) {
+                        break; // the rounded instalment still leaves a last instalment
+                    }
+                }
+            }
+        } else {
+            throw new \InvalidArgumentException('Unsupported interest method.');
         }
 
         $schedule = [];
@@ -149,6 +177,16 @@ final class LoanCalculator
         $scheduledFees = $totalFees - $upfront;
         $net = $P - $upfront - $savings;
         $totalPayable = $P + $totInt + $scheduledFees;
+        // Balance column: principal still owed (default) or the total still to pay (all remaining rentals).
+        $basis = ($p['balance_basis'] ?? 'principal') === 'total' ? 'total' : 'principal';
+        if ($basis === 'total') {
+            $left = $totalPayable;
+            foreach ($schedule as &$row) {
+                $left -= $row['total'];
+                $row['balance'] = $left;
+            }
+            unset($row);
+        }
 
         return [
             'principal' => $P,
@@ -160,6 +198,8 @@ final class LoanCalculator
             'total_fees' => $totalFees,
             'upfront_fees' => $upfront,
             'fee_collection' => $feeMode,
+            'balance_basis' => $basis,
+            'rental_rounding' => $unit,
             'savings_deduction' => $savings,
             'net_disbursed' => $net,
             'total_interest' => $totInt,

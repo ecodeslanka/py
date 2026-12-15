@@ -236,6 +236,8 @@ return [
                     'Set the guarantors, approval levels and documents required, then press `Save`.',
                 ],
                 'tips' => [
+                    'In *Repayment schedule*, `Schedule balance shows` decides the Balance column: `Total payable remaining` starts at the total payable (loan + interest + financed fees) and goes down by each rental to zero; `Principal outstanding` shows only the principal still owed. Upfront fees and compulsory savings only reduce the amount paid out.',
+                    '`Round rental up to` rounds every rental up to Rs. 1, 5, 10, 50 or 100 (for easy cash collection); the last instalment is smaller and takes the difference. Flat-rate rentals are always the same amount each instalment.',
                     'Under the repayment rules, `Allow top-up loans`, `Top-up: minimum instalments paid` and `Top-up: minimum % of principal repaid` decide when a running loan can be topped up.',
                 ],
             ],

@@ -55,6 +55,8 @@
    <div class="col-5 col-sm-3"><label class="form-label">Savings</label><input class="form-control" name="c_savings" value="<?= e($co('c_savings')) ?>" inputmode="decimal" data-c></div>
    <div class="col-sm-5 small text-muted align-self-end">Held back from the payout into the customer's savings account.</div>
    <?php endif; ?>
+   <div class="col-sm-6"><label class="form-label">Schedule balance shows</label><select class="form-select" name="c_balance_basis" data-c><?= options(['total' => 'Total payable remaining', 'principal' => 'Principal outstanding'], $co('c_balance_basis') ?: 'total') ?></select></div>
+   <div class="col-sm-6"><label class="form-label">Round rental up to</label><select class="form-select" name="c_rounding" data-c><?= options(\App\Services\LoanCalculator::roundingOptions(), (string)(int)$co('c_rounding')) ?></select></div>
    <div class="col-sm-5"><label class="form-label">Late penalty</label><select class="form-select" name="c_penalty_type" id="cPenType"><?= options(['none' => 'No penalty', 'percent_month' => '% per month on overdue', 'fixed_day' => 'Fixed Rs. per day'], $co('c_penalty_type')) ?></select></div>
    <div class="col-6 col-sm-4"><label class="form-label">Penalty rate</label><input class="form-control" name="c_penalty_rate" id="cPenRate" value="<?= e($co('c_penalty_rate')) ?>" inputmode="decimal"></div>
    <div class="col-6 col-sm-3"><label class="form-label">Grace days</label><input class="form-control" type="number" min="0" max="90" name="c_grace" value="<?= e($co('c_grace')) ?>"></div>

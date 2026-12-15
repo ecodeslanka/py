@@ -58,7 +58,7 @@ window.fcRenderSchedule = function (el, calc) {
      ['Net disbursed', m(calc.net_disbursed)], ['Total payable', m(calc.total_payable)], ['Effective annual rate', calc.effective_annual_rate + '%']]
       .map(([k, v]) => '<div class="col-6 col-md-4"><div class="kpi"><div class="kpi-label">' + k + '</div><div class="kpi-value" style="font-size:16px">' + v + '</div></div></div>').join('') + '</div>';
   h += '<div class="small text-muted mb-1">Indicative schedule (estimate) · first due ' + esc(calc.first_due_date) + ' · maturity ' + esc(calc.maturity_date) + ' · contractual values are fixed at disbursement.</div>';
-  h += '<div class="table-wrap" style="max-height:360px;overflow:auto"><table class="table table-sm table-hover"><thead><tr><th>#</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Total due</th><th class="num">Balance</th></tr></thead><tbody>';
+  h += '<div class="table-wrap" style="max-height:360px;overflow:auto"><table class="table table-sm table-hover"><thead><tr><th>#</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Total due</th><th class="num">' + (calc.balance_basis === 'total' ? 'Balance payable' : 'Principal balance') + '</th></tr></thead><tbody>';
   calc.schedule.forEach((r) => { h += '<tr><td>' + r.inst_no + '</td><td>' + esc(r.due_date) + '</td><td class="num">' + m(r.principal) + '</td><td class="num">' + m(r.interest) + '</td><td class="num">' + m(r.fee) + '</td><td class="num fw-semibold">' + m(r.total) + '</td><td class="num">' + m(r.balance) + '</td></tr>'; });
   h += '</tbody></table></div>';
   el.innerHTML = h;

@@ -415,6 +415,8 @@ CREATE TABLE IF NOT EXISTS loan_product_versions (
   topup_min_installments INT NOT NULL DEFAULT 0,
   savings_type ENUM('none','fixed','percent') NOT NULL DEFAULT 'none',
   savings_value DECIMAL(15,4) NOT NULL DEFAULT 0,
+  balance_basis ENUM('principal','total') NOT NULL DEFAULT 'principal',
+  rental_rounding INT UNSIGNED NOT NULL DEFAULT 0,
   allocation_order VARCHAR(60) NOT NULL DEFAULT 'penalty,fee,interest,principal',
   required_guarantors INT NOT NULL DEFAULT 0,
   required_documents VARCHAR(255) NULL,

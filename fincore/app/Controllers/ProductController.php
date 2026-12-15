@@ -12,8 +12,11 @@ final class ProductController extends Controller
     public const VERSION_FIELDS = ['effective_date', 'expiry_date', 'min_amount', 'max_amount', 'default_amount', 'min_term', 'max_term', 'frequencies',
         'interest_method', 'interest_rate', 'rate_period', 'processing_fee_type', 'processing_fee', 'service_fee', 'documentation_fee', 'insurance_fee',
         'fee_collection', 'penalty_type', 'penalty_rate', 'grace_days', 'allow_partial', 'allow_advance', 'early_settlement_pct', 'allow_reschedule',
-        'allow_topup', 'topup_min_paid_pct', 'topup_min_installments', 'savings_type', 'savings_value',
+        'allow_topup', 'topup_min_paid_pct', 'topup_min_installments', 'savings_type', 'savings_value', 'balance_basis', 'rental_rounding',
         'allocation_order', 'required_guarantors', 'required_documents', 'approval_levels', 'min_age', 'max_age', 'first_due_rule', 'due_day', 'notes'];
+
+    /** Allowed "round rental up to" steps, in rupees (0 = no rounding). */
+    public const ROUNDING = [0, 1, 5, 10, 50, 100];
 
     public function index(): void
     {
@@ -35,7 +38,7 @@ final class ProductController extends Controller
             'frequencies' => 'monthly', 'interest_method' => 'flat', 'interest_rate' => '24', 'rate_period' => 'annual', 'processing_fee_type' => 'percent', 'processing_fee' => '0',
             'service_fee' => '0', 'documentation_fee' => '0', 'insurance_fee' => '0', 'fee_collection' => 'upfront', 'penalty_type' => 'percent_month', 'penalty_rate' => '0',
             'grace_days' => 0, 'allow_partial' => 1, 'allow_advance' => 1, 'early_settlement_pct' => '0', 'allow_reschedule' => 1, 'allow_topup' => 1, 'topup_min_paid_pct' => '0', 'topup_min_installments' => 0, 'allocation_order' => 'penalty,fee,interest,principal',
-            'required_guarantors' => 0, 'required_documents' => '', 'approval_levels' => 1, 'min_age' => 18, 'max_age' => 65, 'first_due_rule' => 'one_period', 'due_day' => '', 'notes' => ''];
+            'required_guarantors' => 0, 'required_documents' => '', 'approval_levels' => 1, 'min_age' => 18, 'max_age' => 65, 'first_due_rule' => 'one_period', 'due_day' => '', 'notes' => '', 'balance_basis' => 'total', 'rental_rounding' => 0];
         $this->render('products/form', ['title' => 'New loan product', 'p' => $defaults, 'branches' => $this->branchOptions(), 'isNew' => true]);
     }
 
@@ -91,7 +94,7 @@ final class ProductController extends Controller
             $v['savings_value'] = $curV['savings_value'] ?? '0';
         }
         $v['savings_value'] = str_replace(',', '', (string)($v['savings_value'] ?? '')) ?: '0';
-        $enum = ['savings_type' => ['none', 'fixed', 'percent'], 'interest_method' => ['flat', 'reducing', 'bullet'], 'rate_period' => ['annual', 'monthly'], 'processing_fee_type' => ['fixed', 'percent'],
+        $enum = ['balance_basis' => ['total', 'principal'], 'savings_type' => ['none', 'fixed', 'percent'], 'interest_method' => ['flat', 'reducing', 'bullet'], 'rate_period' => ['annual', 'monthly'], 'processing_fee_type' => ['fixed', 'percent'],
             'fee_collection' => ['upfront', 'financed', 'separate'], 'penalty_type' => ['none', 'percent_month', 'fixed_day'], 'first_due_rule' => ['one_period', 'fixed_day']];
         foreach ($enum as $k => $allowed) {
             if (!in_array($v[$k], $allowed, true)) {
@@ -116,6 +119,11 @@ final class ProductController extends Controller
         }
         if ($v['savings_type'] === 'none') {
             $v['savings_value'] = '0';
+        }
+        $v['rental_rounding'] = (int)($v['rental_rounding'] ?? 0);
+        if (!in_array($v['rental_rounding'], self::ROUNDING, true)) {
+            $errors[] = 'Choose a valid rental rounding.';
+            $v['rental_rounding'] = 0;
         }
         $v['topup_min_paid_pct'] = ($v['topup_min_paid_pct'] ?? '') === '' ? '0' : $v['topup_min_paid_pct'];
         if (is_numeric($v['topup_min_paid_pct']) && (float)$v['topup_min_paid_pct'] > 100) {

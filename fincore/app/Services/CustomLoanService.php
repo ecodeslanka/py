@@ -32,6 +32,8 @@ final class CustomLoanService
         'c_early_pct'       => ['early_settlement_pct', '0'],
         'c_savings_type'    => ['savings_type', 'none'],
         'c_savings'         => ['savings_value', '0'],
+        'c_balance_basis'   => ['balance_basis', 'total'],
+        'c_rounding'        => ['rental_rounding', '0'],
         'c_guarantors'      => ['required_guarantors', '0'],
         'c_notes'           => ['notes', ''],
     ];
@@ -77,6 +79,8 @@ final class CustomLoanService
         ];
         $t['savings_type'] = $pick('c_savings_type', ['none', 'percent', 'fixed'], 'savings type');
         $t['savings_value'] = $t['savings_type'] === 'none' ? '0' : $num('c_savings', 'Compulsory savings', $t['savings_type'] === 'percent' ? 50 : 100000000);
+        $t['balance_basis'] = $pick('c_balance_basis', ['total', 'principal'], 'schedule balance');
+        $t['rental_rounding'] = (int)$pick('c_rounding', array_map('strval', \App\Controllers\ProductController::ROUNDING), 'rental rounding');
         $t['interest_rate'] = $num('c_rate', 'Interest rate', $t['rate_period'] === 'monthly' ? 20 : 240);
         $t['processing_fee'] = $num('c_fee', 'Processing fee', $t['processing_fee_type'] === 'percent' ? 25 : 100000000);
         $t['documentation_fee'] = $num('c_doc_fee', 'Documentation fee', 100000000);

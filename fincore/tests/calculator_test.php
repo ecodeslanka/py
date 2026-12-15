@@ -79,6 +79,26 @@ foreach (['flat','reducing'] as $m) foreach (['daily','weekly','fortnightly','mo
 $c = C::calculate(['principal'=>'1000','rate'=>'10','term'=>3,'frequency'=>'monthly','method'=>'flat','start_date'=>'2026-01-25','first_due_rule'=>'fixed_day','due_day'=>5]);
 check('fixed day', $c['schedule'][0]['due_date'] === '2026-03-05' && $c['schedule'][1]['due_date'] === '2026-04-05');
 
+// Level flat rentals, total-payable balance, rental rounding (1.9.1)
+$base = ['principal'=>'20000','rate'=>'102.6316','term'=>19,'frequency'=>'weekly','method'=>'flat','start_date'=>'2026-12-15','processing_fee_type'=>'fixed','processing_fee'=>'1300','fee_collection'=>'upfront'];
+$c = C::calculate($base);
+$tots = array_column($c['schedule'], 'total');
+check('flat level rental', count(array_unique(array_slice($tots, 0, 18))) === 1 && $tots[0] === 144737 && $c['total_payable'] === 2750000 && array_sum($tots) === 2750000);
+check('principal basis default', $c['balance_basis'] === 'principal' && $c['schedule'][0]['balance'] === 2000000 - $c['schedule'][0]['principal']);
+$c = C::calculate(['balance_basis'=>'total'] + $base);
+check('total basis balance', $c['schedule'][0]['balance'] === 2750000 - 144737 && end($c['schedule'])['balance'] === 0 && $c['net_disbursed'] === 1870000);
+$c = C::calculate(['balance_basis'=>'total','rental_rounding'=>100] + $base);
+$tots = array_column($c['schedule'], 'total');
+[$p] = sums($c);
+check('rounded rental', $tots[0] === 144800 && end($tots) === 143600 && array_sum($tots) === 2750000 && $p === 2000000);
+$c = C::calculate(['rental_rounding'=>1000,'principal'=>'100000','rate'=>'30','term'=>12,'frequency'=>'monthly','method'=>'reducing','start_date'=>'2026-01-01']);
+[$p] = sums($c);
+check('rounded reducing', $c['schedule'][0]['total'] === 975000 && $p === 10000000 && end($c['schedule'])['balance'] === 0 && end($c['schedule'])['total'] <= 975000);
+$sch = array_map(fn($r) => ['principal_due'=>Money::fromCents($r['principal']),'interest_due'=>Money::fromCents($r['interest']),'fee_due'=>Money::fromCents($r['fee']),'balance_after'=>Money::fromCents($r['balance'])], C::calculate(['balance_basis'=>'total'] + $base)['schedule']);
+check('detect total basis', \App\Services\LoanService::scheduleBasis($sch) === 'total');
+$sch = array_map(fn($r) => ['principal_due'=>Money::fromCents($r['principal']),'interest_due'=>Money::fromCents($r['interest']),'fee_due'=>Money::fromCents($r['fee']),'balance_after'=>Money::fromCents($r['balance'])], C::calculate($base)['schedule']);
+check('detect principal basis', \App\Services\LoanService::scheduleBasis($sch) === 'principal');
+
 // NIC
 check('nic old', Nic::parse('853400937V')['dob'] === '1985-12-05' && Nic::parse('853400937V')['gender'] === 'male');
 check('nic new female', Nic::parse('199862001234')['gender'] === 'female');
