@@ -23,8 +23,8 @@ if (!preg_match('/^\d+\.\d+\.\d+([.-][A-Za-z0-9.]+)?$/', $version)) {
     fwrite(STDERR, "Usage: php tools/make_update.php --version=2.0.1 [--since=<git ref>] [--notes=\"...\"] [--min=2.0.0] [--out=dir]\n");
     exit(1);
 }
-$skip = fn(string $rel): bool => $rel === '' || preg_match('#^(config/config\.php|install/installed\.lock|storage/|\.git/|\.env)#', $rel) === 1
-    || preg_match('#(^|/)\.(DS_Store|idea|vscode)#', $rel) === 1 || $rel === 'VERSION';
+$skip = fn(string $rel): bool => $rel === '' || preg_match('#^(config/config\.php|install/installed\.lock|storage/|uploads/(?!\.htaccess$)|\.git/|\.env)#', $rel) === 1
+    || preg_match('#(^|/)\.(DS_Store|idea|vscode|gitignore|gitattributes)#', $rel) === 1 || $rel === 'VERSION';
 
 $files = [];
 $deletes = [];
