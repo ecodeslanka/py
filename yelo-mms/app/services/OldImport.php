@@ -162,7 +162,23 @@ final class OldImport
         if (!$job['tables']) {
             throw new UserError('No tables of the old system were found in this file.');
         }
+        self::indexStage();
         return true;
+    }
+
+    /** Adds the indexes the import needs to the zz_old_* tables (once). Without them big tables are very slow. */
+    public static function indexStage(): void
+    {
+        $want = ['id', 'sample_id', 'order_sheet_id', 'item_id', 'customer_id', 'customer_sample_code', 'category_id'];
+        foreach (DB::col("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME LIKE 'zz\\_old\\_%'") as $t) {
+            $cols = DB::col('SELECT LOWER(COLUMN_NAME) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$t]);
+            $have = DB::col('SELECT LOWER(COLUMN_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND SEQ_IN_INDEX=1', [$t]);
+            $add = [];
+            foreach (array_diff(array_intersect($want, $cols), $have) as $c) {
+                $add[] = 'ADD INDEX `ix_' . $c . '` (`' . $c . '`' . ($c === 'customer_sample_code' ? '(40)' : '') . ')';
+            }
+            if ($add) DB::pdo()->exec('ALTER TABLE `' . str_replace('`', '', $t) . '` ' . implode(', ', $add));
+        }
     }
 
     public static function dropStage(): void
@@ -265,10 +281,11 @@ final class OldImport
         }
         $rt = [];
         if ($this->has('order_sheet_stock_log') && $this->has('order_sheets')) {
-            $sql = 'SELECT l.route_id, l.item_id, SUM(CASE WHEN l.stock_type=1 THEN l.quantity WHEN l.stock_type=2 THEN -l.quantity ELSE 0 END) q
-                FROM ' . $this->t('order_sheet_stock_log') . ' l JOIN ' . $this->t('order_sheets') . " os ON os.id=l.order_sheet_id
-                WHERE l.condition_status=1 AND os.status IN ('processed','stock_out_processed') AND l.route_id>0 GROUP BY l.route_id, l.item_id";
-            foreach ($this->rows($sql) as $r) {
+            // sheets still on the road first (few), then one pass over the log: no join, fast even without indexes
+            $sheets = array_map('intval', array_column($this->rows('SELECT id FROM ' . $this->t('order_sheets') . " WHERE status IN ('processed','stock_out_processed')"), 'id'));
+            $sql = $sheets ? 'SELECT route_id, item_id, SUM(CASE WHEN stock_type=1 THEN quantity WHEN stock_type=2 THEN -quantity ELSE 0 END) q
+                FROM ' . $this->t('order_sheet_stock_log') . ' WHERE condition_status=1 AND route_id>0 AND order_sheet_id IN (' . implode(',', $sheets) . ') GROUP BY route_id, item_id' : '';
+            foreach ($sql ? $this->rows($sql) : [] as $r) {
                 $q = (int)round((float)$r['q']);
                 if ($q > 0) $rt[] = ['route_id' => (int)$r['route_id'], 'item_id' => (int)$r['item_id'], 'q' => $q];
                 elseif ($q < 0) $neg++;
@@ -386,6 +403,7 @@ final class OldImport
 
     private function nextTask(array &$job): void
     {
+        unset($job['places']);
         $job['t']++;
         $job['offset'] = $job['n'] = $job['skip'] = $job['extra'] = $job['noroute'] = 0;
     }
@@ -621,11 +639,16 @@ final class OldImport
     /** Places old stock balances as opening stock, item by item. Returns true when there are more items. */
     private function stockChunk(array &$job, float $until): bool
     {
-        [$wh, $rt] = $this->stockBalances();
-        $places = [];
-        foreach ($wh as $w) $places[$w['item_id']][] = ['route' => 0, 'cond' => $w['cond'], 'q' => $w['q']];
-        foreach ($rt as $r) $places[$r['item_id']][] = ['route' => $r['route_id'], 'cond' => 'good', 'q' => $r['q']];
-        ksort($places);
+        if (!isset($job['places'])) {
+            // the old balances are read once, then kept with the job (each step goes on with the next items)
+            [$wh, $rt] = $this->stockBalances();
+            $places = [];
+            foreach ($wh as $w) $places[$w['item_id']][] = ['route' => 0, 'cond' => $w['cond'], 'q' => $w['q']];
+            foreach ($rt as $r) $places[$r['item_id']][] = ['route' => $r['route_id'], 'cond' => 'good', 'q' => $r['q']];
+            ksort($places);
+            $job['places'] = $places;
+        }
+        $places = $job['places'];
         $ids = array_keys($places);
         $routes = array_flip(array_map('intval', DB::col('SELECT id FROM routes')));
         $runId = (int)$job['run_id'];

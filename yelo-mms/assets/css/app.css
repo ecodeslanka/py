@@ -26,6 +26,7 @@
 @font-face { font-family: "Yelo Sinhala"; src: url("../fonts/noto-sans-sinhala-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
 @font-face { font-family: "Yelo Sinhala"; src: url("../fonts/noto-sans-sinhala-600.woff2") format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   font-family: Inter, "Yelo Sinhala", -apple-system, "Segoe UI", Roboto, Arial, "Iskoola Pota", "Nirmala UI", sans-serif;

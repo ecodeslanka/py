@@ -102,6 +102,10 @@ final class OldDataController
             } else {
                 $src = $_SESSION['old_import'] ?? null;
                 if (!$src) throw new UserError('The connection to the old data was lost. Stop and connect again.');
+                if ($src['type'] === 'file' && empty($job['indexed'])) {
+                    OldImport::indexStage(); // exports read by 2.0.6 have no indexes yet
+                    $job['indexed'] = true;
+                }
                 $done = $this->importer($src)->importStep($job, $until);
             }
         } catch (Throwable $e) {
