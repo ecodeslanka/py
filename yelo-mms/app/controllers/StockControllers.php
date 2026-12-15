@@ -94,7 +94,7 @@ final class BatchesController
         Auth::authorize('item_batches.view');
         $ids = array_map('intval', (array)($_GET['ids'] ?? []));
         $copies = max(1, min(50, input_int('copies', 1)));
-        $rows = $ids ? DB::all('SELECT b.batch_no, b.assortment_price, i.item_code, i.item_name, i.weight_grams, i.carat FROM item_batches b JOIN items i ON i.id=b.item_id WHERE b.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids) : [];
+        $rows = $ids ? DB::all('SELECT b.batch_no, b.assortment_price, i.item_code, i.item_name FROM item_batches b JOIN items i ON i.id=b.item_id WHERE b.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids) : [];
         view('stock/labels', ['rows' => $rows, 'copies' => $copies, 'title' => 'Batch labels'], null);
     }
 }

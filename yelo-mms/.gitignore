@@ -12,3 +12,5 @@ storage/ratelimit/
 !storage/*/.gitkeep
 *.log
 .DS_Store
+uploads/*
+!uploads/.htaccess

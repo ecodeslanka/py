@@ -52,6 +52,7 @@ $nav = [
         ['audit', 'Audit log', 'log', 'audit_log.view'],
         ['settings', 'Settings', 'settings', 'settings.view'],
         ['system', 'System update', 'cloud', '@super'],
+        ['old-data', 'Import old data', 'database', '@super'],
     ]],
 ];
 $notes = Auth::check() ? NotificationsController::items() : [];

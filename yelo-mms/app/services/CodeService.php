@@ -35,7 +35,16 @@ final class CodeService
         if ($code === '') {
             return '';
         }
-        return self::next('items', 'item_code', $code . '-', 4);
+        // Old system: CATEGORYCODE-001, numbered from the highest number already used in the category.
+        $max = 0;
+        foreach (DB::col('SELECT item_code FROM items WHERE category_id=? OR item_code LIKE ?', [$categoryId, $code . '-%']) as $c) {
+            $parts = explode('-', (string)$c);
+            if (count($parts) >= 2 && ctype_digit(end($parts))) $max = max($max, (int)end($parts));
+        }
+        do {
+            $next = $code . '-' . str_pad((string)++$max, 3, '0', STR_PAD_LEFT);
+        } while (DB::val('SELECT id FROM items WHERE item_code=?', [$next]));
+        return $next;
     }
 
     public static function batchNo(string $itemCode, string $date): string

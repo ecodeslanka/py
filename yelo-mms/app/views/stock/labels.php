@@ -3,5 +3,5 @@
 <link href="https://fonts.googleapis.com/css2?family=Libre+Barcode+39&display=swap" rel="stylesheet"></head><body>
 <div class="np"><button onclick="window.print()">Print labels (38 × 25 mm)</button> <?= count($rows) ?> batch(es) × <?= (int)$copies ?> copies — <a href="?<?= e(http_build_query(query_except(['copies'], ['copies' => $copies + 1]))) ?>">more copies</a></div>
 <div class="grid"><?php foreach ($rows as $r) for ($i = 0; $i < $copies; $i++): ?>
-<div class="lbl"><div class="code"><?= e($r['item_code']) ?></div><div class="bc">*<?= e(strtoupper($r['batch_no'])) ?>*</div><div><?= e($r['batch_no']) ?></div><div><?= e((float)$r['weight_grams']) ?>g <?= e($r['carat']) ?> · <span class="price"><?= money($r['assortment_price']) ?></span></div></div>
+<div class="lbl"><div class="code"><?= e($r['item_code']) ?></div><div class="bc">*<?= e(strtoupper($r['batch_no'])) ?>*</div><div><?= e($r['batch_no']) ?></div><div><span class="price"><?= money($r['assortment_price']) ?></span></div></div>
 <?php endfor; ?></div></body></html>

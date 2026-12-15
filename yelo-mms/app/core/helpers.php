@@ -32,6 +32,14 @@ function url(string $route = '', array $params = []): string
     return $base . '/index.php' . ($q ? '?' . http_build_query($q) : '');
 }
 
+/** URL of a file inside the web folder (e.g. an uploaded picture). Full URLs pass through. */
+function public_url(string $path): string
+{
+    if (preg_match('#^https?://#i', $path)) return $path;
+    $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
+    return $base . '/' . ltrim(implode('/', array_map('rawurlencode', explode('/', $path))), '/');
+}
+
 function asset(string $path): string
 {
     $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');

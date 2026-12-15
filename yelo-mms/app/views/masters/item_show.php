@@ -7,13 +7,15 @@ $tot = array_sum(array_column($locations, 'good'));
   <div class="card-body">
     <div class="dl">
       <div><span>Category</span><b><?= e($item['category']) ?></b></div>
-      <div><span>Gold type / carat</span><b><?= e(trim($item['gold_type'] . ' ' . $item['carat']) ?: '—') ?></b></div>
-      <div><span>Weight</span><b><?= e($item['weight_grams']) ?> g · <?= e($item['weight_lb']) ?> lb</b></div>
+      <div><span>Ref name</span><b><?= e($item['ref_name'] ?? '' ?: '—') ?></b></div>
+      <div><span>Warranty</span><b><?= e(($item['warranty'] ?? '') ?: 'No') ?></b></div>
+      <div><span>Manufacturer</span><b><?= e(trim(($item['manufacturer_name'] ?? '') . ' ' . ($item['manufacturer_code'] ?? '') . ' ' . ($item['manufacturer_item_name'] ?? '')) ?: '—') ?></b></div>
       <div><span>Status</span><b><?= status_badge((int)$item['is_active'] ? 'active' : 'inactive') ?></b></div>
-      <?php if (Auth::can('items.price')): ?><div><span>Cost / purchase</span><b><?= money($item['cost_price']) ?> / <?= money($item['purchase_price']) ?></b></div><?php endif; ?>
+      <?php if (Auth::can('items.price')): ?><div><span>Purchase price</span><b><?= money($item['purchase_price']) ?></b></div><?php endif; ?>
       <div><span>Assortment price</span><b><?= money($item['assortment_price']) ?></b></div>
       <div><span>Ready cash price</span><b><?= money($item['ready_cash_price']) ?></b></div>
-      <div><span>Stock (good) / reorder level</span><b class="<?= $item['reorder_level'] > 0 && $tot <= $item['reorder_level'] ? 'text-red' : '' ?>"><?= qty($tot) ?> / <?= qty($item['reorder_level']) ?></b></div>
+      <div><span>Stock (good)</span><b><?= qty($tot) ?></b></div>
+      <?php if (!empty($item['item_image'])): ?><div><span>Picture</span><b><a href="<?= e(public_url($item['item_image'])) ?>" target="_blank"><img class="img-thumb" src="<?= e(public_url($item['item_image'])) ?>" alt=""></a></b></div><?php endif; ?>
     </div>
   </div>
   <div class="tabs">

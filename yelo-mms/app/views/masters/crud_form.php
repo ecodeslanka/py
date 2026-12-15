@@ -28,9 +28,15 @@ partial('page_head', ['title' => $title, 'crumbs' => [$c['title'] => url($c['rou
             <label class="check"><input type="checkbox" name="<?= e($k) ?>" value="1" <?= ((string)$v === '1' || ($isNew && !$hasOld && ($f['default'] ?? 0))) ? 'checked' : '' ?>> <?= e($f['label']) ?></label>
           <?php else: ?>
             <label for="f_<?= e($k) ?>" class="<?= !empty($f['required']) && !$ro ? 'req' : '' ?>"><?= e($f['label']) ?></label>
-            <?php if ($type === 'select'):
+            <?php if ($type === 'image'): ?>
+              <div class="img-field">
+                <?php if ($v): ?><img src="<?= e(public_url((string)$v)) ?>" alt="" class="img-thumb" onerror="this.style.display='none'"><?php endif; ?>
+                <div><input id="f_<?= e($k) ?>" name="<?= e($k) ?>" type="file" accept="image/*" class="input" style="padding-top:5px">
+                <?php if ($v): ?><label class="check small mt-xs"><input type="checkbox" name="<?= e($k) ?>_remove" value="1"> Remove the picture</label><?php endif; ?></div>
+              </div>
+            <?php elseif ($type === 'select'):
                 $opts = is_string($f['options']) ? lookup($f['options']) : $f['options']; ?>
-              <select id="f_<?= e($k) ?>" name="<?= e($k) ?>" class="<?= $cls ?>" <?= $ro ? 'disabled' : '' ?> <?= count($opts) > 8 ? 'data-search' : '' ?> <?= !empty($f['attrs']) ? $f['attrs'] : '' ?>><?= select_options($opts, $v) ?></select>
+              <select id="f_<?= e($k) ?>" name="<?= e($k) ?>" class="<?= $cls ?>" <?= $ro ? 'disabled' : '' ?> <?= count($opts) > 8 ? 'data-search' : '' ?> <?= !empty($f['attrs']) ? $f['attrs'] : '' ?>><?= select_options($opts, $v, 'id', 'name', ($f['blank'] ?? true)) ?></select>
             <?php elseif ($type === 'textarea'): ?>
               <textarea id="f_<?= e($k) ?>" name="<?= e($k) ?>" class="<?= $cls ?>" rows="2" <?= $ro ? 'readonly' : '' ?>><?= e($v) ?></textarea>
             <?php else:

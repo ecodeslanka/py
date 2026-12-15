@@ -155,6 +155,36 @@ abstract class CrudController
         return $row;
     }
 
+    /** Saves an uploaded picture under $dir (inside the web folder). Returns the relative path, or null with $err. */
+    public static function storeImage(array $up, string $dir, ?string &$err = null): ?string
+    {
+        $ext = strtolower(pathinfo((string)$up['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) || !@getimagesize($up['tmp_name'])) {
+            $err = 'Upload a picture: JPG, PNG, GIF or WEBP.';
+            return null;
+        }
+        if ($up['size'] > 4 * 1024 * 1024) {
+            $err = 'The picture is larger than 4 MB.';
+            return null;
+        }
+        $dir = trim(str_replace(['..', '\\'], '', $dir), '/');
+        $abs = BASE_PATH . '/' . $dir;
+        if (!is_dir($abs) && !@mkdir($abs, 0775, true)) {
+            $err = "Cannot create the folder $dir.";
+            return null;
+        }
+        $root = BASE_PATH . '/' . explode('/', $dir)[0] . '/.htaccess';
+        if (!is_file($root)) {
+            @file_put_contents($root, "# Uploaded files: pictures only, never run as code\nOptions -Indexes\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n");
+        }
+        $name = date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
+        if (!move_uploaded_file($up['tmp_name'], $abs . '/' . $name)) {
+            $err = 'Could not save the picture. Check that the folder is writable.';
+            return null;
+        }
+        return $dir . '/' . $name;
+    }
+
     public function fieldVisible(array $f): bool
     {
         return empty($f['perm']) || Auth::can($f['perm']);
@@ -171,6 +201,19 @@ abstract class CrudController
         foreach ($c['fields'] as $k => $f) {
             $type = $f['type'] ?? 'text';
             if (!$this->fieldVisible($f) || $type === 'computed' || !empty($f['readonly']) || ($old && !empty($f['locked']))) {
+                continue;
+            }
+            if ($type === 'image') {
+                // keep the current picture unless a new one is uploaded or "remove" is ticked
+                $up = $_FILES[$k] ?? null;
+                if ($up && ($up['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+                    $saved = self::storeImage($up, (string)($f['dir'] ?? 'uploads'), $err);
+                    if ($saved === null) $errors[$k] = $err; else $data[$k] = $saved;
+                } elseif ($up && ($up['error'] ?? 0) !== UPLOAD_ERR_NO_FILE) {
+                    $errors[$k] = 'The picture could not be uploaded (too large?).';
+                } elseif (!empty($_POST[$k . '_remove'])) {
+                    $data[$k] = null;
+                }
                 continue;
             }
             $raw = $_POST[$k] ?? null;
@@ -206,7 +249,7 @@ abstract class CrudController
                 default:
                     $v = $raw === '' ? null : $raw;
             }
-            if (!empty($f['required']) && ($v === null || $v === '')) {
+            if (!empty($f['required']) && empty($f['auto']) && ($v === null || $v === '')) {
                 $errors[$k] = $f['label'] . ' is required.';
             }
             if (is_string($v) && !empty($f['max']) && mb_strlen($v) > $f['max']) {
@@ -343,7 +386,7 @@ abstract class CrudController
                 $data[$k] = $v === '' ? null : $v;
             }
             foreach ($c['fields'] as $k => $fd) {
-                if (!empty($fd['required']) && empty($data[$k]) && ($fd['type'] ?? '') !== 'computed') {
+                if (!empty($fd['required']) && empty($fd['auto']) && empty($data[$k]) && ($fd['type'] ?? '') !== 'computed') {
                     $err[] = $fd['label'] . ' is required';
                 }
                 if (!empty($fd['unique']) && !empty($data[$k]) && (int)DB::val('SELECT COUNT(*) FROM `' . $c['table'] . '` WHERE `' . $k . '`=?', [$data[$k]]) > 0) {
@@ -381,7 +424,7 @@ abstract class CrudController
         $c = $this->cfg();
         $cols = [];
         foreach ($c['fields'] as $k => $f) {
-            if (($f['type'] ?? '') !== 'computed' && empty($f['readonly'])) {
+            if (!in_array($f['type'] ?? '', ['computed', 'image'], true) && empty($f['readonly'])) {
                 $cols[] = $k;
             }
         }

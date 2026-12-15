@@ -402,3 +402,11 @@ body.blank { background: #f3f4f6; }
 .pick-list li.empty-li:hover { background: none; }
 @media (max-width: 1200px) { .smp-grid { grid-template-columns: 200px minmax(0, 1fr); } .smp-grid > .smp-col:last-child { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .smp-grid { grid-template-columns: 1fr; } .pick-list { max-height: 260px; } }
+
+.import-log { margin: 0 0 10px; padding-left: 18px; line-height: 1.8; }
+.mb-sm { margin-bottom: 6px; }
+.mb0 { margin-bottom: 0; }
+.img-field { display: flex; align-items: center; gap: 12px; }
+.img-field > div { flex: 1; min-width: 0; }
+.img-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f9fafb; }
+.mt-xs { margin-top: 4px; }

@@ -52,16 +52,24 @@ Permissions can be changed per role in **Roles & permissions**. Buttons a user i
 
 ## Moving data from the old system
 
-Run this on a **copy** of the old database first:
+Log in as **Super Admin** → **System → Import old data**.
 
-```bash
-php tools/migrate_old.php --host=localhost --db=OLD_DB --user=USER --pass=PASS --dry-run
-php tools/migrate_old.php --host=localhost --db=OLD_DB --user=USER --pass=PASS
-```
+1. Give the old database details (from the old `connect.php`), **or** upload an export of the old database
+   (phpMyAdmin → Export → Quick → SQL). The details are used for this import only and are not saved.
+2. Check the counts and notes, tick what to import. Tick **Delete the data in the new system first** to replace
+   test data (users, roles, settings and branches are kept), type `DELETE`, confirm with your password.
+3. A database backup is made first (System → Backups), then the data is imported.
 
-- Master and sample tables are copied where column names match. IDs are kept.
-- Old stock becomes one opening batch per item, in the warehouse and on the routes.
-- Users are not copied; create them again.
+What comes across, with the same ids so every link stays the same:
+
+- categories, plans, employees, routes, customers, suppliers;
+- items, linked to their category (the old system stored the category code); items whose category is gone go under "Imported (no category)";
+- samples and their items; samples with customers, with the SO / SR / SH / Reason status, the On & Hold copies (`-SO&H`) and the status history;
+- sales orders; old order sheets as completed history;
+- stock balances as opening stock: warehouse (good and damaged) from the old `stock` table, and the routes from the order sheets still on the road.
+
+Users are not imported (create them with new passwords). Copy the old `uploads` folder next to `index.php` to keep the item pictures.
+Command line, same rules: `php tools/migrate_old.php --db=OLD_DB --user=USER --pass=PASS --dry-run` (then without `--dry-run`, add `--wipe` to delete first).
 
 ## Updating
 

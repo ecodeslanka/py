@@ -64,7 +64,7 @@ if (!$ref->isPublic() || $ref->isStatic() || $ref->getNumberOfRequiredParameters
 $postOnly = ['save', 'delete', 'destroy', 'approve', 'process', 'reverse', 'cancel', 'post', 'apply', 'rollback', 'toggle',
     'resetPassword', 'remove', 'complete', 'stockOut', 'saveUnload', 'backup', 'upload', 'lock', 'unlock', 'allocate',
     'updateStatus', 'reverseStatus', 'bulkRemove', 'savePermissions', 'applyRange', 'applyBulk', 'deleteBackup', 'saveSettings',
-    'bulkCreate', 'bulkAdd', 'duplicate', 'reopen', 'approvePrice', 'rejectPrice', 'savePrice', 'createPo', 'blockBatch'];
+    'bulkCreate', 'bulkAdd', 'check', 'run', 'discard', 'duplicate', 'reopen', 'approvePrice', 'rejectPrice', 'savePrice', 'createPo', 'blockBatch'];
 if (in_array($method, $postOnly, true) && !is_post()) {
     abort(404);
 }

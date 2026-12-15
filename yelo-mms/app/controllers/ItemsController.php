@@ -13,39 +13,33 @@ final class ItemsController extends CrudController
                 (SELECT COALESCE(SUM(qty_good),0) FROM batch_locations bl WHERE bl.item_id=t.id AND bl.route_id<>0) route_qty
                 FROM items t JOIN categories c ON c.id=t.category_id WHERE 1=1",
             'columns' => [
-                'item_code' => ['label' => 'Code', 'render' => fn($r) => '<a href="' . e(url('items/show', ['id' => $r['id']])) . '">' . e($r['item_code']) . '</a>'],
-                'item_name' => 'Item name', 'category' => ['label' => 'Category', 'class' => 'hide-md'],
-                'carat' => ['label' => 'Carat', 'class' => 'hide-md'], 'weight_grams' => ['label' => 'Weight (g)', 'type' => 'decimal', 'class' => 'hide-md'],
-                'cost_price' => ['label' => 'Cost', 'type' => 'money', 'perm' => 'items.price'],
-                'assortment_price' => ['label' => 'Assortment', 'type' => 'money'],
-                'ready_cash_price' => ['label' => 'Ready cash', 'type' => 'money'],
-                'wh_qty' => ['label' => 'Warehouse', 'type' => 'number', 'render' => fn($r) => '<span class="' . ((int)$r['reorder_level'] > 0 && (int)$r['wh_qty'] <= (int)$r['reorder_level'] ? 'text-red strong' : '') . '">' . qty($r['wh_qty']) . '</span>'],
+                'category' => ['label' => 'Category', 'class' => 'hide-md'],
+                'item_code' => ['label' => 'Item code', 'render' => fn($r) => '<a href="' . e(url('items/show', ['id' => $r['id']])) . '">' . e($r['item_code']) . '</a>'],
+                'item_name' => 'Item name',
+                'purchase_price' => ['label' => 'Price', 'type' => 'money', 'perm' => 'items.price'],
+                'assortment_price' => ['label' => 'Assortment price', 'type' => 'money'],
+                'ready_cash_price' => ['label' => 'Ready cash price', 'type' => 'money'],
+                'warranty' => ['label' => 'Warranty', 'class' => 'hide-md'],
+                'wh_qty' => ['label' => 'Warehouse', 'type' => 'number'],
                 'route_qty' => ['label' => 'On routes', 'type' => 'number'],
                 'is_active' => ['label' => 'Status', 'type' => 'active'],
             ],
             'filters' => ['category_id' => ['label' => 'Category', 'options' => 'categories'], 'is_active' => ['label' => 'Status', 'options' => [1 => 'Active', 0 => 'Inactive']]],
             'row_actions' => fn($r) => '<a class="icon-btn" title="Details, stock card and price history" href="' . e(url('items/show', ['id' => $r['id']])) . '">' . icon('eye') . '</a>',
+            // Same fields as the old system's item screen.
             'fields' => [
-                'category_id' => ['label' => 'Category', 'type' => 'select', 'options' => 'categories', 'required' => true, 'resolve' => 'SELECT id FROM categories WHERE code=? AND deleted_at IS NULL', 'section' => 'Item'],
-                'item_code' => ['label' => 'Item code', 'required' => true, 'unique' => true, 'max' => 40, 'help' => 'Next free code is suggested when you pick a category'],
+                'category_id' => ['label' => 'Category', 'type' => 'select', 'options' => 'categories', 'required' => true, 'resolve' => 'SELECT id FROM categories WHERE code=? AND deleted_at IS NULL'],
+                'item_code' => ['label' => 'Item code', 'required' => true, 'auto' => true, 'unique' => true, 'max' => 40, 'attrs' => 'readonly', 'help' => 'Made from the category: CODE-001, CODE-002 …'],
                 'item_name' => ['label' => 'Item name', 'required' => true, 'max' => 200, 'span' => 2],
                 'ref_name' => ['label' => 'Reference name', 'max' => 200, 'span' => 2],
-                'gold_type' => ['label' => 'Gold type', 'max' => 40],
-                'carat' => ['label' => 'Carat', 'max' => 20],
-                'weight_grams' => ['label' => 'Weight (g)', 'type' => 'decimal', 'step' => '0.001', 'scale' => 3, 'attrs' => 'data-weight'],
-                'weight_lb' => ['label' => 'Weight (lb)', 'type' => 'computed', 'help' => 'Auto = g ÷ 453.592'],
-                'reorder_level' => ['label' => 'Reorder level', 'type' => 'number'],
-                'reorder_qty' => ['label' => 'Reorder qty', 'type' => 'number'],
-                'cost_price' => ['label' => 'Cost price', 'type' => 'decimal', 'perm' => 'items.price', 'section' => 'Prices'],
-                'purchase_price' => ['label' => 'Purchase price', 'type' => 'decimal', 'perm' => 'items.price'],
+                'purchase_price' => ['label' => 'Purchase price', 'type' => 'decimal', 'required' => true, 'perm' => 'items.price'],
                 'assortment_price' => ['label' => 'Assortment price', 'type' => 'decimal', 'perm' => 'items.price'],
                 'ready_cash_price' => ['label' => 'Ready cash price', 'type' => 'decimal', 'perm' => 'items.price'],
-                'assortment_markup_pct' => ['label' => 'Assortment markup %', 'type' => 'decimal', 'perm' => 'items.price', 'nullable' => true, 'help' => 'Used to suggest prices on GRN'],
-                'ready_cash_markup_pct' => ['label' => 'Ready cash markup %', 'type' => 'decimal', 'perm' => 'items.price', 'nullable' => true],
-                'warranty' => ['label' => 'Warranty', 'max' => 100, 'section' => 'Manufacturer'],
-                'manufacturer_name' => ['label' => 'Manufacturer', 'max' => 150],
+                'warranty' => ['label' => 'Warranty', 'type' => 'select', 'options' => ['No' => 'No', 'Yes' => 'Yes'], 'blank' => false],
+                'manufacturer_name' => ['label' => 'Manufacturer name', 'max' => 150, 'section' => 'Manufacturer'],
                 'manufacturer_code' => ['label' => 'Manufacturer code', 'max' => 60],
-                'manufacturer_item_name' => ['label' => 'Manufacturer item name', 'max' => 150],
+                'manufacturer_item_name' => ['label' => 'Manufacturer item name', 'max' => 150, 'span' => 2],
+                'item_image' => ['label' => 'Upload image', 'type' => 'image', 'dir' => 'uploads/items', 'span' => 2],
                 'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => 1],
             ],
             'in_use' => [
@@ -53,17 +47,30 @@ final class ItemsController extends CrudController
                 ['SELECT COUNT(*) FROM sample_items si JOIN samples s ON s.id=si.sample_id WHERE si.item_id=? AND s.deleted_at IS NULL', 'This item is used in samples and cannot be deleted.'],
             ],
             'form_script' => '<script>
-(function(){const cat=document.getElementById("f_category_id"),code=document.getElementById("f_item_code"),g=document.getElementById("f_weight_grams"),lb=document.getElementById("f_weight_lb");
-const calc=()=>{lb.value=((parseFloat(g.value)||0)/453.592).toFixed(3)};if(g){g.addEventListener("input",calc);calc();}
-if(cat&&code&&!code.value){cat.addEventListener("change",async()=>{if(code.value&&code.dataset.auto!=="1")return;const j=await Yelo.api("' . url('items/next-code') . '&category_id="+cat.value);if(j.ok){code.value=j.code;code.dataset.auto="1";}});}})();
+(function(){const cat=document.getElementById("f_category_id"),code=document.getElementById("f_item_code"),id=document.querySelector("input[name=id]");
+if(!cat||!code||+id.value)return;const fill=async()=>{if(!cat.value){code.value="";return;}const j=await Yelo.api("' . url('items/next-code') . '&category_id="+cat.value);if(j.ok)code.value=j.code;};
+cat.addEventListener("change",fill);if(cat.value&&!code.value)fill();})();
 </script>',
         ];
     }
 
     protected function beforeSave(array $d, ?array $old, array &$errors): array
     {
-        $g = (float)($d['weight_grams'] ?? 0);
-        $d['weight_lb'] = round($g / 453.592, 3);
+        if (!$old && !empty($d['category_id'])) {
+            // the code follows the category (old rule); made again here when it is empty, from another
+            // category, or was taken meanwhile by another user
+            $prefix = (string)DB::val('SELECT code FROM categories WHERE id=?', [$d['category_id']]) . '-';
+            $code = (string)($d['item_code'] ?? '');
+            if ($code === '' || !str_starts_with($code, $prefix) || DB::val('SELECT id FROM items WHERE item_code=?', [$code])) {
+                $d['item_code'] = CodeService::itemForCategory((int)$d['category_id']);
+            }
+        }
+        if (array_key_exists('warranty', $d) && !in_array($d['warranty'], ['Yes', 'No'], true)) {
+            $d['warranty'] = in_array(strtolower((string)$d['warranty']), ['yes', 'y', '1'], true) ? 'Yes' : 'No';
+        }
+        if (array_key_exists('purchase_price', $d) && (!$old || (float)$old['cost_price'] <= 0)) {
+            $d['cost_price'] = $d['purchase_price']; // cost starts at the purchase price; GRNs keep it up to date
+        }
         $this->pendingPrices = [];
         if ($old && setting('price_approval_required', '0') === '1' && !Auth::can('price_log.approve')) {
             $alert = PriceService::alertPct();

@@ -16,6 +16,7 @@ require APP_PATH . '/core/Seeder.php';
 require APP_PATH . '/services/CodeService.php';
 require APP_PATH . '/services/StockService.php';
 require APP_PATH . '/services/PriceService.php';
+require APP_PATH . '/services/OldImport.php';
 require APP_PATH . '/services/SupplierService.php';
 
 spl_autoload_register(function (string $class): void {
