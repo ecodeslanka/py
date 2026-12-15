@@ -54,6 +54,7 @@ window.fcRenderSchedule = function (el, calc) {
   const m = window.fcMoney;
   let h = '<div class="row g-2 mb-2">' +
     [['Instalment', m(calc.instalment)], ['Total interest', m(calc.total_interest)], ['Total fees', m(calc.total_fees) + (calc.upfront_fees > 0 ? ' (upfront ' + m(calc.upfront_fees) + ')' : '')],
+     ...(Number(calc.savings_deduction) > 0 ? [['Compulsory savings', m(calc.savings_deduction)]] : []),
      ['Net disbursed', m(calc.net_disbursed)], ['Total payable', m(calc.total_payable)], ['Effective annual rate', calc.effective_annual_rate + '%']]
       .map(([k, v]) => '<div class="col-6 col-md-4"><div class="kpi"><div class="kpi-label">' + k + '</div><div class="kpi-value" style="font-size:16px">' + v + '</div></div></div>').join('') + '</div>';
   h += '<div class="small text-muted mb-1">Indicative schedule (estimate) · first due ' + esc(calc.first_due_date) + ' · maturity ' + esc(calc.maturity_date) + ' · contractual values are fixed at disbursement.</div>';

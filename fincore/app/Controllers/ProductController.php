@@ -12,7 +12,7 @@ final class ProductController extends Controller
     public const VERSION_FIELDS = ['effective_date', 'expiry_date', 'min_amount', 'max_amount', 'default_amount', 'min_term', 'max_term', 'frequencies',
         'interest_method', 'interest_rate', 'rate_period', 'processing_fee_type', 'processing_fee', 'service_fee', 'documentation_fee', 'insurance_fee',
         'fee_collection', 'penalty_type', 'penalty_rate', 'grace_days', 'allow_partial', 'allow_advance', 'early_settlement_pct', 'allow_reschedule',
-        'allow_topup', 'topup_min_paid_pct', 'topup_min_installments',
+        'allow_topup', 'topup_min_paid_pct', 'topup_min_installments', 'savings_type', 'savings_value',
         'allocation_order', 'required_guarantors', 'required_documents', 'approval_levels', 'min_age', 'max_age', 'first_due_rule', 'due_day', 'notes'];
 
     public function index(): void
@@ -84,7 +84,14 @@ final class ProductController extends Controller
                 $v[$n] = null;
             }
         }
-        $enum = ['interest_method' => ['flat', 'reducing', 'bullet'], 'rate_period' => ['annual', 'monthly'], 'processing_fee_type' => ['fixed', 'percent'],
+        if (!\App\Services\SavingsService::enabled($tid)) {
+            // not on the form while savings are off: keep what the product already has
+            $curV = $existing && $existing['current_version_id'] ? DB::row('SELECT savings_type, savings_value FROM loan_product_versions WHERE id = ?', [$existing['current_version_id']]) : null;
+            $v['savings_type'] = $curV['savings_type'] ?? 'none';
+            $v['savings_value'] = $curV['savings_value'] ?? '0';
+        }
+        $v['savings_value'] = str_replace(',', '', (string)($v['savings_value'] ?? '')) ?: '0';
+        $enum = ['savings_type' => ['none', 'fixed', 'percent'], 'interest_method' => ['flat', 'reducing', 'bullet'], 'rate_period' => ['annual', 'monthly'], 'processing_fee_type' => ['fixed', 'percent'],
             'fee_collection' => ['upfront', 'financed', 'separate'], 'penalty_type' => ['none', 'percent_month', 'fixed_day'], 'first_due_rule' => ['one_period', 'fixed_day']];
         foreach ($enum as $k => $allowed) {
             if (!in_array($v[$k], $allowed, true)) {
@@ -103,6 +110,12 @@ final class ProductController extends Controller
             if (!is_numeric($v[$n]) || (float)$v[$n] < 0) {
                 $errors[] = ucwords(str_replace('_', ' ', $n)) . ' must be a non-negative number.';
             }
+        }
+        if (!is_numeric($v['savings_value']) || (float)$v['savings_value'] < 0 || ($v['savings_type'] === 'percent' && (float)$v['savings_value'] >= 100)) {
+            $errors[] = 'Compulsory savings must be a non-negative amount (a percentage below 100).';
+        }
+        if ($v['savings_type'] === 'none') {
+            $v['savings_value'] = '0';
         }
         $v['topup_min_paid_pct'] = ($v['topup_min_paid_pct'] ?? '') === '' ? '0' : $v['topup_min_paid_pct'];
         if (is_numeric($v['topup_min_paid_pct']) && (float)$v['topup_min_paid_pct'] > 100) {

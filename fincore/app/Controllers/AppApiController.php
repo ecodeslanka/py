@@ -12,6 +12,7 @@ use App\Core\Settings;
 use App\Core\Totp;
 use App\Services\FieldSyncService;
 use App\Services\LoanService;
+use App\Services\SavingsService;
 
 /**
  * JSON API of the FINCORE Field mobile app (public/app). It does not use the browser session:
@@ -170,6 +171,7 @@ final class AppApiController
                 'collect' => Auth::can('collections.field'), 'pay' => Auth::can('payments.create'), 'register' => Auth::can('customers.create'),
                 'locate' => Auth::can('customers.edit') || Auth::can('collections.field') || Auth::can('customers.create'),
                 'photos' => Auth::can('customers.documents') || Auth::can('customers.create'),
+                'save' => Auth::can('savings.deposit') && SavingsService::enabled(Auth::tenantIdOrNull()),
             ],
         ];
     }
@@ -217,18 +219,25 @@ final class AppApiController
                     'next_due' => $pos['next_due'], 'next_due_amount' => Money::fromCents($pos['next_due_amount']), 'officer_id' => $l['officer_id'] ? (int)$l['officer_id'] : null];
             }
         }
+        $savings = [];
+        if (SavingsService::enabled($tid) && (Auth::can('savings.view') || Auth::can('savings.deposit'))) {
+            [$ws, $ps] = Auth::branchScope('s.branch_id');
+            foreach (DB::all("SELECT s.id, s.account_no, s.customer_id, s.balance FROM savings_accounts s WHERE s.tenant_id = ? AND s.status = 'active' AND $ws ORDER BY s.id LIMIT 8000", array_merge([$tid], $ps)) as $sa) {
+                $savings[] = ['id' => (int)$sa['id'], 'no' => $sa['account_no'], 'customer_id' => (int)$sa['customer_id'], 'balance' => $sa['balance']];
+            }
+        }
         $collected = DB::value("SELECT COALESCE(SUM(amount),0) FROM loan_transactions WHERE tenant_id = ? AND received_by = ? AND txn_date = ? AND txn_type IN ('repayment','settlement','recovery') AND is_reversed = 0", [$tid, $uid, today()]);
         $mineIds = array_column(array_filter($cust, fn($c) => $c['mine']), 'id');
         $this->out([
             'ok' => true, 'generated_at' => date('c'), 'date' => today(), 'user' => $this->profile(), 'collected_today' => $collected,
-            'settings' => ['nic_validation' => Settings::get($tid, 'nic_validation') ?: 'warn', 'currency' => 'Rs.', 'auto_print' => Settings::get($tid, 'app_auto_print') === '1',
+            'settings' => ['nic_validation' => Settings::get($tid, 'nic_validation') ?: 'warn', 'currency' => 'Rs.', 'auto_print' => Settings::get($tid, 'app_auto_print') === '1', 'savings' => SavingsService::enabled($tid),
                 'receipt' => $this->receiptHead($tid)],
             'branches' => array_map(fn($b) => ['id' => (int)$b['id'], 'name' => $b['name']], $branches),
             'centers' => array_map(fn($c) => ['id' => (int)$c['id'], 'code' => $c['code'], 'name' => $c['name'], 'branch_id' => (int)$c['branch_id'],
                 'meeting_day' => $c['meeting_day'] ? (int)$c['meeting_day'] : null, 'meeting_time' => $c['meeting_time'] ? substr($c['meeting_time'], 0, 5) : null,
                 'mine' => (int)$c['officer_id'] === $uid], $centers),
             'groups' => array_map(fn($g) => ['id' => (int)$g['id'], 'center_id' => (int)$g['center_id'], 'code' => $g['code'], 'name' => $g['name']], $groups),
-            'customers' => $cust, 'loans' => $loans, 'mine' => count($mineIds),
+            'customers' => $cust, 'loans' => $loans, 'savings' => $savings, 'mine' => count($mineIds),
             'districts' => CustomerController::DISTRICTS,
         ]);
     }

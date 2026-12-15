@@ -50,6 +50,11 @@
    <div class="col-4"><label class="form-label">Document fee</label><input class="form-control" name="c_doc_fee" value="<?= e($co('c_doc_fee')) ?>" inputmode="decimal" data-c></div>
    <div class="col-4"><label class="form-label">Service fee</label><input class="form-control" name="c_service_fee" value="<?= e($co('c_service_fee')) ?>" inputmode="decimal" data-c></div>
    <div class="col-4"><label class="form-label">Insurance</label><input class="form-control" name="c_insurance_fee" value="<?= e($co('c_insurance_fee')) ?>" inputmode="decimal" data-c></div>
+   <?php if (\App\Services\SavingsService::enabled(\App\Core\Auth::tenantId())): ?>
+   <div class="col-7 col-sm-4"><label class="form-label"><i class="bi bi-piggy-bank"></i> Compulsory savings</label><select class="form-select" name="c_savings_type" data-c><?= options(['none' => 'None', 'percent' => '% of loan', 'fixed' => 'Fixed Rs.'], $co('c_savings_type') ?: 'none') ?></select></div>
+   <div class="col-5 col-sm-3"><label class="form-label">Savings</label><input class="form-control" name="c_savings" value="<?= e($co('c_savings')) ?>" inputmode="decimal" data-c></div>
+   <div class="col-sm-5 small text-muted align-self-end">Held back from the payout into the customer's savings account.</div>
+   <?php endif; ?>
    <div class="col-sm-5"><label class="form-label">Late penalty</label><select class="form-select" name="c_penalty_type" id="cPenType"><?= options(['none' => 'No penalty', 'percent_month' => '% per month on overdue', 'fixed_day' => 'Fixed Rs. per day'], $co('c_penalty_type')) ?></select></div>
    <div class="col-6 col-sm-4"><label class="form-label">Penalty rate</label><input class="form-control" name="c_penalty_rate" id="cPenRate" value="<?= e($co('c_penalty_rate')) ?>" inputmode="decimal"></div>
    <div class="col-6 col-sm-3"><label class="form-label">Grace days</label><input class="form-control" type="number" min="0" max="90" name="c_grace" value="<?= e($co('c_grace')) ?>"></div>

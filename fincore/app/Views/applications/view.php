@@ -118,6 +118,7 @@ $hard = array_filter($checks, fn($c) => $c[0] === 'danger');
  <div class="card mb-3 border-success"><div class="card-header text-success"><i class="bi bi-cash-coin"></i> Disburse loan</div><div class="card-body">
   <dl class="row dl-compact small mb-2"><dt class="col-6">Gross approved</dt><dd class="col-6 num"><?= money($calc['principal']) ?></dd>
    <dt class="col-6">Less upfront fees</dt><dd class="col-6 num"><?= money($calc['upfront_fees']) ?></dd>
+   <?php if (($calc['savings_deduction'] ?? 0) > 0): ?><dt class="col-6">Less compulsory savings</dt><dd class="col-6 num"><?= money($calc['savings_deduction']) ?></dd><?php endif; ?>
    <dt class="col-6 fw-bold">Net to release</dt><dd class="col-6 num fw-bold"><?= money($calc['net_disbursed']) ?></dd>
    <?php if (!empty($topup['loan']) && $topup['loan']['status'] === 'active'): ?>
    <dt class="col-6">Less settlement of <?= e($topup['loan']['loan_no']) ?></dt><dd class="col-6 num"><?= money(\App\Core\Money::fromCents($topup['payoff'])) ?></dd>

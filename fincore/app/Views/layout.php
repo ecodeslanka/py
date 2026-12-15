@@ -38,6 +38,9 @@ $menu = $isSuper ? [
         ['centers/meetings', 'bi-calendar-day', t('menu.center_meetings'), can('centers.view')],
         ['centers/collect', 'bi-collection', t('menu.center_collect'), can('centers.collect') && can('payments.create')],
     ]],
+    [t('menu.savings_group'), 'savings', [
+        ['savings', 'bi-piggy-bank', t('menu.savings'), can('savings.view') && \App\Services\SavingsService::enabled(\App\Core\Auth::tenantIdOrNull())],
+    ]],
     [t('menu.lending'), 'lending', [
         ['products', 'bi-sliders', t('menu.products'), can('products.view')],
         ['applications', 'bi-file-earmark-text', t('menu.applications'), can('applications.view')],

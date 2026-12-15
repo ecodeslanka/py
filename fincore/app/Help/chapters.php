@@ -53,6 +53,14 @@ return [
         'receipt' => ['receipt', ['loans/receipt']],
         'reverse' => ['reversals', ['loans/reverse', 'reversals']],
     ]],
+    'savings' => ['icon' => 'bi-piggy-bank', 'for' => 'company', 'perm' => 'savings.view', 'sections' => [
+        'setup' => ['sav-settings', []],
+        'accounts' => ['sav-list', ['savings', 'savings/open']],
+        'deposit' => ['sav-view', ['savings/view']],
+        'receipt' => ['sav-receipt', ['savings/receipt']],
+        'loan' => ['sav-product', []],
+        'field' => ['field-savings', []],
+    ]],
     'field' => ['icon' => 'bi-phone', 'for' => 'company', 'perm' => 'loans.view', 'sections' => [
         'due' => ['due-today', ['collections']],
         'app' => ['field', ['collections/field']],
@@ -106,6 +114,7 @@ return [
         'companies' => ['p-tenant-new', ['admin/tenants', 'admin/tenant', 'admin/tenant_new', 'admin/tenant_status']],
         'plans' => ['p-plans', ['admin/plans', 'admin/invoices']],
         'support' => ['p-support', ['admin/support', 'admin/support_access', 'admin/announcements']],
+        'modules' => ['p-modules', []],
     ]],
     'website' => ['icon' => 'bi-globe2', 'for' => 'platform', 'perm' => null, 'sections' => [
         'requests' => ['p-web-requests', ['admin/website']],

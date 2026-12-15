@@ -407,6 +407,70 @@ return [
         ],
     ],
 
+    'savings' => [
+        'title' => 'Savings accounts',
+        'intro' => 'Customer savings accounts with deposits, withdrawals and receipts, and compulsory savings held back from loans. FINCORE support turns savings on for your company.',
+        's' => [
+            'setup' => [
+                't' => 'Turn on and set up savings',
+                'p' => 'Savings are turned on for your company by FINCORE support. After that, {menu.savings_group} appears in the menu and a *Savings accounts* box appears in {menu.settings}.',
+                'steps' => [
+                    'Open {menu.settings}. In *Savings accounts*, tick `Open a savings account automatically when a customer is registered` if every new customer should get an account.',
+                    'Under *Numbering prefixes*, set the savings account prefix (for example SAV) and the savings receipt prefix (for example SVR). Numbers follow in order: SAV-000001, SAV-000002 and so on. A number is never used twice in your company.',
+                    'Press `Save settings`.',
+                    'Existing customers without an account: press `Open for all` in the same box.',
+                ],
+                'tips' => ['Automatic accounts also open for customers registered in the FINCORE Field app.', 'Savings money is shown in the chart of accounts as the liability *Customer Savings Deposits* (2300): it is money the company owes its customers.'],
+            ],
+            'accounts' => [
+                't' => 'Savings accounts list',
+                'p' => '{menu.savings_group} › {menu.savings} lists every account with the customer, branch, last transaction and balance, and the total balance at the top.',
+                'steps' => [
+                    'Search by account number, customer name, NIC or mobile.',
+                    'To open an account by hand, open the customer and press `Open savings account` in the savings box.',
+                    'Click an account number to see its transactions.',
+                ],
+            ],
+            'deposit' => [
+                't' => 'Deposits and withdrawals',
+                'steps' => [
+                    'Open the savings account (from the list or from the customer page: `Deposit / withdraw`).',
+                    'Deposit: enter the amount, check the date, method and the cash or bank account, and press `Save deposit`.',
+                    'Withdrawal: enter the amount (not more than the balance) and press `Pay withdrawal`. This needs the *Savings withdrawals & reversals* permission.',
+                    'Press `Print receipt` in the green box to print the receipt.',
+                    'A wrong entry: press the red arrow on the transaction, give a reason and press `Reverse`. The balance and the accounts are corrected.',
+                ],
+                'tips' => ['Deposit: Dr Cash / Bank, Cr Customer Savings Deposits. Withdrawal: the opposite.', 'An account can be closed when its balance is zero.'],
+            ],
+            'receipt' => [
+                't' => 'Savings receipt',
+                'p' => 'Every deposit, withdrawal and compulsory saving has a numbered receipt with the customer, account number, amount and the new savings balance. Use the buttons at the top to print it in English, Sinhala or Tamil, or save it as PDF.',
+            ],
+            'loan' => [
+                't' => 'Compulsory savings from a loan',
+                'p' => 'A loan product (or a custom loan) can hold back savings when the loan is paid out. The customer signs for the full loan amount, interest and instalments are on the full amount, and the savings part is put into the customer\'s savings account instead of being paid in cash.',
+                'steps' => [
+                    'Open the loan product and press `Edit`. In *Compulsory savings*, choose `% of loan amount` or `Fixed amount (Rs.)` and enter the value. Save (this makes a new product version).',
+                    'For a custom loan, choose the savings type and amount in *Custom loan terms*.',
+                    'The schedule preview and the application show *Compulsory savings* and the lower *Net disbursed* amount.',
+                    'On disbursement FINCORE opens a savings account if the customer has none and credits the savings to it.',
+                    'Example: loan 100,000, upfront fees 2,500, savings 5% = 5,000. Cash paid out = 100,000 − 2,500 − 5,000 = 92,500. Instalments are the same as without savings.',
+                ],
+                'tips' => ['Accounting at disbursement: Dr Loan Portfolio 100,000; Cr Cash 92,500; Cr Fee Income 2,500; Cr Customer Savings Deposits 5,000.', 'The loan page, disbursement voucher and loan agreement show the savings deduction and the savings account.', 'Rescheduling a loan does not take savings again.'],
+            ],
+            'field' => [
+                't' => 'Savings deposits in the Field app',
+                'steps' => [
+                    'In FINCORE Field, open the customer. The *Savings* box shows the account and balance.',
+                    'Press `Deposit`, enter the amount (or tap a quick amount) and press `Save`. It works without internet.',
+                    'The receipt prints on the Bluetooth printer when automatic printing is on, or press `Print receipt` on the Sync screen.',
+                    'When the phone syncs, the deposit is posted and gets its receipt number. If the customer had no account, one is opened.',
+                ],
+                'tips' => ['Officers need the *Open savings accounts & take deposits* permission.'],
+            ],
+        ],
+    ],
+
     'field' => [
         'title' => 'FINCORE Field app (phone)',
         'intro' => 'The phone app for field officers: collect in the villages, register customers with their home location and photos, and find the way to them. Everything works without internet and syncs later.',
@@ -623,7 +687,7 @@ return [
 
     'reports' => [
         'title' => 'Reports',
-        'intro' => 'Nineteen ready reports for lending, collections, arrears, credit risk, centers, income and staff. Each can be printed or exported.',
+        'intro' => 'Ready reports for lending, collections, arrears, credit risk, centers, savings, income and staff. Each can be printed or exported.',
         's' => [
             'overview' => [
                 't' => 'Using reports',
@@ -653,6 +717,8 @@ return [
             'credit_risk' => ['read' => 'One row per grade: customers, running loans, outstanding, share of the portfolio, arrears and % at risk. In a healthy book most of the money is in grades A and B.'],
             'risk_watch' => ['read' => 'Borrowers with running loans in grade D or E, lowest score first, with arrears, days overdue, last payment and a suggested action. Use it every week to plan calls and visits.'],
             'topups' => ['read' => 'Each top-up loan paid out in the period: the new loan, the loan it settled, new principal, fees, the amount used to settle the old loan and the cash given to the customer.'],
+            'savings_balances' => ['read' => 'Every savings account with deposits, compulsory savings from loans, withdrawals and the balance on the end date. The total balance equals the Customer Savings Deposits account.'],
+            'savings_txns' => ['read' => 'Each savings transaction in the period with receipt number, account, customer, type (deposit, withdrawal, from loan, reversal), loan or reference, source (web or app) and who took it.'],
         ],
     ],
 
@@ -800,6 +866,14 @@ return [
                     'Open Support requests to answer companies\' messages.',
                     'To look at a company\'s data, request support access; the company must approve it. Access is read-only, time-limited and recorded in their audit log.',
                     'Use Announcements to show a message to all companies or to one plan.',
+                ],
+            ],
+            'modules' => [
+                't' => 'Turn on savings for a company',
+                'steps' => [
+                    'Open the company under Tenants / companies.',
+                    'In the *Modules* box, switch on `Customer savings accounts` and press `Save`.',
+                    'The company now sees {menu.savings_group} in its menu and can set automatic accounts in its settings. Switching it off hides savings again; accounts and balances are kept.',
                 ],
             ],
         ],

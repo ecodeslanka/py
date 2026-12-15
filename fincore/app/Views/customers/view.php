@@ -21,6 +21,13 @@ $arrears = array_sum(array_map(fn($l) => $l['status'] === 'active' ? $l['pos']['
   <div class="col-6 col-md-3"><div class="kpi k-red"><div class="kpi-label">Arrears</div><div class="kpi-value"><?= money($arrears) ?></div></div></div>
   <div class="col-6 col-md-3"><div class="kpi k-green"><div class="kpi-label">Settled loans</div><div class="kpi-value"><?= count(array_filter($loans, fn($l) => $l['status'] === 'settled')) ?></div></div></div>
 </div>
+<?php if (\App\Services\SavingsService::enabled((int)$c['tenant_id']) && can('savings.view')): $sav = \App\Core\DB::all('SELECT * FROM savings_accounts WHERE customer_id = ? AND tenant_id = ? ORDER BY status, id', [$c['id'], $c['tenant_id']]); ?>
+<div class="card mb-3" id="savingsCard"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-3"><i class="bi bi-piggy-bank fs-3 text-success"></i>
+ <?php foreach ($sav as $sa): ?><div><div class="small text-muted">Savings <?= $sa['status'] !== 'active' ? '(' . e($sa['status']) . ')' : '' ?></div><a class="fw-semibold" href="<?= url('savings/view', ['id' => $sa['id']]) ?>"><?= e($sa['account_no']) ?></a> · <span class="fw-bold text-success"><?= money($sa['balance'], true) ?></span></div><?php endforeach; ?>
+ <?php if (!array_filter($sav, fn($x) => $x['status'] === 'active')): ?><div class="small text-muted">No savings account.</div><?php if (can('savings.deposit')): ?><form method="post" action="<?= url('savings/open') ?>" class="ms-auto"><?= csrf_field() ?><input type="hidden" name="customer_id" value="<?= (int)$c['id'] ?>"><button class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Open savings account</button></form><?php endif; ?>
+ <?php else: $act = array_values(array_filter($sav, fn($x) => $x['status'] === 'active'))[0]; ?><a class="btn btn-sm btn-outline-success ms-auto" href="<?= url('savings/view', ['id' => $act['id']]) ?>"><i class="bi bi-box-arrow-in-down"></i> Deposit / withdraw</a><?php endif; ?>
+</div></div>
+<?php endif; ?>
 <?php $cs = \App\Services\CreditScoreService::forCustomer((int)$c['id']); $ringC = ['A' => '#198754', 'B' => '#0d6efd', 'C' => '#e0a800', 'D' => '#fd7e14', 'E' => '#dc3545'][$cs['grade']]; ?>
 <div class="card mb-3" id="creditScore"><div class="card-body py-2"><div class="d-flex flex-wrap align-items-center gap-3">
   <div class="fc-score"><div class="ring" style="--v:<?= (int)$cs['score'] ?>;--c:<?= $ringC ?>"><span><?= (int)$cs['score'] ?></span></div>

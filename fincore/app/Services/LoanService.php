@@ -54,7 +54,7 @@ final class LoanService
                 'interest_method' => $pv['interest_method'], 'interest_rate' => $app['approved_rate'], 'rate_period' => $pv['rate_period'],
                 'term' => $app['approved_term'], 'frequency' => $app['approved_frequency'],
                 'total_interest' => Money::fromCents($calc['total_interest']), 'total_fees' => Money::fromCents($calc['total_fees']),
-                'upfront_fees' => Money::fromCents($calc['upfront_fees']), 'net_disbursed' => Money::fromCents($calc['net_disbursed']),
+                'upfront_fees' => Money::fromCents($calc['upfront_fees']), 'savings_deduction' => Money::fromCents($calc['savings_deduction']), 'net_disbursed' => Money::fromCents($calc['net_disbursed']),
                 'total_payable' => Money::fromCents($calc['total_payable']),
                 'disbursed_on' => $date, 'first_due_date' => $calc['first_due_date'], 'maturity_date' => $calc['maturity_date'],
                 'status' => 'active', 'disbursement_method' => $d['method'] ?? 'cash', 'disbursement_ref' => $d['reference'] ?? null,
@@ -76,17 +76,23 @@ final class LoanService
                 [AccountingService::account($tenantId, 'LOAN_PORTFOLIO'), $calc['principal'], 0, $loanNo],
                 [(int)$cash['id'], 0, $calc['net_disbursed'], $loanNo],
                 [AccountingService::account($tenantId, 'FEE_INCOME'), 0, $calc['upfront_fees'], 'Upfront fees ' . $loanNo],
+                [$calc['savings_deduction'] > 0 ? SavingsService::ledgerAccount($tenantId) : 0, 0, $calc['savings_deduction'], 'Compulsory savings ' . $loanNo],
             ]);
             DB::update('loan_transactions', ['journal_id' => $jid], ['id' => $txnId]);
+            if ($calc['savings_deduction'] > 0) {
+                DB::update('loan_transactions', ['notes' => 'Compulsory savings held back: ' . Money::fromCents($calc['savings_deduction'])], ['id' => $txnId]);
+                [$savAcc] = SavingsService::fromLoan($tenantId, ['id' => $loanId, 'loan_no' => $loanNo, 'customer_id' => $app['customer_id'], 'disbursed_on' => $date], $calc['savings_deduction'], $jid);
+                DB::update('loans', ['savings_account_id' => $savAcc], ['id' => $loanId]);
+            }
             $payoff = 0;
             if (!empty($app['topup_loan_id'])) {
                 // Top-up: the old loan is settled from this loan; only the balance goes to the customer.
                 $payoff = TopupService::settleFromNewLoan($tenantId, $app, $loanId, $loanNo, $date, (int)$cash['id'], $calc['net_disbursed']);
-                DB::update('loan_transactions', ['notes' => 'Top-up: ' . Money::fromCents($payoff) . ' settled the previous loan; cash paid ' . Money::fromCents($calc['net_disbursed'] - $payoff)], ['id' => $txnId]);
+                DB::update('loan_transactions', ['notes' => 'Top-up: ' . Money::fromCents($payoff) . ' settled the previous loan; cash paid ' . Money::fromCents($calc['net_disbursed'] - $payoff) . ($calc['savings_deduction'] > 0 ? '; savings ' . Money::fromCents($calc['savings_deduction']) : '')], ['id' => $txnId]);
             }
             DB::update('loan_applications', ['status' => 'disbursed', 'updated_at' => date('Y-m-d H:i:s')], ['id' => $applicationId]);
             // Link guarantors/collateral history is kept on the application.
-            Audit::log('loan_disbursed', 'loan', $loanId, null, ['loan_no' => $loanNo, 'principal' => Money::fromCents($calc['principal']), 'net' => Money::fromCents($calc['net_disbursed']), 'txn' => $txnNo, 'topup_payoff' => Money::fromCents($payoff)]);
+            Audit::log('loan_disbursed', 'loan', $loanId, null, ['loan_no' => $loanNo, 'principal' => Money::fromCents($calc['principal']), 'net' => Money::fromCents($calc['net_disbursed']), 'savings' => Money::fromCents($calc['savings_deduction']), 'txn' => $txnNo, 'topup_payoff' => Money::fromCents($payoff)]);
             return $loanId;
         });
         SmsService::event($tenantId, 'loan_disbursed', $loanId);
@@ -102,6 +108,8 @@ final class LoanService
             'processing_fee_type' => $pv['processing_fee_type'], 'processing_fee' => $pv['processing_fee'],
             'service_fee' => $pv['service_fee'], 'documentation_fee' => $pv['documentation_fee'],
             'insurance_fee' => $pv['insurance_fee'], 'fee_collection' => $pv['fee_collection'],
+            'savings_type' => SavingsService::enabled(isset($pv['tenant_id']) ? (int)$pv['tenant_id'] : Auth::tenantIdOrNull()) ? ($pv['savings_type'] ?? 'none') : 'none',
+            'savings_value' => (string)($pv['savings_value'] ?? '0'),
         ];
     }
 
@@ -550,6 +558,7 @@ final class LoanService
             $pv['interest_method'] = $d['method'] ?? $loan['interest_method'];
             $pv['fee_collection'] = 'upfront';
             $pv['processing_fee'] = '0'; $pv['service_fee'] = '0'; $pv['documentation_fee'] = '0'; $pv['insurance_fee'] = '0';
+            $pv['savings_type'] = 'none'; // compulsory savings are taken only once, at disbursement
             $calc = LoanCalculator::calculate(self::calcParams($pv, Money::fromCents($principal), (int)$d['term'], $d['frequency'], $d['rate'], $date));
             $ver = (int)DB::value('SELECT MAX(version_no) FROM loan_schedule_versions WHERE loan_id = ?', [$loanId]) + 1;
             $before = ['version' => $ver - 1, 'maturity' => $loan['maturity_date']];

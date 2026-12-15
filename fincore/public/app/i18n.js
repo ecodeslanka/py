@@ -1,6 +1,7 @@
 /* FINCORE Field - app texts in English, Sinhala and Tamil */
 window.FCF_I18N = {
   en: {
+    savings: 'Savings', sav_none: 'No savings account yet', sav_balance: 'Savings balance', sav_deposit: 'Deposit', sav_account: 'Savings account', sav_new: 'Opened with this deposit', sav_amount: 'Deposit amount (cash)', sav_saved: 'Savings deposit {a} saved', q_savings: 'Savings deposit {a}', 
     tagline: 'Collections and customers in your pocket - online or offline',
     username: 'Username', password: 'Password', totp: 'Authenticator code', sign_in: 'Sign in',
     login_online: 'Online: signing in with FINCORE', login_offline: 'Offline: signing in on this phone',
@@ -82,6 +83,7 @@ window.FCF_I18N = {
     never: 'never', just_now: 'just now', min_ago: '{n} min ago', hr_ago: '{n} h ago', day_ago: '{n} days ago',
   },
   si: {
+    savings: 'ඉතුරුම්', sav_none: 'තවම ඉතුරුම් ගිණුමක් නැත', sav_balance: 'ඉතුරුම් ශේෂය', sav_deposit: 'තැන්පතුව', sav_account: 'ඉතුරුම් ගිණුම', sav_new: 'මෙම තැන්පතුවෙන් විවෘත වේ', sav_amount: 'තැන්පතු මුදල (මුදලින්)', sav_saved: 'ඉතුරුම් තැන්පතුව {a} සුරැකිණි', q_savings: 'ඉතුරුම් තැන්පතුව {a}', 
     tagline: 'එකතු කිරීම් සහ පාරිභෝගිකයින් ඔබේ අතේ - අන්තර්ජාලය සමඟ හෝ නැතිව',
     username: 'පරිශීලක නාමය', password: 'මුරපදය', totp: 'සත්‍යාපන කේතය', sign_in: 'පිවිසෙන්න',
     login_online: 'මාර්ගගත: FINCORE සමඟ පිවිසෙයි', login_offline: 'නොබැඳි: මෙම දුරකථනයේ පිවිසෙයි',
@@ -163,6 +165,7 @@ window.FCF_I18N = {
     never: 'කිසි විටෙක නැත', just_now: 'දැන්', min_ago: 'මිනිත්තු {n}කට පෙර', hr_ago: 'පැය {n}කට පෙර', day_ago: 'දින {n}කට පෙර',
   },
   ta: {
+    savings: 'சேமிப்பு', sav_none: 'இன்னும் சேமிப்பு கணக்கு இல்லை', sav_balance: 'சேமிப்பு இருப்பு', sav_deposit: 'வைப்பு', sav_account: 'சேமிப்பு கணக்கு', sav_new: 'இந்த வைப்புடன் திறக்கப்படும்', sav_amount: 'வைப்புத் தொகை (பணம்)', sav_saved: 'சேமிப்பு வைப்பு {a} சேமிக்கப்பட்டது', q_savings: 'சேமிப்பு வைப்பு {a}', 
     tagline: 'வசூல்களும் வாடிக்கையாளர்களும் உங்கள் கையில் - இணையத்துடன் அல்லது இல்லாமல்',
     username: 'பயனர் பெயர்', password: 'கடவுச்சொல்', totp: 'அங்கீகாரக் குறியீடு', sign_in: 'உள்நுழை',
     login_online: 'இணையத்தில்: FINCORE உடன் உள்நுழைகிறது', login_offline: 'இணையமின்றி: இந்த தொலைபேசியில் உள்நுழைகிறது',

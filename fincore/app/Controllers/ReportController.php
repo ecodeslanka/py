@@ -35,19 +35,29 @@ final class ReportController extends Controller
         'credit_risk'   => ['Credit risk by band', 'Credit risk', 'Customers, outstanding and arrears in each risk band (A very low to E very high)', ['branch', 'officer']],
         'risk_watch'    => ['High-risk watch list', 'Credit risk', 'Borrowers with running loans in the high and very high risk bands (D and E)', ['branch', 'officer']],
         'topups'        => ['Top-up loans', 'Lending', 'Top-up loans paid out in a period, the loan each one settled and the cash paid', ['branch', 'officer', 'date']],
+        'savings_balances' => ['Savings balances', 'Savings', 'Every savings account with money paid in, withdrawn and the balance on the end date', ['branch', 'officer', 'date']],
+        'savings_txns'  => ['Savings transactions', 'Savings', 'Deposits, withdrawals and compulsory savings from loans in a period, with receipt numbers', ['branch', 'officer', 'date']],
     ];
+
+    /** Reports that only show when the company has the savings module. */
+    private const SAVINGS_REPORTS = ['savings_balances', 'savings_txns'];
+
+    public static function visibleReports(?int $tid): array
+    {
+        return \App\Services\SavingsService::enabled($tid) ? self::REPORTS : array_diff_key(self::REPORTS, array_flip(self::SAVINGS_REPORTS));
+    }
 
     public function index(): void
     {
         Auth::require('reports.view');
-        $this->render('reports/index', ['title' => t('menu.reports'), 'reports' => self::REPORTS]);
+        $this->render('reports/index', ['title' => t('menu.reports'), 'reports' => self::visibleReports($this->tid())]);
     }
 
     public function show(): void
     {
         Auth::require('reports.view');
         $type = (string)get('type');
-        if (!isset(self::REPORTS[$type])) {
+        if (!isset(self::visibleReports($this->tid())[$type])) {
             redirect('reports');
         }
         $tid = $this->tid();
@@ -392,5 +402,33 @@ final class ReportController extends Controller
             WHERE l.tenant_id = ? AND l.disbursed_on BETWEEN ? AND ? AND $w ORDER BY l.disbursed_on, l.id", array_merge([$f['tid'], $f['from'], $f['to']], $p));
         $n = ['old_principal', 'principal', 'upfront_fees', 'topup_payoff', 'cash_paid'];
         return [['Date', 'New loan', 'Customer no', 'Customer', 'Settled loan', 'Old principal', 'Branch', 'Officer', 'New principal', 'Upfront fees', 'Paid to settle old loan', 'Cash to customer'], $rows, $n, self::totals($rows, $n)];
+    }
+
+    private function r_savings_balances(array $f): array
+    {
+        [$w, $p] = $this->scope($f, 's.branch_id', 'c.officer_id');
+        $rows = DB::all("SELECT s.account_no, c.customer_no, c.full_name, b.name branch, u.full_name officer, s.opened_on, s.status,
+                COALESCE(SUM(CASE WHEN t.txn_type = 'deposit' AND t.is_reversed = 0 THEN t.amount END),0) deposits,
+                COALESCE(SUM(CASE WHEN t.txn_type = 'loan_deduction' THEN t.amount END),0) from_loans,
+                COALESCE(SUM(CASE WHEN t.txn_type = 'withdrawal' AND t.is_reversed = 0 THEN t.amount END),0) withdrawals,
+                COALESCE(SUM(CASE WHEN t.txn_type IN ('deposit','loan_deduction') AND t.is_reversed = 0 THEN t.amount WHEN t.txn_type = 'withdrawal' AND t.is_reversed = 0 THEN -t.amount END),0) balance
+            FROM savings_accounts s JOIN customers c ON c.id = s.customer_id JOIN branches b ON b.id = s.branch_id LEFT JOIN users u ON u.id = c.officer_id
+            LEFT JOIN savings_transactions t ON t.account_id = s.id AND t.txn_date <= ?
+            WHERE s.tenant_id = ? AND s.opened_on <= ? AND $w GROUP BY s.id ORDER BY s.account_no", array_merge([$f['to'], $f['tid'], $f['to']], $p));
+        $n = ['deposits', 'from_loans', 'withdrawals', 'balance'];
+        return [['Account no', 'Customer no', 'Customer', 'Branch', 'Officer', 'Opened', 'Status', 'Deposits', 'From loans', 'Withdrawals', 'Balance on ' . $f['to']], $rows, $n, self::totals($rows, $n)];
+    }
+
+    private function r_savings_txns(array $f): array
+    {
+        [$w, $p] = $this->scope($f, 't.branch_id', 't.received_by');
+        $rows = DB::all("SELECT t.txn_date, t.txn_no, s.account_no, c.full_name, CASE t.txn_type WHEN 'deposit' THEN 'Deposit' WHEN 'withdrawal' THEN 'Withdrawal' WHEN 'loan_deduction' THEN 'From loan' ELSE 'Reversal' END type,
+                COALESCE(l.loan_no, t.reference, '') ref, t.method, t.source, u.full_name received_by,
+                CASE WHEN t.txn_type IN ('deposit','loan_deduction') THEN t.amount ELSE 0 END paid_in, CASE WHEN t.txn_type = 'withdrawal' THEN t.amount ELSE 0 END paid_out,
+                IF(t.is_reversed = 1, 'reversed', '') note
+            FROM savings_transactions t JOIN savings_accounts s ON s.id = t.account_id JOIN customers c ON c.id = s.customer_id LEFT JOIN loans l ON l.id = t.loan_id LEFT JOIN users u ON u.id = t.received_by
+            WHERE t.tenant_id = ? AND t.txn_date BETWEEN ? AND ? AND $w ORDER BY t.txn_date, t.id", array_merge([$f['tid'], $f['from'], $f['to']], $p));
+        $n = ['paid_in', 'paid_out'];
+        return [['Date', 'Receipt', 'Account', 'Customer', 'Type', 'Loan / ref', 'Method', 'Source', 'By', 'Paid in', 'Paid out', ''], $rows, $n, self::totals(array_filter($rows, fn($r) => $r['note'] === ''), $n)];
     }
 }

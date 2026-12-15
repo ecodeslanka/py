@@ -256,8 +256,20 @@ final class OrgController extends Controller
     {
         Auth::require('settings.manage');
         $tid = $this->tid();
-        $keys = ['prefix_customer', 'prefix_application', 'prefix_loan', 'prefix_receipt', 'prefix_journal', 'reversal_threshold', 'nic_validation', 'dup_match_nic', 'dup_match_mobile', 'dup_match_name',
+        $keys = ['prefix_customer', 'prefix_application', 'prefix_loan', 'prefix_receipt', 'prefix_journal', 'prefix_savings', 'prefix_savings_receipt', 'savings_auto_create', 'reversal_threshold', 'nic_validation', 'dup_match_nic', 'dup_match_mobile', 'dup_match_name',
             'ageing_bands', 'reminder_days_before', 'receipt_footer', 'app_auto_print'];
+        if (is_post() && post('do') === 'savings_open_all') {
+            if (!\App\Services\SavingsService::enabled($tid)) {
+                redirect('settings');
+            }
+            $n = 0;
+            foreach (DB::all('SELECT c.id FROM customers c WHERE c.tenant_id = ? AND c.deleted_at IS NULL AND c.status <> "inactive" AND NOT EXISTS (SELECT 1 FROM savings_accounts s WHERE s.customer_id = c.id AND s.status = "active") ORDER BY c.id', [$tid]) as $c) {
+                \App\Services\SavingsService::open($tid, (int)$c['id'], 'bulk');
+                $n++;
+            }
+            flash('success', $n . ' savings account' . ($n === 1 ? '' : 's') . ' opened for customers who did not have one.');
+            redirect('settings');
+        }
         if (is_post()) {
             $t = DB::row('SELECT * FROM tenants WHERE id = ?', [$tid]);
             $company = ['name' => mb_substr(trim((string)post('name')), 0, 150) ?: $t['name'], 'legal_name' => mb_substr((string)post('legal_name'), 0, 200) ?: null,
@@ -267,11 +279,15 @@ final class OrgController extends Controller
             DB::update('tenants', $company, ['id' => $tid]);
             $safe = fn(array $a) => array_diff_key($a, array_flip(['sms_password', 'sms_token', 'sms_token_exp', 'smtp_password']));
             $before = $safe(Settings::all($tid));
+            $savOn = \App\Services\SavingsService::enabled($tid);
             foreach ($keys as $k) {
+                if (!$savOn && str_contains($k, 'savings')) {
+                    continue; // not on the form while the module is off
+                }
                 $v = trim((string)post($k, ''));
                 if (str_starts_with($k, 'prefix_')) {
                     $v = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', $v)) ?: Settings::DEFAULTS[$k];
-                } elseif (str_starts_with($k, 'dup_match_') || $k === 'app_auto_print') {
+                } elseif (str_starts_with($k, 'dup_match_') || $k === 'app_auto_print' || $k === 'savings_auto_create') {
                     $v = post($k) ? '1' : '0';
                 } elseif ($k === 'nic_validation') {
                     $v = in_array($v, ['strict', 'warn', 'off'], true) ? $v : 'strict';
@@ -290,7 +306,8 @@ final class OrgController extends Controller
             flash('success', 'Settings saved.');
             redirect('settings');
         }
-        $this->render('org/settings', ['title' => t('menu.settings'), 't' => DB::row('SELECT * FROM tenants WHERE id = ?', [$tid]), 's' => Settings::all($tid) + Settings::DEFAULTS]);
+        $this->render('org/settings', ['title' => t('menu.settings'), 't' => DB::row('SELECT * FROM tenants WHERE id = ?', [$tid]), 's' => Settings::all($tid) + Settings::DEFAULTS,
+            'savingsOn' => \App\Services\SavingsService::enabled($tid), 'noSavings' => (int)DB::value('SELECT COUNT(*) FROM customers c WHERE c.tenant_id = ? AND c.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM savings_accounts s WHERE s.customer_id = c.id AND s.status = "active")', [$tid])]);
     }
 
     // ------------------------------------------------------------------ email

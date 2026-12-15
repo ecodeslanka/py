@@ -110,10 +110,16 @@ const COMPANY = {
   settings: ['settings', '.fc-content form'],
   'company-email': ['settings/email', '.fc-content form'],
   audit: ['audit', null],
+  'sav-settings': ['settings', '#savingsSettings'],
+  'sav-list': ['savings', null],
+  'sav-view': [ids.savings_acc ? 'savings/view&id=' + ids.savings_acc : null, '#depForm'],
+  'sav-receipt': [ids.savings_txn ? 'savings/receipt&id=' + ids.savings_txn : null, null],
+  'sav-product': [ids.product ? 'products/edit&id=' + ids.product : null, '#savingsBox', async (p) => { await p.locator('#savingsBox').scrollIntoViewIfNeeded().catch(() => {}); }],
+  'sav-loan': [ids.savings_loan ? 'loans/view&id=' + ids.savings_loan + '&tab=terms' : null, 'dl'],
   billing: ['billing', null],
   support: ['support', null],
 };
-for (const k of ['customers', 'pipeline', 'disbursements', 'outstanding', 'portfolio', 'collections', 'daily', 'expected', 'arrears', 'recovery', 'reversals', 'income', 'centers', 'center_batches', 'officers', 'credit_score', 'credit_risk', 'risk_watch', 'topups']) {
+for (const k of ['customers', 'pipeline', 'disbursements', 'outstanding', 'portfolio', 'collections', 'daily', 'expected', 'arrears', 'recovery', 'reversals', 'income', 'centers', 'center_batches', 'officers', 'credit_score', 'credit_risk', 'risk_watch', 'topups', 'savings_balances', 'savings_txns']) {
   COMPANY['rep-' + k] = ['reports/view&type=' + k + '&from=2024-01-01', '.filter-bar'];
 }
 // Phone app screenshots (field chapter): tools/capture_app.js
@@ -129,6 +135,7 @@ const PLATFORM = {
   'p-email': ['admin/email', null],
   'p-settings': ['admin/settings', null],
   'p-health': ['admin/health', null],
+  'p-modules': ['admin/tenant&id=' + ids.tenant, 'form:has(#tsav)'],
   'p-cdn': ['admin/cdn', '.col-xl-6:first-child .card'],
   'p-cdn-files': ['admin/cdn', '.col-xl-6:last-child .card:nth-child(1)'],
   'p-cdn-move': ['admin/cdn', '.col-xl-6:last-child .card:nth-child(2)'],

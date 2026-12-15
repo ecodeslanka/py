@@ -24,6 +24,7 @@ final class AccountingService
         ['2000', 'Accounts Payable', 'liability', 0, null],
         ['2100', 'Borrowings', 'liability', 0, null],
         ['2200', 'Unallocated Customer Receipts', 'liability', 0, 'SUSPENSE'],
+        ['2300', 'Customer Savings Deposits', 'liability', 0, 'SAVINGS_DEPOSITS'],
         ['3000', 'Owner Capital', 'equity', 0, 'CAPITAL'],
         ['3100', 'Retained Earnings', 'equity', 0, 'RETAINED'],
         ['4000', 'Interest Income', 'income', 0, 'INTEREST_INCOME'],

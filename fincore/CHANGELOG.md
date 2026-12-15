@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.0
+
+- **Customer savings accounts**, turned on for each company by the platform admin (company page → *Modules* → *Customer savings accounts*). The company then sees *Savings* in the menu.
+- **Automatic accounts**: in Settings the company can tick *Open a savings account automatically when a customer is registered* (also for customers registered in the Field app). Account numbers use the company's own prefix and the next number in order (SAV-000001, SAV-000002 …), never used twice in the company. *Open for all* opens accounts for existing customers; any customer can also get one from their page.
+- **Deposits and withdrawals** on the account page, with date, method and cash/bank account, overdraw protection, reversals with a reason, and closing at zero balance. Every transaction has a numbered **savings receipt** (printable in English, Sinhala or Tamil).
+- **Compulsory savings from loans**: loan products (new version) and custom loans can hold back savings as a **% of the loan or a fixed amount**. The amount is deducted from the money paid out (net = loan − upfront fees − savings) and credited to the customer's savings account (opened if needed). The loan amount, interest, fees and instalments stay on the full loan; the effective rate is worked out on the loan less upfront fees. Disbursement journal: Dr Loan Portfolio, Cr Cash (net), Cr Fee Income, Cr **Customer Savings Deposits** (new liability account 2300). The schedule preview, application, loan page, disbursement voucher and loan agreement show the deduction. Rescheduling does not take savings again.
+- **FINCORE Field app**: the customer screen shows the savings account and balance; *Deposit* works offline, prints a **savings deposit receipt** on the Bluetooth / phone printer (58, 80 or 48 mm) and gets its receipt number when the phone syncs. The sync log shows savings entries.
+- **New permissions**: *View savings accounts*, *Open savings accounts & take deposits*, *Savings withdrawals & reversals* (given to the usual roles).
+- **New reports**: *Savings balances* (balance on any date, equals the ledger) and *Savings transactions*.
+- Demo company: savings turned on with sample accounts and deposits.
+- User manual: new *Savings accounts* chapter and the platform *Modules* section in English, Sinhala and Tamil.
+
 ## 1.8.1
 
 - **Name with initials and preferred name** fill in by themselves as the customer's full name is typed (*Herath Mudiyanselage Nimal Kumara Perera* gives *H.M.N.K. Perera* and *Nimal*; titles such as Mr. are skipped; Sinhala and Tamil names keep their vowel signs). They can still be changed; once someone types their own value it is left alone. Customers registered from the phone app or saved with the boxes empty get them filled in too.

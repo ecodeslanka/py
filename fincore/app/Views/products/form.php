@@ -61,6 +61,13 @@ $bsel = array_filter(explode(',', (string)($p['branch_ids'] ?? '')));
   <div class="col-md-4"><div class="form-check"><input class="form-check-input" type="checkbox" name="allow_topup" id="atu" <?= $o('allow_topup') ? 'checked' : '' ?>><label class="form-check-label" for="atu">Allow top-up loans</label></div></div>
   <div class="col-md-4"><label class="form-label">Top-up: minimum instalments paid</label><input class="form-control" type="number" min="0" name="topup_min_installments" value="<?= e($o('topup_min_installments') ?? 0) ?>"></div>
   <div class="col-md-4"><label class="form-label">Top-up: minimum % of principal repaid</label><input class="form-control" name="topup_min_paid_pct" value="<?= e($o('topup_min_paid_pct') ?? 0) ?>" inputmode="decimal"></div>
+  <?php if (\App\Services\SavingsService::enabled(\App\Core\Auth::tenantId())): ?>
+  <div class="col-12"><div class="border rounded p-2 bg-light" id="savingsBox"><div class="row g-2 align-items-end">
+   <div class="col-md-4"><label class="form-label"><i class="bi bi-piggy-bank"></i> Compulsory savings</label><select class="form-select" name="savings_type" id="savType"><?= options(['none' => 'None', 'percent' => '% of loan amount', 'fixed' => 'Fixed amount (Rs.)'], $o('savings_type') ?: 'none') ?></select></div>
+   <div class="col-md-3"><label class="form-label">Savings amount / %</label><input class="form-control" name="savings_value" id="savVal" value="<?= e(rtrim(rtrim((string)($o('savings_value') ?? '0'), '0'), '.') ?: '0') ?>" inputmode="decimal"></div>
+   <div class="col-md-5 small text-muted">Deducted from the amount paid out and credited to the customer's savings account. Interest, fees and instalments stay on the full loan amount.</div>
+  </div></div></div>
+  <?php endif; ?>
   <div class="col-md-4"><label class="form-label">Early settlement charge % of principal</label><input class="form-control" name="early_settlement_pct" value="<?= e($o('early_settlement_pct')) ?>" inputmode="decimal"></div>
   <div class="col-md-8"><label class="form-label">Payment allocation order</label><div class="d-flex gap-1">
    <?php for ($i = 0; $i < 4; $i++): ?><select class="form-select form-select-sm" name="allocation_order[]"><?= options(['penalty' => 'Penalty', 'fee' => 'Fees', 'interest' => 'Interest', 'principal' => 'Principal'], $order[$i] ?? '') ?></select><?php endfor; ?></div></div>

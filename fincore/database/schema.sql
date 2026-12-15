@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS tenants (
   auto_billing TINYINT(1) NOT NULL DEFAULT 0,
   next_invoice_date DATE NULL,
   billed_branches INT NOT NULL DEFAULT 1,
+  savings_enabled TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (plan_id) REFERENCES subscription_plans(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -412,6 +413,8 @@ CREATE TABLE IF NOT EXISTS loan_product_versions (
   allow_topup TINYINT(1) NOT NULL DEFAULT 1,
   topup_min_paid_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
   topup_min_installments INT NOT NULL DEFAULT 0,
+  savings_type ENUM('none','fixed','percent') NOT NULL DEFAULT 'none',
+  savings_value DECIMAL(15,4) NOT NULL DEFAULT 0,
   allocation_order VARCHAR(60) NOT NULL DEFAULT 'penalty,fee,interest,principal',
   required_guarantors INT NOT NULL DEFAULT 0,
   required_documents VARCHAR(255) NULL,
@@ -592,6 +595,8 @@ CREATE TABLE IF NOT EXISTS loans (
   total_interest DECIMAL(15,2) NOT NULL,
   total_fees DECIMAL(15,2) NOT NULL DEFAULT 0,
   upfront_fees DECIMAL(15,2) NOT NULL DEFAULT 0,
+  savings_deduction DECIMAL(15,2) NOT NULL DEFAULT 0,
+  savings_account_id INT UNSIGNED NULL,
   net_disbursed DECIMAL(15,2) NOT NULL,
   total_payable DECIMAL(15,2) NOT NULL,
   disbursed_on DATE NOT NULL,

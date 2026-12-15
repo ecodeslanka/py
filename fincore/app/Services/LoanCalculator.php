@@ -63,6 +63,16 @@ final class LoanCalculator
         if ($feeMode === 'upfront' && $totalFees >= $P) {
             throw new \InvalidArgumentException('Upfront fees cannot exceed the loan amount.');
         }
+        // Compulsory savings held back at disbursement (customer's money, not a charge): reduces the cash paid
+        // out only. Interest, fees and instalments stay on the full principal.
+        $savings = match ($p['savings_type'] ?? 'none') {
+            'fixed' => Money::toCents($p['savings_value'] ?? '0'),
+            'percent' => Money::percentOf($P, $p['savings_value'] ?? '0'),
+            default => 0,
+        };
+        if ($savings < 0 || $savings + ($feeMode === 'upfront' ? $totalFees : 0) >= $P) {
+            throw new \InvalidArgumentException('The savings deduction and upfront fees together must be less than the loan amount.');
+        }
 
         // ---------- dates
         $dates = self::dueDates($p['start_date'], $n, $freq, $p['first_due_rule'] ?? 'one_period', isset($p['due_day']) ? (int)$p['due_day'] : null, $method === 'bullet');
@@ -137,7 +147,7 @@ final class LoanCalculator
 
         $upfront = $feeMode === 'upfront' ? $totalFees : 0;
         $scheduledFees = $totalFees - $upfront;
-        $net = $P - $upfront;
+        $net = $P - $upfront - $savings;
         $totalPayable = $P + $totInt + $scheduledFees;
 
         return [
@@ -150,13 +160,15 @@ final class LoanCalculator
             'total_fees' => $totalFees,
             'upfront_fees' => $upfront,
             'fee_collection' => $feeMode,
+            'savings_deduction' => $savings,
             'net_disbursed' => $net,
             'total_interest' => $totInt,
             'total_payable' => $totalPayable,
             'instalment' => $schedule[0]['total'],
             'first_due_date' => $schedule[0]['due_date'],
             'maturity_date' => end($schedule)['due_date'],
-            'effective_annual_rate' => self::effectiveRate($net, $schedule, $ppy),
+            // Cost of credit: based on the amount after upfront fees. The savings held back still belong to the customer.
+            'effective_annual_rate' => self::effectiveRate($P - $upfront, $schedule, $ppy),
             'schedule' => $schedule,
         ];
     }
@@ -263,7 +275,7 @@ final class LoanCalculator
     /** Convert a calculated schedule (cents) to DECIMAL strings for display/storage. */
     public static function toStrings(array $calc): array
     {
-        foreach (['principal', 'total_fees', 'upfront_fees', 'net_disbursed', 'total_interest', 'total_payable', 'instalment'] as $k) {
+        foreach (['principal', 'total_fees', 'upfront_fees', 'savings_deduction', 'net_disbursed', 'total_interest', 'total_payable', 'instalment'] as $k) {
             $calc[$k] = Money::fromCents($calc[$k]);
         }
         foreach ($calc['fees'] as $k => $v) {

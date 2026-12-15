@@ -68,10 +68,11 @@
     if (name) { if (name.length + 10 <= n) kv('Customer', name); else { add('Customer'); wrap(name, n).forEach((x) => add(x, 'l', true)); } }
     kv('Customer No', r.customer_no);
     kv('Loan No', r.loan_no);
+    if (r.acct_no) kv('Savings A/C', r.acct_no);
     if (r.center) kv('Center', r.center);
     rule('-');
-    kv('PAID', r.amount, true, true);
-    kv('Balance', r.balance);
+    kv(r.paid_label || 'PAID', r.amount, true, true);
+    kv(r.balance_label || 'Balance', r.balance);
     if (r.arrears) kv('Arrears', r.arrears);
     if (r.still_due) kv('Still due', r.still_due);
     if (r.next_due) kv('Next due', r.next_due);

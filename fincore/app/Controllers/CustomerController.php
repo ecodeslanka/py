@@ -135,7 +135,13 @@ final class CustomerController extends Controller
             Audit::log('duplicate_warning_overridden', 'customer', $id, null, ['nic' => $d['nic'], 'mobile' => $d['mobile']]);
         }
         Audit::log('customer_created', 'customer', $id, null, ['customer_no' => $d['customer_no'], 'name' => $d['full_name']]);
-        flash('success', 'Customer ' . $d['customer_no'] . ' registered.');
+        $sav = null;
+        try {
+            $sav = \App\Services\SavingsService::afterCustomerCreated($tid, $id, 'auto');
+        } catch (\Throwable $e) {
+            error_log('[savings] auto-create failed: ' . $e->getMessage());
+        }
+        flash('success', 'Customer ' . $d['customer_no'] . ' registered.' . ($sav ? ' Savings account ' . DB::value('SELECT account_no FROM savings_accounts WHERE id = ?', [$sav]) . ' opened.' : ''));
         redirect('customers/view', ['id' => $id]);
     }
 

@@ -174,6 +174,14 @@
     return list;
   }
   const custMap = () => new Map(customers().map((c) => [String(c.id), c]));
+  const savingsOn = () => !!(S.data && S.data.settings && S.data.settings.savings);
+  /** Savings account of a customer (downloaded list) with deposits still waiting on this phone added. */
+  function savingsOf(c) {
+    const a = (S.data && S.data.savings ? S.data.savings : []).find((x) => x.customer_id === c.id) || null;
+    const mine = (q) => q.type === 'savings' && unreflected(q) && (a && q.account_id ? q.account_id === a.id : (q.customer_id === c.id || ('q:' + q.customer_ref) === String(c.id)));
+    const queued = S.queue.filter(mine).reduce((s, q) => s + num(q.amount), 0);
+    return { acc: a, queued, balance: (a ? num(a.balance) : 0) + queued };
+  }
 
   function loans() {
     const queued = {};
@@ -207,7 +215,7 @@
     let changed = false, stop = false;
     try {
       // customers first, then pins/photos, then collections; photos in small batches
-      const order = { customer: 0, location: 1, photo: 2, payment: 3, visit: 3 };
+      const order = { customer: 0, location: 1, photo: 2, payment: 3, visit: 3, savings: 3 };
       todo.sort((a, b) => (order[a.type] - order[b.type]) || (a.created - b.created));
       while (todo.length && !stop) {
         const batch = []; let size = 0;
@@ -522,6 +530,9 @@
         <button data-act="pin" data-id="${esc(c.id)}" class="${can('locate') ? '' : 'dis'}"><i class="fa-solid fa-location-crosshairs t-amber"></i>${t(hasPos ? 'move_pin' : 'set_location')}</button>
       </div>
       ${hasPos ? `<div class="minimap" id="mini"></div><div class="small muted mb"><i class="fa-solid fa-location-dot"></i> ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}${S.pos ? ' · ' + t('away', { d: fmtDist(dist(S.pos, c)) }) : ''}${c.pinQueued ? ' · ' + t('waiting_sync') : ''}</div>` : ''}
+      ${savingsOn() ? (() => { const sv = savingsOf(c); return `<div class="sec">${t('savings')}</div><div class="card row" id="savCard"><i class="fa-solid fa-piggy-bank t-green" style="font-size:24px;width:34px;text-align:center"></i>
+        <div class="grow"><div class="b">${sv.acc ? esc(sv.acc.no) : t('sav_none')}</div><div class="small muted">${t('sav_balance')}${sv.queued ? ' · ' + t('waiting_sync') : ''}</div><b class="t-green num" style="white-space:nowrap">${money(sv.balance)}</b></div>
+        ${can('save') ? `<button class="btn sm ok" data-act="sdeposit" data-id="${esc(c.id)}"><i class="fa-solid fa-plus"></i> ${t('sav_deposit')}</button>` : ''}</div>`; })() : ''}
       ${L.length ? `<div class="sec">${t('loans')}</div>` + L.map((l) => loanRow(l, c)).join('') : ''}
       <div class="card"><dl class="kv">
         <dt>${t('nic')}</dt><dd>${esc(c.nic || '-')}</dd><dt>${t('mobile')}</dt><dd>${esc(c.mobile || '-')}</dd>
@@ -630,7 +641,9 @@
       date: q.date || today(), time: pad(d.getHours()) + ':' + pad(d.getMinutes()),
       customer: q.name || '', customer_no: rc.customer_no || '', loan_no: q.loan_no || '', center: rc.center || '',
       amount: money(q.amount), balance: rc.balance != null ? money(rc.balance) : '', arrears: rc.arrears > 0.005 ? money(rc.arrears) : '', still_due: rc.still_due > 0.005 ? money(rc.still_due) : '', next_due: rc.next_due || '',
-      officer: S.acc.name || S.acc.username, note: q.outcome === 'partial' ? 'Part payment' : '', reprint: !!reprint };
+      officer: S.acc.name || S.acc.username, note: q.outcome === 'partial' ? 'Part payment' : '', reprint: !!reprint,
+      ...(q.type === 'savings' ? { title: 'SAVINGS DEPOSIT', loan_no: '', acct_no: (q.result && q.result.account_no) || q.account_no || 'New account', paid_label: 'DEPOSIT', balance_label: 'Savings balance',
+        balance: q.result && q.result.balance != null ? money(q.result.balance) : (rc.balance != null ? money(rc.balance) : ''), arrears: '', still_due: '', next_due: '' } : {}) };
   }
   async function printReceipts(qs, reprint) {
     if (!window.FCP || !qs.length) return;
@@ -696,6 +709,34 @@
           if (p) { it.lat = p.lat.toFixed(7); it.lng = p.lng.toFixed(7); }
           closeSheet(); await enqueue([it]);
           toast(pay ? t('payment_saved', { a: money(amt) }) : t('visit_saved'), 'ok');
+        };
+      },
+    });
+  }
+
+  // --- savings deposit
+  function savingsSheet(c) {
+    const sv = savingsOf(c);
+    sheet({
+      title: t('sav_deposit') + ' · ' + c.name,
+      body: `<div class="info"><div class="row between"><span>${t('sav_account')}</span><b>${sv.acc ? esc(sv.acc.no) : t('sav_new')}</b></div><div class="row between"><span>${t('sav_balance')}</span><span class="num">${money(sv.balance)}</span></div></div>
+        <div class="field"><label>${t('sav_amount')}</label><input class="inp lg num" id="samt" inputmode="decimal" placeholder="0.00"></div>
+        <div class="chips">${[100, 200, 500, 1000, 2000].map((v) => `<button type="button" class="chip" data-amt="${v}">${money0(v)}</button>`).join('')}</div>
+        <div class="field"><label>${t('note')}</label><input class="inp" id="snote" maxlength="200"></div>
+        <div class="hint"><i class="fa-solid fa-shield-halved"></i> ${t('collect_hint')}</div>`,
+      foot: `<button class="btn ok block" id="ssave"><i class="fa-solid fa-floppy-disk"></i> ${t('save')}</button>`,
+      init: (sh) => {
+        $$('[data-amt]', sh).forEach((b) => b.onclick = () => { $('#samt', sh).value = b.dataset.amt; });
+        $('#ssave', sh).onclick = async () => {
+          const amt = num($('#samt', sh).value);
+          if (!(amt > 0)) { toast(t('enter_amount'), 'err'); $('#samt', sh).focus(); return; }
+          $('#ssave', sh).disabled = true;
+          const it = { client_uuid: uuid(), type: 'savings', name: c.name, account_no: sv.acc ? sv.acc.no : '', amount: amt.toFixed(2), date: today(), note: $('#snote', sh).value.trim(), created: Date.now(),
+            rc: { customer_no: c.no || '', balance: sv.balance + amt } };
+          if (sv.acc) it.account_id = sv.acc.id; else if (String(c.id).startsWith('q:')) it.customer_ref = c.qid; else it.customer_id = c.id;
+          if (S.print && S.print.auto) printReceipts([it]);
+          closeSheet(); await enqueue([it]);
+          toast(t('sav_saved', { a: money(amt) }), 'ok');
         };
       },
     });
@@ -886,8 +927,8 @@
 
   // --- sync + settings
   function vSync(el) {
-    const icons = { payment: 'fa-money-bill-wave', visit: 'fa-person-walking', customer: 'fa-user-plus', location: 'fa-location-dot', photo: 'fa-camera' };
-    const label = (q) => ({ payment: t('q_payment', { a: money(q.amount) }), visit: t('o_' + q.outcome) || q.outcome, customer: t('q_customer'), location: t('q_location'), photo: t('q_photo') }[q.type]);
+    const icons = { payment: 'fa-money-bill-wave', visit: 'fa-person-walking', customer: 'fa-user-plus', location: 'fa-location-dot', photo: 'fa-camera', savings: 'fa-piggy-bank' };
+    const label = (q) => ({ savings: t('q_savings', { a: money(q.amount) }), payment: t('q_payment', { a: money(q.amount) }), visit: t('o_' + q.outcome) || q.outcome, customer: t('q_customer'), location: t('q_location'), photo: t('q_photo') }[q.type]);
     const items = [...S.queue].reverse();
     const pend = pendingCount();
     el.innerHTML = banners() + `<div class="card"><div class="sync">
@@ -900,7 +941,7 @@
       <div class="card" style="padding:4px 14px">${items.map((q) => `<div class="q"><div class="ic ${q.state}"><i class="fa-solid ${icons[q.type]}"></i></div>
         <div class="grow"><div class="b ell">${esc(q.name || q.loan_no || '')}</div><div class="small">${esc(label(q))}${q.loan_no ? ' · ' + esc(q.loan_no) : ''}</div>
           <div class="tiny ${q.state === 'failed' ? 't-red' : q.state === 'done' ? 't-green' : 'muted'}">${q.state === 'done' ? '<i class="fa-solid fa-check"></i> ' + esc((q.result && (q.result.receipt_no || q.result.customer_no)) || t('synced')) : q.state === 'failed' ? esc(q.error) : (q.error ? esc(q.error) : t('waiting_sync'))} · ${new Date(q.created).toLocaleString()}</div>
-          ${q.type === 'payment' && q.state !== 'failed' ? `<button class="btn xs" style="margin-top:6px" data-act="reprint" data-id="${q.client_uuid}"><i class="fa-solid fa-print"></i> ${t('print_receipt')}</button>` : ''}
+          ${(q.type === 'payment' || q.type === 'savings') && q.state !== 'failed' ? `<button class="btn xs" style="margin-top:6px" data-act="reprint" data-id="${q.client_uuid}"><i class="fa-solid fa-print"></i> ${t('print_receipt')}</button>` : ''}
           ${q.state === 'failed' ? `<div class="row" style="gap:6px;margin-top:6px">${q.type === 'customer' ? `<button class="btn xs pri" data-act="fixcust" data-id="${q.client_uuid}">${t('fix')}</button>` : `<button class="btn xs" data-act="retry" data-id="${q.client_uuid}">${t('retry')}</button>`}<button class="btn xs red" data-act="delq" data-id="${q.client_uuid}">${t('delete')}</button></div>` : ''}</div></div>`).join('') || `<div class="empty" style="padding:24px"><i class="fa-solid fa-inbox"></i>${t('no_entries')}</div>`}</div>
       ${printCard()}
       <div class="sec">${t('settings')}</div>
@@ -957,6 +998,7 @@
     if (act !== 'pin' && act !== 'fixcust' && a.tagName === 'A' && a.getAttribute('href') === '#') e.preventDefault();
     switch (act) {
       case 'collect': collectSheet(+a.dataset.loan); break;
+      case 'sdeposit': { const c = custMap().get(a.dataset.id); if (c) savingsSheet(c); break; }
       case 'center': e.preventDefault(); centerSheet(+a.dataset.id); break;
       case 'register': e.preventDefault(); openRegister(); break;
       case 'sync': sync(true); break;

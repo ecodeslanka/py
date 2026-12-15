@@ -390,6 +390,32 @@ final class DemoService
             }
         }
 
+        // Savings accounts (main demo company): automatic accounts for new customers, a few months of deposits
+        if ($code === 'DEMO') {
+            DB::update('tenants', ['savings_enabled' => 1], ['id' => $tid]);
+            Settings::set($tid, 'savings_auto_create', '1');
+            $sv = array_values(array_filter($customers, fn($c) => !$c['center_id']));
+            $sv = array_merge(array_slice($sv, 0, 10), array_slice(array_values(array_filter($customers, fn($c) => (bool)$c['center_id'])), 0, 6));
+            foreach ($sv as $k => $c) {
+                $acc = SavingsService::open($tid, (int)$c['id'], 'manual', $adminId);
+                DB::update('savings_accounts', ['opened_on' => date('Y-m-d', strtotime('-' . (75 - $k) . ' days'))], ['id' => $acc]);
+                foreach ([70, 45, 20, 6] as $n => $ago) {
+                    if ($n > 0 && self::rnd(0, 3) === 0) {
+                        continue;
+                    }
+                    $by = $c['center_id'] ? (int)$officer : $cashierId;
+                    $txn = SavingsService::post($tid, $acc, 'deposit', ['amount' => (string)(self::rnd(2, 20) * 250), 'date' => date('Y-m-d', strtotime('-' . ($ago - ($k % 5)) . ' days')),
+                        'cash_account_id' => $cash, 'method' => 'cash', 'source' => $c['center_id'] ? 'offline' : 'web']);
+                    DB::update('savings_transactions', ['received_by' => $by], ['id' => $txn]);
+                }
+                if ($k === 2) {
+                    $bal = Money::toCents((string)DB::value('SELECT balance FROM savings_accounts WHERE id = ?', [$acc]));
+                    $txn = SavingsService::post($tid, $acc, 'withdrawal', ['amount' => Money::fromCents(intdiv($bal, 200) * 100), 'date' => date('Y-m-d', strtotime('-3 days')), 'cash_account_id' => $cash, 'method' => 'cash']);
+                    DB::update('savings_transactions', ['received_by' => $cashierId], ['id' => $txn]);
+                }
+            }
+        }
+
         // SMS history (sample log of what would have been sent through the company's own account)
         self::sampleSms($tid, $p);
 

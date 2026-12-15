@@ -5,6 +5,7 @@
 <table class="table table-sm table-bordered small"><tbody>
  <tr><th>Loan number</th><td><?= e($l['loan_no']) ?></td><th>Product</th><td><?= e($l['product_name']) ?> (v<?= (int)$l['version_no'] ?>)</td></tr>
  <tr><th>Loan amount</th><td><?= money($l['principal']) ?></td><th>Net amount released</th><td><?= money($l['net_disbursed']) ?></td></tr>
+ <?php if ((float)($l['savings_deduction'] ?? 0) > 0): ?><tr><th>Compulsory savings</th><td colspan="3"><?= money($l['savings_deduction']) ?> held back from the loan amount and credited to the Borrower's savings account <?= e(\App\Core\DB::value('SELECT account_no FROM savings_accounts WHERE id = ?', [$l['savings_account_id']])) ?>. It remains the Borrower's money and does not change the interest or instalments.</td></tr><?php endif; ?>
  <tr><th>Interest</th><td><?= (float)$l['interest_rate'] ?>% <?= $l['rate_period'] === 'monthly' ? 'per month' : 'per annum' ?> (<?= e($l['interest_method']) ?>)</td><th>Total interest</th><td><?= money($l['total_interest']) ?></td></tr>
  <tr><th>Fees</th><td><?= money($l['total_fees']) ?> (upfront <?= money($l['upfront_fees']) ?>)</td><th>Total payable</th><td><strong><?= money($l['total_payable']) ?></strong></td></tr>
  <tr><th>Repayment</th><td><?= (int)$l['term'] ?> × <?= e(frequency_label($l['frequency'])) ?></td><th>First / final due</th><td><?= e($l['first_due_date']) ?> / <?= e($l['maturity_date']) ?></td></tr>

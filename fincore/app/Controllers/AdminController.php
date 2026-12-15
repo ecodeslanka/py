@@ -133,6 +133,14 @@ final class AdminController extends Controller
                 $id = SmsService::send((int)$t['id'], (string)post('test_mobile'), 'FINCORE test message for ' . $t['name'], 'custom');
                 $log = DB::row('SELECT status, provider_response FROM sms_logs WHERE id = ?', [$id]);
                 flash($log['status'] === 'sent' ? 'success' : 'danger', $log['status'] === 'sent' ? 'Test SMS sent from the company account.' : 'Test failed: ' . mb_substr((string)$log['provider_response'], 0, 300));
+            } elseif ($do === 'modules') {
+                $data = ['savings_enabled' => post('savings_enabled') ? 1 : 0];
+                DB::update('tenants', $data, ['id' => $t['id']]);
+                if ($data['savings_enabled']) {
+                    \App\Services\SavingsService::ledgerAccount((int)$t['id']);
+                }
+                Audit::log('tenant_modules', 'tenant', (int)$t['id'], ['savings_enabled' => $t['savings_enabled']], $data, (int)$t['id']);
+                flash('success', 'Savings accounts are now ' . ($data['savings_enabled'] ? 'ON' : 'OFF') . ' for ' . $t['name'] . '.');
             } elseif ($do === 'billing') {
                 $data = ['auto_billing' => post('auto_billing') ? 1 : 0, 'next_invoice_date' => $this->d((string)post('next_invoice_date')) ?? $t['next_invoice_date'],
                     'billed_branches' => max(1, (int)post('billed_branches'))];

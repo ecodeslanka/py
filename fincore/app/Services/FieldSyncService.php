@@ -21,13 +21,13 @@ use App\Core\Upload;
  */
 final class FieldSyncService
 {
-    public const TYPES = ['payment', 'visit', 'customer', 'location', 'photo'];
+    public const TYPES = ['payment', 'visit', 'customer', 'location', 'photo', 'savings'];
     private const DOC_TYPES = ['photo', 'nic_front', 'nic_back', 'utility_bill', 'income_proof', 'business_reg', 'other'];
 
     /** Apply a batch; customers are applied first so photos and pins sent with them can find them. */
     public static function apply(int $tid, int $uid, ?string $device, array $items): array
     {
-        $order = ['customer' => 0, 'location' => 1, 'photo' => 2, 'payment' => 3, 'visit' => 3];
+        $order = ['customer' => 0, 'location' => 1, 'photo' => 2, 'payment' => 3, 'visit' => 3, 'savings' => 3];
         $idx = array_keys($items);
         usort($idx, fn($a, $b) => [($order[$items[$a]['type'] ?? 'payment'] ?? 3), $a] <=> [($order[$items[$b]['type'] ?? 'payment'] ?? 3), $b]);
         $out = [];
@@ -71,6 +71,17 @@ final class FieldSyncService
                 }
                 $type === 'location' ? self::location($tid, $uid, $refId, $it) : self::photo($tid, $uid, $refId, $it);
                 $status = 'synced';
+            } elseif ($type === 'savings') {
+                $acc = self::savingsAccount($tid, $it);
+                if ($acc === null) {
+                    return ['client_uuid' => $uuid, 'status' => 'retry', 'error' => 'Waiting for the customer registration to sync.'];
+                }
+                $key = 'off-' . $uuid;
+                $existing = DB::value('SELECT id FROM savings_transactions WHERE tenant_id = ? AND idempotency_key = ?', [$tid, $key]);
+                $refId = SavingsService::post($tid, $acc, 'deposit', ['amount' => (string)($it['amount'] ?? '0'), 'date' => $date, 'method' => 'cash',
+                    'cash_account_id' => AccountingService::account($tid, 'CASH'), 'reference' => 'Field ' . substr($uuid, 0, 8), 'idempotency_key' => $key, 'source' => 'offline',
+                    'notes' => mb_substr((string)($it['note'] ?? ''), 0, 200) ?: null]);
+                $status = $existing ? 'duplicate' : 'synced';
             } else {
                 [$txnId, $status] = self::collection($tid, $uid, $uuid, $type, $date, $it);
             }
@@ -95,6 +106,12 @@ final class FieldSyncService
         $r = ['client_uuid' => $uuid, 'status' => $status, 'txn_id' => $txnId];
         if ($txnId) {
             $r['receipt_no'] = DB::value('SELECT txn_no FROM loan_transactions WHERE id = ?', [$txnId]);
+        }
+        if ($type === 'savings' && $refId) {
+            $sv = DB::row('SELECT t.txn_no, t.balance_after, s.account_no FROM savings_transactions t JOIN savings_accounts s ON s.id = t.account_id WHERE t.id = ?', [$refId]);
+            $r['receipt_no'] = $sv['txn_no'] ?? null;
+            $r['account_no'] = $sv['account_no'] ?? null;
+            $r['balance'] = $sv['balance_after'] ?? null;
         }
         if ($type === 'customer' && $refId) {
             $c = DB::row('SELECT id, customer_no FROM customers WHERE id = ?', [$refId]);
@@ -188,10 +205,38 @@ final class FieldSyncService
         $d['created_by'] = $uid;
         $id = DB::insert('customers', $d);
         Audit::log('customer_created', 'customer', $id, null, ['customer_no' => $d['customer_no'], 'name' => $d['full_name'], 'source' => 'field app']);
+        try {
+            SavingsService::afterCustomerCreated($tid, $id, 'auto', $uid);
+        } catch (\Throwable $e) {
+            error_log('[savings] auto-create failed: ' . $e->getMessage());
+        }
         if (!empty($in['dup_override'])) {
             Audit::log('duplicate_warning_overridden', 'customer', $id, null, ['nic' => $d['nic'], 'mobile' => $d['mobile']]);
         }
         return $id;
+    }
+
+    /** Savings account for a deposit from the phone; opens one when the customer has none. Null = customer not synced yet. */
+    private static function savingsAccount(int $tid, array $it): ?int
+    {
+        if (!SavingsService::enabled($tid)) {
+            throw new \RuntimeException('Savings accounts are not turned on for this company.');
+        }
+        if (!Auth::can('savings.deposit')) {
+            throw new \RuntimeException('You are not allowed to take savings deposits.');
+        }
+        if (!empty($it['account_id'])) {
+            $a = SavingsService::account($tid, (int)$it['account_id']);
+            if (!$a) {
+                throw new \RuntimeException('Savings account not found.');
+            }
+            return (int)$a['id'];
+        }
+        $cid = self::customerRef($tid, $it);
+        if ($cid === null) {
+            return null;
+        }
+        return SavingsService::open($tid, $cid, 'app');
     }
 
     /** Customer id from customer_id, or from customer_ref (the client_uuid of a registration sent earlier). Null = not synced yet. */

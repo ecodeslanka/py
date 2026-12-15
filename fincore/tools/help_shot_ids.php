@@ -31,5 +31,8 @@ echo json_encode([
     'route' => $v('SELECT id FROM collection_routes WHERE tenant_id = ? ORDER BY id LIMIT 1'),
     'role' => $v("SELECT id FROM roles WHERE tenant_id = ? ORDER BY id DESC LIMIT 1"),
     'user' => $v("SELECT id FROM users WHERE tenant_id = ? ORDER BY id DESC LIMIT 1"),
+    'savings_acc' => $v('SELECT s.id FROM savings_accounts s JOIN savings_transactions t ON t.account_id = s.id WHERE s.tenant_id = ? GROUP BY s.id ORDER BY COUNT(*) DESC, s.id LIMIT 1'),
+    'savings_txn' => $v("SELECT id FROM savings_transactions WHERE tenant_id = ? AND txn_type = 'deposit' AND is_reversed = 0 ORDER BY id DESC LIMIT 1"),
+    'savings_loan' => $v('SELECT id FROM loans WHERE tenant_id = ? AND savings_deduction > 0 ORDER BY id DESC LIMIT 1'),
     'tenant' => $tid,
 ], JSON_PRETTY_PRINT) . "\n";

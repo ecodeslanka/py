@@ -14,6 +14,9 @@ final class Settings
         'prefix_loan'          => 'LN',
         'prefix_receipt'       => 'RCP',
         'prefix_journal'       => 'JV',
+        'prefix_savings'       => 'SAV',    // savings account numbers
+        'prefix_savings_receipt' => 'SVR',  // savings deposit / withdrawal receipts
+        'savings_auto_create'  => '0',      // open a savings account when a customer is registered
         'reversal_threshold'   => '0',      // reversals above this amount need approval (0 = all need approval)
         'nic_validation'       => 'strict', // strict | warn | off
         'dup_match_nic'        => '1',

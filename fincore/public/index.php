@@ -127,6 +127,11 @@ $routes = [
     'loans/reverse' => ['LoanController', 'reverse'],
     'reversals' => ['LoanController', 'reversals'],
     'payments' => ['LoanController', 'paymentSearch'],
+    // savings
+    'savings' => ['SavingsController', 'index'],
+    'savings/view' => ['SavingsController', 'view'],
+    'savings/open' => ['SavingsController', 'open'],
+    'savings/receipt' => ['SavingsController', 'receipt'],
     // collections
     'collections' => ['CollectionController', 'index'],
     'collections/field' => ['CollectionController', 'field'],
