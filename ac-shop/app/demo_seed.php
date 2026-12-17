@@ -241,4 +241,29 @@ function demo_fill(int $tid, int $uid): void
     $w = row("SELECT i.id, ii.id iid, ii.serial_nos FROM invoices i JOIN invoice_items ii ON ii.invoice_id=i.id WHERE i.customer_id=? AND ii.serial_nos IS NOT NULL", [$C['Dr. Sunethra Fernando']]);
     q("INSERT INTO warranty_claims (claim_no, invoice_id, invoice_item_id, customer_id, item_name, serial_no, claim_date, issue, status, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)",
         ['WC-00001', $w['id'], $w['iid'], $C['Dr. Sunethra Fernando'], 'Inverter AC 12000 BTU', $w['serial_nos'], $d(3), 'Indoor unit making noise at night', 'in_progress', $uid]);
+
+    /* ---------- maintenance agreements ---------- */
+    $agr = function (string $no, string $cust, string $start, string $end, string $site, string $contact, array $units, string $status = 'active') use ($C, $uid) {
+        $u = array_map(fn($x) => ['model_no' => $x[0], 'serial_no' => $x[1], 'location' => $x[2], 'qty' => $x[3], 'reg_freq' => $x[4], 'chem_freq' => $x[5], 'reg_rate' => $x[6], 'chem_rate' => $x[7]], $units);
+        foreach ($u as &$x) $x['unit_total'] = agr_unit_total($x);
+        unset($x);
+        q("INSERT INTO agreements (agr_no, customer_id, start_date, end_date, status, total, site, contact, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            [$no, $C[$cust], $start, $end, $status, array_sum(array_column($u, 'unit_total')), $site, $contact, $uid, $start . ' 10:00:00']);
+        $id = (int)db()->lastInsertId();
+        foreach ($u as $k => $x) q("INSERT INTO agreement_units (agreement_id, model_no, serial_no, location, qty, reg_freq, chem_freq, reg_rate, chem_rate, unit_total, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            [$id, $x['model_no'], $x['serial_no'], $x['location'], $x['qty'], $x['reg_freq'], $x['chem_freq'], $x['reg_rate'], $x['chem_rate'], $x['unit_total'], $k]);
+        foreach (agr_plan($start, $end, $u) as $v) {
+            $done = $v['due_date'] < date('Y-m-d', strtotime('-3 days'));
+            q("INSERT INTO agreement_visits (agreement_id, visit_no, due_date, kind, status, done_date, technician) VALUES (?,?,?,?,?,?,?)",
+                [$id, $v['visit_no'], $v['due_date'], $v['kind'], $done ? 'done' : 'pending', $done ? $v['due_date'] : null, $done ? 'Sunil' : null]);
+        }
+        return $id;
+    };
+    $yr = fn(int $daysAgo) => [$d($daysAgo), date('Y-m-d', strtotime($d($daysAgo) . ' +1 year'))];
+    [$s1, $e1] = $yr(100);
+    $agr('AGR-00001', 'Hotel Seaview Negombo', $s1, $e1, 'Hotel Seaview, Negombo – rooms 101–112', 'Mr. Perera (Maintenance)', [
+        ['Inverter AC 12000 BTU', '', 'Guest rooms', 12, 3, 1, 3000, 6500], ['Cassette AC 24000 BTU', 'CS24-77821', 'Restaurant', 2, 3, 1, 4500, 9500]]);
+    [$s2, $e2] = $yr(340);
+    $agr('AGR-00002', 'Lanka Tea Exports - Office', $s2, $e2, 'Colombo 02 office', 'Ms. Dilani', [['Split AC 18000 BTU', 'SP18-55012', 'Board room', 1, 2, 2, 3500, 6500], ['Split AC 12000 BTU', 'SP12-44120', 'Accounts', 3, 2, 2, 3000, 6000]]);
+    $agr('AGR-00003', 'Dr. Sunethra Fernando', $d(20), date('Y-m-d', strtotime($d(20) . ' +1 year')), '', '', [['Inverter AC 12000 BTU', 'CB12K00101', 'Clinic', 1, 2, 1, 3500, 6500]]);
 }

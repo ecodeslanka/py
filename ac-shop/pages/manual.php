@@ -219,6 +219,24 @@ $S = [
 <li><b>Custom</b> — වෙනත් ඕනෑම වගකීම් නමක් සහ කාලයක් එක් කරන්න.</li></ul>
 <p>භාණ්ඩයට සකසා ඇති වගකීම් ස්වයංක්‍රීයව සලකුණු වේ. සෑම වගකීමක්ම <i>valid until</i> දිනය සමඟ මුද්‍රණය වන අතර <b>Warranty Check</b> හි පරීක්ෂා කළ හැක.</p>', 'all'],
 
+['agreements', 'contract', 'Service / maintenance agreements', 'සේවා / නඩත්තු ගිවිසුම් (Agreements)',
+'<ol>
+<li><b>Menu → Agreements → New agreement</b>. Select the customer (or <b>+ New customer…</b>), the start date and the period (<b>6 months / 1 year / 2 years</b>).</li>
+<li><b>AC units &amp; rates</b> — add each unit: model, serial no, location, qty, <b>regular visits / year</b> with the regular rate and <b>chemical visits / year</b> with the chemical rate. Tap <b>From customer\'s purchases</b> to add ACs the customer bought from you in one tap. Unit total = qty × (regular visits × rate + chemical visits × rate); the annual total is shown live.</li>
+<li><b>Service visits</b> are spread over the period automatically (chemical visits among them). Change a date or type, add or remove visits, or tap <b>Auto-schedule</b> again.</li>
+<li><b>Save</b>. On the agreement page: <b>Print</b> the agreement (schedule, charges, visit plan, terms, declaration and signatures), <b>Create invoice</b> for the annual total, and tap <b>Done</b> on each visit (date, technician, remarks) or the calendar button to move / cancel it.</li>
+<li><b>Renew</b> makes the next period with the same units. Agreements past their end date become <b>Expired</b>; ones ending in 30 days show as <b>Expiring</b>.</li>
+</ol>
+<p>Visits due appear on the <b>Dashboard</b>, the <b>bell</b>, <b>Notifications</b>, the <b>Calendar</b> (purple) and <b>Agreements → Visits this month</b>. The printed title, introduction, terms, declaration and default rates are in <b>Shop Settings → Maintenance agreements</b>.</p>',
+'<ol>
+<li><b>මෙනුව → Agreements → New agreement</b>. ගනුදෙනුකරු (හෝ <b>+ New customer…</b>), ආරම්භක දිනය සහ කාලය (<b>මාස 6 / අවුරුද්ද / අවුරුදු 2</b>) තෝරන්න.</li>
+<li><b>AC units &amp; rates</b> — එක් එක් යන්ත්‍රය එක් කරන්න: model, serial අංකය, ස්ථානය, ප්‍රමාණය, <b>වසරකට සාමාන්‍ය සේවා (regular)</b> ගණන සහ මිල, <b>වසරකට රසායනික සේවා (chemical)</b> ගණන සහ මිල. ගනුදෙනුකරු ඔබෙන් මිලදී ගත් AC එක ස්පර්ශයකින් එක් කිරීමට <b>From customer\'s purchases</b> ඔබන්න. Unit total = ප්‍රමාණය × (regular ගණන × මිල + chemical ගණන × මිල); වාර්ෂික මුළු මුදල එසැණින් පෙන්වයි.</li>
+<li><b>Service visits</b> කාලය පුරා ස්වයංක්‍රීයව බෙදේ (chemical සේවා ඒ අතරට). දිනයක් හෝ වර්ගයක් වෙනස් කරන්න, සේවා එක් / ඉවත් කරන්න, නැතහොත් නැවත <b>Auto-schedule</b> ඔබන්න.</li>
+<li><b>Save</b>. ගිවිසුම් පිටුවෙන්: ගිවිසුම <b>Print</b> කරන්න (උපකරණ ලැයිස්තුව, ගාස්තු, සේවා සැලැස්ම, කොන්දේසි, ප්‍රකාශය සහ අත්සන්), වාර්ෂික මුදලට <b>Create invoice</b>, සහ එක් එක් සේවාව අවසන් වූ විට <b>Done</b> (දිනය, තාක්ෂණ ශිල්පියා, සටහන්) හෝ දින බොත්තමෙන් වෙනත් දිනයකට ගෙන යාම / අවලංගු කිරීම.</li>
+<li><b>Renew</b> මගින් එම යන්ත්‍ර සමඟ ඊළඟ කාලය සාදයි. අවසන් දිනය ඉක්මවූ ගිවිසුම් <b>Expired</b> වේ; දින 30ක් ඇතුළත අවසන් වන ඒවා <b>Expiring</b> ලෙස පෙන්වයි.</li>
+</ol>
+<p>නියමිත සේවා <b>Dashboard</b>, <b>ඝණ්ටාරය</b>, <b>Notifications</b>, <b>Calendar</b> (දම් පාට) සහ <b>Agreements → Visits this month</b> හි පෙන්වයි. මුද්‍රිත මාතෘකාව, හැඳින්වීම, කොන්දේසි, ප්‍රකාශය සහ පෙරනිමි මිල <b>Shop Settings → Maintenance agreements</b> හි ඇත.</p>', 'all'],
+
 ['jobs', 'briefcase', 'Jobs & third-party companies', 'Jobs (වැඩ) සහ තෙවන පාර්ශව සමාගම්',
 '<ol>
 <li><b>Jobs → New job</b>: enter a title, select the customer (or <b>+ New customer…</b>) and optionally a <b>third-party company</b> (or <b>+ New company…</b>), technician, location and due date.</li>

@@ -1,7 +1,8 @@
 <?php
 require_admin();
 $fields = ['shop_name', 'address', 'email', 'landline', 'mobile1', 'mobile2', 'whatsapp', 'website', 'tagline',
-    'invoice_prefix', 'quotation_prefix', 'claim_prefix', 'currency', 'service_reminder_days', 'low_stock_default', 'invoice_terms', 'footer_mode', 'quotation_valid_days'];
+    'invoice_prefix', 'quotation_prefix', 'claim_prefix', 'currency', 'service_reminder_days', 'low_stock_default', 'invoice_terms', 'footer_mode', 'quotation_valid_days',
+    'agreement_prefix', 'agr_short', 'agr_reg_rate', 'agr_chem_rate', 'agr_reg_freq', 'agr_chem_freq'];
 
 if (is_post()) {
     check_csrf();
@@ -23,6 +24,11 @@ if (is_post()) {
             save_setting("kind_title_{$dt}_{$k}", mb_substr(trim((string)($_POST['kt'][$dt][$k] ?? '')), 0, 80));
             $t = trim(str_replace("\r", '', (string)($_POST['kx'][$dt][$k] ?? '')));
             save_setting("kind_terms_{$dt}_{$k}", $t === trim(doc_kind_terms_default($dt, $k)) ? '' : $t);
+        }
+        // maintenance agreement texts (stored only when different from the default)
+        foreach (['title', 'intro', 'terms', 'declaration'] as $k) {
+            $t = trim(str_replace("\r", '', (string)($_POST['agr'][$k] ?? '')));
+            save_setting('agr_' . $k, $t === trim(agr_text_default($k)) ? '' : $t);
         }
         flash('success', 'Shop settings saved.');
     }
@@ -90,6 +96,22 @@ layout_start('Shop Settings', 'settings');
     </div></div>
   </div>
 </div>
+<div class="card" id="agreements"><div class="card-h"><h2>Maintenance agreements</h2><a class="btn sm ghost" href="<?= e(url('agreements')) ?>">Open agreements</a></div><div class="card-b">
+  <div class="grid g3">
+    <div class="field"><label>Agreement no prefix</label><input type="text" name="agreement_prefix" value="<?= $s('agreement_prefix', 'AGR-') ?>"></div>
+    <div class="field span2"><label>Short company name <span class="opt">(used as {short} in the text)</span></label><input type="text" name="agr_short" value="<?= $s('agr_short') ?>" placeholder="<?= $s('shop_name') ?>"></div>
+    <div class="field"><label>Default regular visits / year</label><input type="number" min="0" max="52" name="agr_reg_freq" value="<?= $s('agr_reg_freq', '3') ?>"></div>
+    <div class="field"><label>Default regular rate</label><input type="number" min="0" step="0.01" name="agr_reg_rate" value="<?= $s('agr_reg_rate', '3500') ?>"></div>
+    <div class="field"></div>
+    <div class="field"><label>Default chemical visits / year</label><input type="number" min="0" max="52" name="agr_chem_freq" value="<?= $s('agr_chem_freq', '1') ?>"></div>
+    <div class="field"><label>Default chemical rate</label><input type="number" min="0" step="0.01" name="agr_chem_rate" value="<?= $s('agr_chem_rate', '6500') ?>"></div>
+  </div>
+  <p class="muted">Printed text. Placeholders: <code>{shop}</code> <code>{short}</code> <code>{address}</code> <code>{mobile}</code> · <code>**bold**</code> <code>__underline__</code>.</p>
+  <div class="field"><label>Title</label><input type="text" name="agr[title]" value="<?= e(agr_text('title')) ?>"></div>
+  <div class="field"><label>Introduction (one paragraph per line)</label><textarea name="agr[intro]" rows="4"><?= e(agr_text('intro')) ?></textarea></div>
+  <div class="field"><label>Terms &amp; conditions (one per line — can be changed on each agreement)</label><textarea name="agr[terms]" rows="8"><?= e(agr_text('terms')) ?></textarea></div>
+  <div class="field"><label>Customer declaration</label><textarea name="agr[declaration]" rows="2"><?= e(agr_text('declaration')) ?></textarea></div>
+</div></div>
 <div class="card" id="types"><div class="card-h"><h2>Invoice &amp; quotation types</h2></div><div class="card-b">
   <p class="muted" style="margin-top:0">Each type has its own printed title and terms. The terms are filled into new invoices / quotations of that type and can still be edited there.
     Placeholders: <code>{compressor_years}</code> <code>{pcb_years}</code> <code>{unit_years}</code> (from <a href="<?= e(url('warranties')) ?>">Warranty Types</a>), <code>{validity_days}</code>, <code>{shop}</code>.</p>

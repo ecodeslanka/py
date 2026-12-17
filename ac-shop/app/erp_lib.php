@@ -210,3 +210,80 @@ function doc_terms_fill(string $text, int $validDays = 0, bool $keepValidity = f
 }
 /** quotation → invoice type */
 function doc_kind_convert(?string $k): string { return ['new_ac' => 'unit_service', 'supply_only' => 'unit_only', 'repair' => 'repair', 'cleaning' => 'service_only'][$k ?? ''] ?? 'unit_service'; }
+
+/* --------------------------------------------------------------- service / maintenance agreements */
+const AGR_STATUSES = ['active' => 'Active', 'expired' => 'Expired', 'cancelled' => 'Cancelled'];
+
+function agr_badge(array $a): string
+{
+    $st = $a['status'];
+    if ($st === 'active' && $a['end_date'] < date('Y-m-d')) $st = 'expired';
+    if ($st === 'active' && $a['end_date'] <= date('Y-m-d', strtotime('+30 days'))) return '<span class="badge amber">Expiring ' . fdate($a['end_date']) . '</span>';
+    $c = ['active' => 'green', 'expired' => 'red', 'cancelled' => 'grey'][$st] ?? 'grey';
+    return '<span class="badge ' . $c . '">' . e(AGR_STATUSES[$st] ?? ucfirst($st)) . '</span>';
+}
+
+/** yearly amount of one unit row: qty × (regular visits × rate + chemical visits × rate) */
+function agr_unit_total(array $u): float
+{
+    return round(max(0, (int)$u['qty']) * (max(0, (int)$u['reg_freq']) * (float)$u['reg_rate'] + max(0, (int)$u['chem_freq']) * (float)$u['chem_rate']), 2);
+}
+
+/**
+ * Visit plan for the agreement period: as many visits as the busiest unit needs (regular + chemical),
+ * spread evenly over the period (middle of each slot), chemical visits spread among them.
+ * Returns [['visit_no'=>1,'due_date'=>'Y-m-d','kind'=>'regular|chemical'], ...]
+ */
+function agr_plan(string $start, string $end, array $units): array
+{
+    $n = 0; $c = 0;
+    foreach ($units as $u) { $n = max($n, (int)$u['reg_freq'] + (int)$u['chem_freq']); $c = max($c, (int)$u['chem_freq']); }
+    if ($n <= 0) return [];
+    $c = min($c, $n);
+    $chem = [];
+    for ($j = 0; $j < $c; $j++) $chem[(int)floor(($j + 1) * $n / $c) - 1] = true;
+    $t0 = strtotime($start); $days = max(1, (int)round((strtotime($end) - $t0) / 86400));
+    $out = [];
+    for ($i = 0; $i < $n; $i++) {
+        $out[] = ['visit_no' => $i + 1, 'due_date' => date('Y-m-d', $t0 + (int)round(($i + 0.5) * $days / $n) * 86400), 'kind' => isset($chem[$i]) ? 'chemical' : 'regular'];
+    }
+    return $out;
+}
+
+/** printed texts — editable in Shop Settings → Maintenance agreements */
+function agr_text_default(string $k): string
+{
+    return [
+        'title' => 'AIR CONDITIONER PREVENTIVE SERVICE / MAINTENANCE AGREEMENT',
+        'intro' => "This service / maintenance agreement is made between **{shop}** of {address} (the air conditioner service provider, hereinafter called \"{short}\") and the customer named below.\n"
+                 . "In consideration of the total stated below, payable by the customer annually in advance, {short} agrees to service and maintain the air conditioners listed in the schedule below.",
+        'terms' => "This agreement is valid for the period stated above and may be renewed every year.\n"
+                 . "The agreement total is payable in advance at the start of the period.\n"
+                 . "Regular service: cleaning of filters, indoor and outdoor coils, drain line, and checking of gas pressure, electrical connections and operation.\n"
+                 . "Chemical service: chemical wash of the indoor and outdoor coils in addition to the regular service.\n"
+                 . "Spare parts, gas refilling and repairs are not included and will be charged separately after the customer's approval.\n"
+                 . "Visits are made on or near the scheduled dates. Please inform {short} at least 2 days before if a date must be changed.\n"
+                 . "The customer must provide safe access to the units. Scaffolding or special access equipment, if needed, will be charged.\n"
+                 . "Either party may end this agreement with 30 days written notice. Payments for visits already completed are not refundable.",
+        'declaration' => "I / We authorize **{shop}** to service our equipment listed in the schedule above under the terms and conditions stated above.",
+    ][$k] ?? '';
+}
+function agr_text(string $k): string
+{
+    $t = setting('agr_' . $k, '');
+    return $t !== '' ? $t : agr_text_default($k);
+}
+/** fill {shop} {short} {address} {mobile} and simple **bold** / __underline__ markup, HTML-escaped */
+function agr_render(string $text): string
+{
+    $shop = (string)setting('shop_name');
+    $short = (string)setting('agr_short', '') ?: $shop;
+    $h = e(strtr($text, ['{shop}' => $shop, '{short}' => $short, '{address}' => preg_replace('/\s*\n\s*/', ', ', trim((string)setting('address'))), '{mobile}' => (string)setting('mobile1')]));
+    $h = preg_replace('/\*\*(.+?)\*\*/s', '<b>$1</b>', $h);
+    return preg_replace('/__(.+?)__/s', '<u>$1</u>', $h);
+}
+/** mark finished agreements as expired (called on agreement pages) */
+function agr_auto_expire(): void
+{
+    q("UPDATE agreements SET status='expired' WHERE status='active' AND end_date < CURDATE()");
+}

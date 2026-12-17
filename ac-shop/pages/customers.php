@@ -57,6 +57,13 @@ if ($action === 'view') {
           </table>
           <?= $invs ? '' : '<div class="empty">No invoices yet.</div>' ?>
         </div>
+        <?php $agrs = rows("SELECT * FROM agreements WHERE customer_id=? ORDER BY end_date DESC", [$id]); ?>
+        <div class="card"><div class="card-h"><h2>Maintenance agreements</h2><a class="btn sm" href="<?= e(url('agreements/add?customer=' . $id)) ?>"><?= icon('plus', 15) ?> Agreement</a></div>
+          <ul class="list"><?php foreach ($agrs as $g): ?>
+            <li><div class="grow"><b><a href="<?= e(url('agreements/view/' . $g['id'])) ?>"><?= e($g['agr_no']) ?></a></b><small><?= fdate($g['start_date']) ?> – <?= fdate($g['end_date']) ?> · <?= money($g['total']) ?></small></div><?= agr_badge($g) ?></li>
+          <?php endforeach; ?></ul>
+          <?= $agrs ? '' : '<div class="empty">No agreements.</div>' ?>
+        </div>
         <div class="card"><div class="card-h"><h2>AC services</h2></div>
           <ul class="list"><?php foreach ($svcs as $s): ?>
             <li><div class="grow"><b><?= e($s['item_name']) ?> — <?= e($s['label']) ?></b><small>Due <?= fdate($s['due_date']) ?><?= $s['serial_no'] ? ' · SN ' . e($s['serial_no']) : '' ?></small></div><?= status_badge($s['status']) ?><a class="btn sm" href="<?= e(url('services/edit/' . $s['id'])) ?>">Open</a></li>

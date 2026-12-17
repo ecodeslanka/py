@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '7.0.0'); // bump on every release — System Update compares it
+define('APP_VERSION', '7.1.0'); // bump on every release — System Update compares it
 $CONFIG = require APP_ROOT . '/config.php';
 date_default_timezone_set($CONFIG['timezone'] ?? 'Asia/Colombo');
 
@@ -25,7 +25,9 @@ class TenantPDO extends PDO
         'invoices', 'invoice_items', 'invoice_item_warranties', 'invoice_payments', 'service_schedules', 'warranty_claims', 'sms_log',
         // v5
         'item_types', 'units', 'suppliers', 'grns', 'grn_items', 'supplier_payments', 'third_parties', 'jobs', 'job_items',
-        'expense_categories', 'expenses', 'petty_cash'];
+        'expense_categories', 'expenses', 'petty_cash',
+        // v8
+        'agreements', 'agreement_units', 'agreement_visits'];
     public string $prefix = '';
     /** true = run SQL exactly as written (platform installer / shop deletion only) */
     public bool $raw = false;
@@ -264,7 +266,7 @@ function delete_tenant(int $id): void
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
-    if ($v >= 7) return;
+    if ($v >= 8) return;
     if ($v < 2) migrate_v2($pdo);
     if ($v < 3) migrate_v3($pdo);
     // v4: installation date — services are counted from it
@@ -275,7 +277,60 @@ function migrate(PDO $pdo): void
     if ($v < 5) migrate_v5($pdo);
     migrate_v6($pdo);
     migrate_v7($pdo);
-    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','7') ON DUPLICATE KEY UPDATE svalue='7'");
+    migrate_v8($pdo);
+    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','8') ON DUPLICATE KEY UPDATE svalue='8'");
+}
+
+/** v8: AC service / maintenance agreements (units, yearly visit schedule) */
+function migrate_v8(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS agreements (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      agr_no VARCHAR(30) NOT NULL,
+      customer_id INT NULL,
+      start_date DATE NOT NULL,
+      end_date DATE NOT NULL,
+      status VARCHAR(15) NOT NULL DEFAULT 'active',
+      total DECIMAL(14,2) NOT NULL DEFAULT 0,
+      site VARCHAR(255) NULL,
+      contact VARCHAR(120) NULL,
+      notes TEXT NULL,
+      terms TEXT NULL,
+      renewed_from INT NULL,
+      created_by INT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NULL,
+      KEY (customer_id), KEY (status), KEY (end_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS agreement_units (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      agreement_id INT NOT NULL,
+      model_no VARCHAR(120) NOT NULL,
+      serial_no VARCHAR(120) NULL,
+      location VARCHAR(120) NULL,
+      qty INT NOT NULL DEFAULT 1,
+      reg_freq INT NOT NULL DEFAULT 0,
+      chem_freq INT NOT NULL DEFAULT 0,
+      reg_rate DECIMAL(14,2) NOT NULL DEFAULT 0,
+      chem_rate DECIMAL(14,2) NOT NULL DEFAULT 0,
+      unit_total DECIMAL(14,2) NOT NULL DEFAULT 0,
+      sort_order INT NOT NULL DEFAULT 0,
+      KEY (agreement_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS agreement_visits (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      agreement_id INT NOT NULL,
+      visit_no INT NOT NULL DEFAULT 1,
+      due_date DATE NOT NULL,
+      kind VARCHAR(10) NOT NULL DEFAULT 'regular',
+      status VARCHAR(12) NOT NULL DEFAULT 'pending',
+      done_date DATE NULL,
+      technician VARCHAR(100) NULL,
+      remarks VARCHAR(255) NULL,
+      KEY (agreement_id), KEY (due_date, status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    if (!$pdo->query("SHOW COLUMNS FROM invoices LIKE 'agreement_id'")->fetchColumn()) $pdo->exec("ALTER TABLE invoices ADD agreement_id INT NULL, ADD KEY (agreement_id)");
+    $pdo->exec("INSERT IGNORE INTO settings (skey, svalue) VALUES ('agreement_prefix','AGR-')");
 }
 
 /** v7: invoice / quotation type (Unit + Service, Repair, New AC …), printed terms, quotation validity */
@@ -572,7 +627,7 @@ function notif_counts(): array
 {
     static $c = null;
     if ($c !== null) return $c;
-    if (!tenant_id()) return ['overdue' => 0, 'today' => 0, 'upcoming' => 0, 'claims' => 0, 'low' => 0, 'total' => 0];
+    if (!tenant_id()) return ['overdue' => 0, 'today' => 0, 'upcoming' => 0, 'claims' => 0, 'low' => 0, 'agr' => 0, 'total' => 0];
     $days = (int)setting('service_reminder_days', 3);
     $c = [
         'overdue'  => (int)val("SELECT COUNT(*) FROM service_schedules WHERE status='pending' AND due_date < CURDATE()"),
@@ -580,8 +635,9 @@ function notif_counts(): array
         'upcoming' => (int)val("SELECT COUNT(*) FROM service_schedules WHERE status='pending' AND due_date > CURDATE() AND due_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY)", [$days]),
         'claims'   => (int)val("SELECT COUNT(*) FROM warranty_claims WHERE status IN ('open','in_progress')"),
         'low'      => low_stock_count(),
+        'agr'      => (int)val("SELECT COUNT(*) FROM agreement_visits v JOIN agreements a ON a.id=v.agreement_id WHERE a.status='active' AND v.status='pending' AND v.due_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY)", [$days]),
     ];
-    $c['total'] = $c['overdue'] + $c['today'] + $c['upcoming'] + $c['claims'] + $c['low'];
+    $c['total'] = $c['overdue'] + $c['today'] + $c['upcoming'] + $c['claims'] + $c['low'] + $c['agr'];
     return $c;
 }
 

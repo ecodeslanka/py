@@ -4,7 +4,7 @@
 $ym = preg_match('/^\d{4}-\d{2}$/', get('m')) ? get('m') : date('Y-m');
 $first = $ym . '-01';
 $last = date('Y-m-t', strtotime($first));
-$show = get('show', 'all');                       // all | jobs | services | installs
+$show = get('show', 'all');                       // all | jobs | services | installs | agreements
 $tech = get('tech');
 $today = date('Y-m-d');
 
@@ -41,6 +41,18 @@ if ($show === 'all' || $show === 'services') {
             'status' => $s['status'], 'late' => $s['status'] === 'pending' && $s['due_date'] < $today]);
     }
 }
+if ($show === 'all' || $show === 'agreements') {
+    $p = [$gStart, $gEnd];
+    $tw = '';
+    if ($tech !== '') { $tw = ' AND v.technician=?'; $p[] = $tech; }
+    foreach (rows("SELECT v.*, a.agr_no, a.site, c.name cname, c.mobile cmobile, (SELECT SUM(qty) FROM agreement_units u WHERE u.agreement_id=a.id) nunits
+        FROM agreement_visits v JOIN agreements a ON a.id=v.agreement_id LEFT JOIN customers c ON c.id=a.customer_id
+        WHERE a.status<>'cancelled' AND v.status<>'cancelled' AND v.due_date BETWEEN ? AND ?$tw", $p) as $v) {
+        $add($v['due_date'], ['kind' => 'agr', 'label' => 'Agreement visit', 'url' => 'agreements/view/' . $v['agreement_id'], 'title' => ($v['cname'] ?: $v['agr_no']) . ' — ' . ($v['kind'] === 'chemical' ? 'chemical' : 'regular') . ' service',
+            'no' => $v['agr_no'], 'who' => '', 'mobile' => $v['cmobile'], 'extra' => trim((int)$v['nunits'] . ' unit(s)' . ($v['site'] ? ' · ' . $v['site'] : '') . ($v['technician'] ? ' · ' . $v['technician'] : '')),
+            'status' => $v['status'], 'late' => $v['status'] === 'pending' && $v['due_date'] < $today]);
+    }
+}
 $awaiting = [];
 if ($show === 'all' || $show === 'installs') {
     foreach (rows("SELECT i.id, i.doc_no, i.installation_date, i.total, c.name cname, c.mobile cmobile, c.address caddress, j.technician,
@@ -54,17 +66,17 @@ if ($show === 'all' || $show === 'installs') {
     $awaiting = rows("SELECT i.id, i.doc_no, i.doc_date, c.name cname, c.mobile cmobile FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id
         WHERE i.doc_type='invoice' AND i.installation_date IS NULL ORDER BY i.doc_date LIMIT 30");
 }
-$techs = array_column(rows("SELECT DISTINCT technician t FROM jobs WHERE technician<>'' UNION SELECT DISTINCT technician FROM service_schedules WHERE technician<>'' ORDER BY 1"), 't');
+$techs = array_column(rows("SELECT DISTINCT technician t FROM jobs WHERE technician<>'' UNION SELECT DISTINCT technician FROM service_schedules WHERE technician<>'' UNION SELECT DISTINCT technician FROM agreement_visits WHERE technician<>'' ORDER BY 1"), 't');
 $prev = date('Y-m', strtotime($first . ' -1 month'));
 $next = date('Y-m', strtotime($first . ' +1 month'));
 $qs = fn(array $o) => url('calendar?' . http_build_query(array_filter(array_merge(['m' => $ym, 'show' => $show !== 'all' ? $show : null, 'tech' => $tech ?: null], $o), fn($v) => $v !== null && $v !== '')));
-$cnt = ['job' => 0, 'service' => 0, 'install' => 0];
+$cnt = ['job' => 0, 'service' => 0, 'install' => 0, 'agr' => 0];
 foreach ($ev as $d => $l) if ($d >= $first && $d <= $last) foreach ($l as $e) $cnt[$e['kind']]++;
 $selDay = preg_match('/^\d{4}-\d{2}-\d{2}$/', get('day')) ? get('day') : ($today >= $first && $today <= $last ? $today : $first);
 layout_start('Calendar', 'calendar');
 ?>
 <div class="chips" style="margin-bottom:12px">
-  <?php foreach (['all' => 'Everything', 'jobs' => 'Jobs', 'services' => 'AC services', 'installs' => 'Installations'] as $k => $v): ?>
+  <?php foreach (['all' => 'Everything', 'jobs' => 'Jobs', 'services' => 'AC services', 'installs' => 'Installations', 'agreements' => 'Agreements'] as $k => $v): ?>
     <a href="<?= e($qs(['show' => $k === 'all' ? null : $k])) ?>" class="<?= $show === $k ? 'on' : '' ?>"><?= $v ?></a>
   <?php endforeach; ?>
 </div>
@@ -78,7 +90,7 @@ layout_start('Calendar', 'calendar');
       <?php if ($techs): ?><form class="cal-tech"><input type="hidden" name="m" value="<?= e($ym) ?>"><?php if ($show !== 'all'): ?><input type="hidden" name="show" value="<?= e($show) ?>"><?php endif; ?>
         <select name="tech" onchange="this.form.submit()"><option value="">All technicians</option><?php foreach ($techs as $t): ?><option <?= $tech === $t ? 'selected' : '' ?>><?= e($t) ?></option><?php endforeach; ?></select></form><?php endif; ?>
     </div>
-    <div class="cal-legend"><span class="dot job"></span>Jobs <?= $cnt['job'] ?> <span class="dot service"></span>Services <?= $cnt['service'] ?> <span class="dot install"></span>Installations <?= $cnt['install'] ?></div>
+    <div class="cal-legend"><span class="dot job"></span>Jobs <?= $cnt['job'] ?> <span class="dot service"></span>Services <?= $cnt['service'] ?> <span class="dot install"></span>Installations <?= $cnt['install'] ?> <span class="dot agr"></span>Agreements <?= $cnt['agr'] ?></div>
     <div class="cal">
       <?php foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $w): ?><div class="cal-wd"><?= $w ?></div><?php endforeach; ?>
       <?php for ($d = $gStart; $d <= $gEnd; $d = date('Y-m-d', strtotime($d . ' +1 day'))):

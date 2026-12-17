@@ -29,6 +29,9 @@ layout_start('Dashboard', 'dashboard');
 <?php if ($nc['low'] > 0): ?>
   <a class="flash warn" style="display:block" href="<?= e(url('reports/low')) ?>"><?= icon('alert', 16) ?> <b><?= $nc['low'] ?></b> item(s) are at or below their alert qty<?= $outN ? ' — <b>' . $outN . '</b> out of stock' : '' ?>. Tap to see the re-order list.</a>
 <?php endif; ?>
+<?php if ($nc['agr'] > 0): ?>
+  <a class="flash info" style="display:block" href="<?= e(url('agreements?v=due')) ?>"><?= icon('contract', 16) ?> <b><?= $nc['agr'] ?></b> maintenance agreement visit(s) are due — tap to see and mark them done.</a>
+<?php endif; ?>
 <div class="stats">
   <a class="stat blue" href="<?= e(url('reports?from=' . $today . '&to=' . $today)) ?>"><div class="k"><?= icon('file', 16) ?> Today's sales</div><div class="v"><?= money($tSales['t']) ?></div><div class="s"><?= (int)$tSales['n'] ?> invoices · received <?= money($tPaid, false) ?></div></a>
   <a class="stat green" href="<?= e(url('reports')) ?>"><div class="k"><?= icon('chart', 16) ?> This month</div><div class="v"><?= money($mSales['t']) ?></div><div class="s"><?= (int)$mSales['n'] ?> invoices<?= is_admin() ? ' · profit ' . money($mProfit, false) : '' ?></div></a>

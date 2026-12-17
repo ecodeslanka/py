@@ -573,6 +573,7 @@ if ($action === 'view') {
             <dt>Mobile</dt><dd><?= e($inv['cmobile'] ?: '-') ?></dd>
             <dt>Address</dt><dd><?= e($inv['caddress'] ?: '-') ?></dd>
             <dt>Created by</dt><dd><?= e($inv['created_name']) ?> · <?= fdatetime($inv['created_at']) ?></dd>
+            <?php if (!empty($inv['agreement_id']) && ($ag = row("SELECT id, agr_no, start_date, end_date FROM agreements WHERE id=?", [$inv['agreement_id']]))): ?><dt>Agreement</dt><dd><a href="<?= e(url('agreements/view/' . $ag['id'])) ?>"><?= e($ag['agr_no']) ?></a> · <?= fdate($ag['start_date']) ?> – <?= fdate($ag['end_date']) ?></dd><?php endif; ?>
             <?php if (!empty($inv['job_id']) && ($jb = row("SELECT id, job_no, title FROM jobs WHERE id=?", [$inv['job_id']]))): ?><dt>Job</dt><dd><a href="<?= e(url('jobs/view/' . $jb['id'])) ?>"><?= e($jb['job_no']) ?></a> · <?= e($jb['title']) ?></dd><?php endif; ?>
             <?php if ($inv['converted_from']): ?><dt>From quotation</dt><dd><a href="<?= e(url('invoices/view/' . $inv['converted_from'])) ?>">View</a></dd><?php endif; ?>
           </dl>

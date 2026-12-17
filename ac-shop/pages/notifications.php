@@ -9,6 +9,9 @@ $expiring = rows("SELECT ii.name, ii.serial_nos, ii.invoice_id, i.doc_no, c.name
     JOIN invoice_items ii ON ii.id=w.invoice_item_id JOIN invoices i ON i.id=w.invoice_id AND i.doc_type='invoice' LEFT JOIN customers c ON c.id=i.customer_id
     WHERE w.expiry_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) ORDER BY w.expiry_date");
 $low = rows("SELECT i.*, u.short_name ushort, t.is_spare FROM items i LEFT JOIN units u ON u.id=i.unit_id LEFT JOIN item_types t ON t.id=i.type_id WHERE " . low_stock_where('i') . " ORDER BY i.stock_qty > 0, i.name LIMIT 30");
+$agrV = rows("SELECT v.*, a.agr_no, c.name cname FROM agreement_visits v JOIN agreements a ON a.id=v.agreement_id LEFT JOIN customers c ON c.id=a.customer_id
+    WHERE a.status='active' AND v.status='pending' AND v.due_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY) ORDER BY v.due_date LIMIT 50", [$days]);
+$agrExp = rows("SELECT a.id, a.agr_no, a.end_date, c.name cname FROM agreements a LEFT JOIN customers c ON c.id=a.customer_id WHERE a.status='active' AND a.end_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) ORDER BY a.end_date");
 $today = date('Y-m-d');
 layout_start('Notifications', 'notifications');
 ?>
@@ -19,6 +22,14 @@ layout_start('Notifications', 'notifications');
         <div class="grow"><b><?= e($s['cname']) ?> · <?= e($s['item_name']) ?></b><small><?= e($s['label']) ?> · <?= $late ? 'overdue since ' : ($s['due_date'] === $today ? 'due today · ' : 'due ') ?><?= fdate($s['due_date']) ?></small></div>
         <a class="btn sm" href="<?= e(url('services/edit/' . $s['id'])) ?>">Open</a></li>
     <?php endforeach; ?></ul><?= $svc ? '' : '<div class="empty">Nothing due.</div>' ?></div>
+
+  <div class="card"><div class="card-h"><h2>Agreement visits due (<?= count($agrV) ?>)</h2><a class="btn sm" href="<?= e(url('agreements?v=due')) ?>">All visits</a></div>
+    <ul class="list"><?php foreach ($agrV as $v): $late = $v['due_date'] < $today; ?>
+      <li><span class="dot-ic <?= $late ? 'red' : 'purple' ?>"><?= icon('contract', 18) ?></span><div class="grow"><b><?= e($v['cname'] ?: $v['agr_no']) ?> · <?= $v['kind'] === 'chemical' ? 'Chemical' : 'Regular' ?> service</b><small><?= e($v['agr_no']) ?> · <?= $late ? 'overdue since ' : 'due ' ?><?= fdate($v['due_date']) ?></small></div><a class="btn sm" href="<?= e(url('agreements/view/' . $v['agreement_id'])) ?>">Open</a></li>
+    <?php endforeach; ?>
+    <?php foreach ($agrExp as $x): ?>
+      <li><span class="dot-ic amber"><?= icon('refresh', 18) ?></span><div class="grow"><b><?= e($x['cname'] ?: $x['agr_no']) ?> · agreement ends <?= fdate($x['end_date']) ?></b><small><?= e($x['agr_no']) ?> · renew it</small></div><a class="btn sm" href="<?= e(url('agreements/view/' . $x['id'])) ?>">Renew</a></li>
+    <?php endforeach; ?></ul><?= ($agrV || $agrExp) ? '' : '<div class="empty">Nothing due.</div>' ?></div>
 
   <div class="card"><div class="card-h"><h2>Open warranty claims (<?= count($claims) ?>)</h2></div>
     <ul class="list"><?php foreach ($claims as $c): ?>
