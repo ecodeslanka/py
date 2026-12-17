@@ -1,0 +1,4 @@
+<% /* locals: files, uid, back */ %>
+<% if (files && files.length) { %><div class="hint" style="margin-bottom:6px">
+<% files.forEach(f => { %><div class="row" style="gap:8px;margin:2px 0"><a href="<%= h.absUrl ? f.file_path : f.file_path %>" target="_blank"><i data-lucide="paperclip" style="width:14px;height:14px"></i> <%= f.name || 'file' %></a>
+<button class="btn danger sm" type="submit" formaction="/admin/updates/<%= uid %>/file/<%= f.id %>/delete?back=<%= back %>" formmethod="post" formnovalidate data-confirm="Remove this file?"><i data-lucide="x"></i></button></div><% }) %></div><% } %>

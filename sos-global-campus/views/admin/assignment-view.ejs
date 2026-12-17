@@ -1,0 +1,32 @@
+<%- include('../partials/admin-top') %>
+<% const stt = a.start_at > now ? ['gray','upcoming'] : a.end_at < now ? ['bad','closed'] : ['ok','open']; %>
+<div class="grid g2 mb" style="align-items:start">
+  <div class="card pad-lg">
+    <div class="row between"><h3 style="margin:0"><%= a.title %></h3><span class="badge <%= stt[0] %>"><%= stt[1] %></span></div>
+    <div class="small muted mt-s">By <%= a.creator %></div>
+    <dl class="kv"><dt>Opens</dt><dd><%= h.fmtDateTime(a.start_at) %></dd><dt>Due</dt><dd><%= h.fmtDateTime(a.end_at) %></dd>
+      <dt>Total marks</dt><dd><%= a.max_marks != null ? Number(a.max_marks) : '—' %></dd>
+      <dt>Given to</dt><dd><%= t.all ? 'Everyone' : [t.classes.length ? t.classes.length + ' class(es)' : '', t.branches.length ? t.branches.length + ' branch(es)' : '', t.students.length ? t.students.length + ' student(s)' : ''].filter(Boolean).join(' · ') %></dd>
+      <dt>Document</dt><dd><% if (a.file_path) { %><a href="<%= a.file_path %>" target="_blank"><i data-lucide="paperclip" style="width:14px;height:14px"></i> <%= a.file_name || 'View' %></a><% } else { %>—<% } %></dd></dl>
+    <% if (a.description) { %><p style="white-space:pre-line"><%= a.description %></p><% } %>
+    <% if (canEdit) { %><div class="row"><a class="btn soft sm" href="/admin/assignments/<%= a.id %>/edit"><i data-lucide="pencil"></i>Edit</a>
+      <form method="post" action="/admin/assignments/<%= a.id %>/delete" data-confirm="Delete this assignment and all submissions?"><button class="btn danger sm"><i data-lucide="trash-2"></i>Delete</button></form></div><% } %>
+  </div>
+  <div class="card pad-lg"><h3>Not submitted yet <span class="badge gray"><%= waiting.length %></span></h3>
+    <% if (!waiting.length) { %><p class="muted small">Everyone has submitted.</p><% } else { %><div class="small" style="max-height:220px;overflow:auto"><% waiting.forEach(w => { %><div><%= w.sid %> · <%= w.name %></div><% }) %></div><% } %></div>
+</div>
+<h3>Submissions <span class="badge gray"><%= subs.length %></span></h3>
+<% subs.forEach(s => { %><div class="card mb" id="s<%= s.id %>">
+  <div class="row between" style="flex-wrap:wrap;gap:8px"><div><b><%= s.sname %></b> <span class="badge"><%= s.sid %></span> <span class="small muted"><%= s.class_name || '' %> · <%= h.fmtDateTime(s.submitted_at) %><%= s.submitted_at > a.end_at ? ' · late' : '' %></span></div>
+    <span class="badge <%= s.status==='reviewed' ? 'ok' : s.status==='redo' ? 'warn' : 'gray' %>"><%= s.status==='reviewed' ? 'marked' : s.status==='redo' ? 'sent back' : 'to review' %></span></div>
+  <% if (s.answer) { %><p style="white-space:pre-line;margin:10px 0"><%= s.answer %></p><% } %>
+  <% if (s.file_path) { %><div class="mb"><a href="<%= s.file_path %>" target="_blank"><i data-lucide="paperclip" style="width:14px;height:14px"></i> <%= s.file_name || 'Open submitted file' %></a></div><% } %>
+  <% if (canEdit) { %><form method="post" action="/admin/assignments/<%= a.id %>/review/<%= s.id %>" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+    <div class="field" style="margin:0;width:120px"><label>Marks<%= a.max_marks != null ? ' / ' + Number(a.max_marks) : '' %></label><input type="number" name="marks" step="0.01" min="0" <%= a.max_marks != null ? 'max=' + Number(a.max_marks) : '' %> value="<%= s.marks != null ? Number(s.marks) : '' %>"></div>
+    <div class="field grow" style="margin:0;min-width:200px"><label>Feedback</label><input type="text" name="feedback" maxlength="3000" value="<%= s.feedback || '' %>" placeholder="Comment for the student"></div>
+    <button class="btn sm" name="action" value="save"><i data-lucide="check"></i>Save review</button>
+    <button class="btn ghost sm" name="action" value="redo" title="Ask the student to submit again"><i data-lucide="undo-2"></i>Send back</button>
+  </form><% } else if (s.feedback || s.marks != null) { %><div class="small"><b>Marks:</b> <%= s.marks != null ? Number(s.marks) : '—' %> · <%= s.feedback || '' %></div><% } %>
+</div><% }) %>
+<% if (!subs.length) { %><div class="card"><div class="empty"><b>No submissions yet</b></div></div><% } %>
+<%- include('../partials/admin-bottom') %>

@@ -12,11 +12,29 @@ router.use((req, res, next) => {
   next();
 });
 
+// Home for staff without the "see counts & totals" permission (teachers): no student numbers, only their own work.
+async function teacherHome(req, res) {
+  const p = req.user.perms; const uid = req.user.id;
+  const w = ["c.active=1"]; const q = [];
+  if (req.user.branch_id) { w.push("(c.branch_id=? OR c.class_type='online')"); q.push(req.user.branch_id); }
+  const classes = await db.query(`SELECT c.id, c.name, c.class_type FROM classes c WHERE ${w.join(' AND ')} ORDER BY c.name`, q);
+  const pendingPost = p.includes('updates.manage') ? await db.query(`SELECT u.id, u.update_date, c.name class_name FROM pre_class_updates u JOIN classes c ON c.id=u.class_id
+    WHERE u.teacher_id=? AND NOT EXISTS (SELECT 1 FROM post_class_updates po WHERE po.pre_id=u.id) ORDER BY u.update_date DESC LIMIT 8`, [uid]) : [];
+  let toReview = 0;
+  if (p.includes('assignments.manage')) {
+    const [r] = await db.query(`SELECT COUNT(*) n FROM assignment_submissions s JOIN assignments a ON a.id=s.assignment_id WHERE s.status='submitted' ${p.includes('assignments.view_all') ? '' : 'AND a.created_by=' + Number(uid)}`).catch(() => [{ n: 0 }]);
+    toReview = r.n;
+  }
+  res.render('admin/teacher-home', { title: 'My work', active: 'dashboard', classes, pendingPost, toReview });
+}
+
 router.get('/', async (req, res, next) => {
   try {
-    if (!req.user.perms.includes('dashboard.view')) {
+    const teachy = ['updates.manage', 'content.manage', 'assignments.manage'].some(x => req.user.perms.includes(x));
+    if (!req.user.perms.includes('dashboard.view') && !teachy) {
       if (req.user.perms.includes('attendance.mark') || req.user.perms.includes('payments.collect')) return res.redirect('/cashier');
     }
+    if (!req.user.perms.includes('stats.view')) return teacherHome(req, res);
     const bw = req.bw; const cur = currentMonth();
     const [stu] = await db.query(`SELECT COUNT(*) total, SUM(class_type='online') online, SUM(class_type='physical') physical, SUM(class_id IS NULL) noclass FROM students s WHERE status='active' ${bw}`);
     const [pend] = await db.query(`SELECT COUNT(*) n, COALESCE(SUM(p.amount),0) amt FROM payments p JOIN students s ON s.id=p.student_id WHERE p.status='pending' AND p.method<>'online' ${bw}`);
@@ -42,6 +60,7 @@ require('./admin/ai')(router, can);
 require('./admin/practice')(router, can);
 require('./admin/speaking')(router, can);
 require('./admin/updates')(router, can);
+require('./admin/assignments')(router, can);
 require('./admin/content')(router, can);
 require('./admin/students')(router, can);
 require('./admin/reglinks')(router, can);

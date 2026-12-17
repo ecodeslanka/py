@@ -1,0 +1,14 @@
+<%- include('../partials/portal-top') %>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="file-pen-line"></i></div><b>No assignments</b><p>Assignments from your teachers will appear here.</p></div></div><% } %>
+<div class="stack">
+<% rows.forEach(r => { const closed = r.end_at < now; const s = r.sub_status; %>
+  <a class="card" href="/portal/assignments/<%= r.id %>" style="color:inherit;display:block">
+    <div class="row between" style="gap:10px;align-items:flex-start"><div class="grow"><h3 style="margin:0"><%= r.title %></h3><div class="small muted">Due <%= h.fmtDateTime(r.end_at) %></div></div>
+      <% if (s === 'reviewed') { %><span class="badge ok"><%= r.marks != null ? Number(r.marks) + (r.max_marks != null ? '/' + Number(r.max_marks) : '') : 'Marked' %></span>
+      <% } else if (s === 'redo') { %><span class="badge warn">Resubmit</span>
+      <% } else if (s === 'submitted') { %><span class="badge ok">Submitted</span>
+      <% } else if (closed) { %><span class="badge bad">Missed</span><% } else { %><span class="badge warn">To do</span><% } %></div>
+  </a>
+<% }) %>
+</div>
+<%- include('../partials/portal-bottom') %>

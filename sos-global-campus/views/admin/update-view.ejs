@@ -7,15 +7,15 @@
   <div class="card pad-lg"><h3>Pre-class update</h3>
     <dl class="kv"><dt>Class</dt><dd><%= u.class_name %></dd><dt>Date</dt><dd><%= h.fmtDate(u.update_date) %></dd><dt>Teacher</dt><dd><%= u.teacher_name %></dd><dt>Duration</dt><dd><%= u.duration || '—' %></dd>
       <dt>Warmer</dt><dd><%= [u.warmer_time, u.warmer_desc].filter(Boolean).join(' · ') || '—' %></dd>
-      <dt>Content</dt><dd><% if (u.bookList.length) { %><% u.bookList.forEach(b => { %><div><%= b.name || 'Book' %><%= b.from ? ' · p.' + b.from + (b.to ? '–' + b.to : '') : '' %></div><% }) %><% } else { %>—<% } %></dd>
+      <dt>Content</dt><dd><% if (u.bookList.length) { %><% u.bookList.forEach(b => { %><div><%= b.name || 'Book' %><%= b.time ? ' (' + b.time + ')' : '' %><%= b.from ? ' · p.' + b.from + (b.to ? '–' + b.to : '') : '' %></div><% }) %><% } else { %>—<% } %></dd>
       <dt>Production task</dt><dd><%= [u.production_time, u.production_skill, u.production_activity].filter(Boolean).join(' · ') || '—' %></dd>
       <dt>Class hook</dt><dd><%= [u.hook_time, u.hook_desc].filter(Boolean).join(' · ') || '—' %></dd>
       <dt>Lesson plan</dt><dd><%= u.lesson_plan || '—' %><%= u.lesson_plan_code ? ' · code ' + u.lesson_plan_code : '' %></dd>
-      <dt>File</dt><dd><% if (u.file_path) { %><a href="<%= u.file_path %>" target="_blank"><i data-lucide="external-link" style="width:14px;height:14px"></i> View document</a><% } else { %>—<% } %></dd></dl></div>
+      <dt>Files</dt><dd><% (u.files || []).forEach(f => { %><div><a href="<%= f.file_path %>" target="_blank"><i data-lucide="paperclip" style="width:14px;height:14px"></i> <%= f.name || 'file' %></a></div><% }) %><% if (u.file_path) { %><a href="<%= u.file_path %>" target="_blank"><i data-lucide="external-link" style="width:14px;height:14px"></i> View document</a><% } else if (!(u.files||[]).length) { %>—<% } %></dd></dl></div>
   <div class="card pad-lg"><h3>Post-class update</h3>
     <% if (!post) { %><div class="empty"><b>Not submitted yet</b><p>The teacher adds this after the class.</p></div><% } else { %>
     <dl class="kv"><dt>On time</dt><dd><%= yn(post.on_time) %><%= post.reason ? ' — ' + post.reason : '' %></dd><dt>Students present</dt><dd><%= post.students_present || '—' %></dd><dt>Teaching aids</dt><dd><%= post.teaching_aids || '—' %></dd>
       <dt>Warmer done</dt><dd><%= yn(post.warmer) %></dd><dt>Target content covered</dt><dd><%= yn(post.content_covered) %></dd><dt>Focus areas</dt><dd><%= post.focus_areas || '—' %></dd>
-      <dt>Production task</dt><dd><%= post.production_tasks || '—' %></dd><dt>Class hook</dt><dd><%= yn(post.class_hook) %></dd><dt>Assessment</dt><dd><%= yn(post.assessment) %></dd><dt>Notes</dt><dd><%= post.notes || '—' %></dd><dt>Submitted</dt><dd><%= h.fmtDateTime(post.updated_at) %></dd></dl><% } %></div>
+      <dt>Production task</dt><dd><%= post.production_tasks || '—' %></dd><dt>Class hook</dt><dd><%= yn(post.class_hook) %></dd><dt>Assessment</dt><dd><%= yn(post.assessment) %></dd><dt>Notes</dt><dd><%= post.notes || '—' %></dd><dt>Files</dt><dd><% (post.files || []).forEach(f => { %><div><a href="<%= f.file_path %>" target="_blank"><i data-lucide="paperclip" style="width:14px;height:14px"></i> <%= f.name || 'file' %></a></div><% }) %><%= (post.files||[]).length ? '' : '—' %></dd><dt>Submitted</dt><dd><%= h.fmtDateTime(post.updated_at) %></dd></dl><% } %></div>
 </div>
 <%- include('../partials/admin-bottom') %>

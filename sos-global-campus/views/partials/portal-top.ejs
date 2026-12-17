@@ -1,7 +1,7 @@
 <%- include('head') %>
 <%
   const t = typeof tab !== 'undefined' ? tab : '';
-  const items = [['', 'Home', 'home'], ['class', 'My Class', 'graduation-cap'], ['payments', 'Payments', 'wallet'], ['practice', 'Practice tests', 'file-check-2'], ['exams', 'Exam results', 'clipboard-list'], ['notifications', 'Notifications', 'bell'], ['attendance', 'Attendance', 'calendar-check'], ['profile', 'Profile', 'user-round']];
+  const items = [['', 'Home', 'home'], ['class', 'My Class', 'graduation-cap'], ['payments', 'Payments', 'wallet'], ['practice', 'Practice tests', 'file-check-2'], ['assignments', 'Assignments', 'file-pen-line'], ['exams', 'Exam results', 'clipboard-list'], ['notifications', 'Notifications', 'bell'], ['attendance', 'Attendance', 'calendar-check'], ['profile', 'Profile', 'user-round']];
   const on = (k) => (k === '' ? (t === 'home' || t === '') : t === k);
 %>
 <body data-live="student" data-onboard="<%= onboard ? 1 : 0 %>" data-who="student">

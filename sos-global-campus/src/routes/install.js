@@ -79,10 +79,29 @@ async function upgradePermissions() {
   await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v18','1') ON DUPLICATE KEY UPDATE v='1'");
 }
 
+// v19: dashboard privacy + assignments permissions for existing roles
+async function upgradePermissions19() {
+  const done = await db.one("SELECT v FROM settings WHERE k='perm_upgrade_v19'").catch(() => null);
+  if (done) return;
+  const roles = await db.query('SELECT id, permissions, is_system FROM roles');
+  for (const r of roles) {
+    if (r.is_system) continue;
+    let p = []; try { p = JSON.parse(r.permissions); } catch {}
+    const add = (x) => { if (!p.includes(x)) p.push(x); };
+    // managers / accountants keep their dashboard numbers; teachers and cashiers (no money or admin rights) do not
+    if (['students.manage', 'payments.approve', 'reports.view', 'classes.manage', 'users.manage'].some(x => p.includes(x))) add('stats.view');
+    if (p.includes('content.manage')) add('assignments.manage');
+    if (p.includes('classes.manage')) add('assignments.view_all');
+    await db.query('UPDATE roles SET permissions=? WHERE id=?', [JSON.stringify(p), r.id]);
+  }
+  await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v19','1') ON DUPLICATE KEY UPDATE v='1'");
+}
+
 async function ensureSchema() {
   const conn = await db.getPool().getConnection();
   try { await runSchema(conn); await migrate(conn); } finally { conn.release(); }
   await upgradePermissions().catch(e => console.error('[SOS] permission upgrade:', e.message));
+  await upgradePermissions19().catch(e => console.error('[SOS] permission upgrade v19:', e.message));
 }
 
 async function isInstalled() {

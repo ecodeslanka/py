@@ -1,0 +1,15 @@
+<%- include('../partials/admin-top') %>
+<div class="row between mb" style="flex-wrap:wrap;gap:10px">
+  <p class="muted small" style="margin:0"><%= perms.includes('assignments.view_all') ? 'All assignments.' : 'Your assignments.' %> Students see an assignment from its start time and can submit until the end time.</p>
+  <% if (perms.includes('assignments.manage')) { %><a class="btn" href="/admin/assignments/new"><i data-lucide="plus"></i>New assignment</a><% } %>
+</div>
+<div class="table-wrap cards"><table class="t"><thead><tr><th>Assignment</th><th>Opens</th><th>Due</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody>
+<% rows.forEach(r => { const st = r.start_at > now ? ['gray','upcoming'] : r.end_at < now ? ['bad','closed'] : ['ok','open']; %><tr>
+  <td class="lead"><b><%= r.title %></b><% if (perms.includes('assignments.view_all')) { %><div class="small muted"><%= r.creator %></div><% } %></td>
+  <td data-label="Opens"><%= h.fmtDateTime(r.start_at) %></td><td data-label="Due"><%= h.fmtDateTime(r.end_at) %></td>
+  <td data-label="Status"><span class="badge <%= st[0] %>"><%= st[1] %></span></td>
+  <td data-label="Submitted"><%= r.subs %><% if (r.toReview) { %> <span class="badge warn" style="text-transform:none"><%= r.toReview %> to review</span><% } %></td>
+  <td class="acts"><a class="btn soft sm" href="/admin/assignments/<%= r.id %>"><i data-lucide="eye"></i>Open</a></td>
+</tr><% }) %></tbody></table></div>
+<% if (!rows.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="file-pen-line"></i></div><b>No assignments yet</b><p>Press “New assignment” to set one for a class, students or a branch.</p></div></div><% } %>
+<%- include('../partials/admin-bottom') %>

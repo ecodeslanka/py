@@ -425,6 +425,16 @@ CREATE TABLE IF NOT EXISTS pre_class_updates (
   KEY (class_id), KEY (teacher_id), KEY (update_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS update_files (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(8) NOT NULL,
+  ref_id INT NOT NULL,
+  file_path VARCHAR(600) NOT NULL,
+  name VARCHAR(200) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (kind, ref_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS post_class_updates (
   id INT AUTO_INCREMENT PRIMARY KEY,
   pre_id INT NULL,
@@ -445,4 +455,43 @@ CREATE TABLE IF NOT EXISTS post_class_updates (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_pre (pre_id), KEY (class_id), KEY (teacher_id), KEY (update_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS assignments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  description TEXT NULL,
+  start_at DATETIME NOT NULL,
+  end_at DATETIME NOT NULL,
+  max_marks DECIMAL(6,2) NULL,
+  file_path VARCHAR(600) NULL,
+  file_name VARCHAR(200) NULL,
+  created_by INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY (created_by), KEY (start_at), KEY (end_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS assignment_targets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  assignment_id INT NOT NULL,
+  type VARCHAR(10) NOT NULL,
+  target_id INT NULL,
+  KEY (assignment_id), KEY (type, target_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS assignment_submissions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  assignment_id INT NOT NULL,
+  student_id INT NOT NULL,
+  answer TEXT NULL,
+  file_path VARCHAR(600) NULL,
+  file_name VARCHAR(200) NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'submitted',
+  marks DECIMAL(6,2) NULL,
+  feedback TEXT NULL,
+  reviewed_by INT NULL,
+  reviewed_at DATETIME NULL,
+  submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_sub (assignment_id, student_id), KEY (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

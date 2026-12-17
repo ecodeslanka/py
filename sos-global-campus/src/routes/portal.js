@@ -21,6 +21,45 @@ async function ctx(req) {
   return { st, led };
 }
 
+// ---- Assignments ----
+const { TARGETED, nowLK: nowSL } = require('./admin/assignments');
+async function myAssignment(req, id) {
+  return db.one(`SELECT a.*, x.id sub_id, x.answer, x.file_path sub_file, x.file_name sub_file_name, x.status sub_status, x.marks, x.feedback, x.submitted_at, x.reviewed_at
+    FROM assignments a JOIN students s ON s.id=? LEFT JOIN assignment_submissions x ON x.assignment_id=a.id AND x.student_id=s.id
+    WHERE a.id=? AND a.start_at<=? AND ${TARGETED}`, [req.student.id, Number(id), nowSL()]);
+}
+router.get('/assignments', async (req, res, next) => {
+  try {
+    const rows = await db.query(`SELECT a.id, a.title, a.start_at, a.end_at, a.max_marks, x.status sub_status, x.marks
+      FROM assignments a JOIN students s ON s.id=? LEFT JOIN assignment_submissions x ON x.assignment_id=a.id AND x.student_id=s.id
+      WHERE a.start_at<=? AND ${TARGETED} ORDER BY a.end_at DESC LIMIT 100`, [req.student.id, nowSL()]);
+    res.render('portal/assignments', { title: 'Assignments', rows, now: nowSL() });
+  } catch (e) { next(e); }
+});
+router.get('/assignments/:id', async (req, res, next) => {
+  try {
+    const a = await myAssignment(req, req.params.id); if (!a) return res.redirect('/portal/assignments');
+    res.render('portal/assignment', { title: a.title, a, now: nowSL() });
+  } catch (e) { next(e); }
+});
+router.post('/assignments/:id', uploads.doc.single('file'), async (req, res) => {
+  const id = Number(req.params.id);
+  try {
+    const a = await myAssignment(req, id); if (!a) throw new Error('Assignment not found');
+    if (a.end_at < nowSL()) throw new Error('This assignment is closed');
+    if (a.sub_status === 'reviewed') throw new Error('Already marked by your teacher');
+    const answer = String(req.body.answer || '').trim().slice(0, 5000) || null;
+    if (!answer && !req.file && !a.sub_file) throw new Error('Add your answer or upload a file');
+    const data = { answer, status: 'submitted', submitted_at: nowSL() };
+    if (req.file) { data.file_path = url('docs', req.file); data.file_name = String(req.file.originalname || 'file').slice(0, 200); }
+    if (a.sub_id) await db.update('assignment_submissions', data, 'id=?', [a.sub_id]);
+    else await db.insert('assignment_submissions', { ...data, assignment_id: id, student_id: req.student.id });
+    notify.staffAlert('assignments.manage', { title: 'Assignment submitted', body: `${req.student.name || req.student.student_id} · ${a.title}`, url: '/admin/assignments/' + id }).catch(() => {});
+    req.flash('success', 'Submitted. Your teacher will review it.');
+  } catch (e) { req.flash('error', e.message); }
+  res.redirect('/portal/assignments/' + id);
+});
+
 router.get('/', async (req, res, next) => {
   try {
     const { st, led } = await ctx(req);

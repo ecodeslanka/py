@@ -1,0 +1,20 @@
+<%- include('../partials/portal-top') %>
+<% const closed = a.end_at < now; const locked = closed || a.sub_status === 'reviewed'; %>
+<div class="card pad-lg mb">
+  <div class="row between" style="gap:10px"><h3 style="margin:0"><%= a.title %></h3><span class="badge <%= closed ? 'bad' : 'ok' %>"><%= closed ? 'closed' : 'open' %></span></div>
+  <div class="small muted mt-s">Due <%= h.fmtDateTime(a.end_at) %><%= a.max_marks != null ? ' · out of ' + Number(a.max_marks) : '' %></div>
+  <% if (a.description) { %><p style="white-space:pre-line"><%= a.description %></p><% } %>
+  <% if (a.file_path) { %><a class="btn soft sm" href="<%= a.file_path %>" target="_blank"><i data-lucide="download"></i><%= a.file_name || 'Download document' %></a><% } %>
+</div>
+<% if (a.sub_status === 'reviewed' || a.sub_status === 'redo') { %><div class="card pad-lg mb" style="background:<%= a.sub_status==='reviewed' ? 'var(--ok-bg)' : 'var(--warn-bg)' %>">
+  <b><%= a.sub_status === 'reviewed' ? 'Marked' : 'Your teacher asked you to submit again' %></b>
+  <% if (a.sub_status === 'reviewed') { %><div style="font-size:1.6rem;font-weight:700"><%= a.marks != null ? Number(a.marks) + (a.max_marks != null ? ' / ' + Number(a.max_marks) : '') : '—' %></div><% } %>
+  <% if (a.feedback) { %><p style="margin:6px 0 0"><%= a.feedback %></p><% } %></div><% } %>
+<% if (!locked) { %><form method="post" action="/portal/assignments/<%= a.id %>" enctype="multipart/form-data" class="card pad-lg">
+  <h4><%= a.sub_id ? 'Your submission' : 'Submit your work' %></h4>
+  <div class="field"><label>Answer / note</label><textarea name="answer" rows="4"><%= a.answer || '' %></textarea></div>
+  <div class="field"><label>Upload file <span class="muted">(photo, PDF, document)</span></label><input type="file" name="file"><% if (a.sub_file) { %><div class="hint">Submitted: <a href="<%= a.sub_file %>" target="_blank"><%= a.sub_file_name || 'file' %></a> — choose a new file to replace it.</div><% } %></div>
+  <button class="btn block"><i data-lucide="send"></i><%= a.sub_id ? 'Update submission' : 'Submit' %></button>
+</form><% } else if (a.sub_id) { %><div class="card pad-lg"><h4>Your submission</h4><% if (a.answer) { %><p style="white-space:pre-line"><%= a.answer %></p><% } %><% if (a.sub_file) { %><a href="<%= a.sub_file %>" target="_blank"><%= a.sub_file_name || 'file' %></a><% } %></div><% } %>
+<a class="btn ghost mt" href="/portal/assignments"><i data-lucide="arrow-left"></i>All assignments</a>
+<%- include('../partials/portal-bottom') %>

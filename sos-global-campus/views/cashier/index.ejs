@@ -59,29 +59,50 @@
       ${j.dueCount>1?`<div class="flash error mt-s" style="margin-bottom:0"><i data-lucide="alert-triangle"></i><div>Previous dues unpaid. Collect the oldest first.</div></div>`:''}
       <div class="ledger mt">${j.items.filter(i=>i.past||i.type!=='monthly').concat(j.items.filter(i=>!i.past&&i.type==='monthly').slice(-6)).reverse().map(i=>`<div class="it ${i.status} ${j.payable&&j.payable.key===i.key?'next':''}" style="padding:10px"><span class="ic" style="width:34px;height:34px"><i data-lucide="${i.status==='paid'||i.status==='waived'?'check':i.status==='pending'?'hourglass':'circle-dollar-sign'}"></i></span><div class="b"><b>${esc(i.label)}</b></div><div style="text-align:right"><div class="amt">${i.amountTxt}</div><span class="badge ${i.overdue?'overdue':i.grace?'warn':i.status}">${i.overdue?'overdue · locked':i.grace?'due '+esc(i.due):i.status}</span></div></div>`).join('')}</div>
       <div class="row mt">
-        ${j.canMark && s.cls ? `<button class="btn ${j.attendedToday?'ghost':''}" id="markBtn" ${j.attendedToday?'disabled':''}><i data-lucide="user-check"></i>${j.attendedToday?'Marked':'Mark attendance'}</button>`:''}
+        ${j.canMark && s.cls ? `<button class="btn lg block ${j.attendedToday?'ghost':''}" style="padding:16px;font-size:1.05rem" id="markBtn" ${j.attendedToday?'disabled':''}><i data-lucide="user-check"></i>${j.attendedToday?'Marked':'Mark attendance'}</button>`:''}
       </div>
       ${j.canCollect && j.payable ? `<div class="card flat mt" style="background:var(--surface-2);padding:12px">
-        <div class="field" style="margin:0 0 8px"><label>Payment slip / proof <span class="muted">(optional — photo or PDF)</span></label><input type="file" id="slipFile" accept="image/*,application/pdf"></div>
+        <div style="margin:0 0 8px"><label class="small muted" style="display:block;margin-bottom:6px">Payment slip / proof <span class="muted">(optional)</span></label>
+          <div class="grid g2" style="gap:8px"><label class="btn soft block" style="cursor:pointer"><i data-lucide="camera"></i>Take slip photo<input type="file" id="slipCam" accept="image/*" capture="environment" hidden></label>
+          <label class="btn ghost block" style="cursor:pointer"><i data-lucide="image-plus"></i>Choose file<input type="file" id="slipFile" accept="image/*,application/pdf" hidden></label></div>
+          <div id="slipPrev" class="row mt-s" style="display:none;gap:10px"><img id="slipImg" alt="" style="height:64px;border-radius:8px;border:1px solid var(--line)"><span class="small grow" id="slipName"></span><button type="button" class="btn danger sm" id="slipX"><i data-lucide="x"></i></button></div></div>
         <div class="field" style="margin:0 0 8px"><label>Note <span class="muted">(optional)</span></label><input type="text" id="payNote" maxlength="200" placeholder="e.g. bank transfer, ref no."></div>
         <button class="btn clay block" id="cashBtn"><i data-lucide="banknote"></i>Collect LKR ${j.payable.amountTxt} · ${esc(j.payable.label)}</button>
         <div class="small muted mt-s">${j.autoApprove?'Receipt is issued immediately.':'This payment will wait for approval before the receipt is issued.'}</div></div>`:''}
       </div>`;
     SOS.icons();
+    let slip = null;
+    const sc = document.getElementById('slipCam'), sf0 = document.getElementById('slipFile');
+    async function setSlip(f){
+      if (!f){ slip = null; document.getElementById('slipPrev').style.display='none'; return; }
+      slip = f.type.startsWith('image/') ? await shrink(f) : f;
+      document.getElementById('slipPrev').style.display='flex';
+      document.getElementById('slipName').textContent = f.name || 'slip';
+      document.getElementById('slipImg').style.display = slip.type.startsWith('image/') ? '' : 'none';
+      if (slip.type.startsWith('image/')) document.getElementById('slipImg').src = URL.createObjectURL(slip);
+    }
+    if (sc) { sc.onchange = () => setSlip(sc.files[0]); sf0.onchange = () => setSlip(sf0.files[0]); document.getElementById('slipX').onclick = () => { sc.value=''; sf0.value=''; setSlip(null); }; }
     const mb = document.getElementById('markBtn'); if (mb) mb.onclick = () => mark(s.sid);
     const cb = document.getElementById('cashBtn'); if (cb) cb.onclick = async () => {
       if (!confirm(`Collect LKR ${j.payable.amountTxt} cash for ${j.payable.label}?`)) return;
       cb.disabled = true;
       const fd = new FormData(); fd.append('sid', s.sid); fd.append('key', j.payable.key);
-      const sf = document.getElementById('slipFile'); if (sf && sf.files[0]) fd.append('slip', sf.files[0]);
+      if (slip) fd.append('slip', slip, slip.name || 'slip.jpg');
       fd.append('note', (document.getElementById('payNote')||{}).value || '');
       const r = await (await fetch('/cashier/collect',{method:'POST',headers:{Accept:'application/json'},body:fd})).json();
       if (!r.ok){ alert(r.error); cb.disabled=false; return; }
       beep(true);
       if (r.pending) { alert(r.message); } else { window.open(r.receiptUrl,'_blank'); }
-      lookup(s.sid);
+      ready(); document.getElementById('sid').value='';
     };
   }
+  // shrink big phone photos before upload (max 1600px, JPEG) so slips upload fast on mobile data
+  function shrink(f){ return new Promise(res => { const img = new Image(); const u = URL.createObjectURL(f);
+    img.onload = () => { const m = 1600, k = Math.min(1, m/Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => { if (!b) return res(f); const o = new File([b], (f.name||'slip').replace(/\.[^.]+$/,'')+'.jpg', {type:'image/jpeg'}); res(o.size < f.size ? o : f); }, 'image/jpeg', 0.8); };
+    img.onerror = () => res(f); img.src = u; }); }
+  function ready(){ R.innerHTML = '<div class="empty"><div class="ic"><i data-lucide="scan-line"></i></div><b>Ready to scan</b><p>Point the camera at the QR on the student\'s ID card.</p></div>'; SOS.icons(); }
   async function mark(sid, auto){
     const r = await post('/cashier/attend',{sid});
     beep(r.ok);
@@ -91,7 +112,7 @@
     const j = await (await fetch('/cashier/lookup?sid='+encodeURIComponent(sid),{headers:{Accept:'application/json'}})).json(); if (j.ok) render(j);
   }
   document.getElementById('manual').onsubmit = e => { e.preventDefault(); lookup(document.getElementById('sid').value.trim().toUpperCase()); };
-  document.getElementById('camBtn').onclick = async () => {
+  async function toggleCam(quiet) {
     if (scanner) { await scanner.stop().catch(()=>{}); scanner=null; document.getElementById('camBtn').innerHTML='<i data-lucide="camera"></i>Start camera'; SOS.icons(); return; }
     scanner = new Html5Qrcode('reader');
     try {
@@ -101,8 +122,10 @@
         last = code; lastAt = Date.now(); lookup(code, true);
       });
       document.getElementById('camBtn').innerHTML='<i data-lucide="camera-off"></i>Stop camera'; SOS.icons();
-    } catch(e){ alert('Camera not available: '+e); scanner=null; }
-  };
+    } catch(e){ scanner=null; if (!quiet) alert('Camera not available: '+e); else document.getElementById('camBtn').innerHTML='<i data-lucide="camera"></i>Tap to start camera'; SOS.icons(); }
+  }
+  document.getElementById('camBtn').onclick = () => toggleCam(false);
+  toggleCam(true);  // open the camera as soon as the page loads
 })();
 </script>
 <%- include('../partials/admin-bottom') %>
