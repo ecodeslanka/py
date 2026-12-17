@@ -1,9 +1,10 @@
 <%- include('../partials/admin-top') %>
 <div class="row between mb"><h3 style="margin:0">Staff users</h3><button class="btn" data-open="#um" data-reset><i data-lucide="user-plus"></i>New user</button></div>
-<div class="table-wrap cards mb"><table class="t"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Branch</th><th>Status</th><th></th></tr></thead><tbody>
+<div class="table-wrap cards mb"><table class="t"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Branch</th><th>Classes</th><th>Status</th><th></th></tr></thead><tbody>
 <% users.filter(u => u.active || !u.username.includes('_del')).forEach(u => { %><tr>
   <td class="lead"><div class="who"><span class="avatar sm"><%= h.initials(u.name) %></span><b><%= u.name %></b></div></td>
   <td data-label="Username" class="mono"><%= u.username %></td><td data-label="Role"><span class="badge"><%= u.role_name %></span></td><td data-label="Branch"><%= u.branch_name || 'All branches' %></td>
+  <td data-label="Classes"><% const ac = (assignedBy[u.id] || []).map(id => (classes.find(c => c.id === id) || {}).name).filter(Boolean); %><%= ac.length ? (ac.length > 2 ? ac.slice(0,2).join(', ') + ' +' + (ac.length - 2) : ac.join(', ')) : '—' %></td>
   <td data-label="Status"><span class="badge <%= u.active?'ok':'gray' %>"><%= u.active?'active':'disabled' %></span></td>
   <td class="acts"><button class="btn soft sm" data-open="#um" data-fill='<%= JSON.stringify({id:u.id,name:u.name,username:u.username,role_id:String(u.role_id),branch_id:String(u.branch_id||""),mobile:u.mobile,whatsapp:u.whatsapp,inform:"0",email:u.email,active:String(u.active),password:""}) %>' data-classes='<%= JSON.stringify(assignedBy[u.id] || []) %>'><i data-lucide="pencil"></i></button>
   <% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Remove <%= u.name %>?" style="display:inline"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form><% } %></td>
@@ -33,8 +34,12 @@
       <div class="field"><label>Branch access</label><select name="branch_id"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> only</option><% }) %></select></div>
     </div>
     <div class="field" id="tcBox" style="display:none"><label>Classes for this teacher <span class="muted">(tick one or more — leave all unticked for no restriction)</span></label>
+      <div class="grid g2" style="gap:8px;margin-bottom:6px">
+        <select id="tcType"><option value="">All class types</option><option value="online">Online classes</option><option value="physical">Physical classes</option></select>
+        <select id="tcBranch" style="display:none"><option value="">Select branch (all)</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %></select>
+      </div>
       <input type="search" id="tcFind" placeholder="Search classes…" style="margin-bottom:6px">
-      <div class="pick" id="tcList"><% classes.forEach(c => { %><label class="check" data-n="<%= c.name.toLowerCase() %>"><input type="checkbox" name="class_ids" value="<%= c.id %>"><span><%= c.name %> <span class="muted small">· <%= c.class_type === 'online' ? 'Online' : (c.branch_name || 'Physical') %></span></span></label><% }) %></div>
+      <div class="pick" id="tcList"><% classes.forEach(c => { %><label class="check" data-n="<%= c.name.toLowerCase() %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>"><input type="checkbox" name="class_ids" value="<%= c.id %>"><span><%= c.name %> <span class="muted small">· <%= c.class_type === 'online' ? 'Online' : (c.branch_name || 'Physical') %></span></span></label><% }) %></div>
       <div class="row mt-s" style="gap:8px"><button type="button" class="btn ghost sm" id="tcAll">Tick all shown</button><button type="button" class="btn ghost sm" id="tcNone">Clear</button></div></div>
     <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile <span class="muted">(SMS)</span></label><input type="tel" name="mobile" data-digits="10"></div><div class="field"><label>WhatsApp <span class="muted">(optional)</span></label><input type="tel" name="whatsapp" data-digits="10"></div></div>
     <div class="field"><label>Email</label><input type="email" name="email"></div>
@@ -63,7 +68,14 @@
     list.querySelectorAll('input').forEach(i=>i.checked=ids.includes(Number(i.value)));
     sync();
   },0)));
-  document.getElementById('tcFind').oninput=function(){ const q=this.value.toLowerCase(); list.querySelectorAll('label').forEach(l=>l.style.display=l.dataset.n.includes(q)?'':'none'); };
+  const tt=document.getElementById('tcType'), tb=document.getElementById('tcBranch'), tf=document.getElementById('tcFind');
+  function filt(){
+    tb.style.display = tt.value==='physical' ? '' : 'none'; if (tt.value!=='physical') tb.value='';   // online classes have no branch
+    const q=tf.value.toLowerCase();
+    list.querySelectorAll('label').forEach(l=>{ const d=l.dataset;
+      l.style.display = d.n.includes(q) && (!tt.value || d.type===tt.value) && (!tb.value || d.branch===tb.value) ? '' : 'none'; });
+  }
+  tt.onchange=filt; tb.onchange=filt; tf.oninput=filt;
   document.getElementById('tcAll').onclick=()=>list.querySelectorAll('label').forEach(l=>{ if(l.style.display!=='none') l.querySelector('input').checked=true; });
   document.getElementById('tcNone').onclick=()=>list.querySelectorAll('input').forEach(i=>i.checked=false);
   sync();
