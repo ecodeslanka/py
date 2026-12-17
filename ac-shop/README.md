@@ -15,6 +15,21 @@ Clean URLs — no `.php` in the address bar (`/invoices/view/5`, `/items`, `/rep
 5. Set the default trial days and your support mobile / e-mail under *Platform Settings*.
 6. Share the sign-up link `https://your-domain/ac-shop/register` with shops.
 
+### Demo data (try every feature)
+Load a complete fictional AC shop — AC units, spare parts with low-stock alerts, GRNs, suppliers,
+customers, invoices, quotations, jobs, AC services, a warranty claim, expenses and petty cash:
+
+- **Super admin → Overview → Demo shop → Load demo data** (Reset / Delete / show a *Try the demo* button on the sign-in page), or
+- on the server: `php tools/demo.php` (add `--login` to show the demo button on the sign-in page).
+
+| Login | Username | Password |
+|---|---|---|
+| Demo shop admin | `demo` | `demo123` |
+| Demo shop staff | `kasun` | `kasun123` |
+| Super admin | `superadmin` | `super123` |
+
+Resetting deletes the demo shop and creates it again from scratch.
+
 ### Upgrading from the single-shop version
 Copy the new files over the old ones (keep your `config.php` and `uploads/`) and open the site.
 The existing data becomes **shop #1** (status *Active*, no expiry) — nothing is lost, its users keep
@@ -24,7 +39,7 @@ their logins and old bill links (`/b/<code>`) keep working. A super admin accoun
 Requirements: PHP 8.0+, MySQL 5.7+/MariaDB 10.3+, Apache with `mod_rewrite` and `AllowOverride All`
 (XAMPP has this on by default). The `uploads/` folder must be writable.
 
-Nginx: add `location / { try_files $uri $uri/ /index.php?$query_string; }` and deny `/app`, `/pages`, `config.php`.
+Nginx: add `location / { try_files $uri $uri/ /index.php?$query_string; }` and deny `/app`, `/pages`, `/tools`, `config.php`.
 The MySQL user needs permission to create tables (shops are created on sign-up).
 Quick test without Apache: `php -S localhost:8000 index.php`.
 
@@ -82,6 +97,8 @@ Powered by **ECODES IT SOLUTIONS** — https://ecodes.lk
 - **Jobs**: customer + third-party company, technician, location, due date, job items (stock + service); create invoice / quotation from a job in the same editor ("From job" button too); billed jobs leave the active list; status chips and filters; job expenses and profit
 - **Smart calendar**: jobs, AC services and installations (incl. planned installation dates) by month with day agenda, technician filter, awaiting-installation list
 - **Accounts**: profit & loss (sales, COGS, expenses by category, net profit), cash flow, receivables / payables, cash book; **expenses** with categories (link to job / third party); **petty cash** top-ups, spending and running balance
+- **Spare Parts section**: its own menu and list (stock value, low / out-of-stock counts, alert qty, sold in 30 days, last GRN), *New spare part*, bulk *Set alert qty* — the same items, stock, GRN and inventory log as *Items & Stock*; choose which item types appear there in *Item Types*
+- **Low-stock alerts**: *Alert qty* per item (or a shop default in Shop Settings); dashboard bar + list, bell count and Notifications, warning on the item page, **Reports → Low stock / Re-order** with suggested order qty, last supplier and CSV export
 - Notifications bell, dashboard
 - SMS: Dialog eSMS (both methods from Dialog SMS API v1.7), plus Notify.lk / Text.lk / custom HTTP gateways, editable templates, log
 - Bill / quotation links: every invoice and quotation gets a private link (`/b/<code>`) the customer opens without logging in; `{link}` in SMS templates

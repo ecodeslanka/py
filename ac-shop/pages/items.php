@@ -19,11 +19,11 @@ if (in_array($action, ['types', 'units'], true)) {
             elseif ($isT) {
                 if (val("SELECT COUNT(*) FROM item_types WHERE name=? AND id<>?", [$name, $eid])) flash('error', 'That type already exists.');
                 else {
-                    $v = [$name, post('is_service') ? 1 : 0, post('track_serial') && !post('is_service') ? 1 : 0, (int)post('sort_order')];
+                    $v = [$name, post('is_service') ? 1 : 0, post('track_serial') && !post('is_service') ? 1 : 0, (int)post('sort_order'), post('is_spare') && !post('is_service') ? 1 : 0];
                     if ($eid) {
-                        q("UPDATE item_types SET name=?, is_service=?, track_serial=?, sort_order=? WHERE id=?", [...$v, $eid]);
+                        q("UPDATE item_types SET name=?, is_service=?, track_serial=?, sort_order=?, is_spare=? WHERE id=?", [...$v, $eid]);
                         q("UPDATE items SET is_service=? WHERE type_id=?", [$v[1], $eid]);
-                    } else q("INSERT INTO item_types (name, is_service, track_serial, sort_order) VALUES (?,?,?,?)", $v);
+                    } else q("INSERT INTO item_types (name, is_service, track_serial, sort_order, is_spare) VALUES (?,?,?,?,?)", $v);
                     flash('success', 'Item type saved.');
                 }
             } else {
@@ -49,7 +49,7 @@ if (in_array($action, ['types', 'units'], true)) {
       <div class="card"><div class="card-h"><h2><?= $isT ? 'Item types' : 'Units' ?> (<?= count($list) ?>)</h2></div>
         <ul class="list"><?php foreach ($list as $r): ?>
           <li><div class="grow"><b><?= e($r['name']) ?><?= $isT ? '' : ' (' . e($r['short_name']) . ')' ?></b>
-            <small><?= (int)$r['n'] ?> item(s)<?= $isT ? ($r['is_service'] ? ' · <b>service — no stock</b>' : ($r['track_serial'] ? ' · serial numbers' : ' · stock item')) : ($r['allow_decimal'] ? ' · decimals allowed (e.g. 2.5)' : ' · whole numbers') ?></small></div>
+            <small><?= (int)$r['n'] ?> item(s)<?= $isT && !empty($r['is_spare']) ? ' · <b>Spare Parts section</b>' : '' ?><?= $isT ? ($r['is_service'] ? ' · <b>service — no stock</b>' : ($r['track_serial'] ? ' · serial numbers' : ' · stock item')) : ($r['allow_decimal'] ? ' · decimals allowed (e.g. 2.5)' : ' · whole numbers') ?></small></div>
             <a class="btn sm" href="<?= e(url("items/$action/" . $r['id'])) ?>"><?= icon('edit', 15) ?></a>
             <form method="post" class="inline" data-confirm="Delete <?= e($r['name']) ?>?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn sm ghost danger"><?= icon('trash', 15) ?></button></form></li>
         <?php endforeach; ?></ul>
@@ -61,6 +61,7 @@ if (in_array($action, ['types', 'units'], true)) {
           <?php if ($isT): ?>
             <div class="field"><label class="check"><input type="checkbox" name="is_service" value="1" <?= !empty($ed['is_service']) ? 'checked' : '' ?>> Service type — no stock (labour, installation, repair…)</label></div>
             <div class="field"><label class="check"><input type="checkbox" name="track_serial" value="1" <?= !empty($ed['track_serial']) ? 'checked' : '' ?>> New items of this type track serial numbers</label></div>
+            <div class="field"><label class="check"><input type="checkbox" name="is_spare" value="1" <?= !empty($ed['is_spare']) ? 'checked' : '' ?>> Show in the <b>Spare Parts</b> section</label></div>
             <div class="field"><label>Sort order</label><input type="number" name="sort_order" value="<?= (int)($ed['sort_order'] ?? 0) ?>"></div>
           <?php else: ?>
             <div class="field"><label>Short name (shown with qty) *</label><input type="text" name="short_name" maxlength="15" value="<?= e($ed['short_name'] ?? '') ?>" placeholder="e.g. ft"></div>
@@ -144,11 +145,12 @@ if ($action === 'serial-delete' && is_post()) {
 /* ---------------- add / edit ---------------- */
 if (in_array($action, ['add', 'edit'], true)) {
     $isEdit = $action === 'edit';
+    $spare = get('from') === 'spare';
     $types = item_types();
-    $defType = (int)get('type') ?: (int)($types[0]['id'] ?? 0);
+    $defType = (int)get('type') ?: ($spare ? (int)(val("SELECT id FROM item_types WHERE is_spare=1 ORDER BY name LIKE 'Spare%' DESC, sort_order, name LIMIT 1") ?: 0) : 0) ?: (int)($types[0]['id'] ?? 0);
     $defTypeRow = array_values(array_filter($types, fn($t) => (int)$t['id'] === $defType))[0] ?? ['track_serial' => 0, 'is_service' => 0];
     $it = $isEdit ? row("SELECT * FROM items WHERE id=?", [$id]) : ['item_code' => '', 'name' => '', 'description' => '', 'cost_price' => '', 'selling_price' => '', 'track_serial' => (int)$defTypeRow['track_serial'], 'is_active' => 1, 'stock_qty' => 0,
-        'type_id' => $defType, 'unit_id' => (int)(units()[0]['id'] ?? 0), 'is_service' => (int)$defTypeRow['is_service']];
+        'type_id' => $defType, 'unit_id' => (int)(units()[0]['id'] ?? 0), 'is_service' => (int)$defTypeRow['is_service'], 'reorder_level' => null];
     if (!$it) redirect('items');
     $selW = $isEdit ? array_column(rows("SELECT warranty_id FROM item_warranties WHERE item_id=?", [$id]), 'warranty_id') : [];
     $svc = $isEdit ? rows("SELECT * FROM item_services WHERE item_id=? ORDER BY after_months", [$id]) : [];
@@ -160,9 +162,10 @@ if (in_array($action, ['add', 'edit'], true)) {
             'cost_price' => num(post('cost_price')), 'selling_price' => num(post('selling_price')),
             'track_serial' => post('track_serial') ? 1 : 0, 'is_active' => post('is_active', $isEdit ? '' : '1') ? 1 : 0,
             'type_id' => (int)post('type_id') ?: null, 'unit_id' => (int)post('unit_id') ?: null, 'is_service' => 0,
+            'reorder_level' => post('reorder_level') === '' ? null : max(0, num(post('reorder_level'))),
         ];
         $d['is_service'] = (int)val("SELECT is_service FROM item_types WHERE id=?", [$d['type_id']]);
-        if ($d['is_service']) $d['track_serial'] = 0;
+        if ($d['is_service']) { $d['track_serial'] = 0; $d['reorder_level'] = null; }
         $err = '';
         if ($d['item_code'] === '' || $d['name'] === '') $err = 'Item code and item name are required.';
         elseif (val("SELECT COUNT(*) FROM items WHERE item_code=? AND id<>?", [$d['item_code'], $id])) $err = 'Item code already exists.';
@@ -177,10 +180,10 @@ if (in_array($action, ['add', 'edit'], true)) {
         } else {
             db()->beginTransaction();
             if ($isEdit) {
-                q("UPDATE items SET item_code=?, name=?, description=?, cost_price=?, selling_price=?, track_serial=?, is_active=?, type_id=?, unit_id=?, is_service=?, updated_at=NOW() WHERE id=?", [...array_values($d), $id]);
+                q("UPDATE items SET item_code=?, name=?, description=?, cost_price=?, selling_price=?, track_serial=?, is_active=?, type_id=?, unit_id=?, is_service=?, reorder_level=?, updated_at=NOW() WHERE id=?", [...array_values($d), $id]);
                 $itemId = $id;
             } else {
-                q("INSERT INTO items (item_code, name, description, cost_price, selling_price, track_serial, is_active, type_id, unit_id, is_service) VALUES (?,?,?,?,?,?,?,?,?,?)", array_values($d));
+                q("INSERT INTO items (item_code, name, description, cost_price, selling_price, track_serial, is_active, type_id, unit_id, is_service, reorder_level) VALUES (?,?,?,?,?,?,?,?,?,?,?)", array_values($d));
                 $itemId = (int)db()->lastInsertId();
                 if ($openQty > 0) {
                     if ($d['track_serial'] && $openSerials) add_serials($itemId, $openSerials);
@@ -198,10 +201,10 @@ if (in_array($action, ['add', 'edit'], true)) {
             }
             db()->commit();
             flash('success', $isEdit ? 'Item updated.' : 'Item created.');
-            redirect('items/view/' . $itemId);
+            redirect('items/view/' . $itemId . ($spare ? '?from=spare' : ''));
         }
     }
-    layout_start($isEdit ? 'Edit Item' : 'New Item', 'items', ['back' => 'items']);
+    layout_start($isEdit ? 'Edit Item' : ($spare ? 'New Spare Part' : 'New Item'), $spare ? 'spareparts' : 'items', ['back' => $spare ? 'spareparts' : 'items']);
     ?>
     <form method="post"><?= csrf_field() ?>
     <div class="grid split">
@@ -216,6 +219,7 @@ if (in_array($action, ['add', 'edit'], true)) {
           <div class="field span2"><label>Description</label><textarea name="description" rows="2"><?= e($it['description']) ?></textarea></div>
           <div class="field"><label>Cost price</label><input type="number" step="0.01" min="0" name="cost_price" inputmode="decimal" value="<?= e($it['cost_price']) ?>"></div>
           <div class="field"><label>Selling price</label><input type="number" step="0.01" min="0" name="selling_price" inputmode="decimal" value="<?= e($it['selling_price']) ?>"></div>
+          <div class="field" data-stock-only><label>Alert qty (low stock) <span class="opt">blank = shop default (<?= (float)low_stock_default() ?>)</span></label><input type="number" step="0.01" min="0" name="reorder_level" inputmode="decimal" value="<?= e($it['reorder_level'] ?? '') ?>" placeholder="<?= (float)low_stock_default() ?>"><div class="hint">You get an alert when stock falls to this qty or below.</div></div>
           <div class="field" data-stock-only><label class="check"><input type="checkbox" name="track_serial" id="track_serial" value="1" <?= $it['track_serial'] ? 'checked' : '' ?>> Track serial numbers</label></div>
           <div class="field span2" id="svc-note" hidden><div class="flash info mb0" style="padding-right:14px"><?= icon('wrench', 16) ?> Service item — no stock is kept. Add it to invoices, quotations and jobs like any item.</div></div>
           <?php if ($isEdit): ?><div class="field"><label class="check"><input type="checkbox" name="is_active" value="1" <?= $it['is_active'] ? 'checked' : '' ?>> Active</label></div><?php endif; ?>
@@ -309,13 +313,17 @@ if ($action === 'view') {
     $log = rows("SELECT l.*, u.username, i.doc_no FROM stock_log l LEFT JOIN users u ON u.id=l.user_id LEFT JOIN invoices i ON i.id=l.invoice_id WHERE l.item_id=? ORDER BY l.id DESC LIMIT 100", [$id]);
     $grnHist = rows("SELECT g.id, g.grn_no, g.grn_date, s.name sname, gi.qty, gi.unit_cost FROM grn_items gi JOIN grns g ON g.id=gi.grn_id LEFT JOIN suppliers s ON s.id=g.supplier_id WHERE gi.item_id=? ORDER BY g.grn_date DESC, g.id DESC LIMIT 20", [$id]);
     $unit = unit_short((int)$it['unit_id']);
-    layout_start($it['name'], 'items', ['back' => 'items']);
+    $spare = get('from') === 'spare';
+    $lvl = alert_level($it);
+    $isLow = !$it['is_service'] && $it['is_active'] && (float)$it['stock_qty'] <= $lvl;
+    layout_start($it['name'], $spare ? 'spareparts' : 'items', ['back' => $spare ? 'spareparts' : 'items']);
     ?>
+    <?php if ($isLow): ?><div class="flash <?= $it['stock_qty'] <= 0 ? 'error' : 'warn' ?>"><?= icon('alert', 16) ?> <b><?= $it['stock_qty'] <= 0 ? 'Out of stock' : 'Low stock' ?></b> — <?= e(qty_unit($it['stock_qty'], $unit)) ?> left, alert qty is <?= e(qty_unit($lvl, $unit)) ?>. <a href="<?= e(url('grn/new')) ?>">Re-order with a GRN</a></div><?php endif; ?>
     <div class="stats">
       <?php if ($it['is_service']): ?>
       <div class="stat blue"><div class="k"><?= icon('wrench', 16) ?> Service item</div><div class="v">No stock</div><div class="s"><?= e(item_type_name((int)$it['type_id'])) ?></div></div>
       <?php else: ?>
-      <div class="stat blue"><div class="k"><?= icon('box', 16) ?> In stock</div><div class="v"><?= e(qty_unit($it['stock_qty'], $unit)) ?></div><div class="s"><?= $it['track_serial'] ? count($inStock) . ' serials available' : 'No serial tracking' ?></div></div>
+      <div class="stat blue"><div class="k"><?= icon('box', 16) ?> In stock</div><div class="v"><?= e(qty_unit($it['stock_qty'], $unit)) ?></div><div class="s"><?= $it['track_serial'] ? count($inStock) . ' serials available' : 'No serial tracking' ?> · alert at <?= e(qty_unit($lvl, $unit)) ?></div></div>
       <?php endif; ?>
       <div class="stat"><div class="k">Selling price</div><div class="v"><?= money($it['selling_price']) ?></div></div>
       <div class="stat"><div class="k">Cost price</div><div class="v"><?= money($it['cost_price']) ?></div></div>
@@ -410,14 +418,14 @@ if ($action === 'view') {
 $s = get('s');
 $f = get('f');
 $where = ['1=1']; $p = [];
-if ($s !== '') { $where[] = '(item_code LIKE ? OR name LIKE ? OR id IN (SELECT item_id FROM item_serials WHERE serial_no LIKE ?))'; array_push($p, "%$s%", "%$s%", "%$s%"); }
+if ($s !== '') { $where[] = '(i.item_code LIKE ? OR i.name LIKE ? OR i.id IN (SELECT item_id FROM item_serials WHERE serial_no LIKE ?))'; array_push($p, "%$s%", "%$s%", "%$s%"); }
 $tf = (int)get('type');
-if ($tf) { $where[] = 'type_id=?'; $p[] = $tf; }
-if ($f === 'low') $where[] = 'stock_qty <= 2 AND is_active=1 AND is_service=0';
-elseif ($f === 'inactive') $where[] = 'is_active=0';
-else $where[] = 'is_active=1';
+if ($tf) { $where[] = 'i.type_id=?'; $p[] = $tf; }
+if ($f === 'low') $where[] = low_stock_where('i');
+elseif ($f === 'inactive') $where[] = 'i.is_active=0';
+else $where[] = 'i.is_active=1';
 $w = implode(' AND ', $where);
-$pg = paginate((int)val("SELECT COUNT(*) FROM items WHERE $w", $p));
+$pg = paginate((int)val("SELECT COUNT(*) FROM items i WHERE $w", $p));
 $list = rows("SELECT i.*, t.name tname, u.short_name ushort, (SELECT GROUP_CONCAT(w.name SEPARATOR ', ') FROM item_warranties iw JOIN warranties w ON w.id=iw.warranty_id WHERE iw.item_id=i.id) wnames,
   (SELECT COUNT(*) FROM item_services s WHERE s.item_id=i.id) svc FROM items i LEFT JOIN item_types t ON t.id=i.type_id LEFT JOIN units u ON u.id=i.unit_id WHERE $w ORDER BY i.name LIMIT {$pg['per']} OFFSET {$pg['offset']}", $p);
 $qsT = function (int $t) use ($s, $f) { return url('items?' . http_build_query(array_filter(['type' => $t ?: null, 's' => $s ?: null, 'f' => $f ?: null]))); };
@@ -433,7 +441,7 @@ layout_start('Items & Stock', 'items');
     <form class="filters" style="flex:1">
       <?php if ($tf): ?><input type="hidden" name="type" value="<?= $tf ?>"><?php endif; ?>
       <div class="field grow"><input type="search" name="s" placeholder="Search code, name or serial no" value="<?= e($s) ?>"></div>
-      <div class="field" style="flex:0 1 150px"><select name="f" data-autosubmit><option value="">Active items</option><option value="low" <?= $f === 'low' ? 'selected' : '' ?>>Low stock (≤2)</option><option value="inactive" <?= $f === 'inactive' ? 'selected' : '' ?>>Inactive</option></select></div>
+      <div class="field" style="flex:0 1 150px"><select name="f" data-autosubmit><option value="">Active items</option><option value="low" <?= $f === 'low' ? 'selected' : '' ?>>Low stock (alert qty)</option><option value="inactive" <?= $f === 'inactive' ? 'selected' : '' ?>>Inactive</option></select></div>
       <button class="btn"><?= icon('search', 16) ?></button>
     </form>
     <a class="btn primary" href="<?= e(url('items/add' . ($tf ? '?type=' . $tf : ''))) ?>"><?= icon('plus', 16) ?> New item</a>
@@ -447,7 +455,7 @@ layout_start('Items & Stock', 'items');
         <td data-l="Type"><small><?= e($r['tname'] ?: '-') ?></small></td>
         <td data-l="Cost" class="num"><?= money($r['cost_price'], false) ?></td>
         <td data-l="Selling" class="num b"><?= money($r['selling_price'], false) ?></td>
-        <td data-l="Stock" class="num"><?= $r['is_service'] ? '<span class="badge grey">Service</span>' : '<span class="badge ' . ($r['stock_qty'] <= 0 ? 'red' : ($r['stock_qty'] <= 2 ? 'amber' : 'green')) . '">' . e(qty_unit($r['stock_qty'], $r['ushort'])) . '</span>' ?></td>
+        <td data-l="Stock" class="num"><?= stock_badge($r) ?></td>
         <td data-l="Warranty"><small><?= e($r['wnames'] ?: '-') ?></small></td>
         <td data-l="Services"><?= $r['svc'] ? (int)$r['svc'] . ' visits' : '-' ?></td>
         <td class="acts"><a class="btn sm" href="<?= e(url('items/view/' . $r['id'])) ?>"><?= icon('eye', 16) ?> Open</a> <a class="btn sm ghost" href="<?= e(url('items/edit/' . $r['id'])) ?>"><?= icon('edit', 16) ?></a></td>

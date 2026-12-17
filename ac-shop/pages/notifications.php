@@ -8,6 +8,7 @@ $recentSvc = rows("SELECT s.*, c.name cname FROM service_schedules s LEFT JOIN c
 $expiring = rows("SELECT ii.name, ii.serial_nos, ii.invoice_id, i.doc_no, c.name cname, w.name wname, w.expiry_date warranty_expiry FROM invoice_item_warranties w
     JOIN invoice_items ii ON ii.id=w.invoice_item_id JOIN invoices i ON i.id=w.invoice_id AND i.doc_type='invoice' LEFT JOIN customers c ON c.id=i.customer_id
     WHERE w.expiry_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY) ORDER BY w.expiry_date");
+$low = rows("SELECT i.*, u.short_name ushort, t.is_spare FROM items i LEFT JOIN units u ON u.id=i.unit_id LEFT JOIN item_types t ON t.id=i.type_id WHERE " . low_stock_where('i') . " ORDER BY i.stock_qty > 0, i.name LIMIT 30");
 $today = date('Y-m-d');
 layout_start('Notifications', 'notifications');
 ?>
@@ -23,6 +24,11 @@ layout_start('Notifications', 'notifications');
     <ul class="list"><?php foreach ($claims as $c): ?>
       <li><span class="dot-ic red"><?= icon('alert', 18) ?></span><div class="grow"><b><?= e($c['claim_no']) ?> · <?= e($c['item_name']) ?></b><small><?= e($c['cname']) ?> · since <?= fdate($c['claim_date']) ?></small></div><?= status_badge($c['status']) ?><a class="btn sm" href="<?= e(url('claims/edit/' . $c['id'])) ?>">Open</a></li>
     <?php endforeach; ?></ul><?= $claims ? '' : '<div class="empty">No open claims.</div>' ?></div>
+
+  <div class="card"><div class="card-h"><h2>Low stock alerts (<?= low_stock_count() ?>)</h2><a class="btn sm" href="<?= e(url('reports/low')) ?>">Re-order list</a></div>
+    <ul class="list"><?php foreach ($low as $l): ?>
+      <li><span class="dot-ic <?= $l['stock_qty'] <= 0 ? 'red' : 'amber' ?>"><?= icon($l['is_spare'] ? 'tool' : 'box', 18) ?></span><div class="grow"><b><?= e($l['name']) ?></b><small><?= e($l['item_code']) ?> · alert at <?= e(qty_unit(alert_level($l), $l['ushort'])) ?></small></div><?= stock_badge($l) ?><a class="btn sm" href="<?= e(url('items/view/' . $l['id'] . ($l['is_spare'] ? '?from=spare' : ''))) ?>">Open</a></li>
+    <?php endforeach; ?></ul><?= $low ? '' : '<div class="empty">Stock levels look good.</div>' ?></div>
 
   <div class="card"><div class="card-h"><h2>Warranties expiring in 30 days</h2></div>
     <ul class="list"><?php foreach ($expiring as $x): ?>

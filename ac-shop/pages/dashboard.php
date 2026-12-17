@@ -11,7 +11,9 @@ $due = rows("SELECT s.*, c.name cname, c.mobile cmobile FROM service_schedules s
     WHERE s.status='pending' AND s.due_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY) ORDER BY s.due_date LIMIT 8", [$days]);
 $claims = rows("SELECT w.*, c.name cname FROM warranty_claims w LEFT JOIN customers c ON c.id=w.customer_id WHERE w.status IN ('open','in_progress') ORDER BY w.id DESC LIMIT 5");
 $recent = rows("SELECT i.*, c.name cname FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id ORDER BY i.id DESC LIMIT 6");
-$low = rows("SELECT id, name, item_code, stock_qty FROM items WHERE is_active=1 AND stock_qty <= 2 ORDER BY stock_qty LIMIT 6");
+$low = rows("SELECT i.id, i.name, i.item_code, i.stock_qty, i.reorder_level, i.is_service, u.short_name ushort, t.is_spare FROM items i LEFT JOIN units u ON u.id=i.unit_id LEFT JOIN item_types t ON t.id=i.type_id
+    WHERE " . low_stock_where('i') . " ORDER BY i.stock_qty > 0, i.stock_qty - COALESCE(i.reorder_level, " . low_stock_default() . "), i.name LIMIT 8");
+$outN = (int)val("SELECT COUNT(*) FROM items i WHERE " . low_stock_where('i') . " AND i.stock_qty <= 0");
 // last 14 days chart
 $chart = [];
 foreach (rows("SELECT doc_date d, SUM(total) t FROM invoices WHERE doc_type='invoice' AND doc_date > DATE_SUB(CURDATE(), INTERVAL 14 DAY) GROUP BY doc_date") as $r) $chart[$r['d']] = (float)$r['t'];
@@ -23,6 +25,9 @@ layout_start('Dashboard', 'dashboard');
 <?php endif; ?>
 <?php if (($aw = awaiting_installation_count()) > 0): ?>
   <a class="flash info" style="display:block" href="<?= e(url('services?f=install')) ?>"><?= icon('wrench', 16) ?> <b><?= $aw ?></b> sold AC(s) are waiting for installation — set the installation date to start their service schedule.</a>
+<?php endif; ?>
+<?php if ($nc['low'] > 0): ?>
+  <a class="flash warn" style="display:block" href="<?= e(url('reports/low')) ?>"><?= icon('alert', 16) ?> <b><?= $nc['low'] ?></b> item(s) are at or below their alert qty<?= $outN ? ' — <b>' . $outN . '</b> out of stock' : '' ?>. Tap to see the re-order list.</a>
 <?php endif; ?>
 <div class="stats">
   <a class="stat blue" href="<?= e(url('reports?from=' . $today . '&to=' . $today)) ?>"><div class="k"><?= icon('file', 16) ?> Today's sales</div><div class="v"><?= money($tSales['t']) ?></div><div class="s"><?= (int)$tSales['n'] ?> invoices · received <?= money($tPaid, false) ?></div></a>
@@ -91,9 +96,9 @@ layout_start('Dashboard', 'dashboard');
       <?= $claims ? '' : '<div class="empty" style="padding:18px">No open claims.</div>' ?>
     </div>
 
-    <div class="card"><div class="card-h"><h2>Low stock</h2></div>
+    <div class="card"><div class="card-h"><h2>⚠ Low stock alerts (<?= $nc['low'] ?>)</h2><a class="btn sm ghost" href="<?= e(url('reports/low')) ?>">Re-order list</a></div>
       <ul class="list"><?php foreach ($low as $l): ?>
-        <li><div class="grow"><b><a href="<?= e(url('items/view/' . $l['id'])) ?>"><?= e($l['name']) ?></a></b><small><?= e($l['item_code']) ?></small></div><span class="badge <?= $l['stock_qty'] <= 0 ? 'red' : 'amber' ?>"><?= (float)$l['stock_qty'] ?></span></li>
+        <li><span class="dot-ic <?= $l['stock_qty'] <= 0 ? 'red' : 'amber' ?>"><?= icon($l['is_spare'] ? 'tool' : 'box', 18) ?></span><div class="grow"><b><a href="<?= e(url('items/view/' . $l['id'] . ($l['is_spare'] ? '?from=spare' : ''))) ?>"><?= e($l['name']) ?></a></b><small><?= e($l['item_code']) ?> · alert at <?= e(qty_unit(alert_level($l), $l['ushort'])) ?></small></div><?= stock_badge($l) ?></li>
       <?php endforeach; ?></ul>
       <?= $low ? '' : '<div class="empty" style="padding:18px">Stock levels look good.</div>' ?>
     </div>

@@ -20,7 +20,7 @@ AddType application/manifest+json .webmanifest
     RewriteRule ^ /%1 [R=301,L,NE]
 
     # Block internal folders
-    RewriteRule ^(app|pages)(/|$) - [F,L]
+    RewriteRule ^(app|pages|tools)(/|$) - [F,L]
     RewriteRule ^config\.php$ - [F,L]
 
     # Everything that is not a real file goes to the front controller

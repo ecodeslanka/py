@@ -1,6 +1,6 @@
 <?php
 $tab = $action === 'index' ? 'sales' : $action;
-$tabs = ['sales' => 'Invoice report', 'profit' => 'Profit report', 'payments' => 'Payments', 'outstanding' => 'Outstanding', 'stock' => 'Stock value'];
+$tabs = ['sales' => 'Invoice report', 'profit' => 'Profit report', 'payments' => 'Payments', 'outstanding' => 'Outstanding', 'stock' => 'Stock value', 'low' => 'Low stock / Re-order'];
 if (!is_admin()) unset($tabs['profit'], $tabs['stock']);
 if (!isset($tabs[$tab])) redirect('reports');
 $from = get('from', date('Y-m-01'));
@@ -54,12 +54,24 @@ if ($tab === 'stock') {
     $data = rows("SELECT * FROM items WHERE is_active=1 ORDER BY name");
     if ($csv) csv_out('stock', ['Code', 'Item', 'Qty', 'Cost', 'Selling', 'Cost value', 'Sales value'], array_map(fn($r) => [$r['item_code'], $r['name'], $r['stock_qty'], $r['cost_price'], $r['selling_price'], $r['stock_qty'] * $r['cost_price'], $r['stock_qty'] * $r['selling_price']], $data));
 }
+if ($tab === 'low') {
+    $lf = get('t'); // '' all, 'spare' spare-part types only
+    $data = rows("SELECT i.*, t.name tname, t.is_spare, u.short_name ushort, COALESCE(i.reorder_level, " . low_stock_default() . ") lvl,
+        (SELECT COALESCE(SUM(ii.qty),0) FROM invoice_items ii JOIN invoices x ON x.id=ii.invoice_id WHERE ii.item_id=i.id AND x.doc_type='invoice' AND x.doc_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)) sold30,
+        (SELECT s.name FROM grn_items gi JOIN grns g ON g.id=gi.grn_id LEFT JOIN suppliers s ON s.id=g.supplier_id WHERE gi.item_id=i.id ORDER BY g.grn_date DESC, g.id DESC LIMIT 1) last_supplier
+        FROM items i LEFT JOIN item_types t ON t.id=i.type_id LEFT JOIN units u ON u.id=i.unit_id
+        WHERE " . low_stock_where('i') . ($lf === 'spare' ? ' AND t.is_spare=1' : '') . " ORDER BY i.stock_qty > 0, i.name");
+    // suggested order: back up to twice the alert qty (at least the last 30 days' sales)
+    foreach ($data as &$r) { $r['suggest'] = max(1, max(2 * (float)$r['lvl'], (float)$r['sold30']) - max(0, (float)$r['stock_qty'])); } unset($r);
+    if ($csv) csv_out('reorder', ['Code', 'Item', 'Type', 'Unit', 'In stock', 'Alert qty', 'Sold 30 days', 'Suggested order', 'Unit cost', 'Order value', 'Last supplier'],
+        array_map(fn($r) => [$r['item_code'], $r['name'], $r['tname'], $r['ushort'], $r['stock_qty'], $r['lvl'], $r['sold30'], $r['suggest'], $r['cost_price'], $r['suggest'] * $r['cost_price'], $r['last_supplier']], $data));
+}
 $qs = fn(array $x) => '?' . http_build_query(array_merge(['from' => $from, 'to' => $to, 'by' => get('by'), 'type' => get('type')], $x));
 layout_start('Reports', 'reports');
 ?>
 <div class="tabs"><?php foreach ($tabs as $k => $v): ?><a href="<?= e(url('reports/' . $k) . $qs([])) ?>" class="<?= $tab === $k ? 'on' : '' ?>"><?= $v ?></a><?php endforeach; ?></div>
 
-<?php if (!in_array($tab, ['outstanding', 'stock'], true)): ?>
+<?php if (!in_array($tab, ['outstanding', 'stock', 'low'], true)): ?>
 <form class="card"><div class="card-b filters">
   <div class="field"><label>From</label><input type="date" name="from" value="<?= e($from) ?>"></div>
   <div class="field"><label>To</label><input type="date" name="to" value="<?= e($to) ?>"></div>
@@ -127,5 +139,14 @@ layout_start('Reports', 'reports');
     <table class="tbl cards"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Selling</th><th class="num">Cost value</th><th class="num">Sales value</th></tr></thead>
     <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('items/view/' . $r['id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?></small></td><td data-l="Qty" class="num"><?= (float)$r['stock_qty'] ?></td><td data-l="Cost" class="num"><?= money($r['cost_price'], false) ?></td><td data-l="Selling" class="num"><?= money($r['selling_price'], false) ?></td><td data-l="Cost value" class="num"><?= money($r['stock_qty'] * $r['cost_price'], false) ?></td><td data-l="Sales value" class="num"><?= money($r['stock_qty'] * $r['selling_price'], false) ?></td></tr><?php endforeach; ?></tbody>
     </table></div>
+
+<?php elseif ($tab === 'low'):
+  $out = count(array_filter($data, fn($r) => $r['stock_qty'] <= 0)); $ov = 0; foreach ($data as $r) $ov += $r['suggest'] * $r['cost_price']; ?>
+  <div class="chips" style="margin-bottom:10px"><a href="<?= e(url('reports/low')) ?>" class="<?= get('t') !== 'spare' ? 'on' : '' ?>">All items</a><a href="<?= e(url('reports/low?t=spare')) ?>" class="<?= get('t') === 'spare' ? 'on' : '' ?>">Spare parts only</a></div>
+  <div class="stats"><div class="stat amber"><div class="k"><?= icon('alert', 16) ?> Low stock</div><div class="v"><?= count($data) ?></div><div class="s">at or below alert qty</div></div><div class="stat red"><div class="k">Out of stock</div><div class="v"><?= $out ?></div></div><?php if (is_admin()): ?><div class="stat blue"><div class="k">Suggested order value</div><div class="v"><?= money($ov) ?></div><div class="s">at last cost price</div></div><?php endif; ?></div>
+  <div class="card"><div class="card-h"><h2>Re-order list</h2><a class="btn sm" href="<?= e(url('reports/low') . '?' . http_build_query(['t' => get('t'), 'export' => 'csv'])) ?>">Export CSV</a> <a class="btn sm primary" href="<?= e(url('grn/new')) ?>"><?= icon('inbox', 14) ?> New GRN</a></div>
+    <table class="tbl cards"><thead><tr><th>Item</th><th>Type</th><th class="num">In stock</th><th class="num">Alert qty</th><th class="num">Sold 30d</th><th class="num">Suggested order</th><th>Last supplier</th></tr></thead>
+    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('items/view/' . $r['id'] . ($r['is_spare'] ? '?from=spare' : ''))) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?></small></td><td data-l="Type"><small><?= e($r['tname'] ?: '-') ?></small></td><td data-l="In stock" class="num"><?= stock_badge($r) ?></td><td data-l="Alert qty" class="num"><?= e(qty_unit($r['lvl'], $r['ushort'])) ?></td><td data-l="Sold 30d" class="num"><?= (float)$r['sold30'] ?: '-' ?></td><td data-l="Suggested" class="num b"><?= e(qty_unit($r['suggest'], $r['ushort'])) ?></td><td data-l="Last supplier"><small><?= e($r['last_supplier'] ?: '-') ?></small></td></tr><?php endforeach; ?></tbody>
+    </table><?= $data ? '' : '<div class="empty">All stock is above the alert qty. 👍</div>' ?></div>
 <?php endif; ?>
 <?php layout_end('reports');

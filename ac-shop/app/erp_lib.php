@@ -8,6 +8,29 @@ const JOB_STATUSES = ['open' => 'Open', 'in_progress' => 'In progress', 'complet
 function item_types(): array { static $t = null; return $t ??= rows("SELECT * FROM item_types ORDER BY sort_order, name"); }
 function units(): array { static $u = null; return $u ??= rows("SELECT * FROM units ORDER BY id"); }
 function item_type_name(?int $id): string { foreach (item_types() as $t) if ((int)$t['id'] === (int)$id) return $t['name']; return ''; }
+/** type ids shown in the Spare Parts section (item_types.is_spare) */
+function spare_type_ids(): array { return array_map('intval', array_column(array_filter(item_types(), fn($t) => !empty($t['is_spare'])), 'id')); }
+
+/** low-stock alert level of an item: its own "alert qty", or the shop default */
+function low_stock_default(): float { return (float)setting('low_stock_default', 2); }
+function alert_level(array $it): float { return $it['reorder_level'] !== null && $it['reorder_level'] !== '' ? (float)$it['reorder_level'] : low_stock_default(); }
+/** SQL condition for "low stock" (active stock items at/below their alert qty) */
+function low_stock_where(string $a = 'i'): string
+{
+    $d = low_stock_default();
+    $a = $a === '' ? '' : "$a.";
+    return "{$a}is_active=1 AND {$a}is_service=0 AND {$a}stock_qty <= COALESCE({$a}reorder_level, $d)";
+}
+function low_stock_count(): int { static $n = null; return $n ??= (int)val("SELECT COUNT(*) FROM items i WHERE " . low_stock_where()); }
+/** red = out of stock, amber = at/below alert qty, green = fine */
+function stock_badge(array $r): string
+{
+    if (!empty($r['is_service'])) return '<span class="badge grey">Service</span>';
+    $q = (float)$r['stock_qty'];
+    $c = $q <= 0 ? 'red' : ($q <= alert_level($r) ? 'amber' : 'green');
+    return '<span class="badge ' . $c . '">' . e(qty_unit($q, $r['ushort'] ?? null)) . '</span>';
+}
+
 function unit_short(?int $id): string { foreach (units() as $u) if ((int)$u['id'] === (int)$id) return $u['short_name']; return ''; }
 
 /** qty with unit, e.g. "2 pcs", "12.5 m" */

@@ -263,7 +263,7 @@ function delete_tenant(int $id): void
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
-    if ($v >= 5) return;
+    if ($v >= 6) return;
     if ($v < 2) migrate_v2($pdo);
     if ($v < 3) migrate_v3($pdo);
     // v4: installation date — services are counted from it
@@ -272,7 +272,20 @@ function migrate(PDO $pdo): void
         $pdo->exec("UPDATE invoices SET installation_date = doc_date WHERE doc_type='invoice'");
     }
     if ($v < 5) migrate_v5($pdo);
-    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','5') ON DUPLICATE KEY UPDATE svalue='5'");
+    migrate_v6($pdo);
+    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','6') ON DUPLICATE KEY UPDATE svalue='6'");
+}
+
+/** v6: low-stock alert qty per item, "Spare Parts section" flag on item types */
+function migrate_v6(PDO $pdo): void
+{
+    $col = fn($t, $c) => (bool)$pdo->query("SHOW COLUMNS FROM $t LIKE '$c'")->fetchColumn();
+    if (!$col('items', 'reorder_level')) $pdo->exec("ALTER TABLE items ADD reorder_level DECIMAL(14,2) NULL AFTER stock_qty");
+    if (!$col('item_types', 'is_spare')) {
+        $pdo->exec("ALTER TABLE item_types ADD is_spare TINYINT(1) NOT NULL DEFAULT 0 AFTER track_serial");
+        $pdo->exec("UPDATE item_types SET is_spare=1 WHERE name LIKE 'Spare%'");
+    }
+    $pdo->exec("INSERT IGNORE INTO settings (skey, svalue) VALUES ('low_stock_default','2')");
 }
 
 /** v5: item types / units / service items, suppliers + GRN, jobs, expenses, petty cash */
@@ -543,15 +556,16 @@ function notif_counts(): array
 {
     static $c = null;
     if ($c !== null) return $c;
-    if (!tenant_id()) return ['overdue' => 0, 'today' => 0, 'upcoming' => 0, 'claims' => 0, 'total' => 0];
+    if (!tenant_id()) return ['overdue' => 0, 'today' => 0, 'upcoming' => 0, 'claims' => 0, 'low' => 0, 'total' => 0];
     $days = (int)setting('service_reminder_days', 3);
     $c = [
         'overdue'  => (int)val("SELECT COUNT(*) FROM service_schedules WHERE status='pending' AND due_date < CURDATE()"),
         'today'    => (int)val("SELECT COUNT(*) FROM service_schedules WHERE status='pending' AND due_date = CURDATE()"),
         'upcoming' => (int)val("SELECT COUNT(*) FROM service_schedules WHERE status='pending' AND due_date > CURDATE() AND due_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY)", [$days]),
         'claims'   => (int)val("SELECT COUNT(*) FROM warranty_claims WHERE status IN ('open','in_progress')"),
+        'low'      => low_stock_count(),
     ];
-    $c['total'] = $c['overdue'] + $c['today'] + $c['upcoming'] + $c['claims'];
+    $c['total'] = $c['overdue'] + $c['today'] + $c['upcoming'] + $c['claims'] + $c['low'];
     return $c;
 }
 

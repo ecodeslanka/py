@@ -32,6 +32,10 @@ auth_page_start('Sign in');
     <?php if ($canRegister): ?>
       <div class="auth-alt">New shop? <a href="<?= e(url('register')) ?>"><b>Start your <?= (int)platform_setting('default_trial_days', 14) ?>-day free trial</b></a></div>
     <?php endif; ?>
+    <?php if (platform_setting('demo_on_login') === '1' && (int)platform_setting('demo_tenant_id', 0)): ?>
+      <div class="demo-box"><div><b>Try the demo shop</b><small>username <b>demo</b> · password <b>demo123</b></small></div>
+        <button type="button" class="btn sm" onclick="var f=this.form;f.username.value='demo';f.password.value='demo123';f.submit()">Open demo</button></div>
+    <?php endif; ?>
     <?php if (!val("SELECT COUNT(*) FROM tenants") && password_verify('super123', (string)val("SELECT password_hash FROM users WHERE user_type='superadmin' LIMIT 1"))): ?>
       <p class="hint tc mt">First run — super admin login: <b><?= e(val("SELECT username FROM users WHERE user_type='superadmin' LIMIT 1")) ?></b> / <b>super123</b>. Change it after signing in.</p>
     <?php endif; ?>

@@ -137,6 +137,36 @@ $S = [
 '<p>සෑම තොග චලනයක්ම සටහන් වේ: ආරම්භක තොගය, GRN, තොග ඇතුළු/පිට, විකිණීම, විකිණීම ආපසු හැරවීම සහ ගැලපීම. සෑම පේළියකම දිනය, ඒකකය සමඟ ප්‍රමාණය, ඒකක මිල, ඉතිරි තොගය, මූලාශ්‍ර ලේඛනය (GRN + සැපයුම්කරු හෝ බිල්පත + ගනුදෙනුකරු), serial අංක සහ කළ පුද්ගලයා පෙන්වයි.</p>
 <p>දිනය, චලන වර්ගය, භාණ්ඩ වර්ගය අනුව පෙරහන් කරන්න හෝ භාණ්ඩය, serial, GRN, බිල්පත, සැපයුම්කරු, ගනුදෙනුකරු අනුව සොයන්න. එක් භාණ්ඩයක් පමණක් බැලීමට <b>history</b> ඔබන්න.</p>', 'all'],
 
+['spareparts', 'tool', 'Spare Parts section', 'අමතර කොටස් (Spare Parts)',
+'<p><b>Menu → Spare Parts</b> shows only spare parts (and any other type ticked <b>Show in the Spare Parts section</b> in <b>Item Types</b>, e.g. Copper &amp; Gas). They are the <b>same items</b> as in Items &amp; Stock — the same stock, GRN, invoices and inventory log — just in their own easy list.</p>
+<ul><li>Cards on top: number of spare parts, stock value, <b>low stock</b> and <b>out of stock</b> counts (tap to filter).</li>
+<li>Each row shows cost, selling price, stock, <b>alert qty</b>, qty sold in the last 30 days and the last GRN date. Low items are listed first.</li>
+<li><b>New spare part</b> opens the normal item form with the Spare Parts type already selected. <b>New GRN</b> to buy stock.</li>
+<li><b>Set alert qty</b> lets you type the alert qty for many spare parts at once and save.</li></ul>',
+'<p><b>මෙනුව → Spare Parts</b> හි පෙන්වන්නේ අමතර කොටස් පමණි (සහ <b>Item Types</b> හි <b>Show in the Spare Parts section</b> ලකුණු කළ වෙනත් වර්ග, උදා: Copper &amp; Gas). මේවා Items &amp; Stock හි ඇති <b>එකම භාණ්ඩ</b>යි — එකම තොගය, GRN, බිල්පත් සහ තොග ලොගය — වෙනම පහසු ලැයිස්තුවක පමණි.</p>
+<ul><li>ඉහළ කාඩ්පත්: අමතර කොටස් ගණන, තොග වටිනාකම, <b>අඩු තොග</b> සහ <b>තොග නැති</b> ගණන (ඔබා පෙරහන් කරන්න).</li>
+<li>සෑම පේළියකම පිරිවැය, විකුණුම් මිල, තොගය, <b>alert qty</b>, පසුගිය දින 30 විකුණූ ප්‍රමාණය සහ අවසන් GRN දිනය. අඩු තොග ඇති ඒවා මුලින්ම පෙන්වයි.</li>
+<li><b>New spare part</b> — Spare Parts වර්ගය තෝරාගෙනම සාමාන්‍ය භාණ්ඩ පෝරමය විවෘත වේ. තොගය මිලදී ගැනීමට <b>New GRN</b>.</li>
+<li><b>Set alert qty</b> — අමතර කොටස් රාශියක alert qty එකවර ඇතුළත් කර සුරකින්න.</li></ul>', 'all'],
+
+['lowstock', 'alert', 'Low-stock alerts & re-order report', 'අඩු තොග අනතුරු ඇඟවීම් සහ නැවත ඇණවුම් වාර්තාව',
+'<p>Every stock item has an <b>Alert qty</b> (item form). When the stock falls to that qty or below you are alerted. Leave it blank to use the shop default (<b>Shop Settings → Default low-stock alert qty</b>, normally 2).</p>
+<ul><li><b>Dashboard</b>: an orange bar shows how many items are low / out of stock, plus a <b>Low stock alerts</b> list.</li>
+<li>The <b>bell</b> count and <b>Notifications</b> page include low-stock items.</li>
+<li>The item page shows a <b>Low stock</b> warning with a link to make a GRN.</li>
+<li><b>Reports → Low stock / Re-order</b>: every low item with stock, alert qty, qty sold in 30 days, a <b>suggested order qty</b> and the last supplier. Filter <b>Spare parts only</b> and <b>Export CSV</b> to send to your supplier.</li></ul>',
+'<p>සෑම තොග භාණ්ඩයකටම <b>Alert qty</b> එකක් ඇත (භාණ්ඩ පෝරමය). තොගය එම ප්‍රමාණයට හෝ ඊට අඩු වූ විට ඔබට අනතුරු ඇඟවීමක් ලැබේ. හිස්ව තැබුවොත් ආයතන පෙරනිමිය භාවිත වේ (<b>Shop Settings → Default low-stock alert qty</b>, සාමාන්‍යයෙන් 2).</p>
+<ul><li><b>Dashboard</b>: අඩු / තොග නැති භාණ්ඩ ගණන තැඹිලි තීරුවකින් සහ <b>Low stock alerts</b> ලැයිස්තුවකින් පෙන්වයි.</li>
+<li><b>ඝණ්ටාරය</b> ගණනට සහ <b>Notifications</b> පිටුවට අඩු තොග භාණ්ඩද ඇතුළත් වේ.</li>
+<li>භාණ්ඩ පිටුවේ GRN එකක් සෑදීමට සබැඳියක් සමඟ <b>Low stock</b> අනතුරු ඇඟවීම පෙන්වයි.</li>
+<li><b>Reports → Low stock / Re-order</b>: සියලු අඩු තොග භාණ්ඩ — තොගය, alert qty, දින 30 විකුණුම්, <b>යෝජිත ඇණවුම් ප්‍රමාණය</b> සහ අවසන් සැපයුම්කරු. <b>Spare parts only</b> පෙරහන සහ සැපයුම්කරුට යැවීමට <b>Export CSV</b>.</li></ul>', 'all'],
+
+['demo', 'store', 'Demo data (try the system)', 'නිදර්ශන දත්ත (Demo)',
+'<p>A full sample shop is available for training and demonstrations. Super admin: <b>Overview → Demo shop → Load demo data</b> (or on the server: <code>php tools/demo.php</code>). <b>Reset demo data</b> deletes all changes and loads it again; you can also show a <b>Try the demo</b> button on the sign-in page.</p>
+<p>Logins: shop admin <b>demo / demo123</b> · staff <b>kasun / kasun123</b> · super admin <b>superadmin / super123</b> (change the super admin password on a live server).</p>',
+'<p>පුහුණුව සහ පෙන්වීම් සඳහා සම්පූර්ණ නිදර්ශන ආයතනයක් ඇත. Super admin: <b>Overview → Demo shop → Load demo data</b> (හෝ සේවාදායකයේ: <code>php tools/demo.php</code>). <b>Reset demo data</b> මගින් සියලු වෙනස්කම් මකා නැවත පූරණය කරයි; ඇතුල්වීමේ පිටුවේ <b>Try the demo</b> බොත්තමක්ද පෙන්විය හැක.</p>
+<p>ඇතුල්වීම්: ආයතන admin <b>demo / demo123</b> · staff <b>kasun / kasun123</b> · super admin <b>superadmin / super123</b> (සජීවී සේවාදායකයක super admin මුරපදය වෙනස් කරන්න).</p>', 'all'],
+
 ['customers', 'users', 'Customers', 'ගනුදෙනුකරුවන් (Customers)',
 '<p><b>Menu → Customers</b> to add, search or edit customers (name, mobile, address). You can also add a new customer directly inside an invoice with <b>Customer → New</b>. Open a customer to see all their invoices and the outstanding balance.</p>',
 '<p>ගනුදෙනුකරුවන් එක් කිරීමට, සෙවීමට හෝ සංස්කරණය කිරීමට <b>මෙනුව → Customers</b> (නම, ජංගම අංකය, ලිපිනය). බිල්පත තුළම <b>Customer → New</b> මගින් නව ගනුදෙනුකරුවෙකු එක් කළ හැක. ගනුදෙනුකරුවෙකු විවෘත කළ විට ඔහුගේ සියලු බිල්පත් සහ හිඟ මුදල පෙනේ.</p>', 'all'],

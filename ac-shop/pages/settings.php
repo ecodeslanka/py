@@ -1,7 +1,7 @@
 <?php
 require_admin();
 $fields = ['shop_name', 'address', 'email', 'landline', 'mobile1', 'mobile2', 'whatsapp', 'website', 'tagline',
-    'invoice_prefix', 'quotation_prefix', 'claim_prefix', 'currency', 'service_reminder_days', 'invoice_terms', 'footer_mode'];
+    'invoice_prefix', 'quotation_prefix', 'claim_prefix', 'currency', 'service_reminder_days', 'low_stock_default', 'invoice_terms', 'footer_mode'];
 
 if (is_post()) {
     check_csrf();
@@ -79,7 +79,8 @@ layout_start('Shop Settings', 'settings');
       <div class="field"><label>Quotation no prefix</label><input type="text" name="quotation_prefix" value="<?= $s('quotation_prefix', 'QT-') ?>"></div>
       <div class="field"><label>Warranty claim prefix</label><input type="text" name="claim_prefix" value="<?= $s('claim_prefix', 'WC-') ?>"></div>
       <div class="field"><label>Currency symbol</label><input type="text" name="currency" value="<?= $s('currency', 'Rs.') ?>"></div>
-      <div class="field mb0"><label>Show upcoming services (days ahead)</label><input type="number" min="0" max="60" name="service_reminder_days" value="<?= $s('service_reminder_days', '3') ?>"></div>
+      <div class="field"><label>Show upcoming services (days ahead)</label><input type="number" min="0" max="60" name="service_reminder_days" value="<?= $s('service_reminder_days', '3') ?>"></div>
+      <div class="field mb0"><label>Default low-stock alert qty</label><input type="number" min="0" step="0.01" name="low_stock_default" value="<?= $s('low_stock_default', '2') ?>"><div class="hint">Used for items without their own <i>Alert qty</i>.</div></div>
     </div></div>
   </div>
 </div>

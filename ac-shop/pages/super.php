@@ -7,7 +7,32 @@
  *   /super/add             create a shop
  *   /super/settings        platform settings (default trial days, registration, support contacts)
  *   /super/log             activity log
+ *   /super/demo            (POST) load / reset / delete the demo shop (demo / demo123)
  */
+require_once APP_ROOT . '/app/demo_seed.php';
+
+if ($action === 'demo' && is_post()) {
+    check_csrf();
+    $do = post('do');
+    try {
+        if ($do === 'load') {
+            @set_time_limit(120);
+            $tid = demo_reset();
+            tenant_log($tid, 'demo', 'Demo data loaded');
+            flash('success', 'Demo shop is ready. Sign in with ' . DEMO_ADMIN['username'] . ' / ' . DEMO_ADMIN['password'] . ' (staff: ' . DEMO_STAFF['username'] . ' / ' . DEMO_STAFF['password'] . ').');
+        } elseif ($do === 'delete' && ($tid = demo_tenant_id())) {
+            delete_tenant($tid);
+            save_platform_setting('demo_tenant_id', 0);
+            flash('success', 'Demo shop deleted.');
+        } elseif ($do === 'login-hint') {
+            save_platform_setting('demo_on_login', post('on') ? '1' : '0');
+            flash('success', post('on') ? 'The demo login is now shown on the sign-in page.' : 'The demo login is hidden from the sign-in page.');
+        }
+    } catch (Throwable $e) {
+        flash('error', 'Demo data: ' . $e->getMessage());
+    }
+    redirect('super');
+}
 
 /* -------- back from "Open shop" (the session is the shop's admin at this point) */
 if ($action === 'return') {
@@ -427,5 +452,21 @@ if (password_verify('super123', (string)val("SELECT password_hash FROM users WHE
         <div class="grow"><b><a href="<?= e(url('super/view/' . $t['id'])) ?>"><?= e($t['name']) ?></a></b><small><?= e($t['owner_name'] ?: '-') ?> · <?= fdate($t['created_at']) ?></small></div><?= status_badge(tenant_state($t)) ?></li>
     <?php endforeach; ?></ul><?= $recent ? '' : '<div class="empty">No shops yet. Share the sign-up link: <a href="' . e(public_url('register')) . '">' . e(public_url('register')) . '</a></div>' ?>
   </div>
+  <?php $demo = demo_tenant_id(); $dt = $demo ? row("SELECT * FROM tenants WHERE id=?", [$demo]) : null; ?>
+  <div class="card"><div class="card-h"><h2>Demo shop</h2><?= $dt ? '<a class="btn sm ghost" href="' . e(url('super/view/' . $demo)) . '">Open details</a>' : '' ?></div><div class="card-b">
+    <p style="margin-top:0">A complete sample business (<i>Cool Breeze Air Conditioning</i>) with AC units, spare parts with low-stock alerts, GRNs, suppliers, customers, invoices, quotations, jobs, AC services, expenses and petty cash — for training, testing and showing the system to customers.</p>
+    <div class="det-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <div class="badge blue" style="padding:8px 10px">Admin: <b><?= DEMO_ADMIN['username'] ?></b> / <b><?= DEMO_ADMIN['password'] ?></b></div>
+      <div class="badge grey" style="padding:8px 10px">Staff: <b><?= DEMO_STAFF['username'] ?></b> / <b><?= DEMO_STAFF['password'] ?></b></div>
+    </div>
+    <?php if ($dt): ?><p class="muted" style="margin-top:0">Loaded <?= fdate($dt['created_at']) ?>. Reloading deletes every change made in the demo shop and starts fresh.</p><?php endif; ?>
+    <div class="btns">
+      <form method="post" action="<?= e(url('super/demo')) ?>" data-confirm="<?= $dt ? 'Delete the current demo shop and load fresh demo data?' : 'Create the demo shop with sample data?' ?>"><?= csrf_field() ?><input type="hidden" name="do" value="load"><button class="btn primary"><?= icon('plus', 16) ?> <?= $dt ? 'Reset demo data' : 'Load demo data' ?></button></form>
+      <?php if ($dt): ?>
+      <form method="post" action="<?= e(url('super/demo')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="login-hint"><input type="hidden" name="on" value="<?= platform_setting('demo_on_login') === '1' ? '' : '1' ?>"><button class="btn"><?= platform_setting('demo_on_login') === '1' ? 'Hide' : 'Show' ?> demo login on sign-in page</button></form>
+      <form method="post" action="<?= e(url('super/demo')) ?>" data-confirm="Delete the demo shop and all its data?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><button class="btn ghost danger">Delete demo shop</button></form>
+      <?php endif; ?>
+    </div>
+  </div></div>
 </div>
 <?php layout_end('super');
