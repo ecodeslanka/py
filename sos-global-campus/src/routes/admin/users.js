@@ -14,7 +14,7 @@ module.exports = (router, can) => {
   router.get('/users', can('users.manage'), async (req, res, next) => {
     try {
       const users = await db.query('SELECT u.*, r.name role_name, b.name branch_name FROM users u JOIN roles r ON r.id=u.role_id LEFT JOIN branches b ON b.id=u.branch_id ORDER BY u.id');
-      const roles = await db.query('SELECT r.*, (SELECT COUNT(*) FROM users u WHERE u.role_id=r.id) users FROM roles r ORDER BY r.id');
+      const roles = await db.query('SELECT r.*, (SELECT COUNT(*) FROM users u WHERE u.role_id=r.id AND u.username NOT LIKE \'%\\\\_del%\') users FROM roles r ORDER BY r.id');
       roles.forEach(r => { try { r.perms = JSON.parse(r.permissions); } catch { r.perms = []; } });
       const branches = await db.query('SELECT * FROM branches ORDER BY name');
       const classes = await db.query('SELECT c.id, c.name, c.class_type, b.name branch_name FROM classes c LEFT JOIN branches b ON b.id=c.branch_id WHERE c.active=1 ORDER BY c.class_type, c.name');

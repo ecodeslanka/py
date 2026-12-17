@@ -15,6 +15,7 @@
 <% roles.forEach(r => { %>
   <div class="card">
     <div class="row between"><h3 style="margin:0"><%= r.name %></h3><span class="badge gray"><%= r.users %> user(s)</span></div>
+    <div class="small mt-s"><% const ru = users.filter(u => u.role_id === r.id && !String(u.username).includes('_del')); %><%= ru.length ? ru.map(u => u.name).join(', ') : 'No users yet' %></div>
     <div class="row mt-s" style="gap:4px"><% r.perms.forEach(p => { %><span class="badge" style="font-weight:600;text-transform:none"><%= p %></span><% }) %></div>
     <% if (!r.is_system) { %><div class="row mt">
       <button class="btn soft sm" data-open="#rm" data-fill='<%= JSON.stringify({id:r.id,name:r.name,perms:r.perms}) %>'><i data-lucide="pencil"></i>Edit</button>
@@ -31,15 +32,16 @@
     <div class="field"><label>Password <span class="muted">(leave empty to keep)</span></label><input type="password" name="password" autocomplete="new-password" minlength="6"></div>
     <div class="grid g2" style="gap:12px">
       <div class="field"><label>Role</label><select name="role_id" id="roleSel"><% roles.forEach(r => { %><option value="<%= r.id %>" data-teacher="<%= /teach/i.test(r.name) ? 1 : 0 %>"><%= r.name %></option><% }) %></select></div>
-      <div class="field"><label>Branch access</label><select name="branch_id"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> only</option><% }) %></select></div>
+      <div class="field" id="brField"><label>Branch access</label><select name="branch_id" id="brMain"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> only</option><% }) %></select></div>
     </div>
-    <div class="field" id="tcBox" style="display:none"><label>Classes for this teacher <span class="muted">(tick one or more — leave all unticked for no restriction)</span></label>
+    <div class="field" id="tcBox" style="display:none"><label>Classes for this teacher <span class="muted">(1. choose class type  2. branch, for physical  3. tick classes)</span></label>
       <div class="grid g2" style="gap:8px;margin-bottom:6px">
-        <select id="tcType"><option value="">All class types</option><option value="online">Online classes</option><option value="physical">Physical classes</option></select>
-        <select id="tcBranch" style="display:none"><option value="">Select branch (all)</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %></select>
+        <select id="tcType"><option value="">Select class type first…</option><option value="online">Online classes</option><option value="physical">Physical classes (by branch)</option><option value="all">Both online &amp; physical</option></select>
+        <select id="tcBranch" style="display:none"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %></select>
       </div>
       <input type="search" id="tcFind" placeholder="Search classes…" style="margin-bottom:6px">
-      <div class="pick" id="tcList"><% classes.forEach(c => { %><label class="check" data-n="<%= c.name.toLowerCase() %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>"><input type="checkbox" name="class_ids" value="<%= c.id %>"><span><%= c.name %> <span class="muted small">· <%= c.class_type === 'online' ? 'Online' : (c.branch_name || 'Physical') %></span></span></label><% }) %></div>
+      <div class="small muted" id="tcHint" style="margin-bottom:6px">Choose a class type to see the classes.</div>
+      <div class="pick" id="tcList" style="display:none"><% classes.forEach(c => { %><label class="check" data-n="<%= c.name.toLowerCase() %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>"><input type="checkbox" name="class_ids" value="<%= c.id %>"><span><%= c.name %> <span class="muted small">· <%= c.class_type === 'online' ? 'Online' : (c.branch_name || 'Physical') %></span></span></label><% }) %></div>
       <div class="row mt-s" style="gap:8px"><button type="button" class="btn ghost sm" id="tcAll">Tick all shown</button><button type="button" class="btn ghost sm" id="tcNone">Clear</button></div></div>
     <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile <span class="muted">(SMS)</span></label><input type="tel" name="mobile" data-digits="10"></div><div class="field"><label>WhatsApp <span class="muted">(optional)</span></label><input type="tel" name="whatsapp" data-digits="10"></div></div>
     <div class="field"><label>Email</label><input type="email" name="email"></div>
@@ -60,22 +62,33 @@
 </form></dialog>
 <script>
 (function(){
-  const sel=document.getElementById('roleSel'), box=document.getElementById('tcBox'), list=document.getElementById('tcList');
-  const sync=()=>{ box.style.display = sel.selectedOptions[0] && sel.selectedOptions[0].dataset.teacher==='1' ? '' : 'none'; };
-  sel.addEventListener('change',sync);
+  const sel=document.getElementById('roleSel'), box=document.getElementById('tcBox'), list=document.getElementById('tcList'), hint=document.getElementById('tcHint');
+  const tt=document.getElementById('tcType'), tb=document.getElementById('tcBranch'), tf=document.getElementById('tcFind'), main=document.getElementById('brMain'), brField=document.getElementById('brField');
+  const isT=()=>sel.selectedOptions[0] && sel.selectedOptions[0].dataset.teacher==='1';
+  function filt(){
+    const t=tt.value;
+    tb.style.display = t==='physical' ? '' : 'none';
+    if (t==='online') main.value='';                      // online teachers have no branch
+    else if (t==='physical') main.value=tb.value;         // physical teacher is limited to the chosen branch
+    list.style.display = t ? '' : 'none'; hint.style.display = t ? 'none' : '';
+    const q=tf.value.toLowerCase();
+    list.querySelectorAll('label').forEach(l=>{ const d=l.dataset;
+      const okType = t==='all' || d.type===t;
+      l.style.display = t && okType && d.n.includes(q) && (t!=='physical' || !tb.value || d.branch===tb.value) ? '' : 'none'; });
+  }
+  function sync(){ const on=isT(); box.style.display=on?'':'none'; brField.style.display=on?'none':''; if(on) filt(); }
+  sel.addEventListener('change',()=>{ sync(); });
+  tt.onchange=filt; tb.onchange=filt; tf.oninput=filt;
   document.querySelectorAll('[data-open="#um"]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{
     let ids=[]; try{ids=JSON.parse(b.dataset.classes||'[]')}catch(e){}
     list.querySelectorAll('input').forEach(i=>i.checked=ids.includes(Number(i.value)));
+    const br=main.value; tb.value=br;
+    // work out the class type from what is assigned
+    const types=new Set(ids.map(id=>{const i=list.querySelector('input[value="'+id+'"]');return i&&i.closest('label').dataset.type;}));
+    tt.value = br ? 'physical' : types.size>1 ? 'all' : types.has('online') ? 'online' : types.has('physical') ? 'physical' : '';
+    tf.value='';
     sync();
   },0)));
-  const tt=document.getElementById('tcType'), tb=document.getElementById('tcBranch'), tf=document.getElementById('tcFind');
-  function filt(){
-    tb.style.display = tt.value==='physical' ? '' : 'none'; if (tt.value!=='physical') tb.value='';   // online classes have no branch
-    const q=tf.value.toLowerCase();
-    list.querySelectorAll('label').forEach(l=>{ const d=l.dataset;
-      l.style.display = d.n.includes(q) && (!tt.value || d.type===tt.value) && (!tb.value || d.branch===tb.value) ? '' : 'none'; });
-  }
-  tt.onchange=filt; tb.onchange=filt; tf.oninput=filt;
   document.getElementById('tcAll').onclick=()=>list.querySelectorAll('label').forEach(l=>{ if(l.style.display!=='none') l.querySelector('input').checked=true; });
   document.getElementById('tcNone').onclick=()=>list.querySelectorAll('input').forEach(i=>i.checked=false);
   sync();
