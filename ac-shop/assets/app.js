@@ -53,7 +53,7 @@
     const f = e.target;
     if (f.target === '_blank') return;
     busy();
-    if (f.method.toLowerCase() === 'get') return;
+    if ((f.getAttribute('method') || 'get').toLowerCase() === 'get') return;
     const b = e.submitter;
     if (b && !b.name) setTimeout(() => { b.disabled = true; }, 0); // keep name/value buttons working
   });

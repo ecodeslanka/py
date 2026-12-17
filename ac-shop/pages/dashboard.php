@@ -71,7 +71,18 @@ layout_start('Dashboard', 'dashboard');
       <a class="btn" href="<?= e(url('quotations/new')) ?>"><?= icon('quote', 16) ?> Quotation</a>
       <a class="btn" href="<?= e(url('warranty-check')) ?>"><?= icon('shield', 16) ?> Warranty</a>
       <a class="btn" href="<?= e(url('items/add')) ?>"><?= icon('box', 16) ?> New item</a>
+      <a class="btn" href="<?= e(url('jobs/add')) ?>"><?= icon('briefcase', 16) ?> New job</a>
+      <a class="btn" href="<?= e(url('grn/new')) ?>"><?= icon('inbox', 16) ?> New GRN</a>
+      <a class="btn" href="<?= e(url('calendar')) ?>"><?= icon('calendar', 16) ?> Calendar</a>
+      <a class="btn" href="<?= e(url('accounts/expense-add')) ?>"><?= icon('money', 16) ?> Expense</a>
     </div></div>
+    <?php $aj = rows("SELECT j.id, j.job_no, j.title, j.status, j.due_date, c.name cname FROM jobs j LEFT JOIN customers c ON c.id=j.customer_id WHERE j.status NOT IN ('billed','cancelled') ORDER BY COALESCE(j.due_date, j.job_date) LIMIT 5"); ?>
+    <div class="card"><div class="card-h"><h2>Active jobs</h2><a class="btn sm ghost" href="<?= e(url('jobs')) ?>">All</a></div>
+      <ul class="list"><?php foreach ($aj as $j): ?>
+        <li><div class="grow"><a href="<?= e(url('jobs/view/' . $j['id'])) ?>"><b><?= e($j['title']) ?></b></a><small><?= e($j['job_no']) ?><?= $j['cname'] ? ' · ' . e($j['cname']) : '' ?><?= $j['due_date'] ? ' · due ' . fdate($j['due_date']) : '' ?></small></div><?= job_badge($j['status']) ?></li>
+      <?php endforeach; ?></ul>
+      <?= $aj ? '' : '<div class="empty">No active jobs.</div>' ?>
+    </div>
 
     <div class="card"><div class="card-h"><h2>Recent warranty claims</h2><a class="btn sm ghost" href="<?= e(url('claims')) ?>">All</a></div>
       <ul class="list"><?php foreach ($claims as $c): ?>

@@ -75,6 +75,13 @@ Powered by **ECODES IT SOLUTIONS** — https://ecodes.lk
 - AC services: today / overdue / upcoming, bulk SMS reminders, mark done, manual service setup
 - Warranty claims and warranty check by serial no / invoice no / mobile
 - Reports: invoice, profit (by invoice or item), payments, outstanding, stock value — CSV export
+- Item types (Air Conditioner, Spare Parts, Service + custom) and units (pcs, m + custom, decimals per unit); one item list filtered by type; **service items** sell on invoices without stock
+- **GRN / purchases**: receive stock from suppliers (create a supplier inside the GRN), serial numbers, unit cost (updates item cost), discount, pay now or later; delete reverses stock
+- **Suppliers**: maintenance, balance payable, ledger (opening, GRNs, payments, running balance), payments against a GRN or on account
+- **Inventory log** with source document (GRN + supplier / invoice + customer), unit cost, units, item-type and movement filters, per-item history
+- **Jobs**: customer + third-party company, technician, location, due date, job items (stock + service); create invoice / quotation from a job in the same editor ("From job" button too); billed jobs leave the active list; status chips and filters; job expenses and profit
+- **Smart calendar**: jobs, AC services and installations (incl. planned installation dates) by month with day agenda, technician filter, awaiting-installation list
+- **Accounts**: profit & loss (sales, COGS, expenses by category, net profit), cash flow, receivables / payables, cash book; **expenses** with categories (link to job / third party); **petty cash** top-ups, spending and running balance
 - Notifications bell, dashboard
 - SMS: Dialog eSMS (both methods from Dialog SMS API v1.7), plus Notify.lk / Text.lk / custom HTTP gateways, editable templates, log
 - Bill / quotation links: every invoice and quotation gets a private link (`/b/<code>`) the customer opens without logging in; `{link}` in SMS templates

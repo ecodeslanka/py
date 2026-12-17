@@ -42,6 +42,12 @@ function icon(string $n, int $s = 20): string
         'play' => '<path d="M6 4l14 8-14 8z"/>',
         'pause' => '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
         'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
+        'briefcase' => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+        'truck' => '<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+        'wallet' => '<path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-2"/><path d="M14 10h7v5h-7a2.5 2.5 0 0 1 0-5z"/>',
+        'inbox' => '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7z"/>',
+        'tag' => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+        'building' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
         'login' => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/>',
     ];
     return '<svg class="ic" width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($p[$n] ?? '') . '</svg>';
@@ -66,18 +72,27 @@ function nav_items(): array
         ['invoices/new', 'invoices/new', 'New Invoice', 'plus'],
         ['invoices', 'invoices', 'Invoices', 'file'],
         ['quotations', 'quotations', 'Quotations', 'quote'],
+        ['jobs', 'jobs', 'Jobs', 'briefcase'],
+        ['calendar', 'calendar', 'Calendar', 'calendar'],
         ['customers', 'customers', 'Customers', 'users'],
         ['items', 'items', 'Items & Stock', 'box'],
+        ['grn', 'grn', 'GRN / Purchases', 'inbox'],
+        ['suppliers', 'suppliers', 'Suppliers', 'truck'],
         ['stock', 'stock', 'Inventory Log', 'layers'],
         ['services', 'services', 'AC Services', 'wrench'],
         ['claims', 'claims', 'Warranty Claims', 'alert'],
         ['warranty-check', 'warranty-check', 'Warranty Check', 'shield'],
+        ['accounts', 'accounts', 'Accounts', 'wallet'],
+        ['expenses', 'accounts/expenses', 'Expenses', 'money'],
+        ['petty', 'accounts/petty', 'Petty Cash', 'card'],
         ['reports', 'reports', 'Reports', 'chart'],
     ];
     if (is_admin()) {
         $n[] = ['_sep', '', 'Administration', ''];
         $n[] = ['settings', 'settings', 'Shop Settings', 'settings'];
         $n[] = ['users', 'users', 'Users', 'user'];
+        $n[] = ['item-masters', 'items/types', 'Item Types & Units', 'tag'];
+        $n[] = ['third-parties', 'jobs/companies', 'Third-party Companies', 'building'];
         $n[] = ['warranties', 'warranties', 'Warranty Types', 'shield'];
         $n[] = ['sms', 'sms', 'SMS Settings', 'sms'];
         $n[] = ['subscription', 'subscription', 'Subscription', 'card'];

@@ -29,6 +29,7 @@ $routes = [
     'customers', 'invoices', 'quotations', 'services', 'claims', 'warranty-check',
     'reports', 'sms', 'notifications', 'profile', 'api', 'b',
     'register', 'super', 'subscription', 'manual',
+    'grn', 'suppliers', 'jobs', 'accounts', 'calendar',
 ];
 if ($page === '') $page = 'dashboard';
 if (!in_array($page, $routes, true) || !preg_match('/^[a-z0-9\-]+$/', $action)) {

@@ -21,7 +21,10 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 class TenantPDO extends PDO
 {
     public const TABLES = ['settings', 'warranties', 'items', 'item_warranties', 'item_services', 'item_serials', 'stock_log', 'customers',
-        'invoices', 'invoice_items', 'invoice_item_warranties', 'invoice_payments', 'service_schedules', 'warranty_claims', 'sms_log'];
+        'invoices', 'invoice_items', 'invoice_item_warranties', 'invoice_payments', 'service_schedules', 'warranty_claims', 'sms_log',
+        // v5
+        'item_types', 'units', 'suppliers', 'grns', 'grn_items', 'supplier_payments', 'third_parties', 'jobs', 'job_items',
+        'expense_categories', 'expenses', 'petty_cash'];
     public string $prefix = '';
     /** true = run SQL exactly as written (platform installer / shop deletion only) */
     public bool $raw = false;
@@ -260,7 +263,7 @@ function delete_tenant(int $id): void
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
-    if ($v >= 4) return;
+    if ($v >= 5) return;
     if ($v < 2) migrate_v2($pdo);
     if ($v < 3) migrate_v3($pdo);
     // v4: installation date — services are counted from it
@@ -268,7 +271,43 @@ function migrate(PDO $pdo): void
         $pdo->exec("ALTER TABLE invoices ADD installation_date DATE NULL AFTER doc_date");
         $pdo->exec("UPDATE invoices SET installation_date = doc_date WHERE doc_type='invoice'");
     }
-    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','4') ON DUPLICATE KEY UPDATE svalue='4'");
+    if ($v < 5) migrate_v5($pdo);
+    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','5') ON DUPLICATE KEY UPDATE svalue='5'");
+}
+
+/** v5: item types / units / service items, suppliers + GRN, jobs, expenses, petty cash */
+function migrate_v5(PDO $pdo): void
+{
+    $sql = preg_replace('/^--.*$/m', '', file_get_contents(APP_ROOT . '/app/schema_v5.sql'));
+    foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) $pdo->exec($stmt);
+    $col = fn($t, $c) => (bool)$pdo->query("SHOW COLUMNS FROM $t LIKE '$c'")->fetchColumn();
+    if (!$col('items', 'type_id')) $pdo->exec("ALTER TABLE items ADD type_id INT NULL AFTER description, ADD unit_id INT NULL AFTER type_id, ADD is_service TINYINT(1) NOT NULL DEFAULT 0 AFTER track_serial, ADD KEY (type_id)");
+    if (!$col('invoices', 'job_id')) $pdo->exec("ALTER TABLE invoices ADD job_id INT NULL, ADD KEY (job_id)");
+    if (!$col('invoice_items', 'unit')) $pdo->exec("ALTER TABLE invoice_items ADD unit VARCHAR(15) NULL AFTER qty");
+    if (!$col('stock_log', 'grn_id')) $pdo->exec("ALTER TABLE stock_log ADD grn_id INT NULL AFTER invoice_id, ADD unit_cost DECIMAL(14,2) NULL AFTER qty, ADD KEY (grn_id)");
+    $pdo->exec("ALTER TABLE stock_log MODIFY log_type VARCHAR(20) NOT NULL");
+
+    // default item types, units and expense categories (shops can add their own)
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM item_types")->fetchColumn()) {
+        $st = $pdo->prepare("INSERT INTO item_types (name, is_service, track_serial, sort_order) VALUES (?,?,?,?)");
+        foreach ([['Air Conditioner', 0, 1, 1], ['Spare Parts', 0, 0, 2], ['Service', 1, 0, 3]] as $r) $st->execute($r);
+    }
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM units")->fetchColumn()) {
+        $st = $pdo->prepare("INSERT INTO units (name, short_name, allow_decimal) VALUES (?,?,?)");
+        foreach ([['Pieces', 'pcs', 0], ['Meters', 'm', 1]] as $r) $st->execute($r);
+    }
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM expense_categories")->fetchColumn()) {
+        $st = $pdo->prepare("INSERT INTO expense_categories (name) VALUES (?)");
+        foreach (['Rent', 'Electricity & water', 'Salaries & wages', 'Transport & fuel', 'Third-party charges', 'Tools & consumables', 'Food & refreshments', 'Other'] as $n) $st->execute([$n]);
+    }
+    // existing items: AC (serial tracked) or spare part, counted in pieces
+    $ac = (int)$pdo->query("SELECT id FROM item_types WHERE name='Air Conditioner'")->fetchColumn();
+    $sp = (int)$pdo->query("SELECT id FROM item_types WHERE name='Spare Parts'")->fetchColumn();
+    $pcs = (int)$pdo->query("SELECT id FROM units WHERE short_name='pcs'")->fetchColumn();
+    if ($ac) $pdo->exec("UPDATE items SET type_id=$ac WHERE type_id IS NULL AND track_serial=1");
+    if ($sp) $pdo->exec("UPDATE items SET type_id=$sp WHERE type_id IS NULL");
+    if ($pcs) $pdo->exec("UPDATE items SET unit_id=$pcs WHERE unit_id IS NULL");
+    foreach (['grn_prefix' => 'GRN-', 'job_prefix' => 'JOB-'] as $k => $d) $pdo->prepare("INSERT IGNORE INTO settings (skey, svalue) VALUES (?,?)")->execute([$k, $d]);
 }
 
 function migrate_v3(PDO $pdo): void
@@ -519,3 +558,4 @@ function notif_counts(): array
 require __DIR__ . '/layout.php';
 require __DIR__ . '/sms.php';
 require __DIR__ . '/invoice_lib.php';
+require __DIR__ . '/erp_lib.php';

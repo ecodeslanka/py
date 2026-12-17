@@ -93,13 +93,20 @@
   };
 
   /* ================= item picker ================= */
+  let pickType = 0;
+  const tchips = $('#pick-types');
+  if (tchips) {
+    tchips.innerHTML = '<a href="#" data-t="0" class="on">All</a>' + (D.types || []).map(t => `<a href="#" data-t="${t.id}">${esc(t.name)}</a>`).join('');
+    tchips.addEventListener('click', e => { const a = e.target.closest('[data-t]'); if (!a) return; e.preventDefault(); pickType = +a.dataset.t; $$('#pick-types a').forEach(x => x.classList.toggle('on', x === a)); renderPick(); });
+  }
   function renderPick() {
     const q = $('#pick-q').value.trim().toLowerCase();
-    const list = D.items.filter(i => !q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q) || i.serials.some(s => s.toLowerCase() === q)).slice(0, 60);
+    const tf = pickType;
+    const list = D.items.filter(i => (!tf || i.type === tf) && (!q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q) || i.serials.some(s => s.toLowerCase() === q))).slice(0, 80);
     $('#pick-list').innerHTML = list.length ? list.map(i => `
       <button type="button" class="pick" data-id="${i.id}">
         <span class="grow"><b>${esc(i.name)}</b><small>${esc(i.code)}${i.warranties.length ? ' · ' + i.warranties.length + ' warrant' + (i.warranties.length > 1 ? 'ies' : 'y') : ''}${i.plan.length ? ' · ' + i.plan.length + ' services' : ''}</small></span>
-        <span class="tr"><b>${fmt(i.price)}</b><small class="${i.stock <= 0 ? 'text-red' : ''}">stock ${i.stock}</small></span></button>`).join('')
+        <span class="tr"><b>${fmt(i.price)}</b>${i.service ? '<small>service</small>' : `<small class="${i.stock <= 0 ? 'text-red' : ''}">stock ${i.stock}${i.unit ? ' ' + esc(i.unit) : ''}</small>`}</span></button>`).join('')
       : '<div class="empty">No item found. Use “Custom item”.</div>';
   }
   $('#btn-add-item').onclick = () => { $('#pick-q').value = ''; renderPick(); openModal('m-pick'); };
@@ -111,7 +118,7 @@
     const scanned = it.serials.find(s => s.toLowerCase() === q);
     closeModal('m-pick');
     openLine(-1, {
-      item_id: it.id, item_code: it.code, name: it.name, description: it.desc, qty: 1, unit_price: it.price, cost_price: it.cost,
+      item_id: it.id, item_code: it.code, name: it.name, description: it.desc, qty: 1, unit_price: it.price, cost_price: it.cost, unit: it.unit || '',
       discount_type: 'amount', discount_value: 0, serials: scanned ? [scanned] : [],
       warr: it.warranties.map(wid => { const w = D.warranties.find(x => x.id === wid); return w ? { wid: w.id, name: w.name, count: w.count, unit: w.unit } : null; }).filter(Boolean),
       plan: JSON.parse(JSON.stringify(it.plan)),
@@ -134,7 +141,8 @@
     draft = JSON.parse(JSON.stringify(data));
     const it = draft.item_id ? itemById(draft.item_id) : null;
     $('#ml-title').textContent = it ? it.name : 'Custom item';
-    $('#ml-sub').textContent = it ? `${it.code} · stock ${it.stock}${it.serial ? ' · serial tracked' : ''}` : 'Not linked to stock';
+    $('#ml-sub').textContent = it ? (it.service ? `${it.code} · service item (no stock)` : `${it.code} · stock ${it.stock}${it.unit ? ' ' + it.unit : ''}${it.serial ? ' · serial tracked' : ''}`) : 'Not linked to stock';
+    $('#ml-serial-wrap').style.display = it && it.service ? 'none' : '';
     $('#ml-name').value = draft.name; $('#ml-desc').value = draft.description || '';
     $('#ml-qty').value = draft.qty; $('#ml-price').value = draft.unit_price;
     $('#ml-dv').value = draft.discount_value || 0; $('#ml-dt').value = draft.discount_type || 'amount';
@@ -249,7 +257,7 @@
               ${l.serials.length ? `<small>S/N: <b>${esc(l.serials.join(', '))}</b></small>` : ''}
               <div class="tags">${l.warr.map(w => `<span class="tag blue">${ICON.shield} ${esc(w.name)} · ${unitTxt(w.count, w.unit)}</span>`).join('')}
               ${l.plan.length ? `<span class="tag green">${ICON.wrench} ${l.plan.length} service${l.plan.length > 1 ? 's' : ''}: ${l.plan.map(p => p.months + 'm').join(', ')}</span>` : ''}</div></td>
-            <td data-l="Qty" class="num">${+l.qty}</td>
+            <td data-l="Qty" class="num">${+l.qty}${l.unit ? ' <small>' + esc(l.unit) + '</small>' : ''}</td>
             <td data-l="Price" class="num">${fmt(l.unit_price)}</td>
             <td data-l="Discount" class="num"><span>${c.disc > 0 ? fmt(c.disc) + (l.discount_type === 'percent' ? ` <small>(${+l.discount_value}%)</small>` : '') : '-'}</span></td>
             <td data-l="Amount" class="num b">${fmt(c.total)}</td>
@@ -345,7 +353,7 @@
       const other = l.serials.filter(s => !inStock.includes(s));
       add(`line[${i}][item_id]`, l.item_id || 0); add(`line[${i}][item_code]`, l.item_code || '');
       add(`line[${i}][name]`, l.name); add(`line[${i}][description]`, l.description || '');
-      add(`line[${i}][qty]`, l.qty); add(`line[${i}][unit_price]`, l.unit_price); add(`line[${i}][cost_price]`, l.cost_price || 0);
+      add(`line[${i}][qty]`, l.qty); add(`line[${i}][unit_price]`, l.unit_price); add(`line[${i}][cost_price]`, l.cost_price || 0); add(`line[${i}][unit]`, l.unit || (it ? it.unit : '') || '');
       add(`line[${i}][discount_value]`, l.discount_value || 0); add(`line[${i}][discount_type]`, l.discount_type || 'amount');
       inStock.forEach(s => add(`line[${i}][serials][]`, s));
       add(`line[${i}][serial_text]`, other.join(', '));
@@ -354,6 +362,44 @@
     });
     pays.forEach((p, i) => Object.entries(p).forEach(([k, v]) => add(`pay[${i}][${k}]`, v)));
   });
+
+  /* ================= items from a job ================= */
+  const jobInput = $('#job_id');
+  function lineFromJobItem(ji) {
+    const it = ji.item_id ? itemById(ji.item_id) : null;
+    return {
+      item_id: it ? it.id : 0, item_code: it ? it.code : '', name: ji.name, description: ji.description || '', qty: ji.qty, unit_price: ji.unit_price,
+      cost_price: it ? it.cost : 0, unit: it ? it.unit : '', discount_type: 'amount', discount_value: 0, serials: [],
+      warr: it ? it.warranties.map(wid => { const w = D.warranties.find(x => x.id === wid); return w ? { wid: w.id, name: w.name, count: w.count, unit: w.unit } : null; }).filter(Boolean) : [],
+      plan: it ? JSON.parse(JSON.stringify(it.plan)) : [],
+    };
+  }
+  function renderJobChip() {
+    const box = $('#job-chip'); if (!box || !jobInput) return;
+    const j = (D.jobs || []).find(x => x.id === +jobInput.value);
+    box.innerHTML = j ? `<div class="job-chip"><span><b>${esc(j.no)}</b> · ${esc(j.title)}${j.tp ? ' · ' + esc(j.tp) : ''}</span><button type="button" class="btn sm ghost" id="job-unlink">Unlink</button></div>` : '';
+    const u = $('#job-unlink'); if (u) u.onclick = () => { jobInput.value = ''; renderJobChip(); };
+  }
+  function applyJob(j, addItems) {
+    if (!j) return;
+    if (jobInput) jobInput.value = j.id;
+    if (addItems) j.items.forEach(ji => lines.push(lineFromJobItem(ji)));
+    if (!customer && j.customer) { customer = j.customer; renderCustomer(); }
+    renderLines(); renderJobChip();
+  }
+  const jobBtn = $('#btn-from-job');
+  if (jobBtn) {
+    const renderJobs = () => {
+      const q = $('#job-q').value.trim().toLowerCase();
+      const list = (D.jobs || []).filter(j => !q || (j.no + ' ' + j.title + ' ' + (j.customer ? j.customer.name : '') + ' ' + j.tp).toLowerCase().includes(q));
+      $('#job-list').innerHTML = list.length ? list.map(j => `<button type="button" class="pick" data-job="${j.id}"><span class="grow"><b>${esc(j.no)} · ${esc(j.title)}</b><small>${esc(j.customer ? j.customer.name : 'No customer')}${j.tp ? ' · ' + esc(j.tp) : ''} · ${j.items.length} item(s)</small></span></button>`).join('') : '<div class="empty">No open jobs.</div>';
+    };
+    jobBtn.onclick = () => { $('#job-q').value = ''; renderJobs(); openModal('m-job'); };
+    $('#job-q').addEventListener('input', renderJobs);
+    $('#job-list').addEventListener('click', e => { const b = e.target.closest('[data-job]'); if (!b) return; closeModal('m-job'); applyJob((D.jobs || []).find(x => x.id === +b.dataset.job), true); });
+  }
+  if (D.startJob) applyJob((D.jobs || []).find(x => x.id === D.startJob), !lines.length);
+  renderJobChip();
 
   renderCustomer(); renderLines(); renderPays();
 })();

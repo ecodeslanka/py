@@ -1,6 +1,6 @@
 /* AC Shop service worker: makes the app installable, caches static files and shows an offline page.
    Shop data (pages, API) is never cached, so one user's data is never shown to another. */
-const VERSION = 'acshop-v5';
+const VERSION = 'acshop-v6';
 const BASE = self.registration.scope; // ends with "/"
 const CORE = ['offline.html', 'assets/app.css', 'assets/app.js', 'assets/icons/icon-192.png'];
 

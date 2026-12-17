@@ -124,7 +124,7 @@ $hasWarr = (bool)array_filter($inv['lines'], fn($l) => !empty($l['warranties']))
           <?php foreach ($l['warranties'] as $w): ?><div class="sub">Warranty: <?= e($w['name']) ?> (<?= e(period_text((int)$w['period_count'], $w['period_unit'])) ?>)<?= $isInv && $w['expiry_date'] ? ' — valid until <b>' . fdate($w['expiry_date']) . '</b>' : '' ?></div><?php endforeach; ?>
           <?php if ($l['service_plan']): ?><div class="sub">Service: <?= e(plan_text(plan_decode($l['service_plan']))) ?></div><?php endif; ?>
         </td>
-        <td class="r"><?= (float)$l['qty'] ?></td>
+        <td class="r"><?= e(qty_unit($l['qty'], $l['unit'] ?? null)) ?></td>
         <td class="r"><?= money($l['unit_price'], false) ?></td>
         <td class="r hide-m"><?= $l['discount_amount'] > 0 ? money($l['discount_amount'], false) . ($l['discount_type'] === 'percent' ? '<div class="sub">' . (float)$l['discount_value'] . '%</div>' : '') : '-' ?></td>
         <td class="r"><b><?= money($l['line_total'], false) ?></b></td>

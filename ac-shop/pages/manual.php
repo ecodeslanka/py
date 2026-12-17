@@ -97,6 +97,46 @@ $S = [
 </ul>
 <p>පසුව තොග එකතු කිරීමට / අඩු කිරීමට භාණ්ඩය විවෘත කර <b>Stock in / out</b> භාවිතා කරන්න. සෑම වෙනසක්ම <b>Inventory Log</b> හි පෙන්වයි. තොගය 2 හෝ අඩු භාණ්ඩ dashboard හි <b>Low stock</b> යටතේ පෙන්වයි.</p>', 'all'],
 
+['types', 'tag', 'Item types, units & service items', 'භාණ්ඩ වර්ග, ඒකක සහ සේවා භාණ්ඩ',
+'<p>All items are in <b>one list</b>. Use the type chips on top of <b>Items &amp; Stock</b> (Air Conditioner, Spare Parts, Service…) to filter.</p>
+<ul>
+<li><b>Item types</b> (menu → Item Types &amp; Units): default <b>Air Conditioner</b> (serial numbers), <b>Spare Parts</b> and <b>Service</b>. Add your own, e.g. "Copper pipes", "Gas".</li>
+<li>Tick <b>Service type — no stock</b> for labour, installation, repair or gas filling. Service items are sold on invoices but never change stock.</li>
+<li><b>Units</b>: default <b>pcs</b> (pieces) and <b>m</b> (meters, decimals allowed — e.g. 4.5 m). Add custom units such as ft, kg or roll.</li>
+<li>Choose the type and unit when adding an item. Quantities show with the unit on the invoice, GRN, job and inventory log.</li>
+</ul>',
+'<p>සියලුම භාණ්ඩ <b>එකම ලැයිස්තුවක</b> ඇත. <b>Items &amp; Stock</b> පිටුවේ ඉහළ ඇති වර්ග බොත්තම් (Air Conditioner, Spare Parts, Service…) මගින් පෙරහන් කරන්න.</p>
+<ul>
+<li><b>භාණ්ඩ වර්ග</b> (මෙනුව → Item Types &amp; Units): පෙරනිමියෙන් <b>Air Conditioner</b> (serial අංක සහිත), <b>Spare Parts</b> සහ <b>Service</b>. ඔබට අවශ්‍ය වර්ග එකතු කළ හැක (උදා: "Copper pipes", "Gas").</li>
+<li>ශ්‍රමය, ස්ථාපනය, අලුත්වැඩියා වැනි දේ සඳහා <b>Service type — no stock</b> තෝරන්න. සේවා භාණ්ඩ බිල්පතේ විකිණිය හැකි නමුත් තොගය වෙනස් නොවේ.</li>
+<li><b>ඒකක</b>: පෙරනිමියෙන් <b>pcs</b> (කෑලි) සහ <b>m</b> (මීටර් — දශම සහිතව, උදා: 4.5 m). ft, kg, roll වැනි ඔබගේම ඒකක එකතු කළ හැක.</li>
+<li>භාණ්ඩයක් එකතු කිරීමේදී වර්ගය සහ ඒකකය තෝරන්න. බිල්පත, GRN, Job සහ තොග ලොගයේ ප්‍රමාණය ඒකකය සමඟ පෙන්වයි.</li>
+</ul>', 'all'],
+
+['grn', 'inbox', 'GRN, suppliers & balances', 'GRN, සැපයුම්කරුවන් සහ ශේෂ',
+'<ol>
+<li>Open <b>GRN / Purchases → New GRN</b>. Select the supplier or choose <b>+ Add new supplier…</b> to create one on the spot.</li>
+<li>Add the items received with quantity and unit cost. For serial-tracked ACs type the serial numbers (one per line) — the quantity is counted automatically.</li>
+<li>Optionally tick <b>Pay the supplier now</b> and enter the amount paid. The unpaid part is added to the supplier balance.</li>
+<li><b>Save GRN</b> — stock increases, the item cost price is updated and every line appears in the <b>Inventory Log</b> with the GRN number and supplier.</li>
+</ol>
+<p><b>Suppliers</b> shows each supplier with the balance payable. Open a supplier to see the full ledger (opening balance, GRNs, payments, running balance) and tap <b>Pay</b> to record a payment — against a GRN or on account.</p>
+<p class="tip">Admin can delete a GRN; its stock is reversed (blocked if its serial numbers were already sold).</p>',
+'<ol>
+<li><b>GRN / Purchases → New GRN</b> විවෘත කරන්න. සැපයුම්කරු තෝරන්න, නැතහොත් <b>+ Add new supplier…</b> තෝරා එතැනම අලුත් සැපයුම්කරුවෙකු සාදන්න.</li>
+<li>ලැබුණු භාණ්ඩ, ප්‍රමාණය සහ ඒකක මිල (cost) එකතු කරන්න. Serial අංක සහිත AC සඳහා serial අංක (පේළියකට එකක්) ඇතුළත් කරන්න — ප්‍රමාණය ස්වයංක්‍රීයව ගණනය වේ.</li>
+<li>අවශ්‍ය නම් <b>Pay the supplier now</b> තෝරා ගෙවූ මුදල ඇතුළත් කරන්න. නොගෙවූ කොටස සැපයුම්කරුගේ ශේෂයට එකතු වේ.</li>
+<li><b>Save GRN</b> ඔබන්න — තොගය වැඩි වේ, භාණ්ඩයේ cost මිල යාවත්කාලීන වේ, සහ <b>Inventory Log</b> හි GRN අංකය සහ සැපයුම්කරු සමඟ සටහන් වේ.</li>
+</ol>
+<p><b>Suppliers</b> පිටුවේ එක් එක් සැපයුම්කරුට ගෙවිය යුතු ශේෂය පෙන්වයි. සැපයුම්කරු විවෘත කර සම්පූර්ණ ලෙජරය (ආරම්භක ශේෂය, GRN, ගෙවීම්, ශේෂය) බලන්න; <b>Pay</b> මගින් ගෙවීමක් (GRN එකකට හෝ ගිණුමට) සටහන් කරන්න.</p>
+<p class="tip">Admin හට GRN එකක් මකා දැමිය හැක; එවිට තොගය ආපසු අඩු වේ (serial අංක දැනටමත් විකුණා ඇත්නම් මකා දැමිය නොහැක).</p>', 'all'],
+
+['stocklog', 'layers', 'Inventory log', 'තොග ලොගය (Inventory Log)',
+'<p>Every stock movement is recorded: opening stock, GRN, stock in/out, sale, sale reversal and adjustment. Each row shows the date, quantity with unit, unit cost, balance after, the source document (GRN + supplier or invoice + customer), serial numbers and who did it.</p>
+<p>Filter by date, movement type, item type or search by item, serial, GRN, invoice, supplier or customer. Tap <b>history</b> under an item to see only that item.</p>',
+'<p>සෑම තොග චලනයක්ම සටහන් වේ: ආරම්භක තොගය, GRN, තොග ඇතුළු/පිට, විකිණීම, විකිණීම ආපසු හැරවීම සහ ගැලපීම. සෑම පේළියකම දිනය, ඒකකය සමඟ ප්‍රමාණය, ඒකක මිල, ඉතිරි තොගය, මූලාශ්‍ර ලේඛනය (GRN + සැපයුම්කරු හෝ බිල්පත + ගනුදෙනුකරු), serial අංක සහ කළ පුද්ගලයා පෙන්වයි.</p>
+<p>දිනය, චලන වර්ගය, භාණ්ඩ වර්ගය අනුව පෙරහන් කරන්න හෝ භාණ්ඩය, serial, GRN, බිල්පත, සැපයුම්කරු, ගනුදෙනුකරු අනුව සොයන්න. එක් භාණ්ඩයක් පමණක් බැලීමට <b>history</b> ඔබන්න.</p>', 'all'],
+
 ['customers', 'users', 'Customers', 'ගනුදෙනුකරුවන් (Customers)',
 '<p><b>Menu → Customers</b> to add, search or edit customers (name, mobile, address). You can also add a new customer directly inside an invoice with <b>Customer → New</b>. Open a customer to see all their invoices and the outstanding balance.</p>',
 '<p>ගනුදෙනුකරුවන් එක් කිරීමට, සෙවීමට හෝ සංස්කරණය කිරීමට <b>මෙනුව → Customers</b> (නම, ජංගම අංකය, ලිපිනය). බිල්පත තුළම <b>Customer → New</b> මගින් නව ගනුදෙනුකරුවෙකු එක් කළ හැක. ගනුදෙනුකරුවෙකු විවෘත කළ විට ඔහුගේ සියලු බිල්පත් සහ හිඟ මුදල පෙනේ.</p>', 'all'],
@@ -124,6 +164,52 @@ $S = [
 ['quotations', 'quote', 'Quotations', 'මිල ගණන් (Quotations)',
 '<p>Create a quotation the same way as an invoice (<b>Quotations → New</b>, or the <b>Quotation</b> tab in the editor). Stock is not reduced. Send it by SMS or print it. When the customer agrees, open it and tap <b>Convert to invoice</b>, then choose serial numbers and add payments.</p>',
 '<p>Quotation එකක් බිල්පතක් ලෙසම සාදන්න (<b>Quotations → New</b>, හෝ editor එකේ <b>Quotation</b> tab එක). තොගය අඩු නොවේ. SMS මගින් යවන්න හෝ මුද්‍රණය කරන්න. ගනුදෙනුකරු එකඟ වූ විට එය විවෘත කර <b>Convert to invoice</b> ඔබා, serial අංක තෝරා ගෙවීම් එක් කරන්න.</p>', 'all'],
+
+['jobs', 'briefcase', 'Jobs & third-party companies', 'Jobs (වැඩ) සහ තෙවන පාර්ශව සමාගම්',
+'<ol>
+<li><b>Jobs → New job</b>: enter a title, select the customer (or <b>+ New customer…</b>) and optionally a <b>third-party company</b> (or <b>+ New company…</b>), technician, location and due date.</li>
+<li>Add the job items — stock items, spare parts and service items (labour, installation) with quantity and price.</li>
+<li>Open the job and tap <b>Create invoice</b> or <b>Create quotation</b>. The same invoice editor opens with the customer and all job items filled in. You can also tap <b>From job</b> inside any new invoice / quotation to add a job’s items.</li>
+<li>When the invoice is saved the job becomes <b>Billed</b> and leaves the active job list. A quotation from a job marks it <b>Quoted</b>; converting that quotation to an invoice bills the job.</li>
+</ol>
+<p><b>Filters:</b> status chips (Active, Open, In progress, Completed, Quoted, Billed, Cancelled, All), third-party company, own jobs only, date range and search (job no, title, customer, mobile, location).</p>
+<p>Manage companies in <b>Third-party Companies</b>. Job expenses (e.g. third-party charges) can be added from the job page; the job shows its profit.</p>',
+'<ol>
+<li><b>Jobs → New job</b>: මාතෘකාව ඇතුළත් කර, ගනුදෙනුකරු තෝරන්න (හෝ <b>+ New customer…</b>), අවශ්‍ය නම් <b>තෙවන පාර්ශව සමාගම</b> (හෝ <b>+ New company…</b>), කාර්මිකයා, ස්ථානය සහ නියමිත දිනය ඇතුළත් කරන්න.</li>
+<li>Job එකට භාණ්ඩ එකතු කරන්න — තොග භාණ්ඩ, අමතර කොටස් සහ සේවා (ශ්‍රමය, ස්ථාපනය) ප්‍රමාණය සහ මිල සමඟ.</li>
+<li>Job එක විවෘත කර <b>Create invoice</b> හෝ <b>Create quotation</b> ඔබන්න. ගනුදෙනුකරු සහ සියලු භාණ්ඩ සහිතව එකම බිල්පත් සංස්කාරකය විවෘත වේ. ඕනෑම නව බිල්පතක/Quotation එකක ඇති <b>From job</b> බොත්තමෙන්ද Job එකක භාණ්ඩ එකතු කළ හැක.</li>
+<li>බිල්පත සුරැකූ විට Job එක <b>Billed</b> වී සක්‍රිය ලැයිස්තුවෙන් ඉවත් වේ. Quotation එකක් සෑදූ විට <b>Quoted</b> වේ; එම Quotation එක බිල්පතක් බවට පත් කළ විට Job එක Billed වේ.</li>
+</ol>
+<p><b>පෙරහන්:</b> තත්ව බොත්තම් (Active, Open, In progress, Completed, Quoted, Billed, Cancelled, All), තෙවන පාර්ශව සමාගම, තමන්ගේම Jobs, දින පරාසය සහ සෙවීම (Job අංකය, මාතෘකාව, ගනුදෙනුකරු, දුරකථනය, ස්ථානය).</p>
+<p>සමාගම් <b>Third-party Companies</b> හි කළමනාකරණය කරන්න. Job පිටුවෙන් Job වියදම් (උදා: තෙවන පාර්ශව ගාස්තු) එකතු කළ හැකි අතර Job ලාභය පෙන්වයි.</p>', 'all'],
+
+['calendar', 'calendar', 'Smart calendar', 'ස්මාර්ට් දින දර්ශනය (Calendar)',
+'<p><b>Calendar</b> shows on one month view: <span style="color:#1e63c8">●</span> <b>jobs</b> (job date and due date), <span style="color:#16794a">●</span> <b>AC services</b> due and <span style="color:#b26a00">●</span> <b>installations</b>. Overdue days are shaded red.</p>
+<ul>
+<li>Tap a day to see its agenda with call buttons; tap <b>+ Job</b> to create a job on that day.</li>
+<li>Filter Everything / Jobs / AC services / Installations and by technician.</li>
+<li>When creating an invoice choose <b>Installation on another date (past or planned)</b> to schedule the installation — it appears on the calendar. <b>Not installed yet</b> invoices are listed under <b>Awaiting installation</b>.</li>
+</ul>',
+'<p><b>Calendar</b> පිටුවේ එක් මාස දර්ශනයක: <span style="color:#1e63c8">●</span> <b>Jobs</b> (Job දිනය සහ නියමිත දිනය), <span style="color:#16794a">●</span> නියමිත <b>AC සේවා</b> සහ <span style="color:#b26a00">●</span> <b>ස්ථාපන (installations)</b> පෙන්වයි. ප්‍රමාද වූ දින රතු පැහැයෙන් පෙන්වයි.</p>
+<ul>
+<li>දිනයක් ඔබා එදින කටයුතු ලැයිස්තුව (ඇමතුම් බොත්තම් සමඟ) බලන්න; <b>+ Job</b> මගින් එදිනට Job එකක් සාදන්න.</li>
+<li>Everything / Jobs / AC services / Installations සහ කාර්මිකයා අනුව පෙරහන් කරන්න.</li>
+<li>බිල්පතක් සෑදීමේදී <b>Installation on another date (past or planned)</b> තෝරා ස්ථාපන දිනය සැලසුම් කරන්න — එය දින දර්ශනයේ පෙන්වයි. <b>Not installed yet</b> බිල්පත් <b>Awaiting installation</b> යටතේ පෙන්වයි.</li>
+</ul>', 'all'],
+
+['accounts', 'wallet', 'Accounts, expenses & petty cash', 'ගිණුම්, වියදම් සහ සුළු මුදල් (Petty Cash)',
+'<ul>
+<li><b>Accounts</b> (summary): for any period — sales, cost of goods sold, gross profit, expenses by category and <b>net profit</b>; collections, GRN purchases and supplier payments; customer receivables, supplier payables, stock value and petty cash in hand.</li>
+<li><b>Expenses</b>: add an expense with category, amount, payment method and optionally link it to a <b>job</b> or third-party company. Admin manages categories.</li>
+<li><b>Petty cash</b>: <b>Top up</b> to put cash in; <b>Spend from petty cash</b> to record small payments (tea, transport…). The petty cash book shows opening, in, out and running balance. An expense paid by "Petty cash" also reduces the petty cash balance.</li>
+<li><b>Cash book</b>: every money movement — sale receipts, supplier payments, expenses and petty cash top-ups — with a running total, filterable by method.</li>
+</ul>',
+'<ul>
+<li><b>Accounts</b> (සාරාංශය): ඕනෑම කාල සීමාවකට — විකුණුම්, විකුණූ භාණ්ඩවල පිරිවැය, දළ ලාභය, ප්‍රවර්ග අනුව වියදම් සහ <b>ශුද්ධ ලාභය</b>; ලැබීම්, GRN මිලදී ගැනීම් සහ සැපයුම්කරුවන්ට ගෙවීම්; ගනුදෙනුකරුවන්ගෙන් ලැබිය යුතු මුදල්, සැපයුම්කරුවන්ට ගෙවිය යුතු මුදල්, තොග වටිනාකම සහ අතේ ඇති සුළු මුදල්.</li>
+<li><b>Expenses</b> (වියදම්): ප්‍රවර්ගය, මුදල, ගෙවීමේ ක්‍රමය සමඟ වියදමක් එකතු කර අවශ්‍ය නම් <b>Job</b> එකකට හෝ තෙවන පාර්ශව සමාගමකට සම්බන්ධ කරන්න. ප්‍රවර්ග Admin විසින් කළමනාකරණය කරයි.</li>
+<li><b>Petty cash</b> (සුළු මුදල්): <b>Top up</b> මගින් මුදල් දමන්න; <b>Spend from petty cash</b> මගින් කුඩා ගෙවීම් (තේ, ප්‍රවාහන…) සටහන් කරන්න. ආරම්භක ශේෂය, ලැබීම්, වියදම් සහ ශේෂය පොතේ පෙන්වයි. "Petty cash" ලෙස ගෙවූ වියදම්ද සුළු මුදල් ශේෂයෙන් අඩු වේ.</li>
+<li><b>Cash book</b> (මුදල් පොත): සියලු මුදල් චලන — විකුණුම් ලැබීම්, සැපයුම්කරු ගෙවීම්, වියදම් සහ petty cash top-ups — ධාවන එකතුව සමඟ, ගෙවීමේ ක්‍රමය අනුව පෙරහන් කළ හැක.</li>
+</ul>', 'all'],
 
 ['services', 'wrench', 'AC services & reminders', 'AC සේවා සහ මතක් කිරීම්',
 '<p><b>Services</b> (bottom bar) lists every scheduled AC service:</p>

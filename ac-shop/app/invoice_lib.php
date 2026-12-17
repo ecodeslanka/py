@@ -1,11 +1,11 @@
 <?php
 /** Change stock of an item and write the inventory log */
-function stock_change(int $itemId, string $type, float $qty, array $serials = [], ?int $invoiceId = null, string $remark = ''): void
+function stock_change(int $itemId, string $type, float $qty, array $serials = [], ?int $invoiceId = null, string $remark = '', ?int $grnId = null, ?float $unitCost = null): void
 {
     q("UPDATE items SET stock_qty = stock_qty + ?, updated_at = NOW() WHERE id = ?", [$qty, $itemId]);
     $bal = (float)val("SELECT stock_qty FROM items WHERE id = ?", [$itemId]);
-    q("INSERT INTO stock_log (item_id, log_type, qty, balance_after, serials, invoice_id, remark, user_id) VALUES (?,?,?,?,?,?,?,?)",
-        [$itemId, $type, $qty, $bal, $serials ? implode(', ', $serials) : null, $invoiceId, $remark ?: null, user()['id'] ?? null]);
+    q("INSERT INTO stock_log (item_id, log_type, qty, unit_cost, balance_after, serials, invoice_id, grn_id, remark, user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [$itemId, $type, $qty, $unitCost, $bal, $serials ? implode(', ', $serials) : null, $invoiceId, $grnId, $remark ?: null, user()['id'] ?? null]);
 }
 
 /** Parse a textarea / comma list of serial numbers */
@@ -39,12 +39,13 @@ function invoice_apply_stock(int $invoiceId): void
 {
     $inv = row("SELECT * FROM invoices WHERE id=?", [$invoiceId]);
     if (!$inv || $inv['doc_type'] !== 'invoice') return;
-    foreach (rows("SELECT * FROM invoice_items WHERE invoice_id=? AND item_id IS NOT NULL", [$invoiceId]) as $l) {
+    // service items (no stock) are skipped
+    foreach (rows("SELECT ii.* FROM invoice_items ii JOIN items it ON it.id=ii.item_id AND it.is_service=0 WHERE ii.invoice_id=?", [$invoiceId]) as $l) {
         $serials = parse_serials($l['serial_nos']);
         foreach ($serials as $s) {
             q("UPDATE item_serials SET status='sold', invoice_id=? WHERE item_id=? AND serial_no=? AND status='in_stock'", [$invoiceId, $l['item_id'], $s]);
         }
-        stock_change((int)$l['item_id'], 'sale', -(float)$l['qty'], $serials, $invoiceId, 'Sold - ' . $inv['doc_no']);
+        stock_change((int)$l['item_id'], 'sale', -(float)$l['qty'], $serials, $invoiceId, 'Sold - ' . $inv['doc_no'], null, (float)$l['cost_price']);
     }
 }
 
@@ -52,11 +53,10 @@ function invoice_reverse_stock(int $invoiceId, string $why = 'Invoice edited'): 
 {
     $inv = row("SELECT * FROM invoices WHERE id=?", [$invoiceId]);
     if (!$inv || $inv['doc_type'] !== 'invoice') return;
-    foreach (rows("SELECT * FROM invoice_items WHERE invoice_id=? AND item_id IS NOT NULL", [$invoiceId]) as $l) {
-        if (!val("SELECT id FROM items WHERE id=?", [$l['item_id']])) continue;
+    foreach (rows("SELECT ii.* FROM invoice_items ii JOIN items it ON it.id=ii.item_id AND it.is_service=0 WHERE ii.invoice_id=? AND ii.item_id IS NOT NULL", [$invoiceId]) as $l) {
         $serials = parse_serials($l['serial_nos']);
         q("UPDATE item_serials SET status='in_stock', invoice_id=NULL WHERE item_id=? AND invoice_id=?", [$l['item_id'], $invoiceId]);
-        stock_change((int)$l['item_id'], 'sale_reverse', (float)$l['qty'], $serials, $invoiceId, $why . ' - ' . $inv['doc_no']);
+        stock_change((int)$l['item_id'], 'sale_reverse', (float)$l['qty'], $serials, $invoiceId, $why . ' - ' . $inv['doc_no'], null, (float)$l['cost_price']);
     }
 }
 

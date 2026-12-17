@@ -43,7 +43,8 @@ function save_invoice_from_post(?array $existing, string $docType): int
         $lines[] = [
             'item_id' => $itemId ?: null, 'item_code' => $item['item_code'] ?? trim((string)($L['item_code'] ?? '')), 'name' => mb_substr($name, 0, 200),
             'description' => trim((string)($L['description'] ?? '')), 'serial_nos' => $serials ? implode(', ', $serials) : null,
-            'qty' => $qty, 'unit_price' => $price, 'cost_price' => $item ? (float)$item['cost_price'] : num($L['cost_price'] ?? 0),
+            'qty' => $qty, 'unit' => $item ? (unit_short((int)$item['unit_id']) ?: null) : (mb_substr(trim((string)($L['unit'] ?? '')), 0, 15) ?: null),
+            'unit_price' => $price, 'cost_price' => $item ? (float)$item['cost_price'] : num($L['cost_price'] ?? 0),
             'discount_type' => $dt, 'discount_value' => $dv, 'discount_amount' => $da, 'line_total' => $gross - $da,
             'warranty_id' => $warr[0]['wid'] ?? null, 'warranty_text' => warranty_summary($warr) ?: null,
             '_warr' => $warr, 'service_plan' => $plan ? json_encode($plan) : null, 'sort_order' => $sort++,
@@ -104,9 +105,9 @@ function save_invoice_from_post(?array $existing, string $docType): int
             }
             $exp = null;
             foreach ($l['_warr'] as $w) { $x = add_period($date, $w['count'], $w['unit']); if ($exp === null || $x > $exp) $exp = $x; }
-            q("INSERT INTO invoice_items (invoice_id, item_id, item_code, name, description, serial_nos, qty, unit_price, cost_price, discount_type, discount_value, discount_amount, line_total, warranty_id, warranty_text, warranty_expiry, service_plan, sort_order)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                [$id, $l['item_id'], $l['item_code'], $l['name'], $l['description'], $l['serial_nos'], $l['qty'], $l['unit_price'], $l['cost_price'], $l['discount_type'], $l['discount_value'], $l['discount_amount'], $l['line_total'], $l['warranty_id'], $l['warranty_text'], $exp, $l['service_plan'], $l['sort_order']]);
+            q("INSERT INTO invoice_items (invoice_id, item_id, item_code, name, description, serial_nos, qty, unit, unit_price, cost_price, discount_type, discount_value, discount_amount, line_total, warranty_id, warranty_text, warranty_expiry, service_plan, sort_order)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                [$id, $l['item_id'], $l['item_code'], $l['name'], $l['description'], $l['serial_nos'], $l['qty'], $l['unit'], $l['unit_price'], $l['cost_price'], $l['discount_type'], $l['discount_value'], $l['discount_amount'], $l['line_total'], $l['warranty_id'], $l['warranty_text'], $exp, $l['service_plan'], $l['sort_order']]);
             save_line_warranties($id, (int)$pdo->lastInsertId(), $date, $l['_warr']);
         }
         foreach ($pays as $p) {
@@ -114,6 +115,7 @@ function save_invoice_from_post(?array $existing, string $docType): int
         }
         invoice_apply_stock($id);
         invoice_build_schedules($id);
+        if ((int)post('job_id')) link_job_document((int)post('job_id'), $id, $docType);
         $pdo->commit();
     } catch (Throwable $ex) {
         $pdo->rollBack();
@@ -139,6 +141,10 @@ if ($action === 'delete' && is_post()) {
         q("DELETE FROM service_schedules WHERE invoice_id=?", [$id]);
         q("DELETE FROM invoice_item_warranties WHERE invoice_id=?", [$id]);
         q("UPDATE warranty_claims SET invoice_id=NULL, invoice_item_id=NULL WHERE invoice_id=?", [$id]);
+        // a job billed by this invoice goes back to the active list
+        q("UPDATE jobs SET invoice_id=NULL, status='completed' WHERE invoice_id=?", [$id]);
+        q("UPDATE jobs SET quotation_id=NULL WHERE quotation_id=?", [$id]);
+        q("UPDATE invoices SET converted_from=NULL WHERE converted_from=?", [$id]);
         q("DELETE FROM invoices WHERE id=?", [$id]);
         db()->commit();
         flash('success', ucfirst($inv['doc_type']) . ' ' . $inv['doc_no'] . ' deleted.');
@@ -161,8 +167,8 @@ if ($action === 'convert' && is_post()) {
     $qt = load_invoice($id);
     if (!$qt || $qt['doc_type'] !== 'quotation') redirect('quotations');
     db()->beginTransaction();
-    q("INSERT INTO invoices (doc_type, doc_no, doc_date, installation_date, customer_id, subtotal, line_discount, discount_type, discount_value, discount_amount, total, paid, balance, notes, converted_from, created_by) VALUES ('invoice',?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)",
-        [next_doc_no('invoice'), date('Y-m-d'), date('Y-m-d'), $qt['customer_id'], $qt['subtotal'], $qt['line_discount'], $qt['discount_type'], $qt['discount_value'], $qt['discount_amount'], $qt['total'], $qt['total'], $qt['notes'], $id, user()['id']]);
+    q("INSERT INTO invoices (doc_type, doc_no, doc_date, installation_date, customer_id, subtotal, line_discount, discount_type, discount_value, discount_amount, total, paid, balance, notes, converted_from, created_by, job_id) VALUES ('invoice',?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)",
+        [next_doc_no('invoice'), date('Y-m-d'), date('Y-m-d'), $qt['customer_id'], $qt['subtotal'], $qt['line_discount'], $qt['discount_type'], $qt['discount_value'], $qt['discount_amount'], $qt['total'], $qt['total'], $qt['notes'], $id, user()['id'], $qt['job_id'] ?? null]);
     $nid = (int)db()->lastInsertId();
     q("UPDATE invoices SET public_token=? WHERE id=?", [new_public_token(), $nid]);
     $today = date('Y-m-d');
@@ -170,12 +176,13 @@ if ($action === 'convert' && is_post()) {
         $warr = array_map(fn($w) => ['wid' => $w['warranty_id'], 'name' => $w['name'], 'count' => (int)$w['period_count'], 'unit' => $w['period_unit']], $l['warranties']);
         $exp = null;
         foreach ($warr as $w) { $x = add_period($today, $w['count'], $w['unit']); if ($exp === null || $x > $exp) $exp = $x; }
-        q("INSERT INTO invoice_items (invoice_id, item_id, item_code, name, description, serial_nos, qty, unit_price, cost_price, discount_type, discount_value, discount_amount, line_total, warranty_id, warranty_text, warranty_expiry, service_plan, sort_order) VALUES (?,?,?,?,?,NULL,?,?,?,?,?,?,?,?,?,?,?,?)",
-            [$nid, $l['item_id'], $l['item_code'], $l['name'], $l['description'], $l['qty'], $l['unit_price'], $l['cost_price'], $l['discount_type'], $l['discount_value'], $l['discount_amount'], $l['line_total'], $l['warranty_id'], $l['warranty_text'], $exp, $l['service_plan'], $l['sort_order']]);
+        q("INSERT INTO invoice_items (invoice_id, item_id, item_code, name, description, serial_nos, qty, unit, unit_price, cost_price, discount_type, discount_value, discount_amount, line_total, warranty_id, warranty_text, warranty_expiry, service_plan, sort_order) VALUES (?,?,?,?,?,NULL,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [$nid, $l['item_id'], $l['item_code'], $l['name'], $l['description'], $l['qty'], $l['unit'], $l['unit_price'], $l['cost_price'], $l['discount_type'], $l['discount_value'], $l['discount_amount'], $l['line_total'], $l['warranty_id'], $l['warranty_text'], $exp, $l['service_plan'], $l['sort_order']]);
         save_line_warranties($nid, (int)db()->lastInsertId(), $today, $warr);
     }
     invoice_apply_stock($nid);
     invoice_build_schedules($nid);
+    if (!empty($qt['job_id'])) link_job_document((int)$qt['job_id'], $nid, 'invoice');
     db()->commit();
     flash('success', 'Quotation converted to invoice. Select serial numbers and add payments, then save.');
     redirect('invoices/edit/' . $nid);
@@ -244,7 +251,7 @@ if (in_array($action, ['new', 'edit'], true)) {
     }
 
     // ---- data for the editor
-    $items = rows("SELECT id, item_code, name, description, cost_price, selling_price, stock_qty, track_serial FROM items WHERE is_active=1 ORDER BY name");
+    $items = rows("SELECT id, item_code, name, description, cost_price, selling_price, stock_qty, track_serial, type_id, unit_id, is_service FROM items WHERE is_active=1 ORDER BY name");
     $ser = [];
     foreach (rows("SELECT item_id, serial_no FROM item_serials WHERE status='in_stock' ORDER BY serial_no") as $s) $ser[$s['item_id']][] = $s['serial_no'];
     if ($existing) foreach (rows("SELECT item_id, serial_no FROM item_serials WHERE invoice_id=? AND status='sold'", [$id]) as $s) $ser[$s['item_id']][] = $s['serial_no'];
@@ -254,16 +261,16 @@ if (in_array($action, ['new', 'edit'], true)) {
     foreach (rows("SELECT * FROM item_services ORDER BY after_months") as $r) $isv[$r['item_id']][] = ['label' => $r['label'], 'months' => (int)$r['after_months'], 'free' => (bool)$r['is_free']];
     // include inactive items used on this invoice
     if ($existing) foreach ($existing['lines'] as $l) if ($l['item_id'] && !in_array($l['item_id'], array_column($items, 'id'))) {
-        $x = row("SELECT id, item_code, name, description, cost_price, selling_price, stock_qty, track_serial FROM items WHERE id=?", [$l['item_id']]);
+        $x = row("SELECT id, item_code, name, description, cost_price, selling_price, stock_qty, track_serial, type_id, unit_id, is_service FROM items WHERE id=?", [$l['item_id']]);
         if ($x) $items[] = $x;
     }
     $jsItems = array_map(fn($i) => [
         'id' => (int)$i['id'], 'code' => $i['item_code'], 'name' => $i['name'], 'desc' => (string)$i['description'], 'price' => (float)$i['selling_price'], 'cost' => (float)$i['cost_price'],
-        'stock' => (float)$i['stock_qty'], 'serial' => (bool)$i['track_serial'], 'serials' => array_values(array_unique($ser[$i['id']] ?? [])), 'warranties' => $iw[$i['id']] ?? [], 'plan' => $isv[$i['id']] ?? [],
+        'stock' => (float)$i['stock_qty'], 'serial' => (bool)$i['track_serial'] && !$i['is_service'], 'service' => (bool)$i['is_service'], 'type' => (int)$i['type_id'], 'unit' => unit_short((int)$i['unit_id']), 'serials' => array_values(array_unique($ser[$i['id']] ?? [])), 'warranties' => $iw[$i['id']] ?? [], 'plan' => $isv[$i['id']] ?? [],
     ], $items);
     $jsWarr = array_map(fn($w) => ['id' => (int)$w['id'], 'name' => $w['name'], 'count' => (int)$w['period_count'], 'unit' => $w['period_unit'], 'desc' => (string)$w['description']], rows("SELECT * FROM warranties ORDER BY name"));
     $jsLines = $existing ? array_map(fn($l) => [
-        'item_id' => (int)$l['item_id'], 'item_code' => (string)$l['item_code'], 'name' => $l['name'], 'description' => (string)$l['description'], 'qty' => (float)$l['qty'], 'unit_price' => (float)$l['unit_price'], 'cost_price' => (float)$l['cost_price'],
+        'item_id' => (int)$l['item_id'], 'item_code' => (string)$l['item_code'], 'name' => $l['name'], 'description' => (string)$l['description'], 'qty' => (float)$l['qty'], 'unit' => (string)($l['unit'] ?? ''), 'unit_price' => (float)$l['unit_price'], 'cost_price' => (float)$l['cost_price'],
         'discount_type' => $l['discount_type'], 'discount_value' => (float)$l['discount_value'], 'serials' => parse_serials($l['serial_nos']), 'plan' => plan_decode($l['service_plan']),
         'warr' => array_map(fn($w) => ['wid' => (int)$w['warranty_id'], 'name' => $w['name'], 'count' => (int)$w['period_count'], 'unit' => $w['period_unit']], $l['warranties']),
     ], $existing['lines']) : [];
@@ -272,6 +279,8 @@ if (in_array($action, ['new', 'edit'], true)) {
     if ($existing && $existing['customer_id']) $cust = ['id' => (int)$existing['customer_id'], 'name' => $existing['cname'], 'mobile' => $existing['cmobile'], 'address' => $existing['caddress'], 'remark' => $existing['cremark']];
     elseif ((int)get('customer')) $cust = row("SELECT id, name, mobile, address, remark FROM customers WHERE id=?", [(int)get('customer')]);
     $isInvDoc = $docType === 'invoice';
+    $curJob = (int)($existing['job_id'] ?? 0) ?: (int)get('job');
+    $jsJobs = open_jobs_for_editor($curJob);
 
     $title = ($existing ? 'Edit ' : 'New ') . ($docType === 'quotation' ? 'Quotation' : 'Invoice');
     layout_start($title . ($existing ? ' ' . $existing['doc_no'] : ''), $existing ? $mod : 'invoices/new', ['back' => $existing ? 'invoices/view/' . $id : $mod]);
@@ -279,11 +288,12 @@ if (in_array($action, ['new', 'edit'], true)) {
     <form method="post" id="invform" autocomplete="off"><?= csrf_field() ?>
       <input type="hidden" name="after" id="after" value="">
       <input type="hidden" name="customer_id" id="customer_id">
+      <input type="hidden" name="job_id" id="job_id" value="">
       <div id="hidden-lines"></div>
       <?php if (!$existing): ?>
       <div class="chips" style="margin-bottom:12px">
-        <a href="<?= e(url('invoices/new')) ?>" class="<?= $isInvDoc ? 'on' : '' ?>">Invoice</a>
-        <a href="<?= e(url('quotations/new')) ?>" class="<?= !$isInvDoc ? 'on' : '' ?>">Quotation</a>
+        <a href="<?= e(url('invoices/new' . ($curJob ? '?job=' . $curJob : ''))) ?>" class="<?= $isInvDoc ? 'on' : '' ?>">Invoice</a>
+        <a href="<?= e(url('quotations/new' . ($curJob ? '?job=' . $curJob : ''))) ?>" class="<?= !$isInvDoc ? 'on' : '' ?>">Quotation</a>
       </div>
       <?php endif; ?>
       <div class="grid split">
@@ -295,7 +305,9 @@ if (in_array($action, ['new', 'edit'], true)) {
           </div>
 
           <div class="card"><div class="card-h"><h2>Items <span class="muted" id="line-count" style="font-weight:500"></span></h2>
+              <?php if ($jsJobs): ?><button type="button" class="btn sm" id="btn-from-job"><?= icon('briefcase', 15) ?> From job</button><?php endif; ?>
               <button type="button" class="btn primary sm" id="btn-add-item"><?= icon('plus', 15) ?> Add item</button></div>
+            <div id="job-chip"></div>
             <div id="lines-box"></div>
           </div>
 
@@ -317,11 +329,11 @@ if (in_array($action, ['new', 'edit'], true)) {
               <div class="field"><label>Installation</label>
                 <select name="install_mode" id="install_mode">
                   <option value="same" <?= $mode === 'same' ? 'selected' : '' ?>>Installed on invoice date</option>
-                  <option value="date" <?= $mode === 'date' ? 'selected' : '' ?>>Installed on another date</option>
-                  <option value="pending" <?= $mode === 'pending' ? 'selected' : '' ?>>Not installed yet</option>
+                  <option value="date" <?= $mode === 'date' ? 'selected' : '' ?>>Installation on another date (past or planned)</option>
+                  <option value="pending" <?= $mode === 'pending' ? 'selected' : '' ?>>Not installed yet (date not fixed)</option>
                 </select></div>
               <div class="field" data-show-when="install_mode:date"><label>Installation date</label><input type="date" name="installation_date" value="<?= e($inst ?: date('Y-m-d')) ?>"></div>
-              <div class="hint" style="margin:-6px 0 14px" id="install-hint">AC services are counted from the installation date. If not installed yet, services start when you set the date.</div>
+              <div class="hint" style="margin:-6px 0 14px" id="install-hint">AC services are counted from the installation date. A planned installation date shows on the Calendar. If not installed yet, services start when you set the date.</div>
               <?php endif; ?>
               <div class="field mb0"><label>Notes <span class="opt">(printed)</span></label><textarea name="notes" rows="2"><?= e($existing['notes'] ?? '') ?></textarea></div>
             </div>
@@ -350,7 +362,7 @@ if (in_array($action, ['new', 'edit'], true)) {
     <!-- ===== Modal: pick an item ===== -->
     <div class="modal" id="m-pick" aria-hidden="true"><div class="modal-box">
       <div class="modal-h"><h3>Add item</h3><button type="button" class="icon-btn" data-close><?= icon('x') ?></button></div>
-      <div class="modal-search"><input type="search" id="pick-q" placeholder="Search item code, name or scan serial no"></div>
+      <div class="modal-search"><input type="search" id="pick-q" placeholder="Search item code, name or scan serial no"><div class="chips" id="pick-types" style="margin-top:8px"></div></div>
       <div class="modal-b flush"><div id="pick-list" class="pick-list"></div></div>
       <div class="modal-f"><button type="button" class="btn" id="pick-custom"><?= icon('plus', 16) ?> Custom item (not in stock list)</button></div>
     </div></div>
@@ -389,6 +401,13 @@ if (in_array($action, ['new', 'edit'], true)) {
         <button type="button" class="btn sm" id="ml-p-add"><?= icon('plus', 15) ?> Add service manually</button>
       </div>
       <div class="modal-f"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="ml-save">Add to <?= $isInvDoc ? 'invoice' : 'quotation' ?></button></div>
+    </div></div>
+
+    <!-- ===== Modal: add items from a job ===== -->
+    <div class="modal" id="m-job" aria-hidden="true"><div class="modal-box">
+      <div class="modal-h"><div><h3>Add items from a job</h3><small>The job is linked and closed as billed when the invoice is saved</small></div><button type="button" class="icon-btn" data-close><?= icon('x') ?></button></div>
+      <div class="modal-search"><input type="search" id="job-q" placeholder="Search job no, title, customer"></div>
+      <div class="modal-b flush"><div id="job-list" class="pick-list"></div></div>
     </div></div>
 
     <!-- ===== Modal: customer ===== -->
@@ -437,7 +456,10 @@ if (in_array($action, ['new', 'edit'], true)) {
         pays: <?= json_encode($jsPays, JSON_HEX_TAG) ?>,
         customer: <?= json_encode($cust, JSON_HEX_TAG) ?>,
         today: <?= json_encode(date('Y-m-d')) ?>,
-        methods: <?= json_encode($methods) ?>
+        methods: <?= json_encode($methods) ?>,
+        types: <?= json_encode(array_map(fn($t) => ['id' => (int)$t['id'], 'name' => $t['name']], item_types()), JSON_HEX_TAG) ?>,
+        jobs: <?= json_encode($jsJobs, JSON_HEX_TAG) ?>,
+        startJob: <?= $curJob ?>
       };
     </script>
     <script src="<?= asset('assets/invoice.js') ?>"></script>
@@ -476,7 +498,7 @@ if ($action === 'view') {
                   <?php if ($l['serial_nos']): ?><small>S/N: <?= e($l['serial_nos']) ?></small><?php endif; ?>
                   <?= warranty_lines_html($l['warranties'], $isInv) ?>
                   <?php if ($l['service_plan']): ?><small><?= icon('wrench', 12) ?> <?= e(plan_text(plan_decode($l['service_plan']))) ?></small><?php endif; ?></td>
-                <td data-l="Qty" class="num"><?= (float)$l['qty'] ?></td>
+                <td data-l="Qty" class="num"><?= e(qty_unit($l['qty'], $l['unit'] ?? null)) ?></td>
                 <td data-l="Price" class="num"><?= money($l['unit_price'], false) ?></td>
                 <td data-l="Discount" class="num"><?= $l['discount_amount'] > 0 ? '<span>' . money($l['discount_amount'], false) . ($l['discount_type'] === 'percent' ? ' <small>(' . (float)$l['discount_value'] . '%)</small>' : '') . '</span>' : '-' ?></td>
                 <td data-l="Amount" class="num b"><?= money($l['line_total'], false) ?></td>
@@ -543,6 +565,7 @@ if ($action === 'view') {
             <dt>Mobile</dt><dd><?= e($inv['cmobile'] ?: '-') ?></dd>
             <dt>Address</dt><dd><?= e($inv['caddress'] ?: '-') ?></dd>
             <dt>Created by</dt><dd><?= e($inv['created_name']) ?> · <?= fdatetime($inv['created_at']) ?></dd>
+            <?php if (!empty($inv['job_id']) && ($jb = row("SELECT id, job_no, title FROM jobs WHERE id=?", [$inv['job_id']]))): ?><dt>Job</dt><dd><a href="<?= e(url('jobs/view/' . $jb['id'])) ?>"><?= e($jb['job_no']) ?></a> · <?= e($jb['title']) ?></dd><?php endif; ?>
             <?php if ($inv['converted_from']): ?><dt>From quotation</dt><dd><a href="<?= e(url('invoices/view/' . $inv['converted_from'])) ?>">View</a></dd><?php endif; ?>
           </dl>
           <?php if ($inv['notes']): ?><hr><p class="mb0"><?= nl2br(e($inv['notes'])) ?></p><?php endif; ?>
