@@ -1,7 +1,7 @@
 <%- include('../partials/admin-top') %>
 <section class="hero mb"><img class="petal" src="/img/mark-white.png" alt="">
   <div class="row between"><div><div class="kicker"><%= c.class_type %> · <%= c.branch_name || 'Online' %></div><h2 style="margin:4px 0;font-size:1.6rem"><%= c.name %></h2>
-  <div style="opacity:.85">LKR <%= h.money(c.monthly_fee) %>/month · due <%= c.due_day %>th<%= Number(c.course_fee) ? ' · course fee LKR ' + h.money(c.course_fee) : '' %><%= c.admission_enabled ? ' · admission LKR ' + h.money(c.admission_fee) : '' %> · <%= students.length %> students</div></div>
+  <div style="opacity:.85">LKR <%= h.money(c.monthly_fee) %>/month · due <%= c.due_day %>th<%= Number(c.course_fee) ? ' · course fee LKR ' + h.money(c.course_fee) : '' %><%= c.admission_enabled ? ' · admission LKR ' + h.money(c.admission_fee) : '' %> <%= canStats ? ' · ' + students.length + ' students' : '' %></div></div>
   <div class="row"><% if (perms.includes('content.manage')) { %><a class="btn white" href="/admin/classes/<%= c.id %>/content"><i data-lucide="video"></i>Zoom, docs & recordings</a><% } %>
   <% if (perms.includes('notifications.send')) { %><a class="btn clay" href="/admin/notifications?audience=class&class_id=<%= c.id %>"><i data-lucide="megaphone"></i>Notify class</a><% } %>
   <% if (perms.includes('classes.manage')) { %><a class="btn white" href="/admin/classes/<%= c.id %>/edit"><i data-lucide="pencil"></i></a><% } %></div></div>

@@ -58,8 +58,11 @@ function enrollmentItems(e, cls, pays, today, cur) {
   const find = (type, month) => pays.find(p => p.pay_type === type && (type !== 'monthly' || p.month === month));
   const st = (p) => !p ? 'unpaid' : p.status === 'pending' ? 'pending' : p.method === 'waived' ? 'waived' : 'paid';
   const settled = (s) => s === 'paid' || s === 'waived' || s === 'pending';
+  // Monthly fees are always due on the CLASS's due day (no per-student or join-date exceptions).
+  const monthDue = (m) => `${m}-${dueDay}`;
+  // Admission / course fee (one-off): the class due day of the join month, +7 days if the student joined after it.
   const dueFor = (m) => {
-    let d = `${m}-${dueDay}`;
+    let d = monthDue(m);
     if (m === start && joined > d) d = addDays(joined, JOIN_GRACE_DAYS);
     return d;
   };
@@ -96,7 +99,7 @@ function enrollmentItems(e, cls, pays, today, cur) {
   for (const m of start <= end ? monthRange(start, end) : []) {
     const p = find('monthly', m);
     const status = st(p);
-    const dueDate = dueFor(m);
+    const dueDate = monthDue(m);
     const grace = status === 'unpaid' && today <= dueDate;
     const amount = p && status !== 'unpaid' && p.method !== 'waived' && Number(p.amount) > 0 ? Number(p.amount) : Number(cls.monthly_fee);
     items.push({ key: k(m), type: 'monthly', month: m, label: lbl(monthLabel(m)), amount, status, payment: p, dueDate, grace, overdue: status === 'unpaid' && !grace, open: entryOk && (settled(status) || grace) });
