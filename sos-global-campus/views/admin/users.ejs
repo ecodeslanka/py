@@ -5,7 +5,7 @@
   <td class="lead"><div class="who"><span class="avatar sm"><%= h.initials(u.name) %></span><b><%= u.name %></b></div></td>
   <td data-label="Username" class="mono"><%= u.username %></td><td data-label="Role"><span class="badge"><%= u.role_name %></span></td><td data-label="Branch"><%= u.branch_name || 'All branches' %></td>
   <td data-label="Status"><span class="badge <%= u.active?'ok':'gray' %>"><%= u.active?'active':'disabled' %></span></td>
-  <td class="acts"><button class="btn soft sm" data-open="#um" data-fill='<%= JSON.stringify({id:u.id,name:u.name,username:u.username,role_id:String(u.role_id),branch_id:String(u.branch_id||""),mobile:u.mobile,whatsapp:u.whatsapp,inform:"0",email:u.email,active:String(u.active),password:""}) %>'><i data-lucide="pencil"></i></button>
+  <td class="acts"><button class="btn soft sm" data-open="#um" data-fill='<%= JSON.stringify({id:u.id,name:u.name,username:u.username,role_id:String(u.role_id),branch_id:String(u.branch_id||""),mobile:u.mobile,whatsapp:u.whatsapp,inform:"0",email:u.email,active:String(u.active),password:""}) %>' data-classes='<%= JSON.stringify(assignedBy[u.id] || []) %>'><i data-lucide="pencil"></i></button>
   <% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Remove <%= u.name %>?" style="display:inline"><button class="btn danger sm"><i data-lucide="trash-2"></i></button></form><% } %></td>
 </tr><% }) %></tbody></table></div>
 
@@ -29,9 +29,13 @@
     <div class="grid g2" style="gap:12px"><div class="field"><label>Full name *</label><input type="text" name="name" required></div><div class="field"><label>Username *</label><input type="text" name="username" required autocomplete="off"></div></div>
     <div class="field"><label>Password <span class="muted">(leave empty to keep)</span></label><input type="password" name="password" autocomplete="new-password" minlength="6"></div>
     <div class="grid g2" style="gap:12px">
-      <div class="field"><label>Role</label><select name="role_id"><% roles.forEach(r => { %><option value="<%= r.id %>"><%= r.name %></option><% }) %></select></div>
+      <div class="field"><label>Role</label><select name="role_id" id="roleSel"><% roles.forEach(r => { %><option value="<%= r.id %>" data-teacher="<%= /teach/i.test(r.name) ? 1 : 0 %>"><%= r.name %></option><% }) %></select></div>
       <div class="field"><label>Branch access</label><select name="branch_id"><option value="">All branches</option><% branches.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> only</option><% }) %></select></div>
     </div>
+    <div class="field" id="tcBox" style="display:none"><label>Classes for this teacher <span class="muted">(tick one or more — leave all unticked for no restriction)</span></label>
+      <input type="search" id="tcFind" placeholder="Search classes…" style="margin-bottom:6px">
+      <div class="pick" id="tcList"><% classes.forEach(c => { %><label class="check" data-n="<%= c.name.toLowerCase() %>"><input type="checkbox" name="class_ids" value="<%= c.id %>"><span><%= c.name %> <span class="muted small">· <%= c.class_type === 'online' ? 'Online' : (c.branch_name || 'Physical') %></span></span></label><% }) %></div>
+      <div class="row mt-s" style="gap:8px"><button type="button" class="btn ghost sm" id="tcAll">Tick all shown</button><button type="button" class="btn ghost sm" id="tcNone">Clear</button></div></div>
     <div class="grid g2" style="gap:12px"><div class="field"><label>Mobile <span class="muted">(SMS)</span></label><input type="tel" name="mobile" data-digits="10"></div><div class="field"><label>WhatsApp <span class="muted">(optional)</span></label><input type="tel" name="whatsapp" data-digits="10"></div></div>
     <div class="field"><label>Email</label><input type="email" name="email"></div>
     <label class="check" data-new-only><input type="checkbox" name="inform" value="1" checked><span><b>Send login details by SMS &amp; WhatsApp</b><br><span class="small muted">New users only: username, password and login link.</span></span></label>
@@ -49,4 +53,20 @@
   </div>
   <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="save"></i>Save role</button></div>
 </form></dialog>
+<script>
+(function(){
+  const sel=document.getElementById('roleSel'), box=document.getElementById('tcBox'), list=document.getElementById('tcList');
+  const sync=()=>{ box.style.display = sel.selectedOptions[0] && sel.selectedOptions[0].dataset.teacher==='1' ? '' : 'none'; };
+  sel.addEventListener('change',sync);
+  document.querySelectorAll('[data-open="#um"]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{
+    let ids=[]; try{ids=JSON.parse(b.dataset.classes||'[]')}catch(e){}
+    list.querySelectorAll('input').forEach(i=>i.checked=ids.includes(Number(i.value)));
+    sync();
+  },0)));
+  document.getElementById('tcFind').oninput=function(){ const q=this.value.toLowerCase(); list.querySelectorAll('label').forEach(l=>l.style.display=l.dataset.n.includes(q)?'':'none'); };
+  document.getElementById('tcAll').onclick=()=>list.querySelectorAll('label').forEach(l=>{ if(l.style.display!=='none') l.querySelector('input').checked=true; });
+  document.getElementById('tcNone').onclick=()=>list.querySelectorAll('input').forEach(i=>i.checked=false);
+  sync();
+})();
+</script>
 <%- include('../partials/admin-bottom') %>

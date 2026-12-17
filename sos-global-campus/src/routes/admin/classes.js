@@ -1,3 +1,4 @@
+const tcl = require('../../services/teacherClasses');
 const db = require('../../db');
 const { uploads, url } = require('../../middleware/upload');
 const { currentMonth, todayLK } = require('../../helpers');
@@ -6,12 +7,22 @@ const notify = require('../../services/notify');
 const nextMonth = (ym) => { const [y, m] = ym.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
 
 module.exports = (router, can) => {
+  // staff with assigned classes can only open those classes
+  router.use(/^\/classes\/(\d+)/, async (req, res, next) => {
+    try {
+      const ids = await tcl.assigned(req.user.id);
+      if (ids.length && !ids.includes(Number(req.params[0]))) { req.flash('error', 'That class is not assigned to you'); return res.redirect('/admin/classes'); }
+      next();
+    } catch (e) { next(e); }
+  });
+
   router.get('/classes', can('classes.manage', 'content.manage', 'classes.zoom'), async (req, res, next) => {
     try {
       const f = req.query; const w = ['1=1']; const p = [];
       if (f.type) { w.push('c.class_type=?'); p.push(f.type); }
       if (f.branch) { w.push('c.branch_id=?'); p.push(f.branch); }
       if (req.user.branch_id) { w.push('(c.branch_id=? OR c.class_type=\'online\')'); p.push(req.user.branch_id); }
+      { const [fr, fp] = await tcl.limit(req.user.id); if (fr) { w.push(fr); p.push(...fp); } }
       const rows = await db.query(`SELECT c.*, b.name branch_name, (SELECT COUNT(*) FROM students s WHERE s.class_id=c.id AND s.status='active') students
         FROM classes c LEFT JOIN branches b ON b.id=c.branch_id WHERE ${w.join(' AND ')} ORDER BY c.active DESC, c.class_type, c.name`, p);
       const branches = await db.query('SELECT * FROM branches ORDER BY name');

@@ -17,6 +17,7 @@ async function teacherHome(req, res) {
   const p = req.user.perms; const uid = req.user.id;
   const w = ["c.active=1"]; const q = [];
   if (req.user.branch_id) { w.push("(c.branch_id=? OR c.class_type='online')"); q.push(req.user.branch_id); }
+  { const [fr, fp] = await require('../services/teacherClasses').limit(uid); if (fr) { w.push(fr); q.push(...fp); } }
   const classes = await db.query(`SELECT c.id, c.name, c.class_type FROM classes c WHERE ${w.join(' AND ')} ORDER BY c.name`, q);
   const pendingPost = p.includes('updates.manage') ? await db.query(`SELECT u.id, u.update_date, c.name class_name FROM pre_class_updates u JOIN classes c ON c.id=u.class_id
     WHERE u.teacher_id=? AND NOT EXISTS (SELECT 1 FROM post_class_updates po WHERE po.pre_id=u.id) ORDER BY u.update_date DESC LIMIT 8`, [uid]) : [];

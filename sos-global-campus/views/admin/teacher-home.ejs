@@ -1,7 +1,7 @@
 <%- include('../partials/admin-top') %>
 <section class="hero mb"><img class="petal" src="/img/mark-white.png" alt="">
   <div class="kicker">Hello</div><h2 style="margin:4px 0;font-size:1.6rem"><%= user.name %></h2>
-  <div style="opacity:.85">Add recordings, update your Zoom link, and submit your class updates here.</div></section>
+  <div style="opacity:.85">Open your classes to add recordings or change the Zoom link, and submit your class updates here.</div></section>
 <div class="grid g3 mb">
   <% if (perms.includes('updates.manage')) { %><a class="card stat" href="/admin/updates/pre/new" style="color:inherit"><div class="ic"><i data-lucide="notebook-pen"></i></div><div class="v" style="font-size:1.1rem">New pre-class update</div><div class="l"><%= pendingPost.length ? pendingPost.length + ' post-class update(s) waiting' : 'Before the class' %></div></a><% } %>
   <% if (perms.includes('assignments.manage')) { %><a class="card stat" href="/admin/assignments" style="color:inherit"><div class="ic clay"><i data-lucide="file-pen-line"></i></div><div class="v"><%= toReview %></div><div class="l">Assignment submission(s) to review</div></a><% } %>
@@ -9,12 +9,7 @@
 </div>
 <% if (pendingPost.length) { %><div class="card mb" style="background:var(--warn-bg);border-color:#EED9B5"><div class="card-h"><h3 style="color:var(--warn)">Post-class updates to add</h3></div>
   <div class="list"><% pendingPost.forEach(r => { %><div class="li"><span class="b"><b><%= r.class_name %></b><span><%= h.fmtDate(r.update_date) %></span></span><a class="btn sm" href="/admin/updates/<%= r.id %>/post"><i data-lucide="clipboard-check"></i>Post-class update</a></div><% }) %></div></div><% } %>
-<div class="card"><div class="card-h"><h3>My classes</h3><span class="small muted">Recordings · Zoom link</span></div>
-  <div class="list">
-  <% classes.forEach(c => { %><div class="li"><span class="ic"><i data-lucide="<%= c.class_type==='online'?'monitor-play':'school' %>"></i></span><span class="b"><b><%= c.name %></b><span><%= c.class_type %></span></span>
-    <span class="row" style="gap:6px">
-      <% if (perms.includes('content.manage')) { %><a class="btn soft sm" href="/admin/classes/<%= c.id %>/content"><i data-lucide="video"></i>Add recordings</a><% } %>
-      <% if (perms.includes('classes.zoom') || perms.includes('content.manage')) { %><a class="btn ghost sm" href="/admin/classes/<%= c.id %>"><i data-lucide="link"></i>Zoom link</a><% } %>
-    </span></div><% }) %>
-  <% if (!classes.length) { %><div class="empty">No classes yet</div><% } %></div></div>
+<% if (perms.includes('classes.manage') || perms.includes('content.manage') || perms.includes('classes.zoom')) { %>
+<a class="btn block" href="/admin/classes" style="padding:16px;font-size:1.05rem"><i data-lucide="book-open"></i>Go to my classes — recordings &amp; Zoom link</a>
+<% } %>
 <%- include('../partials/admin-bottom') %>

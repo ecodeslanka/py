@@ -18,6 +18,7 @@ module.exports = (router, can) => {
   async function lookups(req) {
     const w = ['c.active=1']; const p = [];
     if (req.user.branch_id) { w.push("(c.branch_id=? OR c.class_type='online')"); p.push(req.user.branch_id); }
+    { const [fr, fp] = await require('../../services/teacherClasses').limit(req.user.id); if (fr) { w.push(fr); p.push(...fp); } }
     return {
       classes: await db.query(`SELECT c.id, c.name FROM classes c WHERE ${w.join(' AND ')} ORDER BY c.name`, p),
       branches: await db.query('SELECT id, name FROM branches WHERE active=1 ORDER BY name'),

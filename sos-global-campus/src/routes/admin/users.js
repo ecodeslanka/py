@@ -4,6 +4,12 @@ const { PERMISSIONS, normalizeMobile, isValidLKMobile } = require('../../helpers
 const settings = require('../../services/settings');
 const notify = require('../../services/notify');
 
+async function saveClasses(uid, v) {
+  const ids = [].concat(v || []).map(Number).filter(Boolean);
+  await db.query('DELETE FROM teacher_classes WHERE user_id=?', [uid]);
+  for (const c of new Set(ids)) await db.query('INSERT IGNORE INTO teacher_classes (user_id, class_id) VALUES (?,?)', [uid, c]);
+}
+
 module.exports = (router, can) => {
   router.get('/users', can('users.manage'), async (req, res, next) => {
     try {
@@ -11,7 +17,10 @@ module.exports = (router, can) => {
       const roles = await db.query('SELECT r.*, (SELECT COUNT(*) FROM users u WHERE u.role_id=r.id) users FROM roles r ORDER BY r.id');
       roles.forEach(r => { try { r.perms = JSON.parse(r.permissions); } catch { r.perms = []; } });
       const branches = await db.query('SELECT * FROM branches ORDER BY name');
-      res.render('admin/users', { title: 'Users & roles', users, roles, branches, PERMISSIONS });
+      const classes = await db.query('SELECT c.id, c.name, c.class_type, b.name branch_name FROM classes c LEFT JOIN branches b ON b.id=c.branch_id WHERE c.active=1 ORDER BY c.class_type, c.name');
+      const tc = await db.query('SELECT user_id, class_id FROM teacher_classes');
+      const assignedBy = {}; tc.forEach(r => { (assignedBy[r.user_id] = assignedBy[r.user_id] || []).push(r.class_id); });
+      res.render('admin/users', { title: 'Users & roles', users, roles, branches, classes, assignedBy, PERMISSIONS });
     } catch (e) { next(e); }
   });
 
@@ -27,10 +36,12 @@ module.exports = (router, can) => {
       data.whatsapp = wa || null;
       if (b.password) { if (b.password.length < 6) throw new Error('Password must be at least 6 characters'); data.password_hash = await bcrypt.hash(b.password, 10); }
       if (Number(b.id) === req.user.id) { data.active = 1; }
+      let uid = Number(b.id) || 0;
       if (b.id) await db.update('users', data, 'id=?', [b.id]);
       else {
         if (!b.password) throw new Error('Password is required');
-        await db.insert('users', data);
+        uid = await db.insert('users', data);
+        await saveClasses(uid, b.class_ids);
         if (b.inform === '1') {
           const s = await settings.all();
           const text = `Welcome to ${s.institute_name}, ${data.name}!\nYour staff login:\nUsername: ${data.username}\nPassword: ${b.password}\nLogin: ${notify.baseUrl(s)}/login\nPlease change your password after logging in.`;
@@ -40,6 +51,7 @@ module.exports = (router, can) => {
           return res.redirect('/admin/users');
         }
       }
+      await saveClasses(uid, b.class_ids);
       req.flash('success', 'User saved');
     } catch (e) { req.flash('error', e.message); }
     res.redirect('/admin/users');

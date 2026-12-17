@@ -495,3 +495,9 @@ CREATE TABLE IF NOT EXISTS assignment_submissions (
   submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_sub (assignment_id, student_id), KEY (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS teacher_classes (
+  user_id INT NOT NULL,
+  class_id INT NOT NULL,
+  PRIMARY KEY (user_id, class_id), KEY (class_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
