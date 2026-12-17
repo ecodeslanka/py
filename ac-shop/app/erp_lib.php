@@ -147,3 +147,66 @@ function item_options_html(bool $stockOnly = false): string
 
 function suppliers_list(): array { return rows("SELECT id, name FROM suppliers WHERE is_active=1 ORDER BY name"); }
 function third_parties_list(): array { return rows("SELECT id, name FROM third_parties WHERE is_active=1 ORDER BY name"); }
+
+/* ---------------- invoice / quotation types ----------------
+   Invoice:   Unit + Service · Unit Only · Service Only · Repair
+   Quotation: New AC · Supply Only · Repair · Cleaning
+   Each type has a printed title and default terms (Shop Settings → Invoice & quotation types). */
+function doc_kinds(string $type): array
+{
+    return $type === 'quotation' ? [
+        'new_ac'      => ['New AC', 'QUOTATION — NEW AIR CONDITIONER'],
+        'supply_only' => ['Supply Only', 'QUOTATION — AIR CONDITIONER SUPPLY'],
+        'repair'      => ['Repair', 'QUOTATION — REPAIR'],
+        'cleaning'    => ['Cleaning / Service', 'QUOTATION — SERVICE & CLEANING'],
+    ] : [
+        'unit_service' => ['Unit + Service', 'NEW AIR CONDITION INVOICE'],
+        'unit_only'    => ['Unit Only', 'AIR CONDITION SUPPLY INVOICE'],
+        'service_only' => ['Service Only', 'SERVICE INVOICE'],
+        'repair'       => ['Repair', 'REPAIR INVOICE'],
+    ];
+}
+function doc_kind_default(string $type): string { return $type === 'quotation' ? 'new_ac' : 'unit_service'; }
+function doc_kind_label(string $type, ?string $k): string { return doc_kinds($type)[$k ?: doc_kind_default($type)][0] ?? ''; }
+function doc_kind_title(string $type, ?string $k): string
+{
+    $k = isset(doc_kinds($type)[$k ?? '']) ? $k : doc_kind_default($type);
+    return setting("kind_title_{$type}_{$k}") ?: doc_kinds($type)[$k][1];
+}
+/** built-in default terms of each type (shops can rewrite them) */
+function doc_kind_terms_default(string $type, string $k): string
+{
+    $q = [
+        'new_ac' => "Warranty: {compressor_years} years for the compressor, {pcb_years} years for the PCB / inverter board and {unit_years} year(s) for the full unit.\nPrice includes standard installation. Wall breaking, civil work, electrical wiring, scaffolding and boom trucks are not included.\nThe customer must provide a suitable power supply (230V / 50Hz) close to the unit.\nThis quotation is valid for {validity_days} days.",
+        'supply_only' => "Unit supply only. Installation, wiring and fixing are not included.\nWarranty: {compressor_years} years for the compressor, {pcb_years} years for the PCB / inverter board.\nThis quotation is valid for {validity_days} days.",
+        'repair' => "Repair work as listed above. Parts replaced carry the warranty stated against each item.\nAny additional fault found during the repair will be informed before work is done.\nThis quotation is valid for {validity_days} days.",
+        'cleaning' => "Service / cleaning as listed above.\nIf a water leak occurs within 7 days of the service, it will be repaired free of charge.\nThis quotation is valid for {validity_days} days.",
+    ];
+    $i = [
+        'unit_service' => "Warranty: {compressor_years} years for the compressor, {pcb_years} years for the PCB / inverter board and {unit_years} year(s) for the full unit, from the installation date.\nFree services as listed on this invoice. To keep the warranty, services must be done by {shop}.\nPlease keep this invoice for any warranty claim.",
+        'unit_only' => "Unit supplied only. Installation, wiring and fixing are not included.\nWarranty covers the unit as listed on this invoice.\nPlease submit this invoice for any warranty claim.",
+        'service_only' => "Thank you for servicing your air conditioner with {shop}.\nIf a water leak occurs within 7 days of the service, it will be repaired free of charge.",
+        'repair' => "Warranty for replaced parts is as stated against each item.\nPlease submit this invoice for any warranty claim.\nIf a water leak occurs within 7 days of the repair, it will be repaired free of charge.",
+    ];
+    return ($type === 'quotation' ? $q : $i)[$k] ?? '';
+}
+function doc_kind_terms_template(string $type, string $k): string
+{
+    $t = setting("kind_terms_{$type}_{$k}", "\0");
+    return $t === "\0" ? doc_kind_terms_default($type, $k) : $t;
+}
+/** fill {placeholders} in terms */
+function doc_terms_fill(string $text, int $validDays = 0, bool $keepValidity = false): string
+{
+    $yrs = function (string $re, int $d) {
+        foreach (rows("SELECT name, period_count, period_unit FROM warranties") as $w)
+            if (preg_match($re, $w['name'])) return $w['period_unit'] === 'years' ? (string)$w['period_count'] : $w['period_count'] . ' ' . $w['period_unit'];
+        return (string)$d;
+    };
+    return strtr($text, [
+        '{compressor_years}' => $yrs('/compressor/i', 5), '{pcb_years}' => $yrs('/pcb|inverter|board/i', 2), '{unit_years}' => $yrs('/^(full )?unit|general/i', 1),
+        '{validity_days}' => $keepValidity ? '{validity_days}' : (string)($validDays ?: (int)setting('quotation_valid_days', 14)), '{shop}' => setting('shop_name'),
+    ]);
+}
+/** quotation → invoice type */
+function doc_kind_convert(?string $k): string { return ['new_ac' => 'unit_service', 'supply_only' => 'unit_only', 'repair' => 'repair', 'cleaning' => 'service_only'][$k ?? ''] ?? 'unit_service'; }

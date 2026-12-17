@@ -76,6 +76,9 @@ function save_invoice_from_post(?array $existing, string $docType): int
         }
     }
     $paid = array_sum(array_column($pays, 'amount'));
+    $kind = isset(doc_kinds($docType)[post('doc_kind')]) ? post('doc_kind') : doc_kind_default($docType);
+    $terms = trim(str_replace("\r", '', (string)($_POST['doc_terms'] ?? '')));
+    $valid = $docType === 'quotation' ? max(0, min(365, (int)post('valid_days'))) ?: null : null;
 
     $pdo = db();
     $pdo->beginTransaction();
@@ -87,11 +90,11 @@ function save_invoice_from_post(?array $existing, string $docType): int
             q("DELETE FROM invoice_items WHERE invoice_id=?", [$id]);
             q("DELETE FROM invoice_item_warranties WHERE invoice_id=?", [$id]);
             q("DELETE FROM invoice_payments WHERE invoice_id=?", [$id]);
-            q("UPDATE invoices SET doc_date=?, installation_date=?, customer_id=?, subtotal=?, line_discount=?, discount_type=?, discount_value=?, discount_amount=?, total=?, paid=?, balance=?, notes=?, updated_at=NOW() WHERE id=?",
-                [$date, $instDate, $customerId, $subtotal, $lineDisc, $dt, $dv, $da, $total, $paid, $total - $paid, post('notes'), $id]);
+            q("UPDATE invoices SET doc_date=?, installation_date=?, customer_id=?, subtotal=?, line_discount=?, discount_type=?, discount_value=?, discount_amount=?, total=?, paid=?, balance=?, notes=?, doc_kind=?, doc_terms=?, valid_days=?, updated_at=NOW() WHERE id=?",
+                [$date, $instDate, $customerId, $subtotal, $lineDisc, $dt, $dv, $da, $total, $paid, $total - $paid, post('notes'), $kind, $terms, $valid, $id]);
         } else {
-            q("INSERT INTO invoices (doc_type, doc_no, doc_date, installation_date, customer_id, subtotal, line_discount, discount_type, discount_value, discount_amount, total, paid, balance, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                [$docType, next_doc_no($docType), $date, $instDate, $customerId, $subtotal, $lineDisc, $dt, $dv, $da, $total, $paid, $total - $paid, post('notes'), user()['id']]);
+            q("INSERT INTO invoices (doc_type, doc_no, doc_date, installation_date, customer_id, subtotal, line_discount, discount_type, discount_value, discount_amount, total, paid, balance, notes, created_by, doc_kind, doc_terms, valid_days) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                [$docType, next_doc_no($docType), $date, $instDate, $customerId, $subtotal, $lineDisc, $dt, $dv, $da, $total, $paid, $total - $paid, post('notes'), user()['id'], $kind, $terms, $valid]);
             $id = (int)$pdo->lastInsertId();
             q("UPDATE invoices SET public_token=? WHERE id=?", [new_public_token(), $id]);
         }
@@ -170,7 +173,8 @@ if ($action === 'convert' && is_post()) {
     q("INSERT INTO invoices (doc_type, doc_no, doc_date, installation_date, customer_id, subtotal, line_discount, discount_type, discount_value, discount_amount, total, paid, balance, notes, converted_from, created_by, job_id) VALUES ('invoice',?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)",
         [next_doc_no('invoice'), date('Y-m-d'), date('Y-m-d'), $qt['customer_id'], $qt['subtotal'], $qt['line_discount'], $qt['discount_type'], $qt['discount_value'], $qt['discount_amount'], $qt['total'], $qt['total'], $qt['notes'], $id, user()['id'], $qt['job_id'] ?? null]);
     $nid = (int)db()->lastInsertId();
-    q("UPDATE invoices SET public_token=? WHERE id=?", [new_public_token(), $nid]);
+    $nk = doc_kind_convert($qt['doc_kind'] ?? null);
+    q("UPDATE invoices SET public_token=?, doc_kind=?, doc_terms=? WHERE id=?", [new_public_token(), $nk, doc_terms_fill(doc_kind_terms_template('invoice', $nk)), $nid]);
     $today = date('Y-m-d');
     foreach ($qt['lines'] as $l) {
         $warr = array_map(fn($w) => ['wid' => $w['warranty_id'], 'name' => $w['name'], 'count' => (int)$w['period_count'], 'unit' => $w['period_unit']], $l['warranties']);
@@ -302,8 +306,12 @@ if (in_array($action, ['new', 'edit'], true)) {
               <button type="button" class="btn sm" data-cust-open="new"><?= icon('plus', 15) ?> New</button></div>
             <div class="card-b" id="cust-box"></div>
           </div>
+          <?php $curKind = $existing['doc_kind'] ?? (isset(doc_kinds($docType)[get('kind')]) ? get('kind') : doc_kind_default($docType)); ?>
           <div class="card ia-det"><div class="card-h"><h2><?= $isInvDoc ? 'Invoice' : 'Quotation' ?> details</h2></div>
             <div class="card-b det-grid">
+              <div class="field kind-field"><label><?= $isInvDoc ? 'Invoice' : 'Quotation' ?> type</label>
+                <div class="seg" id="doc-kind"><?php foreach (doc_kinds($docType) as $k => [$lbl]): ?><label><input type="radio" name="doc_kind" value="<?= $k ?>" <?= $curKind === $k ? 'checked' : '' ?>><span><?= e($lbl) ?></span></label><?php endforeach; ?></div>
+                <div class="hint" id="kind-title"></div></div>
               <div class="field"><label>No</label><input type="text" value="<?= e($existing['doc_no'] ?? next_doc_no($docType) . ' (auto)') ?>" disabled></div>
               <div class="field"><label>Date</label><input type="date" name="doc_date" value="<?= e($existing['doc_date'] ?? date('Y-m-d')) ?>" required></div>
               <?php if ($isInvDoc):
@@ -318,7 +326,9 @@ if (in_array($action, ['new', 'edit'], true)) {
               <div class="field" data-show-when="install_mode:date"><label>Installation date</label><input type="date" name="installation_date" value="<?= e($inst ?: date('Y-m-d')) ?>"></div>
               <div class="hint inst-hint" id="install-hint">AC services are counted from the installation date. A planned installation date shows on the Calendar. If not installed yet, services start when you set the date.</div>
               <?php endif; ?>
-              <div class="field mb0"><label>Notes <span class="opt">(printed)</span></label><textarea name="notes" rows="2"><?= e($existing['notes'] ?? '') ?></textarea></div>
+              <?php if (!$isInvDoc): ?><div class="field"><label>Valid for (days)</label><input type="number" name="valid_days" min="1" max="365" value="<?= (int)($existing['valid_days'] ?? setting('quotation_valid_days', 14)) ?>"></div><?php endif; ?>
+              <div class="field"><label>Notes <span class="opt">(printed)</span></label><textarea name="notes" rows="2"><?= e($existing['notes'] ?? '') ?></textarea></div>
+              <div class="field mb0 terms-field"><label>Terms &amp; conditions <span class="opt">(printed · filled from the type, edit freely)</span></label><textarea name="doc_terms" id="doc_terms" rows="4"><?= e($existing ? (string)$existing['doc_terms'] : '') ?></textarea></div>
             </div>
           </div>
           <div class="card ia-items"><div class="card-h"><h2>Items <span class="muted" id="line-count" style="font-weight:500"></span></h2>
@@ -382,6 +392,7 @@ if (in_array($action, ['new', 'edit'], true)) {
         </div>
 
         <div class="section-title">Warranties <span class="opt" style="text-transform:none;letter-spacing:0;font-weight:500">— item warranties are added automatically, change them as you like</span></div>
+        <div id="ml-wq" class="wq"></div>
         <div id="ml-warr" class="warr-rows"></div>
         <div class="btns" style="margin-bottom:16px">
           <select id="ml-warr-add" style="flex:1;min-width:180px"><option value="">+ Add warranty type…</option></select>
@@ -453,7 +464,9 @@ if (in_array($action, ['new', 'edit'], true)) {
         methods: <?= json_encode($methods) ?>,
         types: <?= json_encode(array_map(fn($t) => ['id' => (int)$t['id'], 'name' => $t['name']], item_types()), JSON_HEX_TAG) ?>,
         jobs: <?= json_encode($jsJobs, JSON_HEX_TAG) ?>,
-        startJob: <?= $curJob ?>
+        startJob: <?= $curJob ?>,
+        kinds: <?= json_encode(array_map(fn($k) => ['title' => doc_kind_title($docType, $k), 'terms' => doc_terms_fill(doc_kind_terms_template($docType, $k), 0, true)], array_combine(array_keys(doc_kinds($docType)), array_keys(doc_kinds($docType)))), JSON_HEX_TAG) ?>,
+        termsEdited: <?= $existing ? 'true' : 'false' ?>
       };
     </script>
     <script src="<?= asset('assets/invoice.js') ?>"></script>
@@ -473,6 +486,7 @@ if ($action === 'view') {
     $isInv = $inv['doc_type'] === 'invoice';
     layout_start(($isInv ? 'Invoice ' : 'Quotation ') . $inv['doc_no'], $mod, ['back' => $mod]);
     ?>
+    <div class="kind-bar"><span class="badge blue"><?= e(doc_kind_label($inv['doc_type'], $inv['doc_kind'])) ?></span> <small class="muted">Printed as <b><?= e(doc_kind_title($inv['doc_type'], $inv['doc_kind'])) ?></b><?php if (!$isInv && $inv['valid_days']): ?> · valid until <b><?= fdate(date('Y-m-d', strtotime($inv['doc_date'] . ' +' . (int)$inv['valid_days'] . ' days'))) ?></b><?php endif; ?></small></div>
     <div class="btns" style="margin-bottom:14px">
       <a class="btn primary" href="<?= e(url('invoices/print/' . $id)) ?>" target="_blank"><?= icon('print', 16) ?> Print</a>
       <a class="btn" href="<?= e(url('invoices/edit/' . $id)) ?>"><?= icon('edit', 16) ?> Edit</a>
@@ -623,13 +637,17 @@ if ($from !== '') { $where[] = 'i.doc_date >= ?'; $p[] = $from; }
 if ($to !== '') { $where[] = 'i.doc_date <= ?'; $p[] = $to; }
 if ($st === 'unpaid') $where[] = 'i.balance > 0.001';
 if ($st === 'paid') $where[] = 'i.balance <= 0.001';
+$kf = get('kind');
+if (isset(doc_kinds($docType)[$kf])) { $where[] = ($kf === doc_kind_default($docType) ? '(i.doc_kind=? OR i.doc_kind IS NULL)' : 'i.doc_kind=?'); $p[] = $kf; } else $kf = '';
 $w = implode(' AND ', $where);
 $pg = paginate((int)val("SELECT COUNT(*) FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE $w", $p));
 $sum = row("SELECT COALESCE(SUM(i.total),0) t, COALESCE(SUM(i.balance),0) b FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE $w", $p);
 $list = rows("SELECT i.*, c.name cname, c.mobile cmobile FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE $w ORDER BY i.doc_date DESC, i.id DESC LIMIT {$pg['per']} OFFSET {$pg['offset']}", $p);
 $isInv = $docType === 'invoice';
 layout_start($isInv ? 'Invoices' : 'Quotations', $mod);
+$kq = fn($k) => url($mod . '?' . http_build_query(array_filter(['kind' => $k, 's' => $s, 'from' => $from, 'to' => $to, 'status' => $st])));
 ?>
+<div class="chips" style="margin-bottom:10px"><a href="<?= e($kq(null)) ?>" class="<?= !$kf ? 'on' : '' ?>">All types</a><?php foreach (doc_kinds($docType) as $k => [$lbl]): ?><a href="<?= e($kq($k)) ?>" class="<?= $kf === $k ? 'on' : '' ?>"><?= e($lbl) ?></a><?php endforeach; ?></div>
 <div class="card">
   <div class="card-h">
     <form class="filters" style="flex:1">
@@ -639,14 +657,14 @@ layout_start($isInv ? 'Invoices' : 'Quotations', $mod);
       <?php if ($isInv): ?><div class="field" style="flex:0 1 130px"><select name="status"><option value="">All</option><option value="unpaid" <?= $st === 'unpaid' ? 'selected' : '' ?>>With balance</option><option value="paid" <?= $st === 'paid' ? 'selected' : '' ?>>Fully paid</option></select></div><?php endif; ?>
       <button class="btn"><?= icon('search', 16) ?></button>
     </form>
-    <a class="btn primary" href="<?= e(url($mod . '/new')) ?>"><?= icon('plus', 16) ?> New <?= $isInv ? 'invoice' : 'quotation' ?></a>
+    <a class="btn primary" href="<?= e(url($mod . '/new' . ($kf ? '?kind=' . $kf : ''))) ?>"><?= icon('plus', 16) ?> New <?= $isInv ? 'invoice' : 'quotation' ?></a>
   </div>
   <table class="tbl cards">
     <thead><tr><th>No</th><th>Date</th><th>Customer</th><th class="num">Total</th><?php if ($isInv): ?><th class="num">Balance</th><?php endif; ?><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $i): ?>
       <tr>
-        <td class="t-main"><a href="<?= e(url('invoices/view/' . $i['id'])) ?>"><b><?= e($i['doc_no']) ?></b></a><small class="only-m-inline"><?= e($i['cname'] ?: 'Walk-in') ?></small></td>
+        <td class="t-main"><a href="<?= e(url('invoices/view/' . $i['id'])) ?>"><b><?= e($i['doc_no']) ?></b></a><small><?= e(doc_kind_label($docType, $i['doc_kind'])) ?></small><small class="only-m-inline"><?= e($i['cname'] ?: 'Walk-in') ?></small></td>
         <td data-l="Date"><?= fdate($i['doc_date']) ?></td>
         <td data-l="Customer"><?= e($i['cname'] ?: 'Walk-in') ?> <small><?= e($i['cmobile']) ?></small></td>
         <td data-l="Total" class="num b"><?= money($i['total'], false) ?></td>

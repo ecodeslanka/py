@@ -195,6 +195,30 @@ $S = [
 '<p>Create a quotation the same way as an invoice (<b>Quotations → New</b>, or the <b>Quotation</b> tab in the editor). Stock is not reduced. Send it by SMS or print it. When the customer agrees, open it and tap <b>Convert to invoice</b>, then choose serial numbers and add payments.</p>',
 '<p>Quotation එකක් බිල්පතක් ලෙසම සාදන්න (<b>Quotations → New</b>, හෝ editor එකේ <b>Quotation</b> tab එක). තොගය අඩු නොවේ. SMS මගින් යවන්න හෝ මුද්‍රණය කරන්න. ගනුදෙනුකරු එකඟ වූ විට එය විවෘත කර <b>Convert to invoice</b> ඔබා, serial අංක තෝරා ගෙවීම් එක් කරන්න.</p>', 'all'],
 
+['doctypes', 'file', 'Invoice & quotation types', 'බිල්පත් සහ මිල ගණන් වර්ග',
+'<p>At the top of the editor choose the <b>type</b>. The printed title and the terms change with it:</p>
+<ul><li><b>Invoices</b>: <b>Unit + Service</b> (NEW AIR CONDITION INVOICE), <b>Unit Only</b> (AIR CONDITION SUPPLY INVOICE), <b>Service Only</b> (SERVICE INVOICE), <b>Repair</b> (REPAIR INVOICE).</li>
+<li><b>Quotations</b>: <b>New AC</b>, <b>Supply Only</b>, <b>Repair</b>, <b>Cleaning / Service</b>. Set <b>Valid for (days)</b>; the print shows the <i>valid until</i> date.</li>
+<li>The <b>Terms</b> box is filled automatically (warranty years come from your Warranty types). Change it for one bill if you like — your text is kept.</li>
+<li>Lists have type filter chips. A converted quotation becomes the matching invoice type (New AC → Unit + Service, Cleaning → Service Only).</li>
+<li>Change titles and default terms in <b>Shop Settings → Invoice &amp; quotation types</b>. Placeholders: <code>{compressor_years}</code> <code>{pcb_years}</code> <code>{unit_years}</code> <code>{validity_days}</code> <code>{shop}</code>.</li></ul>',
+'<p>Editor එකේ ඉහළින් <b>වර්ගය (type)</b> තෝරන්න. මුද්‍රිත මාතෘකාව සහ කොන්දේසි ඒ අනුව වෙනස් වේ:</p>
+<ul><li><b>බිල්පත්</b>: <b>Unit + Service</b> (NEW AIR CONDITION INVOICE), <b>Unit Only</b> (AIR CONDITION SUPPLY INVOICE), <b>Service Only</b> (SERVICE INVOICE), <b>Repair</b> (REPAIR INVOICE).</li>
+<li><b>Quotations</b>: <b>New AC</b>, <b>Supply Only</b>, <b>Repair</b>, <b>Cleaning / Service</b>. <b>Valid for (days)</b> දෙන්න; මුද්‍රණයේ <i>valid until</i> දිනය පෙන්වයි.</li>
+<li><b>Terms</b> කොටුව ස්වයංක්‍රීයව පිරේ (වගකීම් අවුරුදු ඔබගේ Warranty types වලින්). අවශ්‍ය නම් එක් බිල්පතකට වෙනස් කරන්න — ඔබ ලියූ දේ රැකේ.</li>
+<li>ලැයිස්තු වල වර්ග අනුව පෙරීමේ chips ඇත. Convert කළ quotation එක ගැළපෙන බිල්පත් වර්ගය වේ (New AC → Unit + Service, Cleaning → Service Only).</li>
+<li>මාතෘකා සහ පෙරනිමි කොන්දේසි <b>Shop Settings → Invoice &amp; quotation types</b> හි වෙනස් කරන්න. Placeholders: <code>{compressor_years}</code> <code>{pcb_years}</code> <code>{unit_years}</code> <code>{validity_days}</code> <code>{shop}</code>.</li></ul>', 'all'],
+
+['warrquick', 'shield', 'Warranty — 3 quick options + custom', 'වගකීම — ඉක්මන් විකල්ප 3 + Custom',
+'<p>In the item window (<b>Add item</b>) under <b>Warranties</b> there are four buttons:</p>
+<ul><li><b>Compressor</b>, <b>Unit</b>, <b>PCB / Inverter</b> — tap to add or remove that warranty. The period comes from your Warranty types (default 5, 1 and 2 years) and can be changed in the row below.</li>
+<li><b>Custom</b> — add any other warranty name and period.</li></ul>
+<p>Warranties set on the item are ticked automatically. Each warranty prints with its <i>valid until</i> date and can be checked under <b>Warranty Check</b>.</p>',
+'<p>භාණ්ඩ කවුළුවේ (<b>Add item</b>) <b>Warranties</b> යටතේ බොත්තම් හතරක් ඇත:</p>
+<ul><li><b>Compressor</b>, <b>Unit</b>, <b>PCB / Inverter</b> — එම වගකීම එක් කිරීමට හෝ ඉවත් කිරීමට ඔබන්න. කාලය ඔබගේ Warranty types වලින් (පෙරනිමිය අවුරුදු 5, 1 සහ 2) ලැබේ; පහළ පේළියේ වෙනස් කළ හැක.</li>
+<li><b>Custom</b> — වෙනත් ඕනෑම වගකීම් නමක් සහ කාලයක් එක් කරන්න.</li></ul>
+<p>භාණ්ඩයට සකසා ඇති වගකීම් ස්වයංක්‍රීයව සලකුණු වේ. සෑම වගකීමක්ම <i>valid until</i> දිනය සමඟ මුද්‍රණය වන අතර <b>Warranty Check</b> හි පරීක්ෂා කළ හැක.</p>', 'all'],
+
 ['jobs', 'briefcase', 'Jobs & third-party companies', 'Jobs (වැඩ) සහ තෙවන පාර්ශව සමාගම්',
 '<ol>
 <li><b>Jobs → New job</b>: enter a title, select the customer (or <b>+ New customer…</b>) and optionally a <b>third-party company</b> (or <b>+ New company…</b>), technician, location and due date.</li>
@@ -322,6 +346,19 @@ $S = [
 <li>ආයතන පරිශීලකයෙකුගේ මුරපදය යළි සැකසීම, පරිශීලකයින් අක්‍රීය කිරීම, <b>Max users</b> සීමාව, හෝ ආයතනයක් මකා දැමීම (තහවුරු කිරීමට එහි ID එක ටයිප් කරන්න).</li>
 <li><b>Platform Settings</b> — නව ආයතන සඳහා අත්හදා බැලීමේ දින, ලියාපදිංචිය සක්‍රීය / අක්‍රීය කිරීම, සහාය දුරකථන අංකය සහ ඊ-මේල්, සහ කාලය අවසන් වූ විට පෙන්වන පණිවිඩය.</li>
 </ul>', 'super'],
+
+['sysupdate', 'download', 'System update (upload a zip)', 'පද්ධතිය යාවත්කාලීන කිරීම (zip)',
+'<ol><li>Super admin: <b>System Update</b>. Check the installed version and that the folders are <b>Writable</b>.</li>
+<li>Choose (or drag in) the new <b>.zip</b> and tap <b>Install update</b>. Leave <b>Also back up the whole database</b> ticked.</li>
+<li>The current files (and database) are backed up first, the new files are copied and every shop database is upgraded. <b>config.php</b>, <b>uploads</b> and <b>backups</b> are never changed.</li>
+<li>A wrong zip or an older version is refused. To roll back, install a <i>files-…zip</i> backup with <b>Allow installing an older version</b>.</li></ol>
+<p class="tip">If the zip is too big for the server, ask your host to raise <code>upload_max_filesize</code> / <code>post_max_size</code> (the package includes <code>.user.ini</code> with 64 MB), or use the smaller <i>update</i> zip.</p>',
+'<ol><li>Super admin: <b>System Update</b>. ස්ථාපිත අනුවාදය සහ ෆෝල්ඩර <b>Writable</b> දැයි බලන්න.</li>
+<li>නව <b>.zip</b> ගොනුව තෝරන්න (හෝ ඇදගෙන එන්න) සහ <b>Install update</b> ඔබන්න. <b>Also back up the whole database</b> සලකුණු කර තබන්න.</li>
+<li>පළමුව වත්මන් ගොනු (සහ දත්ත සමුදාය) backup වේ, පසුව නව ගොනු පිටපත් වී සියලු ආයතන දත්ත සමුදායන් යාවත්කාලීන වේ. <b>config.php</b>, <b>uploads</b> සහ <b>backups</b> කිසිවිටෙක වෙනස් නොවේ.</li>
+<li>වැරදි zip එකක් හෝ පැරණි අනුවාදයක් ප්‍රතික්ෂේප වේ. ආපසු යාමට <i>files-…zip</i> backup එක <b>Allow installing an older version</b> සමඟ ස්ථාපනය කරන්න.</li></ol>
+<p class="tip">Zip එක සේවාදායකයට විශාල නම්, <code>upload_max_filesize</code> / <code>post_max_size</code> වැඩි කරන්නට host ගෙන් ඉල්ලන්න (පැකේජයේ 64 MB සහිත <code>.user.ini</code> ඇත), නැතහොත් කුඩා <i>update</i> zip එක භාවිත කරන්න.</p>', 'super'],
+
 
 ['faq', 'help', 'Questions & answers', 'නිතර අසන ප්‍රශ්න',
 '<p><b>I forgot my password.</b> Ask your shop admin to set a new one in <b>Users</b>. Shop owners can contact us.</p>

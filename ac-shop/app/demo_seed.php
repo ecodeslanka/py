@@ -62,9 +62,10 @@ function demo_fill(int $tid, int $uid): void
     /* ---------- masters ---------- */
     $W = [];
     foreach ([['Compressor warranty', 'years', 5], ['Unit warranty', 'years', 1], ['Installation warranty', 'months', 6], ['Spare part warranty', 'months', 3]] as [$n, $u, $c]) {
-        q("INSERT INTO warranties (name, description, period_unit, period_count) VALUES (?,?,?,?)", [$n, '', $u, $c]);
-        $W[$n] = (int)db()->lastInsertId();
+        $W[$n] = (int)val("SELECT id FROM warranties WHERE name=?", [$n]);
+        if (!$W[$n]) { q("INSERT INTO warranties (name, description, period_unit, period_count) VALUES (?,?,?,?)", [$n, '', $u, $c]); $W[$n] = (int)db()->lastInsertId(); }
     }
+    $W['PCB / Inverter warranty'] = (int)val("SELECT id FROM warranties WHERE name='PCB / Inverter warranty'");
     $T = array_column(rows("SELECT id, name FROM item_types"), 'id', 'name');
     $U = array_column(rows("SELECT id, short_name FROM units"), 'id', 'short_name');
     q("INSERT INTO units (name, short_name, allow_decimal) VALUES ('Kilograms','kg',1)"); $U['kg'] = (int)db()->lastInsertId();
@@ -85,8 +86,9 @@ function demo_fill(int $tid, int $uid): void
         return $I[$code] = $id;
     };
     $acW = ['Compressor warranty', 'Unit warranty'];
-    $item('INV-12', 'Inverter AC 12000 BTU', 'Air Conditioner', 'pcs', 148000, 185000, 1, $acW, [3, 6, 9, 12], 'R32, energy saving, Wi-Fi ready', 3);
-    $item('INV-18', 'Inverter AC 18000 BTU', 'Air Conditioner', 'pcs', 196000, 245000, 1, $acW, [3, 6, 9, 12], '', 2);
+    $invW = ['Compressor warranty', 'Unit warranty', 'PCB / Inverter warranty'];
+    $item('INV-12', 'Inverter AC 12000 BTU', 'Air Conditioner', 'pcs', 148000, 185000, 1, $invW, [3, 6, 9, 12], 'R32, energy saving, Wi-Fi ready', 3);
+    $item('INV-18', 'Inverter AC 18000 BTU', 'Air Conditioner', 'pcs', 196000, 245000, 1, $invW, [3, 6, 9, 12], '', 2);
     $item('NI-09', 'Non-Inverter AC 9000 BTU', 'Air Conditioner', 'pcs', 92000, 118000, 1, $acW, [3, 6], '', 2);
     $item('CAS-24', 'Cassette AC 24000 BTU', 'Air Conditioner', 'pcs', 298000, 365000, 1, $acW, [3, 6, 9, 12], '', 1);
     $item('CP-1438', 'Copper pipe set 1/4 + 3/8', 'Copper & Gas', 'm', 1250, 1850, 0, [], [], '', 50);

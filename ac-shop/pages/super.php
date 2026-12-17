@@ -12,6 +12,7 @@
 require_once APP_ROOT . '/app/demo_seed.php';
 
 if ($action === 'demo' && is_post()) {
+    require_super();
     check_csrf();
     $do = post('do');
     try {
@@ -49,6 +50,8 @@ if ($action === 'return') {
 }
 
 require_super();
+
+if (in_array($action, ['update', 'backup'], true)) { require APP_ROOT . '/pages/super_update.php'; return; }
 
 $states = ['trial' => 'On trial', 'active' => 'Active (paid)', 'expired' => 'Expired', 'suspended' => 'Suspended'];
 $expiryCase = "CASE WHEN status='suspended' THEN 'suspended' WHEN expires_on IS NOT NULL AND expires_on < CURDATE() THEN 'expired' ELSE status END";

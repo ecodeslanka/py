@@ -50,6 +50,9 @@ $hasWarr = (bool)array_filter($inv['lines'], fn($l) => !empty($l['warranties']))
   .totals .grand td { font-size: 16px; font-weight: 800; border-top: 2px solid #111; border-bottom: 2px solid #111; }
   .section { margin-top: 14px; }
   .section h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #0b5cab; }
+  .doc .doc-kind-title { font-size: 15px; line-height: 1.2; max-width: 300px; margin-left: auto; }
+  .section.terms ol { margin: 0; padding-left: 18px; font-size: 11.5px; color: #333; } .section.terms li { margin-bottom: 3px; }
+  .valid-note { font-size: 12px; margin: 8px 0 0; }
   table.mini { width: 100%; border-collapse: collapse; font-size: 11.5px; }
   table.mini th, table.mini td { border: 1px solid #e3e7ec; padding: 5px 7px; text-align: left; }
   table.mini th { background: #f4f7fa; }
@@ -93,7 +96,7 @@ $hasWarr = (bool)array_filter($inv['lines'], fn($l) => !empty($l['warranties']))
       <?php if ($web): ?><div><?= e(implode('  |  ', $web)) ?></div><?php endif; ?>
     </div>
     <div class="doc">
-      <h2><?= $isInv ? 'Invoice' : 'Quotation' ?></h2>
+      <h2 class="doc-kind-title"><?= e(doc_kind_title($inv['doc_type'], $inv['doc_kind'] ?? null)) ?></h2>
       <table style="margin-left:auto"><tr><td>No:</td><td><b><?= e($inv['doc_no']) ?></b></td></tr><tr><td>Date:</td><td><?= fdate($inv['doc_date']) ?></td></tr><?php if ($isInv && !empty($inv['installation_date']) && $inv['installation_date'] !== $inv['doc_date']): ?><tr><td>Installed:</td><td><?= fdate($inv['installation_date']) ?></td></tr><?php endif; ?></table>
     </div>
   </div>
@@ -142,7 +145,9 @@ $hasWarr = (bool)array_filter($inv['lines'], fn($l) => !empty($l['warranties']))
           </table></div>
       <?php endif; ?>
       <?php if ($inv['notes']): ?><div class="section"><h3>Notes</h3><?= nl2br(e($inv['notes'])) ?></div><?php endif; ?>
-      <?php if (!$isInv && setting('invoice_terms')): ?><div class="section"><h3>Terms</h3><?= nl2br(e(setting('invoice_terms'))) ?></div><?php endif; ?>
+      <?php $terms = trim((string)($inv['doc_terms'] ?? '')); if ($terms === '' && !$isInv) $terms = trim(setting('invoice_terms'));
+      if ($terms !== ''): ?><div class="section terms"><h3>Terms &amp; conditions</h3><ol><?php foreach (array_filter(array_map('trim', explode("\n", $terms))) as $t): ?><li><?= e($t) ?></li><?php endforeach; ?></ol></div><?php endif; ?>
+      <?php if (!$isInv && !empty($inv['valid_days'])): ?><p class="valid-note">This quotation is valid until <b><?= fdate(date('Y-m-d', strtotime($inv['doc_date'] . ' +' . (int)$inv['valid_days'] . ' days'))) ?></b>.</p><?php endif; ?>
     </div>
     <table class="totals">
       <tr><td>Sub total</td><td class="r"><?= money($inv['subtotal'], false) ?></td></tr>

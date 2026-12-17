@@ -39,7 +39,7 @@ their logins and old bill links (`/b/<code>`) keep working. A super admin accoun
 Requirements: PHP 8.0+, MySQL 5.7+/MariaDB 10.3+, Apache with `mod_rewrite` and `AllowOverride All`
 (XAMPP has this on by default). The `uploads/` folder must be writable.
 
-Nginx: add `location / { try_files $uri $uri/ /index.php?$query_string; }` and deny `/app`, `/pages`, `/tools`, `config.php`.
+Nginx: add `location / { try_files $uri $uri/ /index.php?$query_string; }` and deny `/app`, `/pages`, `/tools`, `/backups`, `config.php`.
 The MySQL user needs permission to create tables (shops are created on sign-up).
 Quick test without Apache: `php -S localhost:8000 index.php`.
 
@@ -99,9 +99,19 @@ Powered by **ECODES IT SOLUTIONS** — https://ecodes.lk
 - **Accounts**: profit & loss (sales, COGS, expenses by category, net profit), cash flow, receivables / payables, cash book; **expenses** with categories (link to job / third party); **petty cash** top-ups, spending and running balance
 - **Spare Parts section**: its own menu and list (stock value, low / out-of-stock counts, alert qty, sold in 30 days, last GRN), *New spare part*, bulk *Set alert qty* — the same items, stock, GRN and inventory log as *Items & Stock*; choose which item types appear there in *Item Types*
 - **Low-stock alerts**: *Alert qty* per item (or a shop default in Shop Settings); dashboard bar + list, bell count and Notifications, warning on the item page, **Reports → Low stock / Re-order** with suggested order qty, last supplier and CSV export
+- **Invoice & quotation types**: invoices — Unit + Service (NEW AIR CONDITION INVOICE), Unit Only (AIR CONDITION SUPPLY INVOICE), Service Only (SERVICE INVOICE), Repair (REPAIR INVOICE); quotations — New AC, Supply Only, Repair, Cleaning / Service with *valid for N days*. Each type has its own printed title and terms (filled from your warranty years, editable per bill and in *Shop Settings → Invoice & quotation types*); type filters on the lists; quotations convert to the matching invoice type
+- **Warranty quick options** in the item window: *Compressor*, *Unit*, *PCB / Inverter* (one tap on/off, periods from your Warranty types) + *Custom*
 - Notifications bell, dashboard
 - SMS: Dialog eSMS (both methods from Dialog SMS API v1.7), plus Notify.lk / Text.lk / custom HTTP gateways, editable templates, log
 - Bill / quotation links: every invoice and quotation gets a private link (`/b/<code>`) the customer opens without logging in; `{link}` in SMS templates
+
+## System update (Super Admin → System Update)
+Upload the new version's `.zip` (the full `ac-shop-saas.zip` or the smaller `ac-shop-update.zip`) and tap **Install update**.
+The current files and the whole database are backed up to `backups/` first, the zip is checked (must be an AC Shop package, not older than
+the installed `APP_VERSION` unless *Allow installing an older version* is ticked), files are copied and every shop database is migrated.
+`config.php`, `uploads/` and `backups/` are never touched. Backups can be downloaded or deleted on the same page.
+The package includes `.user.ini` / `.htaccess` settings for 64 MB uploads; if your host ignores them, raise `upload_max_filesize` and `post_max_size`.
+When releasing, bump `APP_VERSION` in `app/bootstrap.php`.
 
 ## Dialog eSMS setup (SMS Settings)
 **Option A — URL message key (simplest):** log in to https://e-sms.dialog.lk → *URL Message Key* → generate key → paste it, choose your mask, enable SMS.

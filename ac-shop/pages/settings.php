@@ -1,7 +1,7 @@
 <?php
 require_admin();
 $fields = ['shop_name', 'address', 'email', 'landline', 'mobile1', 'mobile2', 'whatsapp', 'website', 'tagline',
-    'invoice_prefix', 'quotation_prefix', 'claim_prefix', 'currency', 'service_reminder_days', 'low_stock_default', 'invoice_terms', 'footer_mode'];
+    'invoice_prefix', 'quotation_prefix', 'claim_prefix', 'currency', 'service_reminder_days', 'low_stock_default', 'invoice_terms', 'footer_mode', 'quotation_valid_days'];
 
 if (is_post()) {
     check_csrf();
@@ -18,6 +18,12 @@ if (is_post()) {
         if ($p = upload_image('footer_image', 'footer')) save_setting('footer_image', $p);
         if (post('remove_logo')) save_setting('logo', '');
         if (post('remove_footer_image')) save_setting('footer_image', '');
+        // invoice / quotation types: printed title + default terms of each type
+        foreach (['invoice', 'quotation'] as $dt) foreach (doc_kinds($dt) as $k => $_) {
+            save_setting("kind_title_{$dt}_{$k}", mb_substr(trim((string)($_POST['kt'][$dt][$k] ?? '')), 0, 80));
+            $t = trim(str_replace("\r", '', (string)($_POST['kx'][$dt][$k] ?? '')));
+            save_setting("kind_terms_{$dt}_{$k}", $t === trim(doc_kind_terms_default($dt, $k)) ? '' : $t);
+        }
         flash('success', 'Shop settings saved.');
     }
     redirect('settings');
@@ -84,6 +90,22 @@ layout_start('Shop Settings', 'settings');
     </div></div>
   </div>
 </div>
+<div class="card" id="types"><div class="card-h"><h2>Invoice &amp; quotation types</h2></div><div class="card-b">
+  <p class="muted" style="margin-top:0">Each type has its own printed title and terms. The terms are filled into new invoices / quotations of that type and can still be edited there.
+    Placeholders: <code>{compressor_years}</code> <code>{pcb_years}</code> <code>{unit_years}</code> (from <a href="<?= e(url('warranties')) ?>">Warranty Types</a>), <code>{validity_days}</code>, <code>{shop}</code>.</p>
+  <div class="field" style="max-width:220px"><label>Quotation valid for (days)</label><input type="number" min="1" max="365" name="quotation_valid_days" value="<?= $s('quotation_valid_days', '14') ?>"></div>
+  <?php foreach (['invoice' => 'Invoice types', 'quotation' => 'Quotation types'] as $dt => $hd): ?>
+    <h3 style="margin:16px 0 8px"><?= $hd ?></h3>
+    <div class="grid g2">
+    <?php foreach (doc_kinds($dt) as $k => [$lbl, $defTitle]): ?>
+      <div class="kind-card">
+        <div class="field"><label><b><?= e($lbl) ?></b> — printed title</label><input type="text" name="kt[<?= $dt ?>][<?= $k ?>]" value="<?= e(setting("kind_title_{$dt}_{$k}")) ?>" placeholder="<?= e($defTitle) ?>"></div>
+        <div class="field mb0"><label>Default terms <span class="opt">(one per line)</span></label><textarea name="kx[<?= $dt ?>][<?= $k ?>]" rows="4"><?= e(doc_kind_terms_template($dt, $k)) ?></textarea></div>
+      </div>
+    <?php endforeach; ?>
+    </div>
+  <?php endforeach; ?>
+</div></div>
 <div class="sticky-save"><div class="save-bar"><span>Shop configuration</span><button class="btn primary">Save settings</button></div></div>
 </form>
 <?php layout_end('settings');

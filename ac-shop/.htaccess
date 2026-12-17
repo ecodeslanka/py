@@ -20,11 +20,23 @@ AddType application/manifest+json .webmanifest
     RewriteRule ^ /%1 [R=301,L,NE]
 
     # Block internal folders
-    RewriteRule ^(app|pages|tools)(/|$) - [F,L]
+    RewriteRule ^(app|pages|tools|backups)(/|$) - [F,L]
     RewriteRule ^config\.php$ - [F,L]
 
     # Everything that is not a real file goes to the front controller
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Bigger uploads for Super Admin > System Update (mod_php; PHP-FPM / CGI hosts read .user.ini)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 64M
+    php_value post_max_size 64M
+    php_value max_execution_time 300
+</IfModule>
+<IfModule mod_php7.c>
+    php_value upload_max_filesize 64M
+    php_value post_max_size 64M
+    php_value max_execution_time 300
 </IfModule>

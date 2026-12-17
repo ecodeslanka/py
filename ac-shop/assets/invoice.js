@@ -167,6 +167,25 @@
     qa.addEventListener('focus', () => { if (qa.value.trim()) qaRender(); });
   }
 
+  /* ================= document type (Unit + Service, Repair, New AC ...) & printed terms ================= */
+  const termsEl = $('#doc_terms'), validEl = document.querySelector('[name=valid_days]');
+  let termsEdited = !!D.termsEdited, lastAuto = '';
+  const kindNow = () => (document.querySelector('[name=doc_kind]:checked') || {}).value;
+  function fillTerms() {
+    const k = D.kinds && D.kinds[kindNow()]; if (!k) return;
+    $('#kind-title').innerHTML = 'Printed as <b>' + esc(k.title) + '</b>';
+    if (!termsEl || (termsEdited && termsEl.value.trim() !== '')) return;
+    lastAuto = k.terms.split('{validity_days}').join(validEl ? (validEl.value || '14') : '14');
+    termsEl.value = lastAuto;
+  }
+  if (termsEl) {
+    termsEl.addEventListener('input', () => { termsEdited = termsEl.value !== lastAuto; });
+    $$('[name=doc_kind]').forEach(r => r.addEventListener('change', () => { if (termsEl.value === lastAuto || !termsEl.value.trim()) termsEdited = false; fillTerms(); }));
+    if (validEl) validEl.addEventListener('input', () => { if (!termsEdited) fillTerms(); });
+    if (termsEdited && !termsEl.value.trim()) termsEdited = false;
+    fillTerms();
+  }
+
   /* ================= line modal ================= */
   let editIdx = -1, draft = null;
   const warrSel = $('#ml-warr-add');
@@ -219,8 +238,29 @@
   $('#ml-dt').addEventListener('change', updAmount);
   $('#ml-serials').addEventListener('change', () => { const n = $$('#ml-serials input:checked').length; if (n > 0) { $('#ml-qty').value = n; updAmount(); } });
 
-  // warranties
+  // warranties — 3 quick options (Compressor / Unit / PCB-Inverter) + custom; periods editable below
+  const WQ = [
+    { k: 'pcb', label: 'PCB / Inverter', re: /pcb|inverter|board/i, name: 'PCB / Inverter warranty', count: 2, unit: 'years' },
+    { k: 'comp', label: 'Compressor', re: /compressor/i, name: 'Compressor warranty', count: 5, unit: 'years' },
+    { k: 'unit', label: 'Unit', re: /unit|general/i, name: 'Unit warranty', count: 1, unit: 'years' },
+  ];
+  const wqKind = name => (WQ.find(q => q.re.test(name || '')) || {}).k;
+  WQ.forEach(q => { const t = D.warranties.find(w => q.re.test(w.name) && wqKind(w.name) === q.k); if (t) { q.wid = t.id; q.name = t.name; q.count = t.count; q.unit = t.unit; } });
+  function renderWQ() {
+    const on = new Set(draft.warr.map(w => wqKind(w.name)));
+    $('#ml-wq').innerHTML = ['comp', 'unit', 'pcb'].map(k => { const q = WQ.find(x => x.k === k);
+      return `<button type="button" class="wq-b ${on.has(k) ? 'on' : ''}" data-k="${k}"><span class="wq-tick">${on.has(k) ? '✓' : '+'}</span><b>${q.label}</b><small>${unitTxt(q.count, q.unit)}</small></button>`; }).join('')
+      + `<button type="button" class="wq-b custom" data-k="custom"><span class="wq-tick">+</span><b>Custom</b><small>any name / period</small></button>`;
+  }
+  $('#ml-wq').addEventListener('click', e => {
+    const b = e.target.closest('.wq-b'); if (!b) return;
+    if (b.dataset.k === 'custom') { $('#ml-warr-custom').click(); return; }
+    const q = WQ.find(x => x.k === b.dataset.k), i = draft.warr.findIndex(w => wqKind(w.name) === q.k);
+    if (i >= 0) draft.warr.splice(i, 1); else draft.warr.push({ wid: q.wid || null, name: q.name, count: q.count, unit: q.unit });
+    renderWarr();
+  });
   function renderWarr() {
+    renderWQ();
     const box = $('#ml-warr');
     box.innerHTML = draft.warr.length ? draft.warr.map((w, i) => `
       <div class="warr-row" data-i="${i}">
@@ -233,7 +273,7 @@
   $('#ml-warr').addEventListener('input', e => {
     const r = e.target.closest('.warr-row'); if (!r) return;
     const w = draft.warr[+r.dataset.i];
-    if (e.target.matches('.w-name')) w.name = e.target.value;
+    if (e.target.matches('.w-name')) { w.name = e.target.value; renderWQ(); }
     if (e.target.matches('.w-count')) w.count = Math.max(1, +e.target.value || 1);
   });
   $('#ml-warr').addEventListener('change', e => { const r = e.target.closest('.warr-row'); if (r && e.target.matches('.w-unit')) draft.warr[+r.dataset.i].unit = e.target.value; });

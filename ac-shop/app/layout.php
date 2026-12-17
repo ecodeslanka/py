@@ -64,6 +64,7 @@ function nav_items(): array
             ['super-log', 'super/log', 'Activity Log', 'clock'],
             ['_sep', '', 'Platform', ''],
             ['super-settings', 'super/settings', 'Platform Settings', 'settings'],
+            ['super-update', 'super/update', 'System Update', 'download'],
             ['profile', 'profile', 'My Account', 'user'],
             ['manual', 'manual', 'User Manual', 'help'],
         ];

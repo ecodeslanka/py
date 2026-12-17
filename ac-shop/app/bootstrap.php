@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
+define('APP_VERSION', '7.0.0'); // bump on every release — System Update compares it
 $CONFIG = require APP_ROOT . '/config.php';
 date_default_timezone_set($CONFIG['timezone'] ?? 'Asia/Colombo');
 
@@ -263,7 +264,7 @@ function delete_tenant(int $id): void
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
-    if ($v >= 6) return;
+    if ($v >= 7) return;
     if ($v < 2) migrate_v2($pdo);
     if ($v < 3) migrate_v3($pdo);
     // v4: installation date — services are counted from it
@@ -273,7 +274,17 @@ function migrate(PDO $pdo): void
     }
     if ($v < 5) migrate_v5($pdo);
     migrate_v6($pdo);
-    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','6') ON DUPLICATE KEY UPDATE svalue='6'");
+    migrate_v7($pdo);
+    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','7') ON DUPLICATE KEY UPDATE svalue='7'");
+}
+
+/** v7: invoice / quotation type (Unit + Service, Repair, New AC …), printed terms, quotation validity */
+function migrate_v7(PDO $pdo): void
+{
+    if (!$pdo->query("SHOW COLUMNS FROM invoices LIKE 'doc_kind'")->fetchColumn()) {
+        $pdo->exec("ALTER TABLE invoices ADD doc_kind VARCHAR(20) NULL AFTER doc_type, ADD doc_terms TEXT NULL AFTER notes, ADD valid_days INT NULL AFTER doc_terms");
+    }
+    $pdo->exec("INSERT IGNORE INTO settings (skey, svalue) VALUES ('quotation_valid_days','14')");
 }
 
 /** v6: low-stock alert qty per item, "Spare Parts section" flag on item types */
@@ -384,6 +395,11 @@ function tenant_install_if_needed(PDO $pdo, array $t): void
     ];
     $st = $pdo->prepare("INSERT IGNORE INTO settings (skey, svalue) VALUES (?,?)");
     foreach ($defaults as $k => $v) $st->execute([$k, $v]);
+    // the three usual AC warranties (shops can edit them or add their own)
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM warranties")->fetchColumn()) {
+        $st = $pdo->prepare("INSERT INTO warranties (name, description, period_unit, period_count) VALUES (?,?,?,?)");
+        foreach ([['Compressor warranty', 'Compressor replacement', 'years', 5], ['Unit warranty', 'Indoor & outdoor unit (general)', 'years', 1], ['PCB / Inverter warranty', 'PCB board & inverter module', 'years', 2]] as $r) $st->execute($r);
+    }
 }
 
 /* ------------------------------------------------------------- helpers */
