@@ -471,3 +471,10 @@ body:has(dialog[open]),body.drawer{overflow:hidden}
 img,video,canvas{max-width:100%}
 pre,.mono{overflow-wrap:anywhere}
 html{scroll-padding-top:80px}
+
+/* v20: tick-lists and filter bars */
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;max-height:210px;overflow:auto;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
+.pick .check{padding:6px 0;margin:0}
+form.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px}
+form.filters>input,form.filters>select{flex:1 1 140px;min-width:0;width:auto}
+form.filters>.btn{flex:0 0 auto}

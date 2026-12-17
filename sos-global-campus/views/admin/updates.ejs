@@ -3,7 +3,7 @@
   <p class="muted small" style="margin:0"><%= perms.includes('updates.view_all') ? 'All teachers’ updates.' : 'Your updates.' %> Fill the <b>Pre-class</b> update before the class and the <b>Post-class</b> update after it.</p>
   <% if (perms.includes('updates.manage')) { %><a class="btn" href="/admin/updates/pre/new"><i data-lucide="plus"></i>New pre-class update</a><% } %>
 </div>
-<form class="card mb row" style="gap:8px;flex-wrap:wrap">
+<form class="card mb filters">
   <input type="date" name="from" value="<%= f.from || '' %>" title="From"><input type="date" name="to" value="<%= f.to || '' %>" title="To">
   <select name="class"><option value="">All classes</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= Number(f.class)===c.id?'selected':'' %>><%= c.name %></option><% }) %></select>
   <% if (teachers.length) { %><select name="teacher"><option value="">All teachers</option><% teachers.forEach(t => { %><option value="<%= t.id %>" <%= Number(f.teacher)===t.id?'selected':'' %>><%= t.name %></option><% }) %></select><% } %>

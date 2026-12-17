@@ -16,10 +16,10 @@
   <h4 class="mt">Who gets this assignment?</h4>
   <p class="small muted">Choose any mix. A student sees it if they match any one choice.</p>
   <label class="check"><input type="checkbox" name="everyone" value="1" <%= t.all ? 'checked' : '' %>>Everyone (all active students)</label>
-  <div class="field mt-s"><label>Whole classes <span class="muted">(hold Ctrl / Cmd to pick several)</span></label>
-    <select name="classes" multiple size="6"><% classes.forEach(c => { %><option value="<%= c.id %>" <%= t.classes.includes(c.id) ? 'selected' : '' %>><%= c.name %></option><% }) %></select></div>
+  <div class="field mt-s"><label>Whole classes <span class="muted">(tick one or more)</span></label>
+    <div class="pick"><% classes.forEach(c => { %><label class="check"><input type="checkbox" name="classes" value="<%= c.id %>" <%= t.classes.includes(c.id) ? 'checked' : '' %>><%= c.name %></label><% }) %><% if (!classes.length) { %><span class="muted small">No classes</span><% } %></div></div>
   <div class="field"><label>Branches</label>
-    <select name="branches" multiple size="4"><% branches.forEach(c => { %><option value="<%= c.id %>" <%= t.branches.includes(c.id) ? 'selected' : '' %>><%= c.name %></option><% }) %></select></div>
+    <div class="pick"><% branches.forEach(c => { %><label class="check"><input type="checkbox" name="branches" value="<%= c.id %>" <%= t.branches.includes(c.id) ? 'checked' : '' %>><%= c.name %></label><% }) %><% if (!branches.length) { %><span class="muted small">No branches</span><% } %></div></div>
   <div class="field"><label>Specific students <span class="muted">(student IDs, separated by comma or space)</span></label>
     <textarea name="student_ids" rows="2" placeholder="AV001, AV014"><%= (t.studentRows || []).map(r => r.student_id).join(', ') %></textarea></div>
   <% if (!a.id) { %><label class="check"><input type="checkbox" name="notify" value="1" checked>Send a notification to these students now</label><% } %>
