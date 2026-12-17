@@ -128,3 +128,116 @@
   });
   $$('.man-toc a').forEach(a => a.addEventListener('click', () => { const d = document.querySelector(a.getAttribute('href')); if (d) d.open = true; }));
 })();
+
+/* ===== Searchable select (Select2-style, no dependencies) =====
+ * Enhances <select data-search> and any single select with more than 8 options (opt out: data-no-search).
+ * The native <select> stays in the form (value, required, change events), the box is only the UI.
+ * Option extras: data-hint="right text", data-sub="second line". Call SS.enhance(root) for added rows,
+ * SS.refresh(select) after changing select.value from code. */
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let open = null;
+  function label(sel) {
+    const o = sel.selectedOptions[0];
+    return o && o.value !== '' ? o.textContent.trim() : '';
+  }
+  function placeholder(sel) {
+    const o = sel.querySelector('option[value=""]');
+    return sel.dataset.placeholder || (o ? o.textContent.trim() : 'Select…');
+  }
+  function refresh(sel) {
+    const w = sel._ss; if (!w) return;
+    const l = label(sel);
+    w.val.textContent = l || placeholder(sel);
+    w.box.classList.toggle('ss-ph', !l);
+    w.box.classList.toggle('ss-dis', sel.disabled);
+  }
+  function close() {
+    if (!open) return;
+    open.box.classList.remove('ss-open', 'ss-up');
+    open = null;
+  }
+  function render(w) {
+    const q = w.q.value.trim().toLowerCase();
+    const sel = w.sel;
+    let h = '', n = 0;
+    const add = o => {
+      if (o.hidden) return;
+      const txt = o.textContent.trim();
+      const hay = (txt + ' ' + (o.dataset.hint || '') + ' ' + (o.dataset.sub || '')).toLowerCase();
+      if (q && !q.split(/\s+/).every(t => hay.includes(t))) return;
+      if (o.value === '' && q) return;
+      h += `<li class="ss-o${o.selected ? ' on' : ''}${o.value === '' ? ' ss-none' : ''}${o.disabled ? ' dis' : ''}" data-v="${esc(o.value)}"><span class="t">${esc(txt)}${o.dataset.sub ? `<small>${esc(o.dataset.sub)}</small>` : ''}</span>${o.dataset.hint ? `<span class="h">${esc(o.dataset.hint)}</span>` : ''}</li>`;
+      n++;
+    };
+    for (const c of sel.children) {
+      if (c.tagName === 'OPTGROUP') {
+        const before = h; const nb = n;
+        let inner = ''; h = '';
+        for (const o of c.children) add(o);
+        inner = h; h = before;
+        if (n > nb) h += `<li class="ss-g">${esc(c.label)}</li>` + inner;
+      } else add(c);
+    }
+    w.list.innerHTML = h || '<li class="ss-empty">No match</li>';
+    const act = w.list.querySelector('.ss-o.on:not(.ss-none)') || w.list.querySelector('.ss-o:not(.dis)');
+    setActive(w, act);
+  }
+  function setActive(w, li) {
+    w.list.querySelectorAll('.act').forEach(x => x.classList.remove('act'));
+    if (li) { li.classList.add('act'); li.scrollIntoView({ block: 'nearest' }); }
+  }
+  function choose(w, v) {
+    const sel = w.sel;
+    if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.dispatchEvent(new Event('input', { bubbles: true })); }
+    refresh(sel); close(); w.btn.focus();
+  }
+  function show(w) {
+    if (w.sel.disabled) return;
+    close();
+    open = w;
+    w.q.value = '';
+    render(w);
+    w.box.classList.add('ss-open');
+    const r = w.box.getBoundingClientRect();
+    const below = innerHeight - r.bottom, need = 320;
+    w.box.classList.toggle('ss-up', below < need && r.top > below);
+    w.q.focus();
+  }
+  function enhance(root) {
+    (root || document).querySelectorAll('select').forEach(sel => {
+      if (sel._ss || sel.multiple || sel.dataset.noSearch !== undefined || sel.closest('template')) return;
+      if (sel.dataset.search === undefined && sel.options.length <= 8) return;
+      const box = document.createElement('div');
+      box.className = 'ss' + (sel.classList.contains('sm') ? ' sm' : '');
+      box.innerHTML = '<button type="button" class="ss-btn"><span class="ss-val"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="ss-drop"><input type="search" class="ss-q" placeholder="Type to search…" autocomplete="off"><ul class="ss-list" role="listbox"></ul></div>';
+      sel.parentNode.insertBefore(box, sel);
+      box.appendChild(sel);
+      sel.classList.add('ss-native');
+      sel.tabIndex = -1;
+      const w = { sel, box, btn: box.querySelector('.ss-btn'), val: box.querySelector('.ss-val'), q: box.querySelector('.ss-q'), list: box.querySelector('.ss-list') };
+      sel._ss = w;
+      w.btn.addEventListener('click', () => (open === w ? close() : show(w)));
+      w.btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(w); } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { show(w); w.q.value = e.key; render(w); e.preventDefault(); } });
+      w.q.addEventListener('input', () => render(w));
+      w.q.addEventListener('keydown', e => {
+        const items = [...w.list.querySelectorAll('.ss-o:not(.dis)')];
+        const i = items.indexOf(w.list.querySelector('.act'));
+        if (e.key === 'ArrowDown') { e.preventDefault(); setActive(w, items[Math.min(i + 1, items.length - 1)]); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(w, items[Math.max(i - 1, 0)]); }
+        else if (e.key === 'Enter') { e.preventDefault(); const a = w.list.querySelector('.act'); if (a) choose(w, a.dataset.v); }
+        else if (e.key === 'Escape' || e.key === 'Tab') { close(); if (e.key === 'Escape') w.btn.focus(); }
+      });
+      w.list.addEventListener('mousedown', e => e.preventDefault());
+      w.list.addEventListener('click', e => { const li = e.target.closest('.ss-o'); if (li && !li.classList.contains('dis')) choose(w, li.dataset.v); });
+      sel.addEventListener('change', () => refresh(sel));
+      sel.addEventListener('invalid', () => box.classList.add('ss-err'));
+      sel.addEventListener('change', () => box.classList.toggle('ss-err', false));
+      refresh(sel);
+    });
+  }
+  document.addEventListener('mousedown', e => { if (open && !open.box.contains(e.target)) close(); });
+  window.addEventListener('resize', () => close());
+  window.SS = { enhance, refresh };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => enhance()); else enhance();
+})();

@@ -108,7 +108,7 @@ if ($action === 'new') {
       <div class="card"><div class="card-h"><h2>Supplier &amp; document</h2></div>
         <div class="card-b grid g3">
           <div class="field"><label>Supplier *</label>
-            <select name="supplier_id" id="sup-sel" required>
+            <select name="supplier_id" id="sup-sel" required data-search>
               <option value="">— Select supplier —</option>
               <?= options($sups, $selSup) ?>
               <option value="new" <?= $selSup === 'new' ? 'selected' : '' ?>>+ Add new supplier…</option>
@@ -121,10 +121,10 @@ if ($action === 'new') {
       </div>
 
       <div class="card" data-lines data-mode="grn" data-init="<?= e(json_encode($pre)) ?>">
-        <div class="card-h"><h2>Items received</h2><input type="search" data-item-filter placeholder="Filter item list…" class="mini-search"></div>
+        <div class="card-h"><h2>Items received</h2></div>
         <template>
           <div class="line-row">
-            <div class="field li-item"><label>Item</label><select name="line[__i__][item_id]" data-item><?= item_options_html(true) ?></select><small data-stockinfo class="muted"></small></div>
+            <div class="field li-item"><label>Item</label><select name="line[__i__][item_id]" data-item data-search data-placeholder="Search item by name or code…"><?= item_options_html(true) ?></select><small data-stockinfo class="muted"></small></div>
             <div class="field li-qty"><label>Qty <span data-unit class="muted"></span></label><input type="number" step="0.01" min="0" inputmode="decimal" name="line[__i__][qty]" value="1" data-qty></div>
             <div class="field li-rate"><label>Unit cost</label><input type="number" step="0.01" min="0" inputmode="decimal" name="line[__i__][unit_cost]" value="0" data-rate></div>
             <div class="li-amt"><label>Amount</label><b data-amount>0.00</b></div>

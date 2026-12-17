@@ -285,7 +285,7 @@ if (in_array($action, ['new', 'edit'], true)) {
     $title = ($existing ? 'Edit ' : 'New ') . ($docType === 'quotation' ? 'Quotation' : 'Invoice');
     layout_start($title . ($existing ? ' ' . $existing['doc_no'] : ''), $existing ? $mod : 'invoices/new', ['back' => $existing ? 'invoices/view/' . $id : $mod]);
     ?>
-    <form method="post" id="invform" autocomplete="off"><?= csrf_field() ?>
+    <form method="post" id="invform" class="inv-editor" autocomplete="off"><?= csrf_field() ?>
       <input type="hidden" name="after" id="after" value="">
       <input type="hidden" name="customer_id" id="customer_id">
       <input type="hidden" name="job_id" id="job_id" value="">
@@ -296,31 +296,14 @@ if (in_array($action, ['new', 'edit'], true)) {
         <a href="<?= e(url('quotations/new' . ($curJob ? '?job=' . $curJob : ''))) ?>" class="<?= !$isInvDoc ? 'on' : '' ?>">Quotation</a>
       </div>
       <?php endif; ?>
-      <div class="grid split">
-        <div>
-          <div class="card"><div class="card-h"><h2>Customer</h2>
+      <div class="inv-grid">
+          <div class="card ia-cust"><div class="card-h"><h2>Customer</h2>
               <button type="button" class="btn sm" data-cust-open="search"><?= icon('search', 15) ?> Select</button>
               <button type="button" class="btn sm" data-cust-open="new"><?= icon('plus', 15) ?> New</button></div>
             <div class="card-b" id="cust-box"></div>
           </div>
-
-          <div class="card"><div class="card-h"><h2>Items <span class="muted" id="line-count" style="font-weight:500"></span></h2>
-              <?php if ($jsJobs): ?><button type="button" class="btn sm" id="btn-from-job"><?= icon('briefcase', 15) ?> From job</button><?php endif; ?>
-              <button type="button" class="btn primary sm" id="btn-add-item"><?= icon('plus', 15) ?> Add item</button></div>
-            <div id="job-chip"></div>
-            <div id="lines-box"></div>
-          </div>
-
-          <?php if ($isInvDoc): ?>
-          <div class="card"><div class="card-h"><h2>Payments</h2><button type="button" class="btn sm" id="btn-add-pay"><?= icon('plus', 15) ?> Add payment</button></div>
-            <div id="pays-box"></div>
-          </div>
-          <?php endif; ?>
-        </div>
-
-        <div>
-          <div class="card"><div class="card-h"><h2><?= $isInvDoc ? 'Invoice' : 'Quotation' ?> details</h2></div>
-            <div class="card-b">
+          <div class="card ia-det"><div class="card-h"><h2><?= $isInvDoc ? 'Invoice' : 'Quotation' ?> details</h2></div>
+            <div class="card-b det-grid">
               <div class="field"><label>No</label><input type="text" value="<?= e($existing['doc_no'] ?? next_doc_no($docType) . ' (auto)') ?>" disabled></div>
               <div class="field"><label>Date</label><input type="date" name="doc_date" value="<?= e($existing['doc_date'] ?? date('Y-m-d')) ?>" required></div>
               <?php if ($isInvDoc):
@@ -333,12 +316,24 @@ if (in_array($action, ['new', 'edit'], true)) {
                   <option value="pending" <?= $mode === 'pending' ? 'selected' : '' ?>>Not installed yet (date not fixed)</option>
                 </select></div>
               <div class="field" data-show-when="install_mode:date"><label>Installation date</label><input type="date" name="installation_date" value="<?= e($inst ?: date('Y-m-d')) ?>"></div>
-              <div class="hint" style="margin:-6px 0 14px" id="install-hint">AC services are counted from the installation date. A planned installation date shows on the Calendar. If not installed yet, services start when you set the date.</div>
+              <div class="hint inst-hint" id="install-hint">AC services are counted from the installation date. A planned installation date shows on the Calendar. If not installed yet, services start when you set the date.</div>
               <?php endif; ?>
               <div class="field mb0"><label>Notes <span class="opt">(printed)</span></label><textarea name="notes" rows="2"><?= e($existing['notes'] ?? '') ?></textarea></div>
             </div>
           </div>
-          <div class="card"><div class="card-h"><h2>Summary</h2></div>
+          <div class="card ia-items"><div class="card-h"><h2>Items <span class="muted" id="line-count" style="font-weight:500"></span></h2>
+              <?php if ($jsJobs): ?><button type="button" class="btn sm" id="btn-from-job"><?= icon('briefcase', 15) ?> From job</button><?php endif; ?>
+              <div class="qa only-d"><span class="qa-ic"><?= icon('search', 16) ?></span><input type="search" id="qa-q" placeholder="Quick add item — name, code or serial, then Enter" autocomplete="off"><ul id="qa-list" class="qa-list"></ul></div>
+              <button type="button" class="btn primary sm" id="btn-add-item"><?= icon('plus', 15) ?> Add item</button></div>
+            <div id="job-chip"></div>
+            <div id="lines-box"></div>
+          </div>
+          <?php if ($isInvDoc): ?>
+          <div class="card ia-pay"><div class="card-h"><h2>Payments</h2><button type="button" class="btn sm" id="btn-add-pay"><?= icon('plus', 15) ?> Add payment</button></div>
+            <div id="pays-box"></div>
+          </div>
+          <?php endif; ?>
+          <div class="card ia-sum"><div class="card-h"><h2>Summary</h2></div>
             <div class="card-b totals">
               <div class="r"><span>Sub total</span><b id="t-sub">0.00</b></div>
               <div class="r"><span>Item discounts</span><span id="t-ldisc">0.00</span></div>
@@ -353,7 +348,6 @@ if (in_array($action, ['new', 'edit'], true)) {
               <?php if (sms_enabled()): ?><label class="check mt"><input type="checkbox" name="send_sms" value="1" <?= $existing ? '' : 'checked' ?>> Send SMS with <?= $isInvDoc ? 'bill' : 'quotation' ?> link to customer</label><?php endif; ?>
             </div>
           </div>
-        </div>
       </div>
       <div class="sticky-save"><div class="save-bar"><div><small style="color:#9fb3cc">Total</small><br><b id="bar-total">0.00</b></div>
         <div class="btns"><button class="btn" type="submit" onclick="document.getElementById('after').value='print'"><?= icon('print', 16) ?> <span class="only-d">Save &amp; </span>Print</button><button class="btn primary" type="submit">Save</button></div></div></div>

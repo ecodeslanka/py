@@ -114,17 +114,58 @@
   $('#pick-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = $('#pick-list [data-id]'); if (f) f.click(); } });
   $('#pick-list').addEventListener('click', e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
-    const it = itemById(b.dataset.id), q = $('#pick-q').value.trim().toLowerCase();
-    const scanned = it.serials.find(s => s.toLowerCase() === q);
     closeModal('m-pick');
+    pickItem(itemById(b.dataset.id), $('#pick-q').value.trim().toLowerCase());
+  });
+  function customLine(name) { openLine(-1, { item_id: 0, item_code: '', name: name || '', description: '', qty: 1, unit_price: 0, cost_price: 0, discount_type: 'amount', discount_value: 0, serials: [], warr: [], plan: [] }); }
+  function pickItem(it, q) {
+    const scanned = it.serials.find(s => s.toLowerCase() === q);
     openLine(-1, {
       item_id: it.id, item_code: it.code, name: it.name, description: it.desc, qty: 1, unit_price: it.price, cost_price: it.cost, unit: it.unit || '',
       discount_type: 'amount', discount_value: 0, serials: scanned ? [scanned] : [],
       warr: it.warranties.map(wid => { const w = D.warranties.find(x => x.id === wid); return w ? { wid: w.id, name: w.name, count: w.count, unit: w.unit } : null; }).filter(Boolean),
       plan: JSON.parse(JSON.stringify(it.plan)),
     });
-  });
-  $('#pick-custom').onclick = () => { closeModal('m-pick'); openLine(-1, { item_id: 0, item_code: '', name: $('#pick-q').value.trim(), description: '', qty: 1, unit_price: 0, cost_price: 0, discount_type: 'amount', discount_value: 0, serials: [], warr: [], plan: [] }); };
+  }
+  $('#pick-custom').onclick = () => { closeModal('m-pick'); customLine($('#pick-q').value.trim()); };
+
+  /* ---- desktop quick add: search box with dropdown in the Items header ---- */
+  const qa = $('#qa-q'), qaList = $('#qa-list');
+  if (qa) {
+    let qaItems = [];
+    const qaClose = () => qaList.classList.toggle('open', false);
+    const qaRender = () => {
+      const q = qa.value.trim().toLowerCase();
+      if (!q) { qaClose(); return; }
+      const words = q.split(/\s+/);
+      qaItems = D.items.filter(i => words.every(w => (i.name + ' ' + i.code).toLowerCase().includes(w)) || i.serials.some(s => s.toLowerCase() === q)).slice(0, 12);
+      qaList.innerHTML = qaItems.map((i, k) => `<li data-k="${k}" class="${k === 0 ? 'act' : ''}"><span class="t"><b>${esc(i.name)}</b><small>${esc(i.code)}${i.serials.some(s => s.toLowerCase() === q) ? ' · serial ' + esc(q.toUpperCase()) : ''}</small></span>
+        <span class="r"><b>${fmt(i.price)}</b><small class="${!i.service && i.stock <= 0 ? 'text-red' : ''}">${i.service ? 'service' : 'stock ' + i.stock + (i.unit ? ' ' + esc(i.unit) : '')}</small></span></li>`).join('')
+        + `<li data-k="custom" class="qa-custom ${qaItems.length ? '' : 'act'}">+ Custom item “${esc(qa.value.trim())}”</li>`;
+      qaList.classList.toggle('open', true);
+    };
+    const qaPick = k => {
+      const q = qa.value.trim();
+      qaClose(); qa.value = '';
+      if (k === 'custom') customLine(q); else pickItem(qaItems[k], q.toLowerCase());
+    };
+    qa.addEventListener('input', qaRender);
+    qa.addEventListener('keydown', e => {
+      const lis = $$('#qa-list li');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); if (!lis.length) return;
+        let i = lis.findIndex(x => x.classList.contains('act'));
+        i = e.key === 'ArrowDown' ? Math.min(i + 1, lis.length - 1) : Math.max(i - 1, 0);
+        lis.forEach((x, j) => x.classList.toggle('act', j === i)); lis[i].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault(); const a = $('#qa-list li.act'); if (a && qa.value.trim()) qaPick(a.dataset.k === 'custom' ? 'custom' : +a.dataset.k);
+      } else if (e.key === 'Escape') { qaClose(); }
+    });
+    qaList.addEventListener('mousedown', e => e.preventDefault());
+    qaList.addEventListener('click', e => { const li = e.target.closest('li'); if (li) qaPick(li.dataset.k === 'custom' ? 'custom' : +li.dataset.k); });
+    qa.addEventListener('blur', () => setTimeout(qaClose, 120));
+    qa.addEventListener('focus', () => { if (qa.value.trim()) qaRender(); });
+  }
 
   /* ================= line modal ================= */
   let editIdx = -1, draft = null;
@@ -163,7 +204,13 @@
     renderWarr(); renderPlan(); updAmount();
     $('#ml-save').textContent = idx < 0 ? 'Add to ' + D.type : 'Update item';
     openModal('m-line');
+    // stock item: jump to qty; custom item without a name: name first
+    if (window.innerWidth > 700) setTimeout(() => { const f = draft.name ? $('#ml-qty') : $('#ml-name'); f.focus(); if (f.select) f.select(); }, 90);
   }
+  // Enter in a single-line field of the item modal = Add / Update
+  $('#m-line').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not([type=radio])') && !e.target.closest('#ml-warr, #ml-plan')) { e.preventDefault(); $('#ml-save').click(); }
+  });
   function updAmount() {
     const c = lineCalc({ qty: $('#ml-qty').value, unit_price: $('#ml-price').value, discount_value: $('#ml-dv').value, discount_type: $('#ml-dt').value });
     $('#ml-amount').innerHTML = window.CURRENCY + ' ' + fmt(c.total) + (c.disc > 0 ? ` <small class="muted">(−${fmt(c.disc)})</small>` : '');
@@ -236,7 +283,7 @@
       serials: Array.from(new Set([...checked, ...extra])), plan: draft.plan.filter(p => p.months > 0),
     });
     if (editIdx < 0) lines.push(draft); else lines[editIdx] = draft;
-    closeModal('m-line'); renderLines();
+    closeModal('m-line'); renderLines(); if (qa && window.innerWidth > 1023) setTimeout(() => qa.focus(), 120);
   };
   $$('#m-line input').forEach(i => i.addEventListener('input', () => i.classList.remove('err')));
 

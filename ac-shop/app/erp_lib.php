@@ -115,7 +115,7 @@ function item_options_html(bool $stockOnly = false): string
     foreach ($groups as $g => $list) {
         $h .= '<optgroup label="' . e($g) . '">';
         foreach ($list as $i) {
-            $h .= '<option value="' . (int)$i['id'] . '" data-oname="' . e($i['name']) . '" data-ocost="' . (float)$i['cost_price'] . '" data-oprice="' . (float)$i['selling_price'] . '" data-ostock="' . (float)$i['stock_qty'] . '" data-ounit="' . e(unit_short((int)$i['unit_id'])) . '" data-oserial="' . ($i['track_serial'] && !$i['is_service'] ? 1 : 0) . '" data-oservice="' . (int)$i['is_service'] . '">' . e($i['name']) . ($i['item_code'] ? ' (' . e($i['item_code']) . ')' : '') . '</option>';
+            $h .= '<option value="' . (int)$i['id'] . '" data-oname="' . e($i['name']) . '" data-ocost="' . (float)$i['cost_price'] . '" data-oprice="' . (float)$i['selling_price'] . '" data-ostock="' . (float)$i['stock_qty'] . '" data-ounit="' . e(unit_short((int)$i['unit_id'])) . '" data-oserial="' . ($i['track_serial'] && !$i['is_service'] ? 1 : 0) . '" data-oservice="' . (int)$i['is_service'] . '" data-hint="' . e(($i['is_service'] ? 'Service' : 'Stock ' . qty_unit($i['stock_qty'], unit_short((int)$i['unit_id']))) . ' · ' . number_format((float)($stockOnly ? $i['cost_price'] : $i['selling_price']), 2)) . '">' . e($i['name']) . ($i['item_code'] ? ' (' . e($i['item_code']) . ')' : '') . '</option>';
         }
         $h .= '</optgroup>';
     }

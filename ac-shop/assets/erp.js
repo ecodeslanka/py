@@ -59,6 +59,7 @@
         if ($('[data-serials]', r) && data.serials) $('[data-serials]', r).value = data.serials;
       }
       sync(r, !data);
+      if (window.SS) SS.enhance(r);
       recalc();
       return r;
     }
@@ -79,15 +80,8 @@
       const b = e.target.closest('[data-remove]'); if (!b) return;
       b.closest('.line-row').remove(); recalc();
     });
-    $$('[data-add-line]', box).forEach(b => b.addEventListener('click', () => { const r = add(); const s = $('[data-item]', r); if (s) s.focus(); }));
+    $$('[data-add-line]', box).forEach(b => b.addEventListener('click', () => { const r = add(); const btn = $('.ss-btn', r); if (btn) btn.click(); }));
     if (form) form.addEventListener('input', e => { if (e.target.name === 'discount') recalc(); });
-
-    // quick filter for the item selects
-    const qf = $('[data-item-filter]', box);
-    if (qf) qf.addEventListener('input', () => {
-      const q = qf.value.trim().toLowerCase();
-      $$('[data-item] option', rows).forEach(o => { if (o.value) o.hidden = q && !o.textContent.toLowerCase().includes(q); });
-    });
 
     let init = [];
     try { init = JSON.parse(box.dataset.init || '[]'); } catch (e) { init = []; }

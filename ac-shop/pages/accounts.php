@@ -99,7 +99,7 @@ if (in_array($action, ['expense-add', 'expense-edit'], true)) {
         <div class="field"><label>Date</label><input type="date" name="exp_date" value="<?= e($x['exp_date']) ?>"></div>
         <div class="field"><label>Category</label><select name="category_id"><?= options($cats(), $x['category_id'], 'id', 'name', '— Uncategorised —') ?></select></div>
         <div class="field"><label>Paid by</label><select name="method"><?php foreach (EXP_METHODS as $k => $v): ?><option value="<?= $k ?>" <?= $x['method'] === $k ? 'selected' : '' ?>><?= $v ?><?= $k === 'petty_cash' ? ' (balance ' . money(petty_cash_balance(), false) . ')' : '' ?></option><?php endforeach; ?></select></div>
-        <div class="field"><label>Link to job (optional)</label><select name="job_id"><?= options($jobs, $x['job_id'], 'id', 'name', '— None —') ?></select></div>
+        <div class="field"><label>Link to job (optional)</label><select name="job_id" data-search><?= options($jobs, $x['job_id'], 'id', 'name', '— None —') ?></select></div>
         <div class="field"><label>Third-party company (optional)</label><select name="third_party_id"><?= options(third_parties_list(), $x['third_party_id'], 'id', 'name', '— None —') ?></select></div>
         <div class="field span2"><label>Reference / bill no</label><input type="text" name="reference" value="<?= e($x['reference']) ?>"></div>
         <div class="btns span2"><button class="btn primary"><?= icon('check', 16) ?> Save expense</button><a class="btn" href="<?= e(url('accounts/expenses')) ?>">Cancel</a></div>
@@ -230,7 +230,7 @@ if ($action === 'petty') {
             <div class="grid g2"><div class="field"><label>Amount *</label><input type="number" step="0.01" min="0.01" inputmode="decimal" name="amount" required></div>
             <div class="field"><label>Date</label><input type="date" name="entry_date" value="<?= date('Y-m-d') ?>"></div></div>
             <div class="field"><label>Category</label><select name="category_id"><?= options($cats(), '', 'id', 'name', '— Uncategorised —') ?></select></div>
-            <div class="field"><label>Job (optional)</label><select name="job_id"><?= options($openJobs, '', 'id', 'name', '— None —') ?></select></div>
+            <div class="field"><label>Job (optional)</label><select name="job_id" data-search><?= options($openJobs, '', 'id', 'name', '— None —') ?></select></div>
             <button class="btn primary"><?= icon('out', 16) ?> Save spending</button>
           </div>
         </form>

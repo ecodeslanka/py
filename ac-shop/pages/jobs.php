@@ -153,9 +153,9 @@ if (in_array($action, ['add', 'edit'], true)) {
           <div class="field span2"><label>Job title *</label><input type="text" name="title" required value="<?= e($j['title']) ?>" placeholder="e.g. 2 × 12000 BTU installation"></div>
           <div class="field"><label>Status</label><select name="status"><?php foreach (JOB_STATUSES as $k => $v): ?><option value="<?= $k ?>" <?= $j['status'] === $k ? 'selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select></div>
           <div class="field"><label>Customer</label>
-            <select name="customer_id" id="cust-sel"><option value="">— No customer / walk-in —</option><?= options($custs, $j['customer_id']) ?><option value="new" <?= ($j['customer_id'] ?? '') === 'new' ? 'selected' : '' ?>>+ New customer…</option></select></div>
+            <select name="customer_id" id="cust-sel" data-search><option value="">— No customer / walk-in —</option><?= options($custs, $j['customer_id']) ?><option value="new" <?= ($j['customer_id'] ?? '') === 'new' ? 'selected' : '' ?>>+ New customer…</option></select></div>
           <div class="field"><label>Third-party company</label>
-            <select name="third_party_id" id="tp-sel"><option value="">— None (own job) —</option><?= options($tps, $j['third_party_id']) ?><option value="new" <?= ($j['third_party_id'] ?? '') === 'new' ? 'selected' : '' ?>>+ New company…</option></select></div>
+            <select name="third_party_id" id="tp-sel" data-search><option value="">— None (own job) —</option><?= options($tps, $j['third_party_id']) ?><option value="new" <?= ($j['third_party_id'] ?? '') === 'new' ? 'selected' : '' ?>>+ New company…</option></select></div>
           <div class="field"><label>Technician</label><input type="text" name="technician" value="<?= e($j['technician']) ?>"></div>
           <div class="field" data-newcust><label>New customer name *</label><input type="text" name="new_customer_name" value="<?= e(post('new_customer_name')) ?>"></div>
           <div class="field" data-newcust><label>Mobile</label><input type="tel" name="new_customer_mobile" value="<?= e(post('new_customer_mobile')) ?>"></div>
@@ -170,10 +170,10 @@ if (in_array($action, ['add', 'edit'], true)) {
       </div>
 
       <div class="card" data-lines data-mode="job" data-start="0" data-init="<?= e(json_encode($pre)) ?>">
-        <div class="card-h"><h2>Job items &amp; services</h2><input type="search" data-item-filter placeholder="Filter item list…" class="mini-search"></div>
+        <div class="card-h"><h2>Job items &amp; services</h2></div>
         <template>
           <div class="line-row">
-            <div class="field li-item"><label>Item (stock / service)</label><select name="line[__i__][item_id]" data-item><?= item_options_html(false) ?></select><small data-stockinfo class="muted"></small></div>
+            <div class="field li-item"><label>Item (stock / service)</label><select name="line[__i__][item_id]" data-item data-search data-placeholder="Search item by name or code…"><?= item_options_html(false) ?></select><small data-stockinfo class="muted"></small></div>
             <div class="field li-name"><label>Name on bill</label><input type="text" name="line[__i__][name]" data-name placeholder="Item or work description"></div>
             <div class="field li-qty"><label>Qty <span data-unit class="muted"></span></label><input type="number" step="0.01" min="0" inputmode="decimal" name="line[__i__][qty]" value="1" data-qty></div>
             <div class="field li-rate"><label>Unit price</label><input type="number" step="0.01" min="0" inputmode="decimal" name="line[__i__][unit_price]" value="0" data-rate></div>
