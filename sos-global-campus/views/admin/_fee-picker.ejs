@@ -1,5 +1,5 @@
 <%# locals: ftype, fcustom, keep (bool), classSel (css selector of the class <select>), baseFee %>
-<% const ft = ftype === undefined || ftype === null ? (keep ? '' : 'full') : ftype; %>
+<% const keep = !!locals.keep; const fcustom = locals.fcustom; const ft = locals.ftype === undefined || locals.ftype === null ? (keep ? '' : 'full') : locals.ftype; %>
 <div class="field fee-pick"><label>Fee card</label>
   <div class="seg" style="flex-wrap:wrap">
     <% (keep ? [['','Keep current']] : []).concat([['full','Full fee'],['half','Half card'],['free','Free card'],['custom','Custom amount']]).forEach(([v,l]) => { %>
@@ -18,6 +18,13 @@
     const t=(w.querySelector('[name=fee_type]:checked')||{}).value;
     c.style.display=t==='custom'?'':'none'; if(t!=='custom') c.value='';
     let base=fixed; if(sel){const o=sel.selectedOptions[0]; base=o&&o.dataset.feeRaw!==undefined&&o.value?Number(o.dataset.feeRaw):null;}
+    if(sel){ // class list shows what THIS student pays under the chosen fee card
+      const tt=t==='' ? <%- JSON.stringify(locals.ftype || 'full') %> : t;
+      sel.querySelectorAll('option[data-fee-raw]').forEach(o=>{ if(!o.value) return; if(!o.dataset.name) o.dataset.name=o.textContent.split(' · LKR')[0];
+        const b=Number(o.dataset.feeRaw); const cv=c.value===''?null:Number(c.value);
+        const v=t===''?b:tt==='free'?0:tt==='half'?b/2:tt==='custom'?(cv==null?b:cv):b;
+        o.textContent=o.dataset.name+' · '+(v>0?'LKR '+money(v):'Free'); });
+    }
     if(t===''){prev.textContent='The student keeps their current fee card in the new class.';return;}
     if(base==null){prev.textContent='Pick a class to see the monthly fee.';return;}
     const v=t==='free'?0:t==='half'?base/2:t==='custom'?(c.value===''?null:Number(c.value)):base;
