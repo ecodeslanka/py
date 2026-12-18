@@ -67,6 +67,7 @@ async function apply(upgradeId) {
       }
       await conn.query('UPDATE students SET class_id=?, class_start=?, class_joined=?, admission_exempt_class=?, course_exempt_class=? WHERE id=?',
         [to.id, effMonth, eff, o.chargeAdmission ? null : to.id, o.chargeAdmission ? null : to.id, st.id]);
+      if (o.feeType) await conn.query('UPDATE students SET fee_type=?, fee_custom=? WHERE id=?', [o.feeType, o.feeCustom == null ? null : o.feeCustom, st.id]);
       await conn.commit();
     } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 
@@ -83,7 +84,7 @@ async function apply(upgradeId) {
     const msg = `Moved to ${to.name} from ${monthLabel(effMonth)}` + (cleared ? ` · ${cleared} old due(s) cleared` : '');
     await db.query("UPDATE class_upgrades SET status='done', applied_at=NOW(), message=? WHERE id=?", [msg, u.id]);
     if (o.notify) {
-      await notify.broadcast({ title: 'Class upgraded 🎓', body: `You are now in ${to.name} from ${monthLabel(effMonth)}. Monthly fee LKR ${money(to.monthly_fee)}.`, audience: 'student', target_id: st.id, category: 'class', link: '/portal/class' }).catch(() => {});
+      await notify.broadcast({ title: 'Class upgraded 🎓', body: `You are now in ${to.name} from ${monthLabel(effMonth)}. Monthly fee ${(() => { const f = require('./students').feeAmount(to.monthly_fee, o.feeType || st.fee_type, o.feeType ? o.feeCustom : st.fee_custom); return f > 0 ? 'LKR ' + money(f) : 'Free'; })()}.`, audience: 'student', target_id: st.id, category: 'class', link: '/portal/class' }).catch(() => {});
     }
     return { message: msg };
   } catch (e) {

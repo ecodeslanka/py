@@ -137,7 +137,8 @@
   <div class="mh"><h3>Upgrade <%= st.student_id %> to a new class</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
   <div class="mb">
     <p class="small muted" style="margin-top:0">Now in <b><%= st.class_name %></b> (LKR <%= h.money(st.monthly_fee) %>/mo). Months before the start date stay with this class.</p>
-    <div class="field"><label>New class</label><select name="to_class" required><option value="">Select class</option><% classes.filter(c => c.id !== st.class_id).forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></div>
+    <div class="field"><label>New class</label><select name="to_class" required><option value="">Select class</option><% classes.filter(c => c.id !== st.class_id).forEach(c => { %><option value="<%= c.id %>" data-fee-raw="<%= Number(c.monthly_fee) %>"><%= c.name %> · LKR <%= h.money(c.monthly_fee) %></option><% }) %></select></div>
+    <% if (perms.includes('students.fee')) { %><%- include('_fee-picker', { ftype: '', keep: true, fcustom: null, classSel: '#upg select[name=to_class]', uid: 'sv' }) %><% } %>
     <div class="field"><label>New class starts on</label><input type="date" name="effective" value="<%= nextFirst %>" required><div class="hint">New fee from this month. A future date is applied automatically on that day.</div></div>
     <div class="field"><label>Unpaid fees in <%= st.class_name %><%= led.outstanding ? ' (LKR ' + h.money(led.outstanding) + ' now)' : '' %></label>
       <label class="check"><input type="radio" name="dues" value="carry" checked>Keep them — student still owes them</label>

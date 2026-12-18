@@ -17,10 +17,10 @@
     <div class="field" data-show-type="physical"><label>Branch</label><select name="branch_id"><option value="">Select branch</option><% branches.forEach(b => { %><option value="<%= b.id %>" <%= s.branch_id===b.id?'selected':'' %>><%= b.name %> (<%= b.code %>)</option><% }) %></select>
       <% if (!s.id) { %><div class="hint">Student ID will be generated from the branch code (e.g. AV001).</div><% } %></div>
     <div class="grid g2" style="gap:12px">
-      <div class="field"><label>Class <span class="muted">(optional)</span></label><select name="class_id" data-class-filter><option value="">— No class —</option><% classes.forEach(c => { %><option value="<%= c.id %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>" <%= s.class_id===c.id?'selected':'' %>><%= c.name %> · LKR <%= h.money(c.monthly_fee) %></option><% }) %></select></div>
+      <div class="field"><label>Class <span class="muted">(optional)</span></label><select name="class_id" data-class-filter><option value="">— No class —</option><% classes.forEach(c => { %><option value="<%= c.id %>" data-type="<%= c.class_type %>" data-branch="<%= c.branch_id || '' %>" data-fee-raw="<%= Number(c.monthly_fee) %>" <%= s.class_id===c.id?'selected':'' %>><%= c.name %> · LKR <%= h.money(c.monthly_fee) %></option><% }) %></select></div>
       <div class="field"><label>Joined class on</label><input type="date" name="class_joined" value="<%= s.class_joined ? String(s.class_joined).slice(0,10) : h.todayLK() %>"><div class="hint">Fees start from this month</div></div>
     </div>
-    <% if (perms.includes('students.fee')) { %><%- include('_fee-picker', { ftype: s.fee_type, fcustom: s.fee_custom }) %><% } %>
+    <% if (perms.includes('students.fee')) { %><%- include('_fee-picker', { ftype: s.fee_type, fcustom: s.fee_custom, classSel: 'select[name=class_id]', uid: 'sf' }) %><% } %>
     <div class="grid g2" style="gap:12px">
       <div class="field"><label>Parent name</label><input type="text" name="parent_name" value="<%= s.parent_name || '' %>"></div>
       <% if (!s.id || canContact) { %><div class="field"><label>Parent mobile</label><div class="with-btn"><input type="tel" id="pm" name="parent_mobile" value="<%= s.parent_mobile ? '0'+s.parent_mobile : '' %>" data-digits="10"><button type="button" class="btn soft sm" data-copy-from="#mob" data-copy-to="#pm">Same</button></div></div><% } %>

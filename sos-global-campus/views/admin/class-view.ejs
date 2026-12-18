@@ -46,7 +46,7 @@
   <div class="mb">
     <p class="small muted">Showing <%= c.class_type %> students<%= c.branch_name ? ' of ' + c.branch_name : '' %> who don't have a class yet.</p>
     <div class="field"><label>Joined on (fees start this month)</label><input type="date" name="joined" value="<%= h.todayLK() %>"></div>
-    <% if (perms.includes('students.fee')) { %><%- include('_fee-picker', { ftype: 'full', fcustom: null }) %><% } %>
+    <% if (perms.includes('students.fee')) { %><%- include('_fee-picker', { ftype: '', keep: true, fcustom: null, baseFee: c.monthly_fee, uid: 'as' }) %><% } %>
     <input type="search" placeholder="Filter…" oninput="document.querySelectorAll('#cands label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')" class="mb-s">
     <div id="cands" style="max-height:300px;overflow:auto">
       <% candidates.forEach(s => { %><label class="check"><input type="checkbox" name="student_ids" value="<%= s.id %>"><b><%= s.student_id %></b> <%= s.name %></label><% }) %>

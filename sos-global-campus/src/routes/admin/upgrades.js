@@ -3,8 +3,13 @@ const upgrade = require('../../services/upgrade');
 const studentsSvc = require('../../services/students');
 const { todayLK, addMonths, currentMonth, money } = require('../../helpers');
 
-function opts(b) {
-  return { dues: b.dues === 'clear' ? 'clear' : 'carry', transfer: b.transfer === '1', chargeAdmission: b.charge_admission === '1', notify: b.notify === '1' };
+function opts(b, req) {
+  const o = { dues: b.dues === 'clear' ? 'clear' : 'carry', transfer: b.transfer === '1', chargeAdmission: b.charge_admission === '1', notify: b.notify === '1' };
+  if (req && req.user.perms.includes('students.fee') && ['full', 'half', 'free', 'custom'].includes(b.fee_type)) {
+    o.feeType = b.fee_type;
+    o.feeCustom = b.fee_type === 'custom' ? Math.max(0, Number(b.fee_custom) || 0) : null;
+  }
+  return o;
 }
 
 module.exports = (router, can) => {
@@ -35,7 +40,7 @@ module.exports = (router, can) => {
       if (!ids.length) throw new Error('Select at least one student');
       let applied = 0, scheduled = 0; const errors = [];
       for (const sid of ids) {
-        try { const r = await upgrade.request(sid, Number(b.to_class), b.effective, opts(b), req.user.id); if (r.applied) applied++; else scheduled++; }
+        try { const r = await upgrade.request(sid, Number(b.to_class), b.effective, opts(b, req), req.user.id); if (r.applied) applied++; else scheduled++; }
         catch (e) { errors.push(e.message); }
       }
       if (b.deactivate === '1' && applied && !errors.length) {
@@ -54,7 +59,7 @@ module.exports = (router, can) => {
   // One student
   router.post('/students/:id/upgrade', can('classes.manage', 'students.manage'), async (req, res) => {
     try {
-      const r = await upgrade.request(Number(req.params.id), Number(req.body.to_class), req.body.effective, opts(req.body), req.user.id);
+      const r = await upgrade.request(Number(req.params.id), Number(req.body.to_class), req.body.effective, opts(req.body, req), req.user.id);
       req.flash('success', r.applied ? r.message : `Upgrade scheduled — it will be applied automatically on ${req.body.effective}`);
     } catch (e) { req.flash('error', e.message); }
     res.redirect('/admin/students/' + req.params.id);

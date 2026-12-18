@@ -8,11 +8,12 @@
       <div class="grid g2" style="gap:12px">
         <div class="field"><label>New class *</label>
           <select name="to_class" id="toClass" required><option value="">Select class</option>
-          <% targets.forEach(t => { %><option value="<%= t.id %>" data-fee="<%= h.money(t.monthly_fee) %>" data-adm="<%= t.admission_enabled ? h.money(t.admission_fee) : '' %>" data-course="<%= Number(t.course_fee) ? h.money(t.course_fee) : '' %>" <%= to===t.id?'selected':'' %>><%= t.name %> · LKR <%= h.money(t.monthly_fee) %>/mo</option><% }) %></select>
+          <% targets.forEach(t => { %><option value="<%= t.id %>" data-fee-raw="<%= Number(t.monthly_fee) %>" data-fee="<%= h.money(t.monthly_fee) %>" data-adm="<%= t.admission_enabled ? h.money(t.admission_fee) : '' %>" data-course="<%= Number(t.course_fee) ? h.money(t.course_fee) : '' %>" <%= to===t.id?'selected':'' %>><%= t.name %> · LKR <%= h.money(t.monthly_fee) %>/mo</option><% }) %></select>
           <div class="hint">Same <%= c.class_type %> classes<%= c.branch_name ? ' in ' + c.branch_name : '' %>. Need a new one? <a href="/admin/classes/new" target="_blank">Create class</a>, then reload.</div></div>
         <div class="field"><label>New class starts on *</label><input type="date" name="effective" value="<%= nextFirst %>" required>
           <div class="hint">New fee from this month. Today or earlier = now; a future date is applied automatically on that day.</div></div>
       </div>
+      <% if (perms.includes('students.fee')) { %><%- include('_fee-picker', { ftype: '', keep: true, fcustom: null, classSel: '#toClass', uid: 'up' }) %><% } %>
       <div id="feeInfo" class="card flat hidden" style="background:var(--teal-50);border-color:var(--teal-100);padding:12px 14px;margin-bottom:14px"></div>
       <div class="field"><label>Unpaid fees in <%= c.name %></label>
         <label class="check"><input type="radio" name="dues" value="carry" checked><span><b>Keep them</b> — student still owes them (shown as “<%= c.name %> · month”, collected first)</span></label>
