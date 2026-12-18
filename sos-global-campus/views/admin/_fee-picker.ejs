@@ -1,0 +1,10 @@
+<%# locals: ftype, fcustom %>
+<div class="field fee-pick"><label>Fee card</label>
+  <div class="seg" style="flex-wrap:wrap">
+    <% [['full','Full fee'],['half','Half card'],['free','Free card'],['custom','Custom amount']].forEach(([v,l]) => { %>
+    <input type="radio" name="fee_type" id="ft_<%= v %>" value="<%= v %>" <%= (ftype||'full')===v ? 'checked' : '' %>><label for="ft_<%= v %>"><%= l %></label><% }) %>
+  </div>
+  <input type="number" name="fee_custom" step="0.01" min="0" placeholder="Monthly fee (LKR)" value="<%= fcustom != null ? Number(fcustom) : '' %>" style="margin-top:8px;display:<%= ftype==='custom' ? '' : 'none' %>">
+  <div class="hint">Full = class fee · Half = 50% · Free = nothing to pay · Custom = your own monthly amount. Shown to the student and used in payments.</div>
+</div>
+<script>(function(){const w=document.currentScript.previousElementSibling;if(!w)return;const c=w.querySelector('[name=fee_custom]');w.querySelectorAll('[name=fee_type]').forEach(r=>r.addEventListener('change',()=>{c.style.display=r.value==='custom'&&r.checked?'':'none';if(r.value!=='custom')c.value='';}));})();</script>

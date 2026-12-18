@@ -133,7 +133,7 @@ input[type=file]{font:inherit;font-size:.85rem;width:100%;padding:10px;border:1.
 
 /* ---------- Badges ---------- */
 .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:.74rem;font-weight:700;background:var(--teal-50);color:var(--teal-700);white-space:nowrap;text-transform:capitalize}
-.badge.paid,.badge.approved,.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.paid,.badge.approved,.badge.ok,.badge.free{background:var(--ok-bg);color:var(--ok)}
 .badge.pending,.badge.warn{background:var(--warn-bg);color:var(--warn)}
 .badge.unpaid,.badge.rejected,.badge.bad,.badge.overdue{background:var(--bad-bg);color:var(--bad)}
 .badge.waived,.badge.gray{background:#EEEDE8;color:#6B6B63}
@@ -211,7 +211,7 @@ dialog.modal[open]{animation:pop .3s var(--ease)}
 /* ---------- Timeline payments ---------- */
 .ledger .it{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-bottom:10px}
 .ledger .it .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none}
-.ledger .it.paid .ic,.ledger .it.waived .ic{background:var(--ok-bg);color:var(--ok)}
+.ledger .it.paid .ic,.ledger .it.waived .ic,.ledger .it.free .ic{background:var(--ok-bg);color:var(--ok)}
 .ledger .it.pending .ic{background:var(--warn-bg);color:var(--warn)}
 .ledger .it.unpaid .ic{background:var(--bad-bg);color:var(--bad)}
 .ledger .it.next{border-color:var(--clay);box-shadow:0 0 0 3px rgba(201,142,110,.2)}

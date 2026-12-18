@@ -34,7 +34,22 @@ async function prefixFor(classType, branchId) {
   return (s.online_prefix || 'ON').toUpperCase();
 }
 
+/** Monthly fee for a student: class fee, half card, free card or a custom amount */
+function feeAmount(base, type, custom) {
+  base = Number(base) || 0;
+  if (type === 'free') return 0;
+  if (type === 'half') return Math.round(base / 2 * 100) / 100;
+  if (type === 'custom' && custom != null && custom !== '') return Math.max(0, Number(custom) || 0);
+  return base;
+}
+const FEE_LABELS = { full: 'Full fee', half: 'Half card', free: 'Free card', custom: 'Special fee' };
+
 async function getFull(id) {
+  const r = await getFullRaw(id);
+  if (r && r.class_id) { r.class_fee = r.monthly_fee; r.monthly_fee = feeAmount(r.monthly_fee, r.fee_type, r.fee_custom); r.fee_label = FEE_LABELS[r.fee_type] || FEE_LABELS.full; }
+  return r;
+}
+async function getFullRaw(id) {
   return db.one(`SELECT s.*, b.name AS branch_name, b.code AS branch_code, c.name AS class_name, c.monthly_fee, c.course_fee, c.admission_enabled, c.admission_fee, c.admission_from, c.due_day, c.class_type AS c_type, c.schedule
     FROM students s LEFT JOIN branches b ON b.id=s.branch_id LEFT JOIN classes c ON c.id=s.class_id WHERE s.id=?`, [id]);
 }
@@ -57,7 +72,9 @@ function enrollmentItems(e, cls, pays, today, cur) {
   const dueDay = String(Math.min(28, cls.due_day || 10)).padStart(2, '0');
   const find = (type, month) => pays.find(p => p.pay_type === type && (type !== 'monthly' || p.month === month));
   const st = (p) => !p ? 'unpaid' : p.status === 'pending' ? 'pending' : p.method === 'waived' ? 'waived' : 'paid';
-  const settled = (s) => s === 'paid' || s === 'waived' || s === 'pending';
+  const settled = (s) => s === 'paid' || s === 'waived' || s === 'pending' || s === 'free';
+  const freeCard = e.feeType === 'free';
+  const monthBase = feeAmount(cls.monthly_fee, e.feeType, e.feeCustom);
   // Monthly fees are always due on the CLASS's due day (no per-student or join-date exceptions).
   const monthDue = (m) => `${m}-${dueDay}`;
   // Admission / course fee (one-off): the class due day of the join month, +7 days if the student joined after it.
@@ -73,7 +90,7 @@ function enrollmentItems(e, cls, pays, today, cur) {
   // switched on are marked exempt (unless the office chose to charge them too).
   const admFee = Number(cls.admission_fee) || 0;
   const admPay = find('admission');
-  const admApplies = (cls.admission_enabled && admFee > 0 && !e.exempt) || !!admPay;
+  const admApplies = (cls.admission_enabled && admFee > 0 && !e.exempt && !freeCard) || !!admPay;
   let admissionOk = true, courseOk = true;
   if (admApplies) {
     const status = st(admPay);
@@ -86,7 +103,7 @@ function enrollmentItems(e, cls, pays, today, cur) {
     const amount = admPay && status !== 'unpaid' && admPay.method !== 'waived' ? Number(admPay.amount) : admFee;
     items.push({ key: k('admission'), type: 'admission', month: null, label: lbl('Admission fee'), amount, status, payment: admPay, dueDate, grace, overdue: status === 'unpaid' && !grace });
   }
-  if (Number(cls.course_fee) > 0 && (!e.courseExempt || find('course'))) {
+  if (Number(cls.course_fee) > 0 && ((!e.courseExempt && !freeCard) || find('course'))) {
     const p = find('course');
     const status = st(p);
     const dueDate = dueFor(start);
@@ -98,10 +115,10 @@ function enrollmentItems(e, cls, pays, today, cur) {
   // months from the start month up to the end month (never future months)
   for (const m of start <= end ? monthRange(start, end) : []) {
     const p = find('monthly', m);
-    const status = st(p);
+    const status = !p && monthBase <= 0 ? 'free' : st(p);
     const dueDate = monthDue(m);
     const grace = status === 'unpaid' && today <= dueDate;
-    const amount = p && status !== 'unpaid' && p.method !== 'waived' && Number(p.amount) > 0 ? Number(p.amount) : Number(cls.monthly_fee);
+    const amount = p && status !== 'unpaid' && p.method !== 'waived' && Number(p.amount) > 0 ? Number(p.amount) : monthBase;
     items.push({ key: k(m), type: 'monthly', month: m, label: lbl(monthLabel(m)), amount, status, payment: p, dueDate, grace, overdue: status === 'unpaid' && !grace, open: entryOk && (settled(status) || grace) });
   }
   for (const it of items) { it.classId = cls.id; it.className = cls.name; it.past = !!e.prefix; }
@@ -137,7 +154,7 @@ async function ledger(student) {
   if (cls) {
     const pays = await db.query(`SELECT * FROM payments WHERE student_id=? AND class_id=? AND (status='approved' OR (status='pending' AND method<>'online')) ORDER BY id DESC`, [student.id, cls.id]);
     const start = student.class_start || cur;
-    cr = enrollmentItems({ start, joined: student.class_joined ? String(student.class_joined).slice(0, 10) : `${start}-01`, exempt: Number(student.admission_exempt_class) === cls.id, courseExempt: Number(student.course_exempt_class) === cls.id }, cls, pays, today, cur);
+    cr = enrollmentItems({ feeType: student.fee_type, feeCustom: student.fee_custom, start, joined: student.class_joined ? String(student.class_joined).slice(0, 10) : `${start}-01`, exempt: Number(student.admission_exempt_class) === cls.id, courseExempt: Number(student.course_exempt_class) === cls.id }, cls, pays, today, cur);
     items.push(...cr.items);
   }
   if (!items.length && !cls) return empty;
@@ -189,4 +206,4 @@ async function rejectPayment(paymentId, userId, reason) {
 
 function newCardToken() { return token(16); }
 
-module.exports = { nextStudentId, prefixFor, getFull, ledger, enrollmentItems, approvePayment, rejectPayment, newCardToken };
+module.exports = { feeAmount, FEE_LABELS, nextStudentId, prefixFor, getFull, ledger, enrollmentItems, approvePayment, rejectPayment, newCardToken };

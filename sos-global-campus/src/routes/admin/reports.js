@@ -88,13 +88,13 @@ module.exports = (router, can) => {
         if (f.class) { w.push('e.cid=?'); p.push(f.class); }
         if (f.shareable === '1') w.push('s.shareable=1');
         if (f.shareable === '0') w.push('s.shareable=0');
-        const rows = await db.query(`SELECT s.*, e.cid enroll_class, e.past, c.name class_name, c.monthly_fee, c.due_day, b.name branch_name,
+        const rows = await db.query(`SELECT s.*, e.cid enroll_class, e.past, c.name class_name, IF(e.past=1, c.monthly_fee, CASE s.fee_type WHEN 'free' THEN 0 WHEN 'half' THEN ROUND(c.monthly_fee/2,2) WHEN 'custom' THEN COALESCE(s.fee_custom, c.monthly_fee) ELSE c.monthly_fee END) monthly_fee, c.due_day, b.name branch_name,
           (SELECT p.status FROM payments p WHERE p.student_id=s.id AND p.class_id=e.cid AND p.month=? AND p.pay_type='monthly' AND p.status IN ('approved','pending') AND p.method<>'online' ORDER BY p.status='approved' DESC LIMIT 1) pstatus
           FROM (SELECT x.id sid, x.class_id cid, 0 past FROM students x WHERE x.class_id IS NOT NULL AND x.class_start<=?
                 UNION ALL SELECT h.student_id, h.class_id, 1 FROM student_class_history h WHERE h.start_month<=? AND h.end_month>=?) e
           JOIN students s ON s.id=e.sid JOIN classes c ON c.id=e.cid LEFT JOIN branches b ON b.id=s.branch_id
           WHERE ${w.join(' AND ')} ${bw} ORDER BY c.name, s.student_id`, [f.month, f.month, f.month, f.month, ...p]);
-        const list = rows.filter(r => r.pstatus !== 'approved');
+        const list = rows.filter(r => r.pstatus !== 'approved' && !(Number(r.monthly_fee) <= 0));
         const cc = req.user.perms.includes('students.contact');
         if (f.csv) return csv(res, `pending_${f.month}`, ['Student ID', 'Name', 'Mobile', 'Parent mobile', 'Class', 'Branch', 'Shareable', 'Fee', 'Status'],
           list.map(r => [r.student_id, r.name, cc ? displayMobile(r.mobile) : '', cc ? displayMobile(r.parent_mobile) : '', r.class_name, r.branch_name || 'Online', r.shareable ? 'Yes' : 'No', r.monthly_fee, r.pstatus || 'unpaid']));

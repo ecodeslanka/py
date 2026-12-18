@@ -85,12 +85,26 @@ module.exports = (router, can) => {
     res.render('admin/student-form', { title: 'Edit student', s, ...(await formData(req)) });
   });
 
+  // fee card (full / half / free / custom) — only for staff with "students.fee"
+  function feeFields(req, b) {
+    if (!req.user.perms.includes('students.fee')) return null;
+    const type = ['full', 'half', 'free', 'custom'].includes(b.fee_type) ? b.fee_type : 'full';
+    let custom = null;
+    if (type === 'custom') {
+      custom = Number(b.fee_custom);
+      if (b.fee_custom === '' || isNaN(custom) || custom < 0) throw new Error('Enter the custom monthly fee amount');
+    }
+    return { fee_type: type, fee_custom: custom };
+  }
+
   router.post('/students/save', can('students.manage'), uploads.photo.single('photo'), async (req, res) => {
     const b = req.body;
     try {
       if (!b.id) {
+        const fee = feeFields(req, b);
         const cls = b.class_id ? await db.one('SELECT * FROM classes WHERE id=?', [b.class_id]) : null;
         const r = await authRoutes.createStudent(b, { admin: true, shareable: b.shareable === '1', photo: req.file ? url('students', req.file) : null, class_id: cls ? cls.id : null, class_joined: /^\d{4}-\d{2}-\d{2}$/.test(b.class_joined || '') ? b.class_joined : null, inform: b.inform === '1' });
+        if (fee) await db.update('students', fee, 'id=?', [r.id]);
         req.flash('success', `Student ${r.studentId} created.` + (b.inform === '1' ? ` Login details (ID, PIN ${r.pin}, link) sent by SMS & WhatsApp.` : ` PIN: ${r.pin}`));
         return res.redirect('/admin/students/' + r.id);
       }
@@ -117,6 +131,7 @@ module.exports = (router, can) => {
         data.class_joined = newClass ? (joinedIn || todayLK()) : null;
         data.class_start = newClass ? data.class_joined.slice(0, 7) : null;
       } else if (newClass && joinedIn) { data.class_joined = joinedIn; data.class_start = joinedIn.slice(0, 7); }
+      Object.assign(data, feeFields(req, b) || {});
       await db.update('students', data, 'id=?', [b.id]);
       req.flash('success', 'Student updated');
       res.redirect('/admin/students/' + b.id);
@@ -183,7 +198,7 @@ module.exports = (router, can) => {
       const st = await studentsSvc.getFull(req.params.id);
       const led = await studentsSvc.ledger(st);
       const item = led.items.find(i => i.key === req.body.key);
-      if (!item || item.status === 'paid' || item.status === 'waived') throw new Error('Nothing to clear');
+      if (!item || item.status === 'paid' || item.status === 'waived' || item.status === 'free') throw new Error('Nothing to clear');
       if (item.payment && item.payment.status === 'pending') await db.query("UPDATE payments SET status='rejected', reject_reason='Cleared by office' WHERE id=?", [item.payment.id]);
       const id = await db.insert('payments', { student_id: st.id, class_id: item.classId, pay_type: item.type, month: item.month, amount: 0, method: 'waived', status: 'pending', note: req.body.note || 'Cleared by office', created_by: req.user.id });
       await studentsSvc.approvePayment(id, req.user.id);

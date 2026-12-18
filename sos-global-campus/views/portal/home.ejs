@@ -14,7 +14,7 @@
       <div class="grid g2 mt" style="gap:10px">
         <div class="glass"><small style="opacity:.8">My class</small><div style="font-weight:700"><%= st.class_name || 'Not selected' %></div></div>
         <div class="glass"><small style="opacity:.8"><%= h.monthLabel(cur) %></small><div style="font-weight:700">
-          <% if (!st.class_id) { %>—<% } else if (curItem && (curItem.status==='paid'||curItem.status==='waived')) { %>✔ Paid · <%= attCount %> class<%= attCount == 1 ? '' : 'es' %> attended<% } else if (curItem && curItem.status==='pending') { %>⏳ Payment pending approval<% } else if (curItem && curItem.grace) { %>Open · pay by <%= h.fmtDate(curItem.dueDate) %><% } else { %>🔒 Locked · fee overdue<% } %>
+          <% if (!st.class_id) { %>—<% } else if (curItem && (curItem.status==='paid'||curItem.status==='waived'||curItem.status==='free')) { %>✔ Paid · <%= attCount %> class<%= attCount == 1 ? '' : 'es' %> attended<% } else if (curItem && curItem.status==='pending') { %>⏳ Payment pending approval<% } else if (curItem && curItem.grace) { %>Open · pay by <%= h.fmtDate(curItem.dueDate) %><% } else { %>🔒 Locked · fee overdue<% } %>
         </div></div>
       </div>
     </section>
@@ -86,7 +86,7 @@
     <div class="card">
       <h3>Fee summary</h3>
       <div class="row between"><span class="soft">Outstanding</span><b style="font-size:1.2rem;color:<%= led.outstanding ? 'var(--bad)' : 'var(--ok)' %>">LKR <%= h.money(led.outstanding) %></b></div>
-      <div class="row between mt-s"><span class="soft">Monthly fee</span><b>LKR <%= h.money(st.monthly_fee) %></b></div>
+      <div class="row between mt-s"><span class="soft">Monthly fee<%= st.fee_type && st.fee_type !== 'full' ? ' (' + st.fee_label + ')' : '' %></span><b><%= Number(st.monthly_fee) > 0 ? 'LKR ' + h.money(st.monthly_fee) : 'Free' %></b></div>
       <div class="row between mt-s"><span class="soft">Due day</span><b><%= st.due_day %> of each month</b></div>
       <a href="/portal/payments" class="btn soft block mt"><i data-lucide="history"></i>Payment history</a>
     </div>

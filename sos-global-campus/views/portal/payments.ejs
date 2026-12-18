@@ -6,7 +6,7 @@
   <div class="stack">
     <div class="card" style="background:linear-gradient(135deg,var(--teal-800),var(--teal));color:#fff;border:0">
       <div class="row between"><div><small style="opacity:.8">Outstanding balance</small><div style="font-family:var(--font-head);font-size:2rem;font-weight:700">LKR <%= h.money(led.outstanding) %></div></div>
-      <div style="text-align:right"><small style="opacity:.8"><%= st.class_name %></small><div>LKR <%= h.money(st.monthly_fee) %> / month</div></div></div>
+      <div style="text-align:right"><small style="opacity:.8"><%= st.class_name %></small><div><%= Number(st.monthly_fee) > 0 ? 'LKR ' + h.money(st.monthly_fee) + ' / month' : 'Free card' %><%= st.fee_type && st.fee_type !== 'full' && Number(st.monthly_fee) > 0 ? ' · ' + st.fee_label : '' %></div></div></div>
     </div>
 
     <% if (led.payable) { const p = led.payable; %>
@@ -31,9 +31,9 @@
       <div class="ledger">
       <% led.items.slice().reverse().forEach(i => { %>
         <div class="it <%= i.status %> <%= led.payable && led.payable.key === i.key ? 'next' : '' %>">
-          <span class="ic"><i data-lucide="<%= i.status==='paid'||i.status==='waived' ? 'check' : i.status==='pending' ? 'hourglass' : 'circle-dollar-sign' %>"></i></span>
-          <div class="b"><b><%= i.label %></b><span class="small muted"><%= i.status==='paid' && i.payment ? 'Receipt ' + i.payment.receipt_no : i.status==='waived' ? 'Cleared by office' : i.status==='pending' ? 'Waiting for approval' : (i.overdue ? 'Overdue since ' + h.fmtDate(i.dueDate) + ' · locked' : 'Pay by ' + h.fmtDate(i.dueDate) + ' · class open') %></span></div>
-          <div style="text-align:right"><div class="amt">LKR <%= h.money(i.amount) %></div><span class="badge <%= i.overdue ? 'overdue' : i.grace ? 'warn' : i.status %>"><%= i.overdue ? 'overdue' : i.grace ? 'due soon' : i.status === 'waived' ? 'cleared' : i.status %></span></div>
+          <span class="ic"><i data-lucide="<%= i.status==='paid'||i.status==='waived'||i.status==='free' ? 'check' : i.status==='pending' ? 'hourglass' : 'circle-dollar-sign' %>"></i></span>
+          <div class="b"><b><%= i.label %></b><span class="small muted"><%= i.status==='paid' && i.payment ? 'Receipt ' + i.payment.receipt_no : i.status==='waived' ? 'Cleared by office' : i.status==='free' ? 'Free card — nothing to pay' : i.status==='pending' ? 'Waiting for approval' : (i.overdue ? 'Overdue since ' + h.fmtDate(i.dueDate) + ' · locked' : 'Pay by ' + h.fmtDate(i.dueDate) + ' · class open') %></span></div>
+          <div style="text-align:right"><div class="amt"><%= i.status === 'free' ? 'Free' : 'LKR ' + h.money(i.amount) %></div><span class="badge <%= i.overdue ? 'overdue' : i.grace ? 'warn' : i.status %>"><%= i.overdue ? 'overdue' : i.grace ? 'due soon' : i.status === 'waived' ? 'cleared' : i.status %></span></div>
         </div>
       <% }) %>
       </div>

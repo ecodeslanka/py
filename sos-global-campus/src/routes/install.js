@@ -17,6 +17,8 @@ async function runSchema(conn) {
 
 // Columns added in later versions (works on MySQL and MariaDB)
 const MIGRATIONS = [
+  ['students', 'fee_type', "ALTER TABLE students ADD COLUMN fee_type VARCHAR(10) NOT NULL DEFAULT 'full'"],
+  ['students', 'fee_custom', 'ALTER TABLE students ADD COLUMN fee_custom DECIMAL(10,2) NULL'],
   ['users', 'whatsapp', 'ALTER TABLE users ADD COLUMN whatsapp VARCHAR(20) NULL AFTER mobile'],
   ['students', 'class_joined', 'ALTER TABLE students ADD COLUMN class_joined DATE NULL AFTER class_start'],
   // v6: shareable income, registration links, admission fee
@@ -97,10 +99,22 @@ async function upgradePermissions19() {
   await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v19','1') ON DUPLICATE KEY UPDATE v='1'");
 }
 
+async function upgradePermissions25() {
+  const done = await db.one("SELECT v FROM settings WHERE k='perm_upgrade_v25'").catch(() => null);
+  if (done) return;
+  for (const r of await db.query('SELECT id, permissions, is_system FROM roles')) {
+    if (r.is_system) continue;
+    let p = []; try { p = JSON.parse(r.permissions); } catch {}
+    if ((p.includes('students.manage') || p.includes('payments.collect')) && !p.includes('students.fee')) { p.push('students.fee'); await db.query('UPDATE roles SET permissions=? WHERE id=?', [JSON.stringify(p), r.id]); }
+  }
+  await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v25','1') ON DUPLICATE KEY UPDATE v='1'");
+}
+
 async function ensureSchema() {
   const conn = await db.getPool().getConnection();
   try { await runSchema(conn); await migrate(conn); } finally { conn.release(); }
   await upgradePermissions().catch(e => console.error('[SOS] permission upgrade:', e.message));
+  await upgradePermissions25().catch(e => console.error('[SOS] permission upgrade v25:', e.message));
   await upgradePermissions19().catch(e => console.error('[SOS] permission upgrade v19:', e.message));
 }
 

@@ -126,7 +126,10 @@ module.exports = (router, can) => {
     const ids = [].concat(req.body.student_ids || []).map(Number).filter(Boolean);
     const joined = /^\d{4}-\d{2}-\d{2}$/.test(req.body.joined || '') ? req.body.joined : todayLK();
     const c = await db.one('SELECT * FROM classes WHERE id=?', [req.params.id]);
+    const ft = req.user.perms.includes('students.fee') && ['full', 'half', 'free', 'custom'].includes(req.body.fee_type) ? req.body.fee_type : null;
+    const fc = ft === 'custom' ? Math.max(0, Number(req.body.fee_custom) || 0) : null;
     for (const id of ids) {
+      if (ft) await db.query('UPDATE students SET fee_type=?, fee_custom=? WHERE id=?', [ft, fc, id]);
       await db.query('UPDATE students SET class_id=?, class_start=?, class_joined=?, admission_exempt_class=NULL, course_exempt_class=NULL WHERE id=?', [req.params.id, joined.slice(0, 7), joined, id]);
       notify.broadcast({ title: 'Class assigned', body: `You have been added to ${c.name}.`, audience: 'student', target_id: id, category: 'class', link: '/portal/class' }).catch(() => {});
     }
