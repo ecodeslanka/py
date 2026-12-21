@@ -1,0 +1,47 @@
+# QuickPOS Cloud - Apache rules (works in the web root or in a sub folder)
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Work out the folder the app is installed in (so it also works in a sub folder)
+RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
+RewriteRule ^(.*)$ - [E=QP_BASE:%1]
+
+# Pass the Authorization (Bearer token) header to PHP
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Block private folders and files
+RewriteRule ^(app|database)(/|$) - [F,L]
+RewriteRule ^(config|config\.local)\.php$ - [F,L]
+RewriteRule (^|/)\. - [F,L]
+
+# Hide .php: redirect /page.php -> /page  and /index.php -> /
+RewriteCond %{THE_REQUEST} \s/[^\s?]*?\.php[\s?] [NC]
+RewriteRule ^(.*?)(?:index)?\.php$ %{ENV:QP_BASE}$1 [R=301,NE,L]
+
+# API: /api/items/list  ->  api.php?_r=items/list
+RewriteRule ^api/(.*)$ api.php?_r=$1 [QSA,L]
+
+# Extension-less PHP pages: /page -> page.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^(.+?)/?$ $1.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "same-origin"
+  <FilesMatch "^sw\.js$">
+    Header set Cache-Control "no-cache"
+    Header set Service-Worker-Allowed "/"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .json
+</IfModule>
