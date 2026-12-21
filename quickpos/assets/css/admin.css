@@ -1,0 +1,18 @@
+/* Super admin panel (wider, desktop friendly, same dark blue theme) */
+body.admin #app { max-width: 1180px; }
+.admin .page { padding-bottom: 30px; }
+.anav { display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 60px; z-index: 19; scrollbar-width: none; }
+.anav::-webkit-scrollbar { display: none; }
+.anav a { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; color: var(--muted); font-weight: 700; font-size: 14px; }
+.anav a svg { width: 18px; height: 18px; }
+.anav a.on { background: var(--chip); color: var(--brand); }
+.badge-sa { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #fbbf24; color: #0a1f4f; font-weight: 800; letter-spacing: .04em; }
+.agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.cols { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 900px) { .cols { grid-template-columns: 1.4fr 1fr; } }
+table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: #f3f6fc; }
+.st { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; }
+.st.active { background: #dcfce7; color: #047857; } .st.suspended { background: #fee2e2; color: #b91c1c; }
+.st.unverified { background: #fef3c7; color: #b45309; } .st.expired { background: #e5e7eb; color: #374151; }
+.warnbox { background: #fef3c7; color: #92400e; border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 12px; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }

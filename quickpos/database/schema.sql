@@ -17,6 +17,10 @@ CREATE TABLE IF NOT EXISTS shops (
   allow_negative_stock TINYINT(1) NOT NULL DEFAULT 1,
   invoice_prefix VARCHAR(10) NOT NULL DEFAULT 'INV',
   is_verified   TINYINT(1) NOT NULL DEFAULT 0,
+  status        ENUM('active','suspended') NOT NULL DEFAULT 'active',
+  plan          VARCHAR(30) NOT NULL DEFAULT 'trial',
+  expires_at    DATE NULL,                       -- NULL = never expires
+  admin_note    VARCHAR(255) NOT NULL DEFAULT '',
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_shop_mobile (mobile)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -276,5 +280,43 @@ CREATE TABLE IF NOT EXISTS counters (
   value   INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (shop_id, name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Super admin (platform owner) panel at /admin
+CREATE TABLE IF NOT EXISTS super_admins (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  username      VARCHAR(50) NOT NULL,
+  name          VARCHAR(100) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  must_change   TINYINT(1) NOT NULL DEFAULT 1,     -- force password change on first login
+  active        TINYINT(1) NOT NULL DEFAULT 1,
+  last_login    DATETIME NULL,
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_admin_user (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS admin_tokens (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  admin_id    INT UNSIGNED NOT NULL,
+  token_hash  CHAR(64) NOT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at  DATETIME NOT NULL,
+  UNIQUE KEY uq_atoken (token_hash),
+  CONSTRAINT fk_atok_admin FOREIGN KEY (admin_id) REFERENCES super_admins(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS admin_log (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  admin_id   INT UNSIGNED NULL,
+  action     VARCHAR(60) NOT NULL,
+  shop_id    INT UNSIGNED NULL,
+  details    VARCHAR(255) NOT NULL DEFAULT '',
+  ip         VARCHAR(45) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY k_date (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Default super admin login:  admin / admin123  (you must change it on first login)
+INSERT IGNORE INTO super_admins (username, name, password_hash, must_change)
+VALUES ('admin', 'Super Admin', '$2y$10$vwqFpznZ9tLCEDmzsGRU3eYzyShbOyFw8rGHBeJkD759vZ1qSn0Nq', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -154,10 +154,20 @@ function auth(): array
     $u = row('SELECT u.*, t.id AS token_id FROM auth_tokens t JOIN users u ON u.id = t.user_id
               WHERE t.token_hash = ? AND t.expires_at > NOW()', [hash('sha256', $t)]);
     if (!$u || !$u['active']) fail('Session expired. Please log in again.', 401);
+    shop_check((int)$u['shop_id']);
     q('UPDATE auth_tokens SET last_used = NOW() WHERE id = ?', [$u['token_id']]);
     $u['perms'] = $u['role'] === 'owner' ? array_keys(ALL_PERMISSIONS) : (json_decode($u['permissions'] ?? '[]', true) ?: []);
     $user = $u;
     return $user;
+}
+
+/** Stops shops the super admin suspended, or whose subscription expired. */
+function shop_check(int $shopId): void
+{
+    $s = row('SELECT status, expires_at FROM shops WHERE id = ?', [$shopId]);
+    if (!$s) fail('Shop not found', 401);
+    if ($s['status'] === 'suspended') fail('This shop account is suspended. Please contact support.', 403);
+    if ($s['expires_at'] && $s['expires_at'] < date('Y-m-d')) fail('Your subscription expired on ' . $s['expires_at'] . '. Please contact support to renew.', 403);
 }
 
 function can(string $perm): bool { return in_array($perm, auth()['perms'], true); }

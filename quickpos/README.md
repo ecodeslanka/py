@@ -23,6 +23,22 @@ Shops register themselves, verify their mobile number by SMS OTP (Dialog eSMS), 
 | **Users** | Staff users with permissions (billing, discount, void, items, price change, GRN, stock adjust, customers, expenses, reports, profit/cost, settings, users) + quick roles. Cost prices are hidden from users without profit/GRN rights. |
 | **Settings** | Shop name, address, receipt header/footer, currency, bill prefix, paper size, Sinhala printing, allow negative stock. |
 
+## Super admin panel (platform owner)
+
+Open **`https://your-domain/admin`**.
+
+**Default login: username `admin`, password `admin123`.** On the first login the panel forces you to set a new password (min 8 characters) before anything else is shown.
+
+- **Dashboard:** total / active / not verified / suspended / expiring / expired shops, platform sales today and this month, new sign-ups chart, SMS sent this month.
+- **Shops:** search and filter all shops, see users, items, sales and last activity per shop.
+- **Per shop:** activate or suspend (suspending logs every user out), plan (trial, basic, standard, premium, lifetime), expiry date with +1 month / +1 year buttons, mark mobile as verified, private admin note, reset the owner's password (optionally sent by SMS), delete the shop and all its data (you must type the shop name).
+- Suspended shops and shops past their expiry date cannot log in or use the app; they see "contact support".
+- **SMS:** current Dialog eSMS mode, send a test SMS, SMS log with the gateway's reply.
+- **Admins:** add more super admins (each must change their password at first login), disable admins.
+- **Activity:** every admin action and failed login is logged with IP. Logins are locked for 15 minutes after 8 failures from one IP.
+
+**Already installed an older version?** Run `database/upgrade_superadmin.sql` once in phpMyAdmin to add the panel.
+
 URLs never show `.php` (`/api/items/list`, `/` …); requests to `x.php` are redirected.
 
 ## Install (shared hosting / cPanel / VPS with Apache)
@@ -62,6 +78,7 @@ OTPs are hashed, valid 5 minutes, max 5 tries, 60 s resend wait, max 6 per hour 
 ## Project layout
 ```
 index.php            app shell (loads the mobile app)
+admin.php            super admin panel  (/admin)
 api.php              single API entry  (/api/<group>/<action>)
 app/core.php         DB, auth tokens, permissions, helpers
 app/sms.php          Dialog eSMS client

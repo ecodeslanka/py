@@ -105,6 +105,7 @@ return [
         $u = $mobile ? row('SELECT u.*, s.is_verified FROM users u JOIN shops s ON s.id = u.shop_id WHERE u.mobile = ?', [$mobile]) : null;
         if (!$u || !password_verify(in_str('password'), $u['password_hash'])) fail('Wrong mobile number or password', 401);
         if (!$u['active']) fail('Your account is disabled. Contact the shop owner.', 403);
+        shop_check((int)$u['shop_id']);
         if (!$u['is_verified']) {
             if ($u['role'] !== 'owner') fail('Shop is not verified yet. Ask the owner to verify the mobile number.', 403);
             $r = otp_send($mobile, 'register', '', true);

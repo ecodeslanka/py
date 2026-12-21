@@ -1,5 +1,5 @@
 /* QuickPOS service worker: the app opens offline. API calls always go to the network. */
-const CACHE = 'quickpos-v2';
+const CACHE = 'quickpos-v3';
 const SHELL = [
   './', 'manifest.json', 'assets/css/app.css', 'assets/vendor/html5-qrcode.min.js',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
@@ -21,6 +21,7 @@ self.addEventListener('fetch', (e) => {
 
   // App page: network first, fall back to the cached shell when offline
   if (req.mode === 'navigate') {
+    if (url.pathname !== new URL('./', self.registration.scope).pathname) return; // e.g. /admin is not part of the offline app
     e.respondWith(fetch(req).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put('./', copy));
