@@ -4,9 +4,10 @@
   <div class="actions"><a class="btn" href="<?= url('admin/backups') ?>"><?= icon('database') ?>Backups</a></div>
 </div>
 
+<?= View::partial('admin/_version', ['showForm' => false]) ?>
 <div class="grid g4" style="margin-bottom:14px">
-  <div class="stat"><div class="si"><?= icon('package') ?></div><div><div class="lbl">Installed version</div><div class="val"><?= e($current) ?></div></div></div>
-  <div class="stat"><div class="si"><?= icon('activity') ?></div><div><div class="lbl">PHP</div><div class="val"><?= e(PHP_VERSION) ?></div></div></div>
+  <div class="stat"><div class="si"><?= icon('package') ?></div><div><div class="lbl">Installed version</div><div class="val">v<?= e($current) ?></div></div></div>
+  <div class="stat"><div class="si"><?= icon('activity') ?></div><div><div class="lbl">Updates installed</div><div class="val"><?= count(array_filter($history, fn($h) => $h['status'] === 'installed')) ?></div></div></div>
   <div class="stat"><div class="si <?= $zipOk ? 'g' : 'r' ?>"><?= icon($zipOk ? 'check' : 'alert') ?></div><div><div class="lbl">Zip support</div><div class="val"><?= $zipOk ? 'Ready' : 'Missing' ?></div></div></div>
   <div class="stat"><div class="si"><?= icon('upload') ?></div><div><div class="lbl">Max upload</div><div class="val"><?= e($maxUpload) ?></div></div></div>
 </div>

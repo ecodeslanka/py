@@ -68,10 +68,10 @@ $state = $inShop ? Tenant::subscriptionState() : 'active';
       <?php if (Auth::isSuperadmin()): ?>
         <div class="nav-label">Platform</div>
         <a href="<?= url('admin') ?>"<?= $route === 'admin' || $route === 'admin/index' ? ' class="active"' : '' ?>><?= icon('activity') ?>Admin Dashboard</a>
+        <a href="<?= url('updates') ?>"<?= $navActive('updates') ?>><?= icon('upload') ?>System Updates <span class="nav-ver">v<?= e(APP_VERSION) ?></span></a>
         <a href="<?= url('admin/shops') ?>"<?= $navActive('admin/shop') ?>><?= icon('store') ?>Shops</a>
         <a href="<?= url('admin/content') ?>"<?= $navActive('admin/content') ?>><?= icon('image') ?>Login Content</a>
         <a href="<?= url('admin/settings') ?>"<?= $navActive('admin/settings') ?>><?= icon('settings') ?>Platform Settings</a>
-        <a href="<?= url('updates') ?>"<?= $navActive('updates') ?>><?= icon('upload') ?>System Updates</a>
         <a href="<?= url('admin/backups') ?>"<?= $navActive('admin/backups') ?>><?= icon('database') ?>Backups</a>
         <a href="<?= url('admin/audit') ?>"<?= $navActive('admin/audit') ?>><?= icon('activity') ?>Audit Log</a>
         <?php if ($inShop && $isAdminArea): ?><a href="<?= url('dashboard') ?>"><?= icon('chevron-left') ?>Back to <?= e($shop['name']) ?></a><?php endif; ?>
@@ -99,6 +99,9 @@ $state = $inShop ? Tenant::subscriptionState() : 'active';
           </select>
         </form>
       <?php endif; ?>
+      <?php if (Auth::isSuperadmin()): ?>
+        <a href="<?= url('updates') ?>" class="ver-chip" title="Installed version. Click to upload a system update (.zip)"><?= icon('upload') ?><span>v<?= e(APP_VERSION) ?></span><b class="hide-sm">Update</b></a>
+      <?php endif; ?>
       <?php if ($inShop && !$isAdminArea && can('orders.add')): ?>
         <a href="<?= url('invoices/create') ?>" class="btn btn-accent btn-sm"><?= icon('plus') ?><span class="hide-sm">New Invoice</span></a>
       <?php endif; ?>
@@ -123,7 +126,7 @@ $state = $inShop ? Tenant::subscriptionState() : 'active';
       <?= $content ?>
     </main>
     <footer class="footer">
-      <span>&copy; <?= date('Y') ?> TailorMate &middot; Tailor Shop Management Software</span>
+      <span>&copy; <?= date('Y') ?> <?= APP_NAME ?> &middot; Tailor Shop Management Software &middot; Version <?= e(APP_VERSION) ?></span>
       <span>Powered by <a href="<?= POWERED_URL ?>" target="_blank" rel="noopener"><?= POWERED_BY ?></a></span>
     </footer>
   </div>

@@ -2,6 +2,7 @@
   <div><h1>Platform Dashboard</h1><div class="sub">TailorMate SaaS &middot; version <?= e(APP_VERSION) ?></div></div>
   <div class="actions"><a class="btn btn-primary" href="<?= url('admin/shop_new') ?>"><?= icon('plus') ?>New shop</a><a class="btn" href="<?= url('updates') ?>"><?= icon('upload') ?>System updates</a></div>
 </div>
+<?= View::partial('admin/_version') ?>
 <div class="grid g4" style="margin-bottom:14px">
   <a class="stat" href="<?= url('admin/shops') ?>" style="color:inherit"><div class="si"><?= icon('store') ?></div><div><div class="lbl">Shops</div><div class="val"><?= $total ?></div></div></a>
   <a class="stat" href="<?= url('admin/shops', ['state' => 'active']) ?>" style="color:inherit"><div class="si g"><?= icon('check') ?></div><div><div class="lbl">Active (paid)</div><div class="val"><?= $states['active'] ?></div></div></a>
@@ -10,7 +11,7 @@
   <div class="stat"><div class="si"><?= icon('users') ?></div><div><div class="lbl">User logins</div><div class="val"><?= $users ?></div></div></div>
   <div class="stat"><div class="si"><?= icon('file') ?></div><div><div class="lbl">Invoices (all time)</div><div class="val"><?= number_format($invoices) ?></div></div></div>
   <div class="stat"><div class="si g"><?= icon('activity') ?></div><div><div class="lbl">Invoices (30 days)</div><div class="val"><?= number_format($invoices30) ?></div></div></div>
-  <div class="stat"><div class="si"><?= icon('package') ?></div><div><div class="lbl">Installed version</div><div class="val"><?= e(APP_VERSION) ?></div></div></div>
+  <a class="stat" href="<?= url('updates') ?>" style="color:inherit"><div class="si o"><?= icon('package') ?></div><div><div class="lbl">Installed version</div><div class="val">v<?= e(APP_VERSION) ?></div></div></a>
 </div>
 <div class="split">
   <div class="card"><div class="card-head"><h2>Newest shops</h2><a class="btn btn-sm" href="<?= url('admin/shops') ?>">All shops</a></div>

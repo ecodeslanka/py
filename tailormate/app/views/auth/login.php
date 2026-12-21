@@ -16,6 +16,6 @@
     <?php if (setting('allow_registration', '1') === '1'): ?>
       <p style="margin-top:16px;font-size:13px">New to TailorMate? <a href="<?= url('auth/register') ?>"><b>Create your shop &mdash; free trial</b></a></p>
     <?php endif; ?>
-    <p class="powered">Powered by <a href="<?= POWERED_URL ?>" target="_blank" rel="noopener"><?= POWERED_BY ?></a> &middot; <?= e(setting('support_phone', '0769778608')) ?></p>
+    <p class="powered">Powered by <a href="<?= POWERED_URL ?>" target="_blank" rel="noopener"><?= POWERED_BY ?></a> &middot; <?= e(setting('support_phone', '0769778608')) ?> &middot; v<?= e(APP_VERSION) ?></p>
   </section>
 </div>
