@@ -8,7 +8,7 @@ final class InvoiceService
         'RO' => 'Rentout', 'RM' => 'Ready Made', 'MAT' => 'Material',
     ];
     public const TAILORING_TYPES = ['SO', 'SUB', 'FF'];
-    public const PAYMENT_METHODS = ['cash' => 'Cash', 'card' => 'Card', 'bank' => 'Bank transfer', 'cheque' => 'Cheque', 'online' => 'Online / QR'];
+    public const PAYMENT_METHODS = ['cash' => 'Cash', 'card' => 'Card', 'bank' => 'Bank transfer', 'cheque' => 'Cheque', 'online' => 'Online / Mobile', 'other' => 'Other'];
 
     public static function prefix(string $type): string
     {

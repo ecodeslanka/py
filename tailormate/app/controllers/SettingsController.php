@@ -20,6 +20,7 @@ final class SettingsController extends Controller
                 $p = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)input('prefix_' . $t, '')));
                 $prefs['prefix_' . $t] = substr($p, 0, 8);
             }
+            $prefs['print_size'] = input('print_size') === '80' ? '80' : 'a4';
             $data = [
                 'name' => mb_substr($name, 0, 150), 'address' => trim((string)input('address')) ?: null,
                 'phone' => trim((string)input('phone')) ?: null, 'email' => trim((string)input('email')) ?: null,

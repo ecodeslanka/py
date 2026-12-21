@@ -161,6 +161,16 @@ final class InvoicesController extends Controller
         $d = $this->loadOwned();
         $d['shop'] = Tenant::shop();
         $d['title'] = $d['invoice']['invoice_no'];
+        $size = (string)input('size', '');
+        $d['size'] = in_array($size, ['a4', '80'], true) ? $size : (Tenant::pref('print_size', 'a4') === '80' ? '80' : 'a4');
+        $d['custody'] = ['deposit_held' => 0.0, 'nic_held' => false];
+        foreach ($d['items'] as $it) {
+            if ($it['item_kind'] === 'rentout') {
+                $c = RentalService::custody((int)$it['id']);
+                $d['custody']['deposit_held'] += $c['deposit_held'];
+                $d['custody']['nic_held'] = $d['custody']['nic_held'] || $c['nic_held'];
+            }
+        }
         View::render('invoices/print', $d, 'blank');
     }
 

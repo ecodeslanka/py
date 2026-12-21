@@ -11,7 +11,8 @@
         <div class="field col-12"><label>Address</label><input name="address" value="<?= e($shop['address']) ?>"></div>
         <div class="field col-6"><label>Phone</label><input name="phone" value="<?= e($shop['phone']) ?>"></div>
         <div class="field col-6"><label>Email</label><input type="email" name="email" value="<?= e($shop['email']) ?>"></div>
-        <div class="field col-12"><label>Invoice footer</label><textarea name="invoice_footer" rows="3"><?= e($shop['invoice_footer']) ?></textarea></div>
+        <div class="field col-8"><label>Invoice footer</label><textarea name="invoice_footer" rows="3" placeholder="Thank you message, terms, bank details..."><?= e($shop['invoice_footer']) ?></textarea></div>
+        <div class="field col-4"><label>Default print size</label><select name="print_size"><option value="a4"<?= selected('a4', $prefs['print_size'] ?? 'a4') ?>>A4 invoice</option><option value="80"<?= selected('80', $prefs['print_size'] ?? 'a4') ?>>80mm thermal receipt</option></select><div class="hint">Either size can still be chosen on the print page.</div></div>
       </div></div></div>
       <div class="card"><div class="card-head"><h2>Invoice prefixes</h2><span class="muted small">Format: PREFIX-YEAR-00001, numbered per type and year</span></div><div class="card-body"><div class="form-grid">
         <?php foreach (InvoiceService::TYPES as $t => $label): ?>

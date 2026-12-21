@@ -1,5 +1,6 @@
 <aside class="auth-side">
   <div>
+    <div class="cover-meta"><?= APP_NAME ?> &nbsp;|&nbsp; Tailor Shop Management System</div>
     <div class="slides" data-slides>
       <?php if ($slides): foreach ($slides as $i => $s): ?>
         <div class="slide<?= $i === 0 ? ' on' : '' ?>">
@@ -9,23 +10,24 @@
         </div>
       <?php endforeach; else: ?>
         <div class="slide on">
-          <h2>Run your tailor shop from one clean dashboard.</h2>
-          <p>Orders, measurements, production, rentals, stock and accounts &mdash; across every branch, on desktop or mobile.</p>
+          <h1 class="cover-title"><?= APP_NAME ?></h1>
+          <p class="cover-sub">Orders, production, rentals, stock and accounts for every branch, on desktop or mobile.</p>
         </div>
       <?php endif; ?>
     </div>
     <div class="feat">
-      <div><b>6 invoice types</b>Sales, sub orders, fit-on, rentout, ready-made &amp; material</div>
-      <div><b>Production tracking</b>Status history, tailor &amp; cutter work</div>
-      <div><b>Rental calendar</b>Overlap checks, deposits &amp; NIC custody</div>
-      <div><b>Accounts &amp; reports</b>Daily summary, settlements, Excel export</div>
+      <b>Sales &amp; production</b><span>Six invoice types, measurements, dates, status history, payments</span>
+      <b>Inventory &amp; rentals</b><span>Branch stock, movement history, bookings, deposits, NIC custody</span>
+      <b>Accounts &amp; reports</b><span>Tailor and cutter payments, expenses, daily summary, Excel export</span>
+      <b>Shop operations</b><span>Branches, staff, roles, designations and customers</span>
     </div>
   </div>
   <div>
     <?php if ($clients): ?>
-      <div class="small" style="color:#9fb2d9;text-transform:uppercase;letter-spacing:.08em;font-weight:700">Trusted by</div>
+      <div class="small" style="color:#93a1bb;text-transform:uppercase;letter-spacing:.1em;font-weight:700">Trusted by</div>
       <div class="clients"><?php foreach ($clients as $c): ?><?= $c['logo'] ? '<img src="' . e(upload_url($c['logo'])) . '" alt="' . e($c['name']) . '" title="' . e($c['name']) . '">' : '<span style="color:#dbe4f6;font-weight:600">' . e($c['name']) . '</span>' ?><?php endforeach; ?></div>
     <?php endif; ?>
-    <p class="small" style="margin-top:18px;color:#9fb2d9">Powered by <a href="<?= POWERED_URL ?>" target="_blank" rel="noopener" style="color:#fff;font-weight:700"><?= POWERED_BY ?></a></p>
+    <div class="edition">Powered by <a href="<?= POWERED_URL ?>" target="_blank" rel="noopener" style="color:#fff"><?= POWERED_BY ?></a></div>
+    <div class="edition-lines">Daily workflows &bull; Branch control &bull; Secure cloud access &bull; 0769778608</div>
   </div>
 </aside>
