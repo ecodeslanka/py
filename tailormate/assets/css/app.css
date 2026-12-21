@@ -342,3 +342,53 @@ dialog.modal::backdrop{background:rgba(15,37,80,.45)}
   .card{box-shadow:none;border-color:#ccc}
   a{color:inherit}
 }
+
+/* ---- Invoice builder: save dialog, payment grid, availability, booking calendar */
+dialog.modal.modal-lg{width:min(760px,96vw)}
+dialog.modal.modal-xl{width:min(1080px,97vw)}
+.line-head .line-tools{display:flex;gap:6px;align-items:center}
+.save-sum{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-top:3px solid var(--navy);border-radius:6px;margin-bottom:10px;background:var(--band)}
+.save-sum>div{padding:8px 12px;border-left:1px solid var(--border)}
+.save-sum>div:first-child{border-left:0}
+.save-sum span{display:block;font-size:11px;color:var(--muted)}
+.save-sum b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.save-sum .due b{color:#de7a06}
+.pay-grid td{padding:5px 6px;vertical-align:middle}
+.pay-grid .input{width:100%}
+.pay-grid input.num{text-align:right}
+.avail{font-size:12px;padding:5px 8px;border-radius:5px;display:none}
+.avail.ok{display:block;background:#ecf8f0;color:#17683a;border:1px solid #bfe5cc}
+.avail.bad{display:block;background:#fdeeee;color:#a3261f;border:1px solid #f3c4c1}
+.cal-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cal-bar b{font-size:15px;min-width:44px;text-align:center}
+.cal-legend{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--muted)}
+.cal-legend i,.cal-dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:3px;vertical-align:-1px}
+.cal-year{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cal-month{border:1px solid var(--border);border-radius:6px;padding:6px}
+.cal-mname{font-weight:700;font-size:12px;color:var(--ink);margin-bottom:4px}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-days i{font-style:normal;font-size:10px;color:var(--muted);text-align:center}
+.cal-days button{border:0;background:#f5f7fa;border-radius:3px;font-size:11px;padding:3px 0;cursor:pointer;color:var(--text);font-variant-numeric:tabular-nums}
+.cal-days button:hover{outline:1px solid var(--navy-3)}
+.cal-days button.today{font-weight:800;text-decoration:underline}
+.st-reserved{background:#fde7c2!important;color:#7a4a00!important}
+.st-stitched{background:#cfe0fb!important;color:#173f7a!important}
+.st-delivered{background:#f7c9c6!important;color:#8a1f18!important}
+.st-returned{background:#e2e6ec!important;color:#5d6a80!important}
+.st-pick,.cal-days button.pick{box-shadow:inset 0 0 0 2px #f7931e}
+.cal-legend i.st-pick{background:#fff;box-shadow:inset 0 0 0 2px #f7931e}
+@media (max-width:900px){.cal-year{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.cal-year{grid-template-columns:1fr}.save-sum b{font-size:14px}}
+
+/* ---- Invoice view: detail band and custody */
+.inv-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--border);border-top:3px solid var(--navy);border-radius:6px;background:var(--band);margin-bottom:14px}
+.inv-band>div{padding:9px 12px;border-left:1px solid var(--border);min-width:0}
+.inv-band>div:first-child{border-left:0}
+.inv-band span{display:block;font-size:11px;color:var(--muted)}
+.inv-band b{display:block;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.inv-band small{display:block;color:var(--muted);font-size:11.5px}
+.custody{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px}
+.custody .ttl{font-weight:700;color:var(--ink)}
+.custody .meta{font-size:12px;color:var(--muted)}
+.date-pair{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.date-pair b{color:var(--text);font-weight:600}

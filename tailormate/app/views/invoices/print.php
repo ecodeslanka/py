@@ -62,7 +62,8 @@ if ($inv['fitting_date'] && ($isTailor || $isRent)) $dates[] = ['Fit-on', dmy($i
       <div class="r-item">
         <div class="r-name"><?= $i + 1 ?>. <?= e($it['description']) ?></div>
         <?php if ($isRent && $it['rent_from']): ?><div class="r-note"><?= dmy($it['rent_from']) ?> &rarr; <?= dmy($it['rent_to']) ?></div><?php endif; ?>
-        <?php if (!$isRent && $it['item_date']): ?><div class="r-note">Due <?= dmy($it['item_date']) ?></div><?php endif; ?>
+        <?php if (!$isRent && $it['item_date']): ?><div class="r-note"><?= $isTailor ? 'Delivery' : 'Date' ?> <?= dmy($it['item_date']) ?></div><?php endif; ?>
+        <?php if (($isTailor || $isRent) && $it['fit_date']): ?><div class="r-note">Fit-on <?= dmy($it['fit_date']) ?></div><?php endif; ?>
         <div class="r-line"><span><?= qty($it['qty']) ?> x <?= money($it['unit_price']) ?></span><b><?= money($it['amount']) ?></b></div>
       </div>
     <?php endforeach; ?>
@@ -149,7 +150,8 @@ if ($inv['fitting_date'] && ($isTailor || $isRent)) $dates[] = ['Fit-on', dmy($i
         <td>
           <div class="i-name"><?= e($it['description']) ?></div>
           <?php $meta = array_filter([
-              !$isRent && $it['item_date'] ? ($isTailor ? 'Due ' : 'Date ') . dmy($it['item_date']) : '',
+              !$isRent && $it['item_date'] ? ($isTailor ? 'Delivery ' : 'Date ') . dmy($it['item_date']) : '',
+              ($isTailor || $isRent) && $it['fit_date'] ? 'Fit-on ' . dmy($it['fit_date']) : '',
               $it['notes'] ? $it['notes'] : '',
           ]); if ($meta): ?><div class="i-meta"><?= e(implode(' · ', $meta)) ?></div><?php endif; ?>
         </td>
@@ -188,7 +190,8 @@ if ($inv['fitting_date'] && ($isTailor || $isRent)) $dates[] = ['Fit-on', dmy($i
           <h3>Rental custody</h3>
           <?php if ((float)$inv['deposit_total'] > 0): ?><div class="s-row"><span>Refundable deposit</span><b><?= money($inv['deposit_total']) ?></b></div><?php endif; ?>
           <?php if ($custody['deposit_held'] > 0): ?><div class="s-row"><span>Deposit held by shop</span><b><?= money($custody['deposit_held']) ?></b></div><?php endif; ?>
-          <div class="s-row"><span>NIC</span><b><?= $custody['nic_held'] ? 'Held until return' : 'Not held' ?></b></div>
+          <?php if ($custody['deposit_returned'] > 0): ?><div class="s-row"><span>Deposit returned</span><b><?= money($custody['deposit_returned']) ?></b></div><?php endif; ?>
+          <div class="s-row"><span>Customer NIC</span><b><?= $custody['nic_held'] ? 'Held until return' : ($inv['nic_returned_at'] ? 'Returned ' . dmy($inv['nic_returned_at']) : 'Not held') ?></b></div>
           <p class="s-small">The deposit is refunded when the items are returned in good condition. It is not part of the invoice total.</p>
         </div>
       <?php endif; ?>

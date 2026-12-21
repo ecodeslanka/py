@@ -95,8 +95,26 @@ final class RentalsController extends Controller
         if (!$from || !$to || !$id) {
             json_out(['ok' => false]);
         }
-        $blocking = RentalService::conflicts($this->shopId(), $id, $from, $to, null, ['stitched', 'delivered']);
-        $reserved = RentalService::conflicts($this->shopId(), $id, $from, $to, null, ['reserved']);
+        $exclude = input_int('exclude') ?: null;
+        $blocking = RentalService::conflicts($this->shopId(), $id, $from, $to, $exclude, ['stitched', 'delivered']);
+        $reserved = RentalService::conflicts($this->shopId(), $id, $from, $to, $exclude, ['reserved']);
         json_out(['ok' => !$blocking, 'blocking' => count($blocking), 'reserved' => count($reserved)]);
+    }
+
+    /** JSON bookings of one rentout item for a year (booking calendar dialog). */
+    public function calendar(): void
+    {
+        $this->authorize('orders.view');
+        $id = (int)DB::value('SELECT id FROM rentout_items WHERE id = ? AND shop_id = ?', [input_int('item_id'), $this->shopId()]);
+        $year = max(2000, min(2100, input_int('year') ?: (int)date('Y')));
+        if (!$id) {
+            json_out(['ok' => false, 'error' => 'Select a rentout item first.']);
+        }
+        $item = DB::one('SELECT name, size, code FROM rentout_items WHERE id = ?', [$id]);
+        $rows = array_map(fn($r) => [
+            'id' => (int)$r['id'], 'from' => $r['rent_from'], 'to' => $r['rent_to'], 'status' => $r['rental_status'],
+            'invoice' => $r['invoice_no'], 'customer' => (string)$r['customer_name'],
+        ], RentalService::yearBookings($this->shopId(), $id, $year));
+        json_out(['ok' => true, 'year' => $year, 'item' => $item['name'] . ($item['size'] ? ' (' . $item['size'] . ')' : ''), 'bookings' => $rows, 'today' => today()]);
     }
 }

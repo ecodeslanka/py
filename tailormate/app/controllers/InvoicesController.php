@@ -66,21 +66,7 @@ final class InvoicesController extends Controller
             }
         }
         $branchId = (int)Tenant::branchId();
-        $catalog = [
-            'tailoring' => DB::all('SELECT id, name, code, price, tailor_rate, cutter_rate, measurements FROM tailoring_items WHERE shop_id = ? AND status = "active" ORDER BY name', [$shopId]),
-            'materials' => DB::all('SELECT m.id, m.name, m.code, m.unit, m.selling_price AS price, COALESCE(sb.qty,0) AS stock FROM materials m
-                                    LEFT JOIN stock_balances sb ON sb.item_type = "material" AND sb.item_id = m.id AND sb.branch_id = ?
-                                    WHERE m.shop_id = ? AND m.status = "active" ORDER BY m.name', [$branchId, $shopId]),
-            'readymade' => DB::all('SELECT r.id, CONCAT(r.name, IF(r.size IS NULL OR r.size = "", "", CONCAT(" (", r.size, ")"))) AS name, r.code, r.selling_price AS price, COALESCE(sb.qty,0) AS stock
-                                    FROM readymade_items r LEFT JOIN stock_balances sb ON sb.item_type = "readymade" AND sb.item_id = r.id AND sb.branch_id = ?
-                                    WHERE r.shop_id = ? AND r.status = "active" ORDER BY r.name', [$branchId, $shopId]),
-            'rentout' => DB::all('SELECT id, CONCAT(name, IF(size IS NULL OR size = "", "", CONCAT(" (", size, ")"))) AS name, code, rent_price AS price, deposit FROM rentout_items
-                                  WHERE shop_id = ? AND status = "active" ORDER BY name', [$shopId]),
-        ];
-        foreach ($catalog['tailoring'] as &$t) {
-            $t['measurements'] = array_values(array_filter(array_map('trim', preg_split('/\R|,/', (string)$t['measurements']))));
-        }
-        unset($t);
+        $catalog = $this->catalog($shopId, $branchId);
         $this->render('invoices/create', [
             'title' => 'New ' . InvoiceService::TYPES[$type],
             'type' => $type, 'catalog' => $catalog, 'customer' => $customer, 'parent' => $parent,
@@ -112,7 +98,7 @@ final class InvoicesController extends Controller
             'idem' => preg_match('/^[a-f0-9]{32}$/', (string)input('_idem')) ? (string)input('_idem') : null,
             'items' => is_array($_POST['items'] ?? null) ? $_POST['items'] : [],
             'materials' => is_array($_POST['materials'] ?? null) ? $_POST['materials'] : [],
-            'payment' => can('orders.payment') ? ['amount' => input_dec('pay_amount'), 'method' => (string)input('pay_method', 'cash'), 'reference' => trim((string)input('pay_reference', ''))] : [],
+            'payments' => can('orders.payment') ? $this->paymentInput() : [],
             'deposit_received' => input('deposit_received') === '1',
             'nic_received' => input('nic_received') === '1',
         ];
@@ -125,6 +111,37 @@ final class InvoicesController extends Controller
             flash($ok ? 'info' : 'warning', $msg);
         }
         redirect(input('after') === 'print' ? url('invoices/print', ['id' => $id]) : url('invoices/view', ['id' => $id]));
+    }
+
+    /** Payment grid rows from the save dialog (payments[n][method|paid_at|amount|reference]). */
+    private function paymentInput(): array
+    {
+        $rows = is_array($_POST['payments'] ?? null) ? array_values($_POST['payments']) : [];
+        if (!$rows && input_dec('pay_amount') > 0) { // single-row form (older clients)
+            $rows[] = ['amount' => input_dec('pay_amount'), 'method' => (string)input('pay_method', 'cash'), 'reference' => (string)input('pay_reference', ''), 'paid_at' => today()];
+        }
+        return $rows;
+    }
+
+    /** Catalogue for the invoice builder, with stock for the given branch. */
+    private function catalog(int $shopId, int $branchId): array
+    {
+        $catalog = [
+            'tailoring' => DB::all('SELECT id, name, code, price, tailor_rate, cutter_rate, measurements FROM tailoring_items WHERE shop_id = ? AND status = "active" ORDER BY name', [$shopId]),
+            'materials' => DB::all('SELECT m.id, m.name, m.code, m.unit, m.selling_price AS price, COALESCE(sb.qty,0) AS stock FROM materials m
+                                    LEFT JOIN stock_balances sb ON sb.item_type = "material" AND sb.item_id = m.id AND sb.branch_id = ?
+                                    WHERE m.shop_id = ? AND m.status = "active" ORDER BY m.name', [$branchId, $shopId]),
+            'readymade' => DB::all('SELECT r.id, CONCAT(r.name, IF(r.size IS NULL OR r.size = "", "", CONCAT(" (", r.size, ")"))) AS name, r.code, r.selling_price AS price, COALESCE(sb.qty,0) AS stock
+                                    FROM readymade_items r LEFT JOIN stock_balances sb ON sb.item_type = "readymade" AND sb.item_id = r.id AND sb.branch_id = ?
+                                    WHERE r.shop_id = ? AND r.status = "active" ORDER BY r.name', [$branchId, $shopId]),
+            'rentout' => DB::all('SELECT id, CONCAT(name, IF(size IS NULL OR size = "", "", CONCAT(" (", size, ")"))) AS name, code, rent_price AS price, deposit FROM rentout_items
+                                  WHERE shop_id = ? AND status = "active" ORDER BY name', [$shopId]),
+        ];
+        foreach ($catalog['tailoring'] as &$t) {
+            $t['measurements'] = array_values(array_filter(array_map('trim', preg_split('/\R|,/', (string)$t['measurements']))));
+        }
+        unset($t);
+        return $catalog;
     }
 
     private function loadOwned(): array
@@ -163,12 +180,12 @@ final class InvoicesController extends Controller
         $d['title'] = $d['invoice']['invoice_no'];
         $size = (string)input('size', '');
         $d['size'] = in_array($size, ['a4', '80'], true) ? $size : (Tenant::pref('print_size', 'a4') === '80' ? '80' : 'a4');
-        $d['custody'] = ['deposit_held' => 0.0, 'nic_held' => false];
+        $d['custody'] = ['deposit_held' => 0.0, 'deposit_returned' => 0.0, 'nic_held' => (bool)$d['invoice']['nic_held']];
         foreach ($d['items'] as $it) {
             if ($it['item_kind'] === 'rentout') {
                 $c = RentalService::custody((int)$it['id']);
                 $d['custody']['deposit_held'] += $c['deposit_held'];
-                $d['custody']['nic_held'] = $d['custody']['nic_held'] || $c['nic_held'];
+                $d['custody']['deposit_returned'] += $c['deposit_returned'];
             }
         }
         View::render('invoices/print', $d, 'blank');
@@ -178,11 +195,40 @@ final class InvoicesController extends Controller
     {
         $this->authorize('orders.edit');
         $d = $this->loadOwned();
-        if ($d['invoice']['status'] !== 'active') {
+        $inv = $d['invoice'];
+        if ($inv['status'] !== 'active') {
             throw new DomainException('Cancelled invoices cannot be edited.');
         }
-        $d['staff'] = ProductionService::workers($this->shopId());
-        $d['title'] = 'Edit ' . $d['invoice']['invoice_no'];
+        $shopId = $this->shopId();
+        $d['type'] = $inv['invoice_type'];
+        $d['catalog'] = $this->catalog($shopId, (int)$inv['branch_id']);
+        // Keep lines whose catalogue item was deactivated after billing editable.
+        $map = ['tailoring' => ['tailoring', 'tailoring_items', 'name, code, price, measurements'], 'custom' => null,
+                'rentout' => ['rentout', 'rentout_items', 'CONCAT(name, IF(size IS NULL OR size = "", "", CONCAT(" (", size, ")"))) AS name, code, rent_price AS price, deposit'],
+                'readymade' => ['readymade', 'readymade_items', 'CONCAT(name, IF(size IS NULL OR size = "", "", CONCAT(" (", size, ")"))) AS name, code, selling_price AS price, 0 AS stock'],
+                'material' => ['materials', 'materials', 'name, code, unit, selling_price AS price, 0 AS stock']];
+        foreach ($d['items'] as $it) {
+            $m = $map[$it['item_kind']] ?? null;
+            if (!$m || !$it['ref_id'] || in_array((int)$it['ref_id'], array_map('intval', array_column($d['catalog'][$m[0]], 'id')), true)) {
+                continue;
+            }
+            $row = DB::one('SELECT id, ' . $m[2] . ' FROM ' . $m[1] . ' WHERE id = ? AND shop_id = ?', [$it['ref_id'], $shopId]);
+            if ($row) {
+                if ($m[0] === 'tailoring') {
+                    $row['measurements'] = array_values(array_filter(array_map('trim', preg_split('/\R|,/', (string)$row['measurements']))));
+                }
+                $row['name'] .= ' (inactive)';
+                $d['catalog'][$m[0]][] = $row;
+            }
+        }
+        $d['workers'] = ProductionService::workers($shopId);
+        $d['staff'] = $d['workers'];
+        $d['customer'] = $inv['customer_id'] ? ['id' => $inv['customer_id'], 'name' => $inv['customer_name'], 'mobile' => $inv['customer_mobile']] : null;
+        $d['settled'] = [];
+        foreach ($d['items'] as $it) {
+            $d['settled'][$it['id']] = (int)DB::value('SELECT COUNT(*) FROM staff_settlement_items si JOIN staff_settlements s ON s.id = si.settlement_id WHERE si.invoice_item_id = ? AND s.status = "active"', [$it['id']]);
+        }
+        $d['title'] = 'Edit ' . $inv['invoice_no'];
         $this->render('invoices/edit', $d);
     }
 
@@ -191,7 +237,7 @@ final class InvoicesController extends Controller
         $this->requirePost();
         $this->authorize('orders.edit');
         $inv = Tenant::owned('invoices', input_int('id'), true);
-        InvoiceService::updateHeader((int)$inv['id'], [
+        InvoiceService::update((int)$inv['id'], [
             'customer_id' => input_int('customer_id') ?: $inv['customer_id'],
             'invoice_date' => input_date('invoice_date', $inv['invoice_date']),
             'delivery_date' => input_date('delivery_date'), 'fitting_date' => input_date('fitting_date'),
@@ -200,8 +246,31 @@ final class InvoicesController extends Controller
             'discount_type' => (string)input('discount_type', 'fixed'), 'discount_value' => input_dec('discount_value'),
             'notes' => trim((string)input('notes', '')), 'staff_notes' => trim((string)input('staff_notes', '')),
             'items' => is_array($_POST['items'] ?? null) ? $_POST['items'] : [],
+            'materials' => is_array($_POST['materials'] ?? null) ? $_POST['materials'] : [],
         ]);
-        flash('success', 'Invoice updated.');
+        flash('success', 'Invoice updated. Items, materials and stock were rebuilt.');
+        redirect(url('invoices/view', ['id' => $inv['id']]));
+    }
+
+    public function delete(): void
+    {
+        $this->requirePost();
+        $this->authorize('orders.delete');
+        $inv = Tenant::owned('invoices', input_int('id'), true);
+        $no = InvoiceService::delete((int)$inv['id'], trim((string)input('reason', '')));
+        flash('success', 'Invoice ' . $no . ' was deleted.');
+        redirect(url('invoices'));
+    }
+
+    /** Invoice-level NIC custody: action = received | returned. */
+    public function nic(): void
+    {
+        $this->requirePost();
+        $this->authorize('orders.status');
+        $inv = Tenant::owned('invoices', input_int('id'), true);
+        $action = (string)input('action');
+        InvoiceService::setNic((int)$inv['id'], $action, trim((string)input('notes', '')));
+        flash('success', $action === 'returned' ? 'NIC marked as returned to the customer.' : 'NIC marked as received.');
         redirect(url('invoices/view', ['id' => $inv['id']]));
     }
 
@@ -225,7 +294,11 @@ final class InvoicesController extends Controller
         $this->authorize('orders.payment');
         $inv = Tenant::owned('invoices', input_int('id'), true);
         $idem = preg_match('/^[a-f0-9]{32}$/', (string)input('_idem')) ? (string)input('_idem') : null;
-        PaymentService::add((int)$inv['id'], input_dec('amount'), (string)input('method', 'cash'), trim((string)input('reference', '')) ?: null, null, $idem);
+        $rows = InvoiceService::paymentRows([['amount' => input_dec('amount'), 'method' => (string)input('method', 'cash'), 'reference' => (string)input('reference', ''), 'paid_at' => input_date('paid_at', today())]]);
+        if (!$rows) {
+            throw new DomainException('Payment amount must be greater than zero.');
+        }
+        PaymentService::add((int)$inv['id'], $rows[0]['amount'], $rows[0]['method'], $rows[0]['reference'], $rows[0]['paid_at'], $idem);
         flash('success', 'Payment of ' . money(input_dec('amount')) . ' recorded.');
         $sms = SmsService::settings($this->shopId());
         if ($sms['enabled'] && $sms['send_on_payment']) {

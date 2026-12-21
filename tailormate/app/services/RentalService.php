@@ -83,6 +83,12 @@ final class RentalService
         if (!in_array($type, ['deposit_received', 'deposit_returned', 'nic_received', 'nic_returned', 'damage_fee'], true)) {
             throw new DomainException('Invalid rental event.');
         }
+        if ($type === 'nic_received' || $type === 'nic_returned') {
+            // NIC custody belongs to the invoice, not the individual item.
+            $item = self::lockItem($itemId);
+            InvoiceService::setNic((int)$item['invoice_id'], $type === 'nic_received' ? 'received' : 'returned', $notes);
+            return;
+        }
         DB::tx(function () use ($itemId, $type, $amount, $notes) {
             $item = self::lockItem($itemId);
             $state = self::custody($itemId);
@@ -92,29 +98,51 @@ final class RentalService
             if ($type === 'deposit_received' && $amount <= 0) {
                 throw new DomainException('Enter the deposit amount received.');
             }
-            if ($type === 'nic_returned' && !$state['nic_held']) {
-                throw new DomainException('No NIC is currently held for this booking.');
+            if ($type === 'deposit_returned' && $amount <= 0) {
+                throw new DomainException('Enter the deposit amount returned.');
             }
-            if ($type === 'nic_received' && $state['nic_held']) {
-                throw new DomainException('NIC is already recorded as received.');
+            if ($type === 'damage_fee' && $amount <= 0) {
+                throw new DomainException('Enter the fee amount.');
             }
             self::addEvent((int)$item['id'], $type, $amount, $notes);
             Audit::log('rental.' . $type, 'invoice_item', $itemId, ['amount' => $amount]);
         });
     }
 
+    /**
+     * Custody for one rental line: deposit received/returned (per item, with the latest timestamps)
+     * and the invoice-level NIC state.
+     */
     public static function custody(int $itemId): array
     {
-        $rows = DB::all('SELECT event_type, amount FROM rental_events WHERE invoice_item_id = ?', [$itemId]);
-        $dep = 0.0;
-        $nic = 0;
+        $rows = DB::all('SELECT event_type, amount, created_at FROM rental_events WHERE invoice_item_id = ? ORDER BY id', [$itemId]);
+        $in = $out = 0.0;
+        $inAt = $outAt = null;
         foreach ($rows as $r) {
-            if ($r['event_type'] === 'deposit_received') $dep += (float)$r['amount'];
-            if ($r['event_type'] === 'deposit_returned') $dep -= (float)$r['amount'];
-            if ($r['event_type'] === 'nic_received') $nic++;
-            if ($r['event_type'] === 'nic_returned') $nic--;
+            if ($r['event_type'] === 'deposit_received') { $in += (float)$r['amount']; $inAt = $r['created_at']; }
+            if ($r['event_type'] === 'deposit_returned') { $out += (float)$r['amount']; $outAt = $r['created_at']; }
         }
-        return ['deposit_held' => round($dep, 2), 'nic_held' => $nic > 0];
+        $nic = DB::one('SELECT i.nic_received_at, i.nic_returned_at FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id WHERE ii.id = ?', [$itemId]);
+        return [
+            'deposit_received' => round($in, 2), 'deposit_returned' => round($out, 2), 'deposit_held' => round($in - $out, 2),
+            'received_at' => $inAt, 'returned_at' => $outAt,
+            'nic_held' => $nic && $nic['nic_received_at'] && !$nic['nic_returned_at'],
+        ];
+    }
+
+    /** Bookings of one rentout catalogue item that touch a year, for the booking calendar. */
+    public static function yearBookings(int $shopId, int $rentoutItemId, int $year): array
+    {
+        $from = sprintf('%04d-01-01', $year);
+        $to = sprintf('%04d-12-31', $year);
+        return DB::all(
+            'SELECT ii.id, ii.rent_from, ii.rent_to, ii.rental_status, i.id AS invoice_id, i.invoice_no, c.name AS customer_name
+             FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id LEFT JOIN customers c ON c.id = i.customer_id
+             WHERE ii.shop_id = ? AND ii.item_kind = "rentout" AND ii.ref_id = ? AND i.status = "active"
+               AND ii.rental_status IN ("reserved","stitched","delivered","returned") AND ii.rent_from <= ? AND ii.rent_to >= ?
+             ORDER BY ii.rent_from',
+            [$shopId, $rentoutItemId, $to, $from]
+        );
     }
 
     private static function lockItem(int $itemId): array
