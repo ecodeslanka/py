@@ -1,5 +1,5 @@
 /* QuickPOS service worker: the app opens offline. API calls always go to the network. */
-const CACHE = 'quickpos-v1';
+const CACHE = 'quickpos-v2';
 const SHELL = [
   './', 'manifest.json', 'assets/css/app.css', 'assets/vendor/html5-qrcode.min.js',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
