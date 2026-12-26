@@ -25,6 +25,32 @@
     ed.addEventListener('input', sync);
     wrap.closest('form').addEventListener('submit', sync);
   });
+  // FIFO preview on the item Stock in / out form: which batches a stock out will use
+  const fp = document.getElementById('fifo-prev');
+  if (fp) {
+    const form = fp.closest('form'), B = JSON.parse(fp.dataset.batches || '[]'), mv = form.querySelector('#mv');
+    const fmt = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const draw = () => {
+      const t = mv.value;
+      let qty = 0, lines = [], cost = 0;
+      if (t === 'in') { fp.innerHTML = B.length ? 'New stock is saved as a new batch. Oldest batch <b>' + B[0].n + '</b> (' + B[0].q + ' @ ' + fmt(B[0].c) + ') still sells first.' : 'New stock is saved as a new batch.'; return; }
+      if (fp.dataset.serial === '1') {
+        const sel = [...form.querySelectorAll('[name="serials_out[]"]:checked')];
+        if (!sel.length) { fp.innerHTML = ''; return; }
+        fp.innerHTML = '<b>Stock out from batch:</b> ' + sel.map(c => c.value + ' → ' + (c.dataset.batch || 'no batch')).join('<br>');
+        return;
+      }
+      const qi = form.querySelector('[name=qty]');
+      qty = parseFloat(qi && qi.value) || 0;
+      if (t === 'adjust') qty = Math.max(0, parseFloat(fp.dataset.stock) - qty);
+      if (qty <= 0) { fp.innerHTML = t === 'adjust' && qi.value !== '' ? 'Count increase → saved as a new batch.' : ''; return; }
+      let left = qty;
+      for (const b of B) { if (left <= 0) break; const x = Math.min(left, b.q); lines.push('<b>' + b.n + '</b> ' + x + ' @ ' + fmt(b.c)); cost += x * b.c; left -= x; }
+      if (left > 0) lines.push('<span class="text-red">' + left + ' not in stock</span>');
+      fp.innerHTML = '<b>FIFO — oldest first:</b> ' + lines.join(' · ') + '<br><small>Cost ' + fmt(cost) + (qty - left > 0 ? ' · avg ' + fmt(cost / (qty - left)) : '') + '</small>';
+    };
+    form.addEventListener('input', draw); form.addEventListener('change', draw); draw();
+  }
   // toggle elements by select value: data-show-when="selectId:value1,value2"
   $$('[data-show-when]').forEach(el => {
     const [id, vals] = el.dataset.showWhen.split(':');

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '7.2.0'); // bump on every release — System Update compares it
+define('APP_VERSION', '7.2.1'); // bump on every release — System Update compares it
 $CONFIG = require APP_ROOT . '/config.php';
 date_default_timezone_set($CONFIG['timezone'] ?? 'Asia/Colombo');
 
@@ -268,7 +268,7 @@ function delete_tenant(int $id): void
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
-    if ($v >= 9) return;
+    if ($v >= 10) return;
     if ($v < 2) migrate_v2($pdo);
     if ($v < 3) migrate_v3($pdo);
     // v4: installation date — services are counted from it
@@ -281,7 +281,16 @@ function migrate(PDO $pdo): void
     migrate_v7($pdo);
     migrate_v8($pdo);
     migrate_v9($pdo);
-    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','9') ON DUPLICATE KEY UPDATE svalue='9'");
+    migrate_v10($pdo);
+    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','10') ON DUPLICATE KEY UPDATE svalue='10'");
+}
+
+/** v10: item cost / selling price always come from the FIFO batches */
+function migrate_v10(PDO $pdo): void
+{
+    $pdo->exec("UPDATE stock_batches b JOIN items i ON i.id=b.item_id SET b.sell_price=i.selling_price WHERE b.sell_price IS NULL");
+    $pdo->exec("UPDATE items i JOIN stock_batches b ON b.id=(SELECT b2.id FROM stock_batches b2 WHERE b2.item_id=i.id AND b2.qty_left>0 ORDER BY b2.received_date, b2.id LIMIT 1)
+        SET i.cost_price=b.unit_cost, i.selling_price=COALESCE(b.sell_price, i.selling_price)");
 }
 
 /** v9: FIFO stock batches — every receipt at a price is a batch; sales consume the oldest batch first */

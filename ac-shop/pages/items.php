@@ -109,10 +109,7 @@ if ($action === 'stock' && is_post()) {
             if ($dups) throw new RuntimeException('These serial numbers already exist: ' . implode(', ', $dups));
             $uc = post('unit_cost') === '' ? (float)$it['cost_price'] : max(0, num(post('unit_cost')));
             $sp = post('sell_price') === '' ? null : max(0, num(post('sell_price')));
-            if ($sp !== null && abs($sp - (float)$it['selling_price']) > 0.001) {
-                q("UPDATE stock_batches SET sell_price=? WHERE item_id=? AND qty_left>0 AND sell_price IS NULL", [$it['selling_price'], $id]);
-                q("UPDATE items SET selling_price=? WHERE id=?", [$sp, $id]);
-            }
+            fifo_new_price($id, $sp);
             stock_change($id, 'in', $qty, $added, null, $remark ?: 'Stock in', null, $uc, true, null, $sp);
             flash('success', "Added $qty to stock.");
         } elseif ($type === 'out') {
@@ -185,6 +182,11 @@ if (in_array($action, ['add', 'edit'], true)) {
             $it = array_merge($it, $d);
         } else {
             db()->beginTransaction();
+            $hasBatches = $isEdit && val("SELECT COUNT(*) FROM stock_batches WHERE item_id=?", [$id]);
+            if ($hasBatches) {
+                $d['cost_price'] = (float)$it['cost_price'];   // FIFO cost — set by the batches
+                if (abs($d['selling_price'] - (float)$it['selling_price']) > 0.001) q("UPDATE stock_batches SET sell_price=? WHERE item_id=? AND qty_left>0", [$d['selling_price'], $id]);
+            }
             if ($isEdit) {
                 q("UPDATE items SET item_code=?, name=?, description=?, cost_price=?, selling_price=?, track_serial=?, is_active=?, type_id=?, unit_id=?, is_service=?, reorder_level=?, updated_at=NOW() WHERE id=?", [...array_values($d), $id]);
                 $itemId = $id;
@@ -223,8 +225,11 @@ if (in_array($action, ['add', 'edit'], true)) {
           </select><?= is_admin() ? '<div class="hint"><a href="' . e(url('items/types')) . '">Add / edit types</a></div>' : '' ?></div>
           <div class="field"><label>Unit</label><select name="unit_id"><?= options(units(), $it['unit_id'], 'id', 'name') ?></select><?= is_admin() ? '<div class="hint"><a href="' . e(url('items/units')) . '">Add / edit units</a></div>' : '' ?></div>
           <div class="field span2"><label>Description</label><textarea name="description" rows="2"><?= e($it['description']) ?></textarea></div>
-          <div class="field"><label>Cost price</label><input type="number" step="0.01" min="0" name="cost_price" inputmode="decimal" value="<?= e($it['cost_price']) ?>"></div>
-          <div class="field"><label>Selling price</label><input type="number" step="0.01" min="0" name="selling_price" inputmode="decimal" value="<?= e($it['selling_price']) ?>"></div>
+          <?php $fifoB = $isEdit ? (int)val("SELECT COUNT(*) FROM stock_batches WHERE item_id=?", [$id]) : 0; ?>
+          <div class="field"><label>Cost price<?= $fifoB ? ' <span class="opt">(FIFO)</span>' : '' ?></label><input type="number" step="0.01" min="0" name="cost_price" inputmode="decimal" value="<?= e($it['cost_price']) ?>" <?= $fifoB ? 'readonly class="ro"' : '' ?>>
+            <div class="hint"><?= $fifoB ? 'Automatic — cost of the oldest batch in stock. Changes with GRN / Stock in.' : 'Cost of the opening stock. After that it follows the FIFO batches.' ?></div></div>
+          <div class="field"><label>Selling price</label><input type="number" step="0.01" min="0" name="selling_price" inputmode="decimal" value="<?= e($it['selling_price']) ?>">
+            <?= $fifoB ? '<div class="hint">Changing it here sets the price of all stock on hand.</div>' : '' ?></div>
           <div class="field" data-stock-only><label>Alert qty (low stock) <span class="opt">blank = shop default (<?= (float)low_stock_default() ?>)</span></label><input type="number" step="0.01" min="0" name="reorder_level" inputmode="decimal" value="<?= e($it['reorder_level'] ?? '') ?>" placeholder="<?= (float)low_stock_default() ?>"><div class="hint">You get an alert when stock falls to this qty or below.</div></div>
           <div class="field" data-stock-only><label class="check"><input type="checkbox" name="track_serial" id="track_serial" value="1" <?= $it['track_serial'] ? 'checked' : '' ?>> Track serial numbers</label></div>
           <div class="field span2" id="svc-note" hidden><div class="flash info mb0" style="padding-right:14px"><?= icon('wrench', 16) ?> Service item — no stock is kept. Add it to invoices, quotations and jobs like any item.</div></div>
@@ -323,6 +328,8 @@ if ($action === 'view') {
     $fifoVal = array_sum(array_map(fn($b) => $b['qty_left'] * $b['unit_cost'], $openB));
     $nextCost = $openB ? (float)$openB[0]['unit_cost'] : (float)$it['cost_price'];
     $nextSell = fifo_sell_price($id, (float)$it['selling_price']);
+    $serBatch = [];
+    foreach (rows("SELECT s.serial_no, CONCAT(b.batch_no, ' @ ', FORMAT(b.unit_cost, 2)) bn FROM item_serials s JOIN stock_batches b ON b.id=s.batch_id WHERE s.item_id=? AND s.status='in_stock'", [$id]) as $r) $serBatch[$r['serial_no']] = $r['bn'];
     $grnHist = rows("SELECT g.id, g.grn_no, g.grn_date, s.name sname, gi.qty, gi.unit_cost FROM grn_items gi JOIN grns g ON g.id=gi.grn_id LEFT JOIN suppliers s ON s.id=g.supplier_id WHERE gi.item_id=? ORDER BY g.grn_date DESC, g.id DESC LIMIT 20", [$id]);
     $unit = unit_short((int)$it['unit_id']);
     $spare = get('from') === 'spare';
@@ -342,8 +349,9 @@ if ($action === 'view') {
       <div class="stat"><div class="k">Cost price</div><div class="v"><?= money($it['cost_price']) ?></div></div>
       <div class="stat green"><div class="k">Margin</div><div class="v"><?= money($it['selling_price'] - $it['cost_price']) ?></div></div>
       <?php else: ?>
-      <div class="stat"><div class="k">Selling price (now)</div><div class="v"><?= money($nextSell) ?></div><div class="s"><?= abs($nextSell - $it['selling_price']) > 0.001 ? 'Old-batch price · new stock ' . money($it['selling_price'], false) : 'Item price' ?></div></div>
-      <div class="stat"><div class="k">FIFO cost (next sale)</div><div class="v"><?= money($nextCost) ?></div><div class="s">Last purchase cost <?= money($it['cost_price'], false) ?></div></div>
+      <?php $latestB = $batches ? array_reduce($batches, fn($c, $b) => !$c || $b['received_date'] . str_pad($b['id'], 9, '0', STR_PAD_LEFT) > $c['received_date'] . str_pad($c['id'], 9, '0', STR_PAD_LEFT) ? $b : $c) : null; ?>
+      <div class="stat"><div class="k">Selling price (FIFO)</div><div class="v"><?= money($nextSell) ?></div><div class="s"><?= $latestB && $latestB['sell_price'] !== null && abs($latestB['sell_price'] - $nextSell) > 0.001 ? 'New stock sells at ' . money($latestB['sell_price'], false) : 'Price of the batch selling now' ?></div></div>
+      <div class="stat"><div class="k">Cost price (FIFO)</div><div class="v"><?= money($nextCost) ?></div><div class="s"><?= $latestB && abs($latestB['unit_cost'] - $nextCost) > 0.001 ? 'Latest purchase ' . money($latestB['unit_cost'], false) : 'Cost of the batch selling now' ?></div></div>
       <div class="stat green"><div class="k">Stock value (FIFO)</div><div class="v"><?= money($fifoVal) ?></div><div class="s"><?= count($openB) ?> open batch(es) · margin <?= money($nextSell - $nextCost, false) ?></div></div>
       <?php endif; ?>
     </div>
@@ -425,7 +433,7 @@ if ($action === 'view') {
             <?php if ($it['track_serial']): ?>
               <div class="field" data-show-when="mv:in"><label>New serial numbers (one per line)</label><textarea name="serials_in" rows="4"></textarea><div class="hint">Qty is counted from the serials.</div></div>
               <div class="field" data-show-when="mv:out"><label>Select serials to remove</label>
-                <div class="serial-box"><?php foreach ($inStock as $s): ?><label><input type="checkbox" name="serials_out[]" value="<?= e($s['serial_no']) ?>"> <?= e($s['serial_no']) ?></label><?php endforeach; ?><?= $inStock ? '' : '<span class="muted">No serials in stock</span>' ?></div></div>
+                <div class="serial-box"><?php foreach ($inStock as $s): ?><label><input type="checkbox" name="serials_out[]" value="<?= e($s['serial_no']) ?>" data-batch="<?= e((string)($serBatch[$s['serial_no']] ?? '')) ?>"> <?= e($s['serial_no']) ?><?= isset($serBatch[$s['serial_no']]) ? ' <small class="muted">' . e($serBatch[$s['serial_no']]) . '</small>' : '' ?></label><?php endforeach; ?><?= $inStock ? '' : '<span class="muted">No serials in stock</span>' ?></div></div>
             <?php else: ?>
               <div class="field"><label>Qty</label><input type="number" step="1" name="qty" min="0" required></div>
             <?php endif; ?>
@@ -433,6 +441,7 @@ if ($action === 'view') {
               <div class="field"><label>Unit cost (this batch)</label><input type="number" step="0.01" min="0" name="unit_cost" placeholder="<?= e((float)$it['cost_price']) ?>" inputmode="decimal"></div>
               <div class="field"><label>New selling price <span class="opt">(optional)</span></label><input type="number" step="0.01" min="0" name="sell_price" placeholder="no change" inputmode="decimal"></div>
             </div>
+            <div class="fifo-preview" id="fifo-prev" data-batches="<?= e(json_encode(array_map(fn($b) => ['n' => $b['batch_no'], 'q' => (float)$b['qty_left'], 'c' => (float)$b['unit_cost']], $openB))) ?>" data-stock="<?= (float)$it['stock_qty'] ?>" data-serial="<?= (int)$it['track_serial'] ?>"></div>
             <div class="field"><label>Remark</label><input type="text" name="remark" placeholder="e.g. GRN 123 / damaged"></div>
             <button class="btn primary block">Save movement</button>
           </div>
@@ -472,6 +481,7 @@ $w = implode(' AND ', $where);
 $pg = paginate((int)val("SELECT COUNT(*) FROM items i WHERE $w", $p));
 $list = rows("SELECT i.*, t.name tname, u.short_name ushort, (SELECT GROUP_CONCAT(w.name SEPARATOR ', ') FROM item_warranties iw JOIN warranties w ON w.id=iw.warranty_id WHERE iw.item_id=i.id) wnames,
   (SELECT COUNT(*) FROM item_services s WHERE s.item_id=i.id) svc FROM items i LEFT JOIN item_types t ON t.id=i.type_id LEFT JOIN units u ON u.id=i.unit_id WHERE $w ORDER BY i.name LIMIT {$pg['per']} OFFSET {$pg['offset']}", $p);
+$listB = fifo_open_batches(array_column($list, 'id'));
 $qsT = function (int $t) use ($s, $f) { return url('items?' . http_build_query(array_filter(['type' => $t ?: null, 's' => $s ?: null, 'f' => $f ?: null]))); };
 layout_start('Items & Stock', 'items');
 ?>
@@ -491,13 +501,14 @@ layout_start('Items & Stock', 'items');
     <a class="btn primary" href="<?= e(url('items/add' . ($tf ? '?type=' . $tf : ''))) ?>"><?= icon('plus', 16) ?> New item</a>
   </div>
   <table class="tbl cards">
-    <thead><tr><th>Item</th><th>Type</th><th class="num">Cost</th><th class="num">Selling</th><th class="num">Stock</th><th>Warranty</th><th>Services</th><th></th></tr></thead>
+    <thead><tr><th>Item</th><th>Type</th><th class="num">Cost (FIFO)</th><th class="num">Selling</th><th class="num">Stock</th><th>Warranty</th><th>Services</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $r): ?>
       <tr>
-        <td class="t-main"><a href="<?= e(url('items/view/' . $r['id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?></small></td>
+        <td class="t-main"><a href="<?= e(url('items/view/' . $r['id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?></small>
+          <?php $lb = $listB[(int)$r['id']] ?? []; if (count($lb) > 1): ?><div class="batch-chips"><?php foreach ($lb as $k => $b): ?><span class="<?= $k ? '' : 'next' ?>" title="<?= e($b['batch_no']) ?> · received <?= e(fdate($b['received_date'])) ?>"><?= (float)$b['qty_left'] ?> @ <?= money($b['unit_cost'], false) ?></span><?php endforeach; ?></div><?php endif; ?></td>
         <td data-l="Type"><small><?= e($r['tname'] ?: '-') ?></small></td>
-        <td data-l="Cost" class="num"><?= money($r['cost_price'], false) ?></td>
+        <td data-l="Cost (FIFO)" class="num"><?= money($r['cost_price'], false) ?><?= count($lb) > 1 ? '<br><small class="muted">' . count($lb) . ' batches</small>' : '' ?></td>
         <td data-l="Selling" class="num b"><?= money($r['selling_price'], false) ?></td>
         <td data-l="Stock" class="num"><?= stock_badge($r) ?></td>
         <td data-l="Warranty"><small><?= e($r['wnames'] ?: '-') ?></small></td>

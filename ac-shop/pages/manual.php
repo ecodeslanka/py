@@ -139,14 +139,16 @@ $S = [
 
 ['fifo', 'layers', 'FIFO stock batches (price changes)', 'FIFO තොග කාණ්ඩ (මිල වෙනස් වීම)',
 '<p>Every time stock comes in — a <b>GRN</b>, <b>Stock in</b>, opening stock or a count increase — it is saved as a <b>batch</b> with its own unit cost (B00001, B00002 …). When the price changes, the new stock is a new batch and the old stock keeps its old cost.</p>
-<ul><li><b>FIFO (first in, first out)</b>: invoices, stock out and count decreases take the <b>oldest batch first</b>. A serial-numbered AC comes out of the batch its serial arrived in.</li>
+<ul><li><b>Cost price is automatic</b>: the item cost and selling price are always those of the <b>oldest batch in stock</b>. When that batch is sold out they change to the next batch by themselves (no manual cost update). The items list shows each item’s batches (e.g. 91.5 @ 1,380 · 50 @ 1,500).</li>
+<li><b>FIFO (first in, first out)</b>: invoices, stock out and count decreases take the <b>oldest batch first</b>. A serial-numbered AC comes out of the batch its serial arrived in. The Stock out form shows which batches will be used before you save, and the inventory log records them.</li>
 <li><b>Profit is exact</b>: each invoice line gets the real cost of the batches it used (e.g. 101.5 m @ 1,250 + 8.5 m @ 1,380). Editing or deleting an invoice puts the stock back into the same batches.</li>
 <li><b>New selling price</b>: enter it on the GRN line (or Stock in). Stock you already have keeps its old price; the new batch sells at the new price once the old stock is finished. The invoice editor fills in the price of the batch being sold. Turn this off in <b>Shop Settings → FIFO selling price</b>.</li>
 <li>The item page shows <b>Stock batches (FIFO)</b>: received date, supplier / GRN, cost, selling price, qty in and left, and which batch sells <b>Next</b>.</li>
 <li><b>Reports → Stock batches (FIFO)</b> lists every open batch with its age and value (CSV export); <b>Stock value</b>, <b>Accounts</b> and <b>Spare Parts</b> use the FIFO value.</li>
 <li>If you sell more than you have, the extra is costed at the item cost and corrected automatically from the next batch you receive.</li></ul>',
 '<p>තොග ලැබෙන සෑම විටම — <b>GRN</b>, <b>Stock in</b>, ආරම්භක තොගය හෝ ගණනය වැඩි කිරීම — එය තමන්ගේම ඒකක පිරිවැය සහිත <b>කාණ්ඩයක් (batch)</b> ලෙස සුරැකේ (B00001, B00002 …). මිල වෙනස් වූ විට නව තොගය නව කාණ්ඩයක් වන අතර පැරණි තොගය පැරණි පිරිවැයම රඳවා ගනී.</p>
-<ul><li><b>FIFO (මුලින් ආ දේ මුලින් යයි)</b>: බිල්පත්, stock out සහ ගණනය අඩු කිරීම් <b>පැරණිම කාණ්ඩයෙන් මුලින්</b> ගනී. Serial අංක සහිත AC එකක් එහි serial අංකය පැමිණි කාණ්ඩයෙන්ම යයි.</li>
+<ul><li><b>පිරිවැය මිල ස්වයංක්‍රීයයි</b>: භාණ්ඩයේ පිරිවැය සහ විකුණුම් මිල සැමවිටම <b>තොගයේ ඇති පැරණිම කාණ්ඩයේ</b> මිලයි. එම කාණ්ඩය අවසන් වූ විට ඊළඟ කාණ්ඩයේ මිලට ස්වයංක්‍රීයව මාරු වේ. භාණ්ඩ ලැයිස්තුවේ සෑම භාණ්ඩයකම කාණ්ඩ පෙන්වයි (උදා: 91.5 @ 1,380 · 50 @ 1,500).</li>
+<li><b>FIFO (මුලින් ආ දේ මුලින් යයි)</b>: බිල්පත්, stock out සහ ගණනය අඩු කිරීම් <b>පැරණිම කාණ්ඩයෙන් මුලින්</b> ගනී. Serial අංක සහිත AC එකක් එහි serial අංකය පැමිණි කාණ්ඩයෙන්ම යයි.</li>
 <li><b>ලාභය නිවැරදියි</b>: සෑම බිල්පත් පේළියකටම එය භාවිත කළ කාණ්ඩවල සැබෑ පිරිවැය ලැබේ (උදා: මීටර් 101.5 @ 1,250 + මීටර් 8.5 @ 1,380). බිල්පතක් සංස්කරණය හෝ මකා දැමූ විට තොගය එම කාණ්ඩවලටම නැවත යයි.</li>
 <li><b>නව විකුණුම් මිල</b>: GRN පේළියේ (හෝ Stock in) ඇතුළත් කරන්න. දැනට ඇති තොගය පැරණි මිලම රඳවා ගනී; පැරණි තොගය අවසන් වූ පසු නව කාණ්ඩය නව මිලට විකිණේ. බිල්පත් editor එක විකිණෙන කාණ්ඩයේ මිල ස්වයංක්‍රීයව යොදයි. මෙය <b>Shop Settings → FIFO selling price</b> හි අක්‍රිය කළ හැක.</li>
 <li>භාණ්ඩ පිටුවේ <b>Stock batches (FIFO)</b> පෙන්වයි: ලැබුණු දිනය, සැපයුම්කරු / GRN, පිරිවැය, විකුණුම් මිල, ලැබුණු සහ ඉතිරි ප්‍රමාණය, සහ <b>ඊළඟට (Next)</b> විකිණෙන කාණ්ඩය.</li>

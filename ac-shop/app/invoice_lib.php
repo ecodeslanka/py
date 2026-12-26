@@ -17,10 +17,16 @@ function stock_change(int $itemId, string $type, float $qty, array $serials = []
             if ($type === 'grn_reverse') $grnId = null;
         }
     }
+    // which batches this movement used (FIFO) — shown in the inventory log
+    if (!empty($GLOBALS['fifo_used'])) {
+        $remark = trim($remark . ' · ' . ($qty > 0 ? 'Batch ' : 'FIFO ') . implode(', ', $GLOBALS['fifo_used']), ' ·');
+        $GLOBALS['fifo_used'] = [];
+    }
     q("UPDATE items SET stock_qty = stock_qty + ?, updated_at = NOW() WHERE id = ?", [$qty, $itemId]);
     $bal = (float)val("SELECT stock_qty FROM items WHERE id = ?", [$itemId]);
     q("INSERT INTO stock_log (item_id, log_type, qty, unit_cost, balance_after, serials, invoice_id, grn_id, remark, user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
-        [$itemId, $type, $qty, $unitCost, $bal, $serials ? implode(', ', $serials) : null, $invoiceId, $grnId, $remark ?: null, user()['id'] ?? null]);
+        [$itemId, $type, $qty, $unitCost, $bal, $serials ? implode(', ', $serials) : null, $invoiceId, $grnId, mb_substr($remark, 0, 250) ?: null, user()['id'] ?? null]);
+    fifo_sync_item($itemId);
     return (float)$unitCost;
 }
 
@@ -31,10 +37,12 @@ const BATCH_SOURCES = ['grn' => 'GRN', 'opening' => 'Opening', 'in' => 'Stock in
 function batch_add(int $itemId, float $qty, float $cost, string $source, string $ref = '', ?int $grnId = null, ?string $date = null, ?float $sell = null, array $serials = []): int
 {
     $date = $date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : date('Y-m-d');
+    if ($sell === null || $sell <= 0) $sell = fifo_latest_price($itemId);
     q("INSERT INTO stock_batches (item_id, received_date, source, grn_id, ref, unit_cost, sell_price, qty_in, qty_left) VALUES (?,?,?,?,?,?,?,?,?)",
         [$itemId, $date, $source, $grnId, mb_substr($ref, 0, 150) ?: null, round($cost, 2), $sell !== null && $sell > 0 ? round($sell, 2) : null, $qty, $qty]);
     $bid = (int)db()->lastInsertId();
     q("UPDATE stock_batches SET batch_no=? WHERE id=?", ['B' . str_pad((string)$bid, 5, '0', STR_PAD_LEFT), $bid]);
+    $GLOBALS['fifo_used'] = ['B' . str_pad((string)$bid, 5, '0', STR_PAD_LEFT) . ' @ ' . number_format($cost, 2)];
     foreach ($serials as $sn) q("UPDATE item_serials SET batch_id=? WHERE item_id=? AND serial_no=?", [$bid, $itemId, $sn]);
     // sales made while the stock was short (no batch) take their cost from this batch
     $left = $qty; $fix = [];
@@ -62,7 +70,9 @@ function batch_take(int $itemId, float $qty, string $type, ?int $invoiceId = nul
 {
     if ($qty <= 0) return 0.0;
     $left = $qty; $cost = 0.0;
+    $GLOBALS['fifo_used'] = [];
     $use = function (array $b, float $take) use (&$left, &$cost, $itemId, $type, $invoiceId, $invoiceItemId) {
+        $GLOBALS['fifo_used'][] = $b['batch_no'] . ' ' . (float)$take . ' @ ' . number_format((float)$b['unit_cost'], 2);
         q("UPDATE stock_batches SET qty_left=qty_left-? WHERE id=?", [$take, $b['id']]);
         q("INSERT INTO stock_batch_moves (batch_id, item_id, qty, unit_cost, log_type, invoice_id, invoice_item_id) VALUES (?,?,?,?,?,?,?)", [$b['id'], $itemId, $take, $b['unit_cost'], $type, $invoiceId, $invoiceItemId]);
         $left -= $take; $cost += $take * (float)$b['unit_cost'];
@@ -84,7 +94,9 @@ function batch_take(int $itemId, float $qty, string $type, ?int $invoiceId = nul
     if ($left > 0.0001) {
         $c = (float)val("SELECT cost_price FROM items WHERE id=?", [$itemId]);
         q("INSERT INTO stock_batch_moves (batch_id, item_id, qty, unit_cost, log_type, invoice_id, invoice_item_id) VALUES (NULL,?,?,?,?,?,?)", [$itemId, $left, $c, $type, $invoiceId, $invoiceItemId]);
-        $cost += $left * $c; $left = 0;
+        $cost += $left * $c;
+        $GLOBALS['fifo_used'][] = 'no batch ' . (float)$left . ' @ ' . number_format($c, 2);
+        $left = 0;
     }
     return round($cost / $qty, 2);
 }
@@ -95,6 +107,41 @@ function batch_return_invoice(int $invoiceId): void
     foreach (rows("SELECT * FROM stock_batch_moves WHERE invoice_id=?", [$invoiceId]) as $m)
         if ($m['batch_id']) q("UPDATE stock_batches SET qty_left=qty_left+? WHERE id=?", [$m['qty'], $m['batch_id']]);
     q("DELETE FROM stock_batch_moves WHERE invoice_id=?", [$invoiceId]);
+}
+
+/**
+ * Item cost price / selling price always follow FIFO: they are the cost and price of the oldest batch
+ * that still has stock. With no stock left they keep the latest batch's cost and price.
+ */
+function fifo_sync_item(int $itemId): void
+{
+    $b = row("SELECT unit_cost, sell_price FROM stock_batches WHERE item_id=? AND qty_left>0 ORDER BY received_date, id LIMIT 1", [$itemId])
+      ?: row("SELECT unit_cost, sell_price FROM stock_batches WHERE item_id=? ORDER BY received_date DESC, id DESC LIMIT 1", [$itemId]);
+    if (!$b) return;
+    $sell = $b['sell_price'] !== null && setting('fifo_sell_price', '1') === '1' ? (float)$b['sell_price'] : null;
+    if ($sell === null) $sell = fifo_latest_price($itemId);
+    q("UPDATE items SET cost_price=?, selling_price=? WHERE id=?", [$b['unit_cost'], $sell, $itemId]);
+}
+/** price of the newest batch (the current price for new stock) */
+function fifo_latest_price(int $itemId): float
+{
+    $p = val("SELECT sell_price FROM stock_batches WHERE item_id=? AND sell_price IS NOT NULL ORDER BY received_date DESC, id DESC LIMIT 1", [$itemId]);
+    return $p !== null && $p !== false ? (float)$p : (float)val("SELECT selling_price FROM items WHERE id=?", [$itemId]);
+}
+/** a new selling price arrives with new stock: FIFO keeps old stock at its price; without FIFO pricing all stock gets it */
+function fifo_new_price(int $itemId, ?float $sell): void
+{
+    if ($sell === null || $sell <= 0) return;
+    if (setting('fifo_sell_price', '1') !== '1') q("UPDATE stock_batches SET sell_price=? WHERE item_id=? AND qty_left>0", [$sell, $itemId]);
+}
+/** open batches of many items at once: item_id => [batch rows, oldest first] */
+function fifo_open_batches(array $itemIds): array
+{
+    $itemIds = array_values(array_filter(array_map('intval', $itemIds)));
+    if (!$itemIds) return [];
+    $m = [];
+    foreach (rows("SELECT * FROM stock_batches WHERE qty_left>0 AND item_id IN (" . implode(',', $itemIds) . ") ORDER BY received_date, id") as $b) $m[(int)$b['item_id']][] = $b;
+    return $m;
 }
 
 /** invoice line cost = weighted cost of the batches it used */

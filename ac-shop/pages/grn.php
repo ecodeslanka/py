@@ -79,12 +79,8 @@ if ($action === 'new') {
                 }
                 q("INSERT INTO grn_items (grn_id, item_id, qty, unit_cost, sell_price, line_total, serials) VALUES (?,?,?,?,?,?,?)", [$gid, $iid, $l['qty'], $l['cost'], $l['sell'], $l['total'], $l['ser'] ? implode("\n", $l['ser']) : null]);
                 // new selling price: stock already on hand keeps the old price (FIFO), this batch sells at the new one
-                if ($l['sell'] !== null && abs($l['sell'] - (float)$l['it']['selling_price']) > 0.001) {
-                    q("UPDATE stock_batches SET sell_price=? WHERE item_id=? AND qty_left>0 AND sell_price IS NULL", [$l['it']['selling_price'], $iid]);
-                    q("UPDATE items SET selling_price=? WHERE id=?", [$l['sell'], $iid]);
-                }
+                fifo_new_price($iid, $l['sell']);
                 stock_change($iid, 'grn', $l['qty'], $l['ser'], null, "$no · $sname", $gid, $l['cost'], true, $date, $l['sell']);
-                if (post('update_cost') && $l['cost'] > 0) q("UPDATE items SET cost_price=? WHERE id=?", [$l['cost'], $iid]);
             }
             $pay = post('pay_now') ? min(num(post('pay_amount')), $total) : 0;
             if ($pay > 0) {
@@ -157,8 +153,7 @@ if ($action === 'new') {
               <div class="field"><label>Reference</label><input type="text" name="pay_ref"></div>
             </div>
             <p class="muted small">Unpaid amount is added to the supplier balance. Pay later from <b>Suppliers</b>.</p>
-            <label class="check"><input type="checkbox" name="update_cost" value="1" checked> Update item cost price to this GRN cost</label>
-            <p class="hint" style="margin:6px 0 0"><b>FIFO:</b> each item line is saved as a stock batch at its unit cost. Sales use the oldest batch first, so profit uses the real cost of the stock sold.</p>
+            <p class="hint" style="margin:6px 0 0"><b>FIFO:</b> the item cost price is always the cost of the oldest batch in stock — it changes to this GRN's cost automatically when the older stock is sold out. Each line is saved as a batch at its unit cost; sales take the oldest batch first.</p>
             <div class="field mt"><label>Notes</label><textarea name="notes" rows="2"><?= e(post('notes')) ?></textarea></div>
           </div>
         </div>
