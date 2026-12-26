@@ -37,7 +37,7 @@ elseif ($f === 'inactive') $where[] = 'i.is_active=0';
 else $where[] = 'i.is_active=1';
 $w = implode(' AND ', $where);
 
-$st = row("SELECT COUNT(*) n, COALESCE(SUM(GREATEST(stock_qty,0)*cost_price),0) cv, COALESCE(SUM(GREATEST(stock_qty,0)*selling_price),0) sv,
+$st = row("SELECT COUNT(*) n, COALESCE(SUM((SELECT COALESCE(SUM(b.qty_left*b.unit_cost),0) FROM stock_batches b WHERE b.item_id=i.id AND b.qty_left>0)),0) cv, COALESCE(SUM(GREATEST(stock_qty,0)*selling_price),0) sv,
     SUM(stock_qty<=0) outq FROM items i WHERE i.is_active=1 AND i.type_id IN ($in)");
 $lowN = (int)val("SELECT COUNT(*) FROM items i WHERE i.type_id IN ($in) AND " . low_stock_where('i'));
 $pg = paginate((int)val("SELECT COUNT(*) FROM items i WHERE $w", $p), $edit ? 200 : 30);

@@ -269,7 +269,7 @@ if (in_array($action, ['new', 'edit'], true)) {
         if ($x) $items[] = $x;
     }
     $jsItems = array_map(fn($i) => [
-        'id' => (int)$i['id'], 'code' => $i['item_code'], 'name' => $i['name'], 'desc' => (string)$i['description'], 'price' => (float)$i['selling_price'], 'cost' => (float)$i['cost_price'],
+        'id' => (int)$i['id'], 'code' => $i['item_code'], 'name' => $i['name'], 'desc' => (string)$i['description'], 'price' => fifo_price_of($i), 'cost' => fifo_cost_of($i),
         'stock' => (float)$i['stock_qty'], 'serial' => (bool)$i['track_serial'] && !$i['is_service'], 'service' => (bool)$i['is_service'], 'type' => (int)$i['type_id'], 'unit' => unit_short((int)$i['unit_id']), 'serials' => array_values(array_unique($ser[$i['id']] ?? [])), 'warranties' => $iw[$i['id']] ?? [], 'plan' => $isv[$i['id']] ?? [],
     ], $items);
     $jsWarr = array_map(fn($w) => ['id' => (int)$w['id'], 'name' => $w['name'], 'count' => (int)$w['period_count'], 'unit' => $w['period_unit'], 'desc' => (string)$w['description']], rows("SELECT * FROM warranties ORDER BY name"));

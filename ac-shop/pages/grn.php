@@ -20,10 +20,11 @@ if ($action === 'delete' && is_post()) {
     foreach ($lines as $l) {
         $ser = parse_serials($l['serials']);
         foreach ($ser as $s) q("UPDATE item_serials SET status='removed' WHERE item_id=? AND serial_no=? AND status='in_stock'", [$l['item_id'], $s]);
-        stock_change((int)$l['item_id'], 'grn_reverse', -(float)$l['qty'], $ser, null, 'GRN ' . $g['grn_no'] . ' deleted', null, (float)$l['unit_cost']);
+        stock_change((int)$l['item_id'], 'grn_reverse', -(float)$l['qty'], $ser, null, 'GRN ' . $g['grn_no'] . ' deleted', $id, (float)$l['unit_cost']);
     }
     q("UPDATE supplier_payments SET grn_id=NULL, remark=CONCAT(COALESCE(remark,''), ' (GRN ', ?, ' deleted)') WHERE grn_id=?", [$g['grn_no'], $id]);
     q("UPDATE stock_log SET grn_id=NULL WHERE grn_id=?", [$id]);
+    q("UPDATE stock_batches SET grn_id=NULL, ref=CONCAT(COALESCE(ref,''), ' (GRN deleted)') WHERE grn_id=?", [$id]);
     q("DELETE FROM grn_items WHERE grn_id=?", [$id]);
     q("DELETE FROM grns WHERE id=?", [$id]);
     db()->commit();
@@ -57,7 +58,8 @@ if ($action === 'new') {
                 $qty = $it['track_serial'] ? count($ser) : num($L['qty'] ?? 0);
                 if ($qty <= 0) throw new RuntimeException($it['track_serial'] ? "Enter serial numbers for {$it['name']}." : "Enter a quantity for {$it['name']}.");
                 $cost = num($L['unit_cost'] ?? 0);
-                $lines[] = ['it' => $it, 'qty' => $qty, 'cost' => $cost, 'ser' => $ser, 'total' => round($qty * $cost, 2)];
+                $sell = trim((string)($L['sell_price'] ?? '')) === '' ? null : max(0, num($L['sell_price']));
+                $lines[] = ['it' => $it, 'qty' => $qty, 'cost' => $cost, 'sell' => $sell ?: null, 'ser' => $ser, 'total' => round($qty * $cost, 2)];
             }
             if (!$lines) throw new RuntimeException('Add at least one item.');
             $sub = array_sum(array_column($lines, 'total'));
@@ -75,8 +77,13 @@ if ($action === 'new') {
                     [$added, $dups] = add_serials($iid, $l['ser']);
                     if ($dups) throw new RuntimeException("{$l['it']['name']}: serial numbers already in the system: " . implode(', ', $dups));
                 }
-                q("INSERT INTO grn_items (grn_id, item_id, qty, unit_cost, line_total, serials) VALUES (?,?,?,?,?,?)", [$gid, $iid, $l['qty'], $l['cost'], $l['total'], $l['ser'] ? implode("\n", $l['ser']) : null]);
-                stock_change($iid, 'grn', $l['qty'], $l['ser'], null, "$no · $sname", $gid, $l['cost']);
+                q("INSERT INTO grn_items (grn_id, item_id, qty, unit_cost, sell_price, line_total, serials) VALUES (?,?,?,?,?,?,?)", [$gid, $iid, $l['qty'], $l['cost'], $l['sell'], $l['total'], $l['ser'] ? implode("\n", $l['ser']) : null]);
+                // new selling price: stock already on hand keeps the old price (FIFO), this batch sells at the new one
+                if ($l['sell'] !== null && abs($l['sell'] - (float)$l['it']['selling_price']) > 0.001) {
+                    q("UPDATE stock_batches SET sell_price=? WHERE item_id=? AND qty_left>0 AND sell_price IS NULL", [$l['it']['selling_price'], $iid]);
+                    q("UPDATE items SET selling_price=? WHERE id=?", [$l['sell'], $iid]);
+                }
+                stock_change($iid, 'grn', $l['qty'], $l['ser'], null, "$no · $sname", $gid, $l['cost'], true, $date, $l['sell']);
                 if (post('update_cost') && $l['cost'] > 0) q("UPDATE items SET cost_price=? WHERE id=?", [$l['cost'], $iid]);
             }
             $pay = post('pay_now') ? min(num(post('pay_amount')), $total) : 0;
@@ -129,6 +136,7 @@ if ($action === 'new') {
             <div class="field li-rate"><label>Unit cost</label><input type="number" step="0.01" min="0" inputmode="decimal" name="line[__i__][unit_cost]" value="0" data-rate></div>
             <div class="li-amt"><label>Amount</label><b data-amount>0.00</b></div>
             <button type="button" class="btn sm ghost danger li-del" data-remove title="Remove"><?= icon('trash', 16) ?></button>
+            <div class="field li-sell"><label>New selling price <span class="opt">(optional — old stock keeps its price)</span></label><input type="number" step="0.01" min="0" inputmode="decimal" name="line[__i__][sell_price]" placeholder="Leave blank = no change"></div>
             <div class="field li-serial" data-serial-wrap style="display:none"><label>Serial numbers (one per line — qty is counted)</label><textarea name="line[__i__][serials]" rows="2" data-serials></textarea></div>
           </div>
         </template>
@@ -150,6 +158,7 @@ if ($action === 'new') {
             </div>
             <p class="muted small">Unpaid amount is added to the supplier balance. Pay later from <b>Suppliers</b>.</p>
             <label class="check"><input type="checkbox" name="update_cost" value="1" checked> Update item cost price to this GRN cost</label>
+            <p class="hint" style="margin:6px 0 0"><b>FIFO:</b> each item line is saved as a stock batch at its unit cost. Sales use the oldest batch first, so profit uses the real cost of the stock sold.</p>
             <div class="field mt"><label>Notes</label><textarea name="notes" rows="2"><?= e(post('notes')) ?></textarea></div>
           </div>
         </div>
@@ -187,8 +196,8 @@ if ($action === 'view') {
         <div class="card"><div class="card-h"><h2>Items received</h2><span class="badge <?= $due <= 0 ? 'green' : ($paid > 0 ? 'amber' : 'red') ?>"><?= $due <= 0 ? 'Paid' : ($paid > 0 ? 'Partly paid' : 'Unpaid') ?></span></div>
           <table class="tbl cards">
             <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit cost</th><th class="num">Amount</th></tr></thead>
-            <tbody><?php foreach ($lines as $l): ?>
-              <tr><td class="t-main"><a href="<?= e(url('items/view/' . $l['item_id'])) ?>"><b><?= e($l['name']) ?></b></a><small><?= e($l['item_code']) ?></small><?= $l['serials'] ? '<small>S/N: ' . e(str_replace("\n", ', ', $l['serials'])) . '</small>' : '' ?></td>
+            <tbody><?php foreach ($lines as $l): $bt = row("SELECT batch_no, qty_left FROM stock_batches WHERE grn_id=? AND item_id=? ORDER BY id LIMIT 1", [$id, $l['item_id']]); ?>
+              <tr><td class="t-main"><a href="<?= e(url('items/view/' . $l['item_id'])) ?>"><b><?= e($l['name']) ?></b></a><small><?= e($l['item_code']) ?></small><?= $l['serials'] ? '<small>S/N: ' . e(str_replace("\n", ', ', $l['serials'])) . '</small>' : '' ?><?= $bt ? '<small>Batch <b>' . e($bt['batch_no']) . '</b> · ' . (float)$bt['qty_left'] . ' left' . ($l['sell_price'] !== null ? ' · sells at ' . money($l['sell_price'], false) : '') . '</small>' : '' ?></td>
                 <td data-l="Qty" class="num"><?= e(qty_unit($l['qty'], unit_short((int)$l['unit_id']))) ?></td>
                 <td data-l="Unit cost" class="num"><?= money($l['unit_cost'], false) ?></td>
                 <td data-l="Amount" class="num b"><?= money($l['line_total'], false) ?></td></tr>

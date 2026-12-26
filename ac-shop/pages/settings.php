@@ -30,6 +30,7 @@ if (is_post()) {
             $t = trim(str_replace("\r", '', (string)($_POST['agr'][$k] ?? '')));
             save_setting('agr_' . $k, $t === trim(agr_text_default($k)) ? '' : $t);
         }
+        save_setting('fifo_sell_price', post('fifo_sell_price') ? '1' : '0');
         flash('success', 'Shop settings saved.');
     }
     redirect('settings');
@@ -93,6 +94,8 @@ layout_start('Shop Settings', 'settings');
       <div class="field"><label>Currency symbol</label><input type="text" name="currency" value="<?= $s('currency', 'Rs.') ?>"></div>
       <div class="field"><label>Show upcoming services (days ahead)</label><input type="number" min="0" max="60" name="service_reminder_days" value="<?= $s('service_reminder_days', '3') ?>"></div>
       <div class="field mb0"><label>Default low-stock alert qty</label><input type="number" min="0" step="0.01" name="low_stock_default" value="<?= $s('low_stock_default', '2') ?>"><div class="hint">Used for items without their own <i>Alert qty</i>.</div></div>
+      <label class="check" style="margin-top:12px"><input type="checkbox" name="fifo_sell_price" value="1" <?= setting('fifo_sell_price', '1') === '1' ? 'checked' : '' ?>> FIFO selling price — sell old stock at its old price until that batch is finished</label>
+      <div class="hint">Stock is always issued FIFO (oldest batch first) and profit uses each batch's cost. When a GRN brings a new selling price, untick this to use the newest price for all stock.</div>
     </div></div>
   </div>
 </div>

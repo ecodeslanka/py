@@ -521,7 +521,7 @@ body.public-man .topbar .icon-btn { display: inline-grid; }
 .line-rows { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .line-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--bg, #f6f8fb); position: relative; }
 .line-row .field { margin: 0; min-width: 0; }
-.line-row .li-item, .line-row .li-serial, .line-row .li-name, .line-row .li-desc { grid-column: 1 / -1; }
+.line-row .li-item, .line-row .li-serial, .line-row .li-name, .line-row .li-desc, .line-row .li-sell { grid-column: 1 / -1; }
 .line-row .li-item { padding-right: 40px; }
 .line-row .li-amt { display: flex; flex-direction: column; justify-content: flex-end; }
 .line-row .li-amt label { font-size: 12.5px; color: var(--ink-3); }
@@ -533,7 +533,7 @@ body.public-man .topbar .icon-btn { display: inline-grid; }
   .line-row .li-item { grid-column: auto; padding-right: 0; }
   .line-row .li-name { grid-column: 1 / 2; }
   .line-row .li-del { position: static; }
-  .line-row .li-serial, .line-row .li-desc { grid-column: 1 / -1; }
+  .line-row .li-serial, .line-row .li-desc, .line-row .li-sell { grid-column: 1 / -1; }
 }
 .mini-search { max-width: 220px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; flex: 1 1 140px; }
 .job-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; margin: 0 0 10px; background: var(--blue-soft); color: var(--blue); border-radius: var(--radius-s); font-size: 14px; }
@@ -732,3 +732,8 @@ body.public-man .topbar .icon-btn { display: inline-grid; }
 .vact[open] { flex-basis: 100%; order: 5; } .vact[open] > summary { display: none; }
 .vform { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 2px; } .vform input { flex: 1 1 130px; min-width: 0; }
 .agr-prog { height: 6px; background: var(--line-2); border-radius: 4px; overflow: hidden; width: 90px; margin: 3px 0; } .agr-prog i { display: block; height: 100%; background: var(--green); }
+
+/* ---- FIFO stock batches ---- */
+.fifo-tbl tr.used td { opacity: .55; }
+.fifo-tbl tfoot td { border-top: 2px solid var(--line); }
+.line-row .li-sell input { max-width: 280px; }

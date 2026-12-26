@@ -134,7 +134,9 @@ function demo_fill(int $tid, int $uid): void
             [$code, $qty, $cost] = $l; $ser = $l[3] ?? [];
             if ($ser) add_serials($I[$code], $ser);
             q("INSERT INTO grn_items (grn_id, item_id, qty, unit_cost, line_total, serials) VALUES (?,?,?,?,?,?)", [$gid, $I[$code], $qty, $cost, $qty * $cost, $ser ? implode("\n", $ser) : null]);
-            stock_change($I[$code], 'grn', $qty, $ser, null, "$no · $sup", $gid, $cost);
+            $sell = $l[4] ?? null;
+            if ($sell) { q("UPDATE stock_batches SET sell_price=(SELECT selling_price FROM items WHERE id=?) WHERE item_id=? AND qty_left>0 AND sell_price IS NULL", [$I[$code], $I[$code]]); q("UPDATE items SET selling_price=? WHERE id=?", [$sell, $I[$code]]); }
+            stock_change($I[$code], 'grn', $qty, $ser, null, "$no · $sup", $gid, $cost, true, $date, $sell);
             q("UPDATE stock_log SET created_at=? WHERE id=?", [$date . ' 10:15:00', db()->lastInsertId()]);
         }
         if ($pay) q("INSERT INTO supplier_payments (supplier_id, grn_id, pay_date, method, amount, reference, created_by) VALUES (?,?,?,?,?,?,?)", [$S[$sup], $gid, $date, 'bank', $pay, 'TT-' . random_int(1000, 9999), $uid]);
@@ -147,8 +149,8 @@ function demo_fill(int $tid, int $uid): void
     $grn('Lanka Cooling Distributors (Pvt) Ltd', $d(120), [['INV-12', 8, 148000, $sn('CB12K', 101, 8)], ['INV-18', 4, 196000, $sn('CB18K', 201, 4)], ['NI-09', 4, 92000, $sn('CB09N', 301, 4)]], 1500000, 'LCD/INV/5521');
     $grn('Metro Copper Traders', $d(118), [['CP-1438', 150, 1250], ['GAS-R32', 20, 4200], ['GAS-410', 6, 4800], ['DRN-16', 200, 90]], 200000, 'MCT-0932');
     $grn('Ceylon Spare Parts Centre', $d(110), [['BRK-01', 12, 2200], ['RMT-U', 6, 2600], ['CAP-35', 8, 950], ['FAN-IDU', 3, 6800], ['PCB-INV', 1, 18500], ['FLT-01', 14, 450], ['TAPE-PVC', 40, 180]], 60000, 'CSP-221');
-    $grn('Lanka Cooling Distributors (Pvt) Ltd', $d(40), [['INV-12', 6, 148000, $sn('CB12K', 109, 6)], ['CAS-24', 2, 298000, $sn('CB24C', 401, 2)]], 900000, 'LCD/INV/5790');
-    $grn('Metro Copper Traders', $d(12), [['CP-1438', 100, 1250], ['GAS-R32', 10, 4200]], 0, 'MCT-1104');
+    $grn('Lanka Cooling Distributors (Pvt) Ltd', $d(40), [['INV-12', 6, 156000, $sn('CB12K', 109, 6)], ['CAS-24', 2, 298000, $sn('CB24C', 401, 2)]], 900000, 'LCD/INV/5790');
+    $grn('Metro Copper Traders', $d(12), [['CP-1438', 100, 1380], ['GAS-R32', 10, 4650]], 0, 'MCT-1104');
     q("INSERT INTO supplier_payments (supplier_id, pay_date, method, amount, reference, remark, created_by) VALUES (?,?,?,?,?,?,?)", [$S['Lanka Cooling Distributors (Pvt) Ltd'], $d(20), 'cheque', 500000, 'CHQ 778812', 'On account', $uid]);
 
     /* ---------- invoices & quotations ---------- */

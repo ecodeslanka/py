@@ -1,11 +1,148 @@
 <?php
-/** Change stock of an item and write the inventory log */
-function stock_change(int $itemId, string $type, float $qty, array $serials = [], ?int $invoiceId = null, string $remark = '', ?int $grnId = null, ?float $unitCost = null): void
+/**
+ * Change stock of an item and write the inventory log.
+ * FIFO: stock coming in (GRN, opening, stock in, count up) becomes a new batch at its unit cost;
+ * stock going out (sale, stock out, count down, GRN reverse) is taken from the oldest batches first.
+ * Returns the unit cost used (FIFO cost for stock going out).
+ */
+function stock_change(int $itemId, string $type, float $qty, array $serials = [], ?int $invoiceId = null, string $remark = '', ?int $grnId = null, ?float $unitCost = null, bool $fifo = true, ?string $date = null, ?float $sellPrice = null): float
 {
+    if ($fifo && abs($qty) > 0.0001) {
+        if ($qty > 0) {
+            $unitCost ??= (float)val("SELECT cost_price FROM items WHERE id=?", [$itemId]);
+            batch_add($itemId, $qty, $unitCost, $type, $remark, $grnId, $date, $sellPrice, $serials);
+        } else {
+            $prefer = $type === 'grn_reverse' && $grnId ? array_map('intval', array_column(rows("SELECT id FROM stock_batches WHERE grn_id=? AND item_id=?", [$grnId, $itemId]), 'id')) : [];
+            $unitCost = batch_take($itemId, -$qty, $type, $invoiceId, null, $serials, $prefer);
+            if ($type === 'grn_reverse') $grnId = null;
+        }
+    }
     q("UPDATE items SET stock_qty = stock_qty + ?, updated_at = NOW() WHERE id = ?", [$qty, $itemId]);
     $bal = (float)val("SELECT stock_qty FROM items WHERE id = ?", [$itemId]);
     q("INSERT INTO stock_log (item_id, log_type, qty, unit_cost, balance_after, serials, invoice_id, grn_id, remark, user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
         [$itemId, $type, $qty, $unitCost, $bal, $serials ? implode(', ', $serials) : null, $invoiceId, $grnId, $remark ?: null, user()['id'] ?? null]);
+    return (float)$unitCost;
+}
+
+/* ------------------------------------------------------------------ FIFO batches */
+const BATCH_SOURCES = ['grn' => 'GRN', 'opening' => 'Opening', 'in' => 'Stock in', 'adjust' => 'Count adjust', 'sale_reverse' => 'Return'];
+
+/** New batch for stock coming in. Settles earlier sales that went below zero first (they get this batch's cost). */
+function batch_add(int $itemId, float $qty, float $cost, string $source, string $ref = '', ?int $grnId = null, ?string $date = null, ?float $sell = null, array $serials = []): int
+{
+    $date = $date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : date('Y-m-d');
+    q("INSERT INTO stock_batches (item_id, received_date, source, grn_id, ref, unit_cost, sell_price, qty_in, qty_left) VALUES (?,?,?,?,?,?,?,?,?)",
+        [$itemId, $date, $source, $grnId, mb_substr($ref, 0, 150) ?: null, round($cost, 2), $sell !== null && $sell > 0 ? round($sell, 2) : null, $qty, $qty]);
+    $bid = (int)db()->lastInsertId();
+    q("UPDATE stock_batches SET batch_no=? WHERE id=?", ['B' . str_pad((string)$bid, 5, '0', STR_PAD_LEFT), $bid]);
+    foreach ($serials as $sn) q("UPDATE item_serials SET batch_id=? WHERE item_id=? AND serial_no=?", [$bid, $itemId, $sn]);
+    // sales made while the stock was short (no batch) take their cost from this batch
+    $left = $qty; $fix = [];
+    foreach (rows("SELECT * FROM stock_batch_moves WHERE item_id=? AND batch_id IS NULL ORDER BY id", [$itemId]) as $m) {
+        if ($left <= 0.0001) break;
+        $take = min($left, (float)$m['qty']);
+        if ($take < (float)$m['qty'] - 0.0001) {
+            q("UPDATE stock_batch_moves SET qty=qty-? WHERE id=?", [$take, $m['id']]);
+            q("INSERT INTO stock_batch_moves (batch_id, item_id, qty, unit_cost, log_type, invoice_id, invoice_item_id, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                [$bid, $itemId, $take, $cost, $m['log_type'], $m['invoice_id'], $m['invoice_item_id'], $m['created_at']]);
+        } else q("UPDATE stock_batch_moves SET batch_id=?, unit_cost=? WHERE id=?", [$bid, $cost, $m['id']]);
+        $left -= $take;
+        if ($m['invoice_item_id']) $fix[(int)$m['invoice_item_id']] = true;
+    }
+    if ($left < $qty) q("UPDATE stock_batches SET qty_left=? WHERE id=?", [max(0, $left), $bid]);
+    foreach (array_keys($fix) as $iiid) batch_update_line_cost($iiid);
+    return $bid;
+}
+
+/**
+ * Take stock out, oldest batch first (serial numbers come out of their own batch).
+ * Records every batch used so the movement can be reversed exactly. Returns the average unit cost.
+ */
+function batch_take(int $itemId, float $qty, string $type, ?int $invoiceId = null, ?int $invoiceItemId = null, array $serials = [], array $preferBatches = []): float
+{
+    if ($qty <= 0) return 0.0;
+    $left = $qty; $cost = 0.0;
+    $use = function (array $b, float $take) use (&$left, &$cost, $itemId, $type, $invoiceId, $invoiceItemId) {
+        q("UPDATE stock_batches SET qty_left=qty_left-? WHERE id=?", [$take, $b['id']]);
+        q("INSERT INTO stock_batch_moves (batch_id, item_id, qty, unit_cost, log_type, invoice_id, invoice_item_id) VALUES (?,?,?,?,?,?,?)", [$b['id'], $itemId, $take, $b['unit_cost'], $type, $invoiceId, $invoiceItemId]);
+        $left -= $take; $cost += $take * (float)$b['unit_cost'];
+    };
+    // 1) the batch each serial number came in with, 2) preferred batches (e.g. the GRN being reversed)
+    $first = [];
+    foreach ($serials as $sn) if ($b = val("SELECT batch_id FROM item_serials WHERE item_id=? AND serial_no=?", [$itemId, $sn])) $first[] = (int)$b;
+    foreach (array_merge($first, $preferBatches) as $bid) {
+        if ($left <= 0.0001) break;
+        $b = row("SELECT * FROM stock_batches WHERE id=? AND item_id=? AND qty_left>0", [$bid, $itemId]);
+        if ($b) $use($b, min($left, in_array($bid, $first, true) && !in_array($bid, $preferBatches, true) ? 1.0 : (float)$b['qty_left'], (float)$b['qty_left']));
+    }
+    // 3) FIFO: oldest received first
+    if ($left > 0.0001) foreach (rows("SELECT * FROM stock_batches WHERE item_id=? AND qty_left>0 ORDER BY received_date, id", [$itemId]) as $b) {
+        if ($left <= 0.0001) break;
+        $use($b, min($left, (float)$b['qty_left']));
+    }
+    // 4) not enough stock: record the shortfall at the item cost; the next batch received settles it
+    if ($left > 0.0001) {
+        $c = (float)val("SELECT cost_price FROM items WHERE id=?", [$itemId]);
+        q("INSERT INTO stock_batch_moves (batch_id, item_id, qty, unit_cost, log_type, invoice_id, invoice_item_id) VALUES (NULL,?,?,?,?,?,?)", [$itemId, $left, $c, $type, $invoiceId, $invoiceItemId]);
+        $cost += $left * $c; $left = 0;
+    }
+    return round($cost / $qty, 2);
+}
+
+/** Put back everything an invoice took (exact batches) — used when an invoice is edited or deleted */
+function batch_return_invoice(int $invoiceId): void
+{
+    foreach (rows("SELECT * FROM stock_batch_moves WHERE invoice_id=?", [$invoiceId]) as $m)
+        if ($m['batch_id']) q("UPDATE stock_batches SET qty_left=qty_left+? WHERE id=?", [$m['qty'], $m['batch_id']]);
+    q("DELETE FROM stock_batch_moves WHERE invoice_id=?", [$invoiceId]);
+}
+
+/** invoice line cost = weighted cost of the batches it used */
+function batch_update_line_cost(int $invoiceItemId): void
+{
+    $r = row("SELECT SUM(qty) q, SUM(qty*unit_cost) c FROM stock_batch_moves WHERE invoice_item_id=?", [$invoiceItemId]);
+    if ($r && (float)$r['q'] > 0) q("UPDATE invoice_items SET cost_price=? WHERE id=?", [round($r['c'] / $r['q'], 2), $invoiceItemId]);
+}
+
+/** cost of the next unit sold (oldest batch with stock) */
+function fifo_next_cost(int $itemId): ?float
+{
+    $c = val("SELECT unit_cost FROM stock_batches WHERE item_id=? AND qty_left>0 ORDER BY received_date, id LIMIT 1", [$itemId]);
+    return $c === null || $c === false ? null : (float)$c;
+}
+/** selling price of the oldest batch that has its own price (when the shop uses batch prices) */
+function fifo_sell_price(int $itemId, float $default): float
+{
+    if (setting('fifo_sell_price', '1') !== '1') return $default;
+    $b = row("SELECT sell_price FROM stock_batches WHERE item_id=? AND qty_left>0 ORDER BY received_date, id LIMIT 1", [$itemId]);
+    return $b && $b['sell_price'] !== null ? (float)$b['sell_price'] : $default;
+}
+/** item_id => [sell_price|null, unit_cost] of the oldest batch with stock (one query, for editors) */
+function fifo_heads(): array
+{
+    static $m = null;
+    if ($m !== null) return $m;
+    $m = [];
+    foreach (rows("SELECT b.item_id, b.sell_price, b.unit_cost FROM stock_batches b JOIN (SELECT item_id, MIN(CONCAT(received_date, LPAD(id, 10, '0'))) k FROM stock_batches WHERE qty_left>0 GROUP BY item_id) x
+        ON x.item_id=b.item_id AND CONCAT(b.received_date, LPAD(b.id, 10, '0'))=x.k") as $r) $m[(int)$r['item_id']] = [$r['sell_price'] === null ? null : (float)$r['sell_price'], (float)$r['unit_cost']];
+    return $m;
+}
+function fifo_price_of(array $item): float
+{
+    $h = fifo_heads()[(int)$item['id']] ?? null;
+    return $h && $h[0] !== null && setting('fifo_sell_price', '1') === '1' ? $h[0] : (float)$item['selling_price'];
+}
+function fifo_cost_of(array $item): float
+{
+    $h = fifo_heads()[(int)$item['id']] ?? null;
+    return $h ? $h[1] : (float)$item['cost_price'];
+}
+
+/** FIFO value of the stock on hand (sum of batch qty × batch cost) — one item or all */
+function fifo_value(?int $itemId = null): float
+{
+    return $itemId ? (float)val("SELECT COALESCE(SUM(qty_left*unit_cost),0) FROM stock_batches WHERE item_id=? AND qty_left>0", [$itemId])
+                   : (float)val("SELECT COALESCE(SUM(b.qty_left*b.unit_cost),0) FROM stock_batches b JOIN items i ON i.id=b.item_id WHERE b.qty_left>0 AND i.is_service=0");
 }
 
 /** Parse a textarea / comma list of serial numbers */
@@ -45,7 +182,10 @@ function invoice_apply_stock(int $invoiceId): void
         foreach ($serials as $s) {
             q("UPDATE item_serials SET status='sold', invoice_id=? WHERE item_id=? AND serial_no=? AND status='in_stock'", [$invoiceId, $l['item_id'], $s]);
         }
-        stock_change((int)$l['item_id'], 'sale', -(float)$l['qty'], $serials, $invoiceId, 'Sold - ' . $inv['doc_no'], null, (float)$l['cost_price']);
+        // FIFO cost of exactly the batches this line used
+        $cost = batch_take((int)$l['item_id'], (float)$l['qty'], 'sale', $invoiceId, (int)$l['id'], $serials);
+        q("UPDATE invoice_items SET cost_price=? WHERE id=?", [$cost, $l['id']]);
+        stock_change((int)$l['item_id'], 'sale', -(float)$l['qty'], $serials, $invoiceId, 'Sold - ' . $inv['doc_no'], null, $cost, false);
     }
 }
 
@@ -53,10 +193,11 @@ function invoice_reverse_stock(int $invoiceId, string $why = 'Invoice edited'): 
 {
     $inv = row("SELECT * FROM invoices WHERE id=?", [$invoiceId]);
     if (!$inv || $inv['doc_type'] !== 'invoice') return;
+    batch_return_invoice($invoiceId);   // the stock goes back to the batches it came from
     foreach (rows("SELECT ii.* FROM invoice_items ii JOIN items it ON it.id=ii.item_id AND it.is_service=0 WHERE ii.invoice_id=? AND ii.item_id IS NOT NULL", [$invoiceId]) as $l) {
         $serials = parse_serials($l['serial_nos']);
         q("UPDATE item_serials SET status='in_stock', invoice_id=NULL WHERE item_id=? AND invoice_id=?", [$l['item_id'], $invoiceId]);
-        stock_change((int)$l['item_id'], 'sale_reverse', (float)$l['qty'], $serials, $invoiceId, $why . ' - ' . $inv['doc_no'], null, (float)$l['cost_price']);
+        stock_change((int)$l['item_id'], 'sale_reverse', (float)$l['qty'], $serials, $invoiceId, $why . ' - ' . $inv['doc_no'], null, (float)$l['cost_price'], false);
     }
 }
 

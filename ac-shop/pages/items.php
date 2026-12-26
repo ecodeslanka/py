@@ -107,7 +107,13 @@ if ($action === 'stock' && is_post()) {
             if ($qty <= 0) throw new RuntimeException($it['track_serial'] ? 'Enter at least one serial number.' : 'Enter a quantity.');
             [$added, $dups] = add_serials($id, $serials);
             if ($dups) throw new RuntimeException('These serial numbers already exist: ' . implode(', ', $dups));
-            stock_change($id, 'in', $qty, $added, null, $remark ?: 'Stock in');
+            $uc = post('unit_cost') === '' ? (float)$it['cost_price'] : max(0, num(post('unit_cost')));
+            $sp = post('sell_price') === '' ? null : max(0, num(post('sell_price')));
+            if ($sp !== null && abs($sp - (float)$it['selling_price']) > 0.001) {
+                q("UPDATE stock_batches SET sell_price=? WHERE item_id=? AND qty_left>0 AND sell_price IS NULL", [$it['selling_price'], $id]);
+                q("UPDATE items SET selling_price=? WHERE id=?", [$sp, $id]);
+            }
+            stock_change($id, 'in', $qty, $added, null, $remark ?: 'Stock in', null, $uc, true, null, $sp);
             flash('success', "Added $qty to stock.");
         } elseif ($type === 'out') {
             $serials = $it['track_serial'] ? parse_serials($_POST['serials_out'] ?? []) : [];
@@ -311,6 +317,12 @@ if ($action === 'view') {
     $serials = rows("SELECT s.*, i.doc_no FROM item_serials s LEFT JOIN invoices i ON i.id=s.invoice_id WHERE s.item_id=? ORDER BY s.status='in_stock' DESC, s.id DESC", [$id]);
     $inStock = array_filter($serials, fn($s) => $s['status'] === 'in_stock');
     $log = rows("SELECT l.*, u.username, i.doc_no FROM stock_log l LEFT JOIN users u ON u.id=l.user_id LEFT JOIN invoices i ON i.id=l.invoice_id WHERE l.item_id=? ORDER BY l.id DESC LIMIT 100", [$id]);
+    $batches = $it['is_service'] ? [] : rows("SELECT b.*, g.grn_no, s.name sname, DATEDIFF(CURDATE(), b.received_date) age FROM stock_batches b LEFT JOIN grns g ON g.id=b.grn_id LEFT JOIN suppliers s ON s.id=g.supplier_id
+        WHERE b.item_id=? ORDER BY b.qty_left > 0 DESC, b.received_date, b.id LIMIT 60", [$id]);
+    $openB = array_values(array_filter($batches, fn($b) => $b['qty_left'] > 0));
+    $fifoVal = array_sum(array_map(fn($b) => $b['qty_left'] * $b['unit_cost'], $openB));
+    $nextCost = $openB ? (float)$openB[0]['unit_cost'] : (float)$it['cost_price'];
+    $nextSell = fifo_sell_price($id, (float)$it['selling_price']);
     $grnHist = rows("SELECT g.id, g.grn_no, g.grn_date, s.name sname, gi.qty, gi.unit_cost FROM grn_items gi JOIN grns g ON g.id=gi.grn_id LEFT JOIN suppliers s ON s.id=g.supplier_id WHERE gi.item_id=? ORDER BY g.grn_date DESC, g.id DESC LIMIT 20", [$id]);
     $unit = unit_short((int)$it['unit_id']);
     $spare = get('from') === 'spare';
@@ -325,9 +337,15 @@ if ($action === 'view') {
       <?php else: ?>
       <div class="stat blue"><div class="k"><?= icon('box', 16) ?> In stock</div><div class="v"><?= e(qty_unit($it['stock_qty'], $unit)) ?></div><div class="s"><?= $it['track_serial'] ? count($inStock) . ' serials available' : 'No serial tracking' ?> · alert at <?= e(qty_unit($lvl, $unit)) ?></div></div>
       <?php endif; ?>
+      <?php if ($it['is_service']): ?>
       <div class="stat"><div class="k">Selling price</div><div class="v"><?= money($it['selling_price']) ?></div></div>
       <div class="stat"><div class="k">Cost price</div><div class="v"><?= money($it['cost_price']) ?></div></div>
       <div class="stat green"><div class="k">Margin</div><div class="v"><?= money($it['selling_price'] - $it['cost_price']) ?></div></div>
+      <?php else: ?>
+      <div class="stat"><div class="k">Selling price (now)</div><div class="v"><?= money($nextSell) ?></div><div class="s"><?= abs($nextSell - $it['selling_price']) > 0.001 ? 'Old-batch price · new stock ' . money($it['selling_price'], false) : 'Item price' ?></div></div>
+      <div class="stat"><div class="k">FIFO cost (next sale)</div><div class="v"><?= money($nextCost) ?></div><div class="s">Last purchase cost <?= money($it['cost_price'], false) ?></div></div>
+      <div class="stat green"><div class="k">Stock value (FIFO)</div><div class="v"><?= money($fifoVal) ?></div><div class="s"><?= count($openB) ?> open batch(es) · margin <?= money($nextSell - $nextCost, false) ?></div></div>
+      <?php endif; ?>
     </div>
     <div class="grid split">
       <div>
@@ -348,6 +366,28 @@ if ($action === 'view') {
             </div>
           </div>
         </div>
+
+        <?php if (!$it['is_service']): ?>
+        <div class="card"><div class="card-h"><h2>Stock batches (FIFO)</h2><span class="muted"><?= count($openB) ?> open · oldest sells first</span></div>
+          <table class="tbl cards fifo-tbl">
+            <thead><tr><th>Batch</th><th>Received</th><th class="num">Cost</th><th class="num">Sell price</th><th class="num">In</th><th class="num">Left</th><th class="num">Value</th></tr></thead>
+            <tbody><?php $first = true; foreach ($batches as $b): $open = $b['qty_left'] > 0; ?>
+              <tr class="<?= $open ? '' : 'used' ?>">
+                <td class="t-main"><b><?= e($b['batch_no']) ?></b><?= $open && $first ? ' <span class="badge blue">Next</span>' : '' ?><?= $open ? '' : ' <span class="badge grey">Used</span>' ?>
+                  <small><?= e(BATCH_SOURCES[$b['source']] ?? ucfirst($b['source'])) ?><?= $b['grn_no'] ? ' · <a href="' . e(url('grn/view/' . $b['grn_id'])) . '">' . e($b['grn_no']) . '</a>' : '' ?><?= $b['sname'] ? ' · ' . e($b['sname']) : '' ?><?= !$b['grn_no'] && $b['ref'] ? ' · ' . e($b['ref']) : '' ?></small></td>
+                <td data-l="Received"><?= fdate($b['received_date']) ?><?= $open ? '<br><small>' . (int)$b['age'] . ' days</small>' : '' ?></td>
+                <td data-l="Cost" class="num b"><?= money($b['unit_cost'], false) ?></td>
+                <td data-l="Sell price" class="num"><?= $b['sell_price'] !== null ? money($b['sell_price'], false) : '<span class="muted">' . money($it['selling_price'], false) . '</span>' ?></td>
+                <td data-l="In" class="num"><?= (float)$b['qty_in'] ?></td>
+                <td data-l="Left" class="num b <?= $open ? 'text-green' : '' ?>"><?= (float)$b['qty_left'] ?></td>
+                <td data-l="Value" class="num"><?= money($b['qty_left'] * $b['unit_cost'], false) ?></td></tr>
+            <?php if ($open) $first = false; endforeach; ?></tbody>
+            <?php if ($openB): ?><tfoot><tr><td colspan="5" class="num b">On hand</td><td class="num b"><?= (float)array_sum(array_column($openB, 'qty_left')) ?></td><td class="num b"><?= money($fifoVal, false) ?></td></tr></tfoot><?php endif; ?>
+          </table>
+          <?= $batches ? '' : '<div class="empty">No batches yet — receive stock with a GRN or Stock in.</div>' ?>
+          <?php if ($openB && abs(array_sum(array_column($openB, 'qty_left')) - (float)$it['stock_qty']) > 0.001): ?><div class="card-b"><small class="text-amber">Stock count (<?= (float)$it['stock_qty'] ?>) differs from the batches — stock sold below zero takes its cost from the next batch received.</small></div><?php endif; ?>
+        </div>
+        <?php endif; ?>
 
         <div class="card"><div class="card-h"><h2>Inventory log</h2><a class="btn sm ghost" href="<?= e(url('stock?item=' . $id . '&from=2000-01-01')) ?>">Full details</a></div>
           <table class="tbl cards">
@@ -389,6 +429,10 @@ if ($action === 'view') {
             <?php else: ?>
               <div class="field"><label>Qty</label><input type="number" step="1" name="qty" min="0" required></div>
             <?php endif; ?>
+            <div class="grid g2" data-show-when="mv:in">
+              <div class="field"><label>Unit cost (this batch)</label><input type="number" step="0.01" min="0" name="unit_cost" placeholder="<?= e((float)$it['cost_price']) ?>" inputmode="decimal"></div>
+              <div class="field"><label>New selling price <span class="opt">(optional)</span></label><input type="number" step="0.01" min="0" name="sell_price" placeholder="no change" inputmode="decimal"></div>
+            </div>
             <div class="field"><label>Remark</label><input type="text" name="remark" placeholder="e.g. GRN 123 / damaged"></div>
             <button class="btn primary block">Save movement</button>
           </div>

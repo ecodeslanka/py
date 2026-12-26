@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '7.1.0'); // bump on every release — System Update compares it
+define('APP_VERSION', '7.2.0'); // bump on every release — System Update compares it
 $CONFIG = require APP_ROOT . '/config.php';
 date_default_timezone_set($CONFIG['timezone'] ?? 'Asia/Colombo');
 
@@ -27,7 +27,9 @@ class TenantPDO extends PDO
         'item_types', 'units', 'suppliers', 'grns', 'grn_items', 'supplier_payments', 'third_parties', 'jobs', 'job_items',
         'expense_categories', 'expenses', 'petty_cash',
         // v8
-        'agreements', 'agreement_units', 'agreement_visits'];
+        'agreements', 'agreement_units', 'agreement_visits',
+        // v9
+        'stock_batches', 'stock_batch_moves'];
     public string $prefix = '';
     /** true = run SQL exactly as written (platform installer / shop deletion only) */
     public bool $raw = false;
@@ -266,7 +268,7 @@ function delete_tenant(int $id): void
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
-    if ($v >= 8) return;
+    if ($v >= 9) return;
     if ($v < 2) migrate_v2($pdo);
     if ($v < 3) migrate_v3($pdo);
     // v4: installation date — services are counted from it
@@ -278,7 +280,70 @@ function migrate(PDO $pdo): void
     migrate_v6($pdo);
     migrate_v7($pdo);
     migrate_v8($pdo);
-    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','8') ON DUPLICATE KEY UPDATE svalue='8'");
+    migrate_v9($pdo);
+    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','9') ON DUPLICATE KEY UPDATE svalue='9'");
+}
+
+/** v9: FIFO stock batches — every receipt at a price is a batch; sales consume the oldest batch first */
+function migrate_v9(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS stock_batches (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      item_id INT NOT NULL,
+      batch_no VARCHAR(30) NULL,
+      received_date DATE NOT NULL,
+      source VARCHAR(20) NOT NULL DEFAULT 'in',
+      grn_id INT NULL,
+      ref VARCHAR(150) NULL,
+      unit_cost DECIMAL(14,2) NOT NULL DEFAULT 0,
+      sell_price DECIMAL(14,2) NULL,
+      qty_in DECIMAL(14,2) NOT NULL DEFAULT 0,
+      qty_left DECIMAL(14,2) NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY (item_id, qty_left), KEY (grn_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS stock_batch_moves (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      batch_id INT NULL,
+      item_id INT NOT NULL,
+      qty DECIMAL(14,2) NOT NULL,
+      unit_cost DECIMAL(14,2) NOT NULL DEFAULT 0,
+      log_type VARCHAR(20) NOT NULL,
+      invoice_id INT NULL,
+      invoice_item_id INT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY (batch_id), KEY (item_id), KEY (invoice_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $col = fn($t, $c) => (bool)$pdo->query("SHOW COLUMNS FROM $t LIKE '$c'")->fetchColumn();
+    if (!$col('item_serials', 'batch_id')) $pdo->exec("ALTER TABLE item_serials ADD batch_id INT NULL, ADD KEY (batch_id)");
+    if (!$col('grn_items', 'sell_price')) $pdo->exec("ALTER TABLE grn_items ADD sell_price DECIMAL(14,2) NULL AFTER unit_cost");
+    $pdo->exec("INSERT IGNORE INTO settings (skey, svalue) VALUES ('fifo_sell_price','1')");
+
+    // existing stock -> batches: what is left in stock is the newest receipts (FIFO), the rest an opening batch
+    if ((int)$pdo->query("SELECT COUNT(*) FROM stock_batches")->fetchColumn()) return;
+    $ins = $pdo->prepare("INSERT INTO stock_batches (item_id, received_date, source, grn_id, ref, unit_cost, qty_in, qty_left) VALUES (?,?,?,?,?,?,?,?)");
+    $grnQ = $pdo->prepare("SELECT gi.qty, gi.unit_cost, gi.serials, g.id gid, g.grn_no, g.grn_date FROM grn_items gi JOIN grns g ON g.id=gi.grn_id WHERE gi.item_id=? ORDER BY g.grn_date DESC, g.id DESC");
+    $ser = $pdo->prepare("UPDATE item_serials SET batch_id=? WHERE item_id=? AND serial_no=? AND status='in_stock'");
+    $serAll = $pdo->prepare("UPDATE item_serials SET batch_id=? WHERE item_id=? AND status='in_stock' AND batch_id IS NULL");
+    foreach ($pdo->query("SELECT id, stock_qty, cost_price FROM items WHERE is_service=0 AND stock_qty > 0")->fetchAll(PDO::FETCH_ASSOC) as $it) {
+        $left = (float)$it['stock_qty'];
+        $grnQ->execute([$it['id']]);
+        $made = [];
+        foreach ($grnQ->fetchAll(PDO::FETCH_ASSOC) as $g) {
+            if ($left <= 0.0001) break;
+            $q = min($left, (float)$g['qty']);
+            $made[] = [$it['id'], $g['grn_date'], 'grn', $g['gid'], $g['grn_no'], $g['unit_cost'], $q, $g['serials']];
+            $left -= $q;
+        }
+        if ($left > 0.0001) $made[] = [$it['id'], date('Y-m-d'), 'opening', null, 'Stock before FIFO', $it['cost_price'], $left, null];
+        foreach (array_reverse($made) as $m) {
+            $ins->execute([$m[0], $m[1], $m[2], $m[3], $m[4], $m[5], $m[6], $m[6]]);
+            $bid = (int)$pdo->lastInsertId();
+            foreach (preg_split('/[\r\n,;]+/', (string)$m[7]) as $sn) if (trim($sn) !== '') $ser->execute([$bid, $it['id'], trim($sn)]);
+            if ($m[2] === 'opening') $serAll->execute([$bid, $it['id']]);
+        }
+    }
+    $pdo->exec("UPDATE stock_batches SET batch_no=CONCAT('B', LPAD(id, 5, '0')) WHERE batch_no IS NULL");
 }
 
 /** v8: AC service / maintenance agreements (units, yearly visit schedule) */

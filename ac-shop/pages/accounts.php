@@ -306,7 +306,7 @@ if ($action === 'cashbook') {
 /* ---------------- summary ---------------- */
 $recv = (float)val("SELECT COALESCE(SUM(balance),0) FROM invoices WHERE doc_type='invoice'");
 $pay = (float)val("SELECT COALESCE(SUM(s.opening_balance + COALESCE((SELECT SUM(total) FROM grns g WHERE g.supplier_id=s.id),0) - COALESCE((SELECT SUM(amount) FROM supplier_payments p WHERE p.supplier_id=s.id),0)),0) FROM suppliers s");
-$stockVal = (float)val("SELECT COALESCE(SUM(stock_qty*cost_price),0) FROM items WHERE is_service=0 AND stock_qty>0");
+$stockVal = fifo_value();   // FIFO: stock on hand at the cost of the batches it is in
 $gross = $sales - $cogs;
 $net = $gross - $exp;
 $jobsBilled = (int)val("SELECT COUNT(*) FROM jobs j JOIN invoices i ON i.id=j.invoice_id WHERE i.doc_date BETWEEN ? AND ?", [$from, $to]);

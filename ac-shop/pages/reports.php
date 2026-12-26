@@ -1,7 +1,7 @@
 <?php
 $tab = $action === 'index' ? 'sales' : $action;
-$tabs = ['sales' => 'Invoice report', 'profit' => 'Profit report', 'payments' => 'Payments', 'outstanding' => 'Outstanding', 'stock' => 'Stock value', 'low' => 'Low stock / Re-order'];
-if (!is_admin()) unset($tabs['profit'], $tabs['stock']);
+$tabs = ['sales' => 'Invoice report', 'profit' => 'Profit report', 'payments' => 'Payments', 'outstanding' => 'Outstanding', 'stock' => 'Stock value', 'batches' => 'Stock batches (FIFO)', 'low' => 'Low stock / Re-order'];
+if (!is_admin()) unset($tabs['profit'], $tabs['stock'], $tabs['batches']);
 if (!isset($tabs[$tab])) redirect('reports');
 $from = get('from', date('Y-m-01'));
 $to = get('to', date('Y-m-d'));
@@ -51,8 +51,16 @@ if ($tab === 'outstanding') {
     if ($csv) csv_out('outstanding', ['Invoice', 'Date', 'Customer', 'Mobile', 'Total', 'Paid', 'Balance', 'Days'], array_map(fn($r) => [$r['doc_no'], $r['doc_date'], $r['cname'], $r['cmobile'], $r['total'], $r['paid'], $r['balance'], $r['age']], $data));
 }
 if ($tab === 'stock') {
-    $data = rows("SELECT * FROM items WHERE is_active=1 ORDER BY name");
-    if ($csv) csv_out('stock', ['Code', 'Item', 'Qty', 'Cost', 'Selling', 'Cost value', 'Sales value'], array_map(fn($r) => [$r['item_code'], $r['name'], $r['stock_qty'], $r['cost_price'], $r['selling_price'], $r['stock_qty'] * $r['cost_price'], $r['stock_qty'] * $r['selling_price']], $data));
+    $data = rows("SELECT i.*, (SELECT COALESCE(SUM(b.qty_left*b.unit_cost),0) FROM stock_batches b WHERE b.item_id=i.id AND b.qty_left>0) fifo, (SELECT COUNT(*) FROM stock_batches b WHERE b.item_id=i.id AND b.qty_left>0) nb FROM items i WHERE i.is_active=1 AND i.is_service=0 ORDER BY i.name");
+    foreach ($data as &$r) { $r['price_now'] = fifo_price_of($r); $r['avg'] = $r['stock_qty'] > 0 ? $r['fifo'] / $r['stock_qty'] : (float)$r['cost_price']; } unset($r);
+    if ($csv) csv_out('stock', ['Code', 'Item', 'Qty', 'Batches', 'Avg FIFO cost', 'Selling', 'Cost value (FIFO)', 'Sales value'], array_map(fn($r) => [$r['item_code'], $r['name'], $r['stock_qty'], $r['nb'], round($r['avg'], 2), $r['price_now'], $r['fifo'], max(0, $r['stock_qty']) * $r['price_now']], $data));
+}
+if ($tab === 'batches') {
+    $bq = get('q');
+    $bw = $bq !== '' ? ' AND (i.name LIKE ? OR i.item_code LIKE ? OR b.batch_no LIKE ?)' : '';
+    $data = rows("SELECT b.*, i.name, i.item_code, i.selling_price, g.grn_no, s.name sname, DATEDIFF(CURDATE(), b.received_date) age FROM stock_batches b JOIN items i ON i.id=b.item_id
+        LEFT JOIN grns g ON g.id=b.grn_id LEFT JOIN suppliers s ON s.id=g.supplier_id WHERE b.qty_left>0$bw ORDER BY i.name, b.received_date, b.id", $bq !== '' ? ["%$bq%", "%$bq%", "%$bq%"] : []);
+    if ($csv) csv_out('stock-batches', ['Batch', 'Code', 'Item', 'Received', 'Age (days)', 'Source', 'Supplier', 'Unit cost', 'Sell price', 'Qty in', 'Qty left', 'Value'], array_map(fn($r) => [$r['batch_no'], $r['item_code'], $r['name'], $r['received_date'], $r['age'], $r['grn_no'] ?: (BATCH_SOURCES[$r['source']] ?? $r['source']), $r['sname'], $r['unit_cost'], $r['sell_price'] ?? $r['selling_price'], $r['qty_in'], $r['qty_left'], $r['qty_left'] * $r['unit_cost']], $data));
 }
 if ($tab === 'low') {
     $lf = get('t'); // '' all, 'spare' spare-part types only
@@ -71,7 +79,7 @@ layout_start('Reports', 'reports');
 ?>
 <div class="tabs"><?php foreach ($tabs as $k => $v): ?><a href="<?= e(url('reports/' . $k) . $qs([])) ?>" class="<?= $tab === $k ? 'on' : '' ?>"><?= $v ?></a><?php endforeach; ?></div>
 
-<?php if (!in_array($tab, ['outstanding', 'stock', 'low'], true)): ?>
+<?php if (!in_array($tab, ['outstanding', 'stock', 'low', 'batches'], true)): ?>
 <form class="card"><div class="card-b filters">
   <div class="field"><label>From</label><input type="date" name="from" value="<?= e($from) ?>"></div>
   <div class="field"><label>To</label><input type="date" name="to" value="<?= e($to) ?>"></div>
@@ -132,12 +140,28 @@ layout_start('Reports', 'reports');
       <td data-l="Total" class="num"><?= money($r['total'], false) ?></td><td data-l="Paid" class="num"><?= money($r['paid'], false) ?></td><td data-l="Balance" class="num b text-red"><?= money($r['balance'], false) ?></td><td data-l="Days" class="num"><?= (int)$r['age'] ?></td></tr><?php endforeach; ?></tbody>
     </table><?= $data ? '' : '<div class="empty">No outstanding invoices. 🎉</div>' ?></div>
 
+<?php elseif ($tab === 'batches'):
+  $bv = array_sum(array_map(fn($r) => $r['qty_left'] * $r['unit_cost'], $data)); $old = count(array_filter($data, fn($r) => $r['age'] > 180)); ?>
+  <div class="stats"><div class="stat"><div class="k">Open batches</div><div class="v"><?= count($data) ?></div></div><div class="stat blue"><div class="k">Stock value (FIFO)</div><div class="v"><?= money($bv) ?></div></div><div class="stat amber"><div class="k">Older than 180 days</div><div class="v"><?= $old ?></div></div><div class="stat"><div class="k">Items with stock</div><div class="v"><?= count(array_unique(array_column($data, 'item_id'))) ?></div></div></div>
+  <div class="card"><div class="card-h"><h2>Stock on hand by batch — oldest sells first</h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
+    <form class="filters card-b"><div class="field grow"><label>Search</label><input type="search" name="q" value="<?= e(get('q')) ?>" placeholder="Item, code or batch no"></div><button class="btn"><?= icon('search', 16) ?> Search</button></form>
+    <table class="tbl cards"><thead><tr><th>Item / batch</th><th>Received</th><th>Source</th><th class="num">Cost</th><th class="num">Sell price</th><th class="num">Left / in</th><th class="num">Value</th></tr></thead>
+    <tbody><?php $prev = null; foreach ($data as $r): $isNext = $prev !== $r['item_id']; $prev = $r['item_id']; ?><tr>
+      <td class="t-main"><a href="<?= e(url('items/view/' . $r['item_id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['batch_no']) ?> · <?= e($r['item_code']) ?><?= $isNext ? ' · <span class="text-green b">next to sell</span>' : '' ?></small></td>
+      <td data-l="Received"><?= fdate($r['received_date']) ?><br><small class="<?= $r['age'] > 180 ? 'text-amber b' : '' ?>"><?= (int)$r['age'] ?> days</small></td>
+      <td data-l="Source"><?= $r['grn_no'] ? '<a href="' . e(url('grn/view/' . $r['grn_id'])) . '">' . e($r['grn_no']) . '</a><br><small>' . e((string)$r['sname']) . '</small>' : e(BATCH_SOURCES[$r['source']] ?? ucfirst($r['source'])) ?></td>
+      <td data-l="Cost" class="num b"><?= money($r['unit_cost'], false) ?></td>
+      <td data-l="Sell price" class="num"><?= money($r['sell_price'] ?? $r['selling_price'], false) ?></td>
+      <td data-l="Left / in" class="num"><b><?= (float)$r['qty_left'] ?></b> / <?= (float)$r['qty_in'] ?></td>
+      <td data-l="Value" class="num"><?= money($r['qty_left'] * $r['unit_cost'], false) ?></td></tr><?php endforeach; ?></tbody>
+    </table><?= $data ? '' : '<div class="empty">No stock on hand.</div>' ?></div>
+
 <?php elseif ($tab === 'stock'):
-  $cv = 0; $sv = 0; foreach ($data as $r) { $cv += max(0, $r['stock_qty']) * $r['cost_price']; $sv += max(0, $r['stock_qty']) * $r['selling_price']; } ?>
+  $cv = 0; $sv = 0; foreach ($data as $r) { $cv += $r['fifo']; $sv += max(0, $r['stock_qty']) * $r['price_now']; } ?>
   <div class="stats"><div class="stat"><div class="k">Items</div><div class="v"><?= count($data) ?></div></div><div class="stat blue"><div class="k">Stock at cost</div><div class="v"><?= money($cv) ?></div></div><div class="stat green"><div class="k">Stock at selling</div><div class="v"><?= money($sv) ?></div></div><div class="stat amber"><div class="k">Potential profit</div><div class="v"><?= money($sv - $cv) ?></div></div></div>
-  <div class="card"><div class="card-h"><h2>Stock valuation</h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
-    <table class="tbl cards"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Selling</th><th class="num">Cost value</th><th class="num">Sales value</th></tr></thead>
-    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('items/view/' . $r['id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?></small></td><td data-l="Qty" class="num"><?= (float)$r['stock_qty'] ?></td><td data-l="Cost" class="num"><?= money($r['cost_price'], false) ?></td><td data-l="Selling" class="num"><?= money($r['selling_price'], false) ?></td><td data-l="Cost value" class="num"><?= money($r['stock_qty'] * $r['cost_price'], false) ?></td><td data-l="Sales value" class="num"><?= money($r['stock_qty'] * $r['selling_price'], false) ?></td></tr><?php endforeach; ?></tbody>
+  <div class="card"><div class="card-h"><h2>Stock valuation (FIFO)</h2><a class="btn sm ghost" href="<?= e(url('reports/batches')) ?>">By batch</a><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
+    <table class="tbl cards"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Avg cost</th><th class="num">Selling</th><th class="num">Cost value</th><th class="num">Sales value</th></tr></thead>
+    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('items/view/' . $r['id'])) ?>"><b><?= e($r['name']) ?></b></a><small><?= e($r['item_code']) ?> · <?= (int)$r['nb'] ?> batch(es)</small></td><td data-l="Qty" class="num"><?= (float)$r['stock_qty'] ?></td><td data-l="Avg cost" class="num"><?= money($r['avg'], false) ?></td><td data-l="Selling" class="num"><?= money($r['price_now'], false) ?></td><td data-l="Cost value" class="num"><?= money($r['fifo'], false) ?></td><td data-l="Sales value" class="num"><?= money(max(0, $r['stock_qty']) * $r['price_now'], false) ?></td></tr><?php endforeach; ?></tbody>
     </table></div>
 
 <?php elseif ($tab === 'low'):
