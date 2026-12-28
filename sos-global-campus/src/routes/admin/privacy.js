@@ -10,7 +10,7 @@ async function anonymise(studentId) {
   // personal details removed; payment and attendance rows stay (legal record keeping) but no longer identify the person
   await db.query(`UPDATE students SET name=CONCAT('Deleted student ', student_id), mobile='0000000000', whatsapp=NULL, email=NULL, parent_name=NULL, parent_mobile=NULL,
     photo=NULL, status='inactive', pin_hash='x', card_token=CONCAT('del', id, '-', FLOOR(RAND()*1000000)) WHERE id=?`, [studentId]);
-  await db.query('DELETE FROM push_subscriptions WHERE owner_type='student' AND owner_id=?', [studentId]).catch(() => {});
+  await db.query("DELETE FROM push_subscriptions WHERE owner_type='student' AND owner_id=?", [studentId]).catch(() => {});
 }
 
 module.exports = (router, can) => {
