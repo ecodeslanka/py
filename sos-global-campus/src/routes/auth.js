@@ -76,6 +76,7 @@ async function createStudent(v, opts = {}) {
   if (v.whatsapp && !isValidLKMobile(whatsapp)) throw new Error('Enter a valid Sri Lankan WhatsApp number');
   if (v.parent_mobile && !isValidLKMobile(parentMobile)) throw new Error('Enter a valid parent mobile number');
   if (classType === 'physical' && !branchId) throw new Error('Please select your branch');
+  if (!opts.admin && v.agree !== '1') throw new Error('Please agree to the Terms & Conditions and Privacy Policy to register');
   if (!opts.admin || v.pin) {
     if (!/^\d{6}$/.test(String(v.pin || ''))) throw new Error('Login PIN must be exactly 6 digits');
     if (!opts.admin && v.pin !== v.pin2) throw new Error('PINs do not match');
@@ -90,6 +91,7 @@ async function createStudent(v, opts = {}) {
     class_id: opts.class_id || null, class_start: opts.class_id ? (opts.class_joined ? opts.class_joined.slice(0, 7) : currentMonth()) : null,
     class_joined: opts.class_id ? (opts.class_joined || todayLK()) : null,
     shareable: opts.shareable ? 1 : 0, reg_link_id: opts.reg_link_id || null,
+    ...(!opts.admin ? { consent_at: new Date(), consent_version: require('../services/legal').POLICY_VERSION, consent_by: 'self' } : opts.consent ? { consent_at: new Date(), consent_version: require('../services/legal').POLICY_VERSION, consent_by: 'office' } : {}),
   });
   const st = await studentsSvc.getFull(id);
   const s = await settings.all();

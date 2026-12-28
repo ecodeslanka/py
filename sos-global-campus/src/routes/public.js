@@ -12,6 +12,11 @@ async function qr(text, size = 240) {
   return QRCode.toDataURL(text, { margin: 1, width: size, color: { dark: '#1E2B2E', light: '#FFFFFF' } });
 }
 
+// Privacy Policy and Terms (public)
+const legal = require('../services/legal');
+router.get('/privacy', (req, res) => res.render('legal', { title: 'Privacy Policy', doc: legal.privacy(res.locals.S) }));
+router.get('/terms', (req, res) => res.render('legal', { title: 'Terms & Conditions', doc: legal.terms(res.locals.S) }));
+
 // Digital student ID card (link sent by SMS)
 router.get('/card/:token', async (req, res, next) => {
   try {

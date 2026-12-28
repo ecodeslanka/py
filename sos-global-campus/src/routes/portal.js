@@ -21,6 +21,62 @@ async function ctx(req) {
   return { st, led };
 }
 
+// ---- Privacy: consent gate, my data, requests ----
+const legalSvc = require('../services/legal');
+router.use((req, res, next) => {
+  if (req.student.consent_version === legalSvc.POLICY_VERSION) return next();
+  if (['/consent', '/privacy'].includes(req.path) || req.path.startsWith('/privacy/')) return next();
+  res.redirect('/portal/consent');
+});
+router.get('/consent', (req, res) => {
+  if (req.student.consent_version === legalSvc.POLICY_VERSION) return res.redirect('/portal');
+  res.render('portal/consent', { title: 'Privacy & terms' });
+});
+router.post('/consent', async (req, res, next) => {
+  try {
+    if (req.body.agree !== '1') { req.flash('error', 'Please tick the box to continue'); return res.redirect('/portal/consent'); }
+    await db.update('students', { consent_at: new Date(), consent_version: legalSvc.POLICY_VERSION, consent_by: 'self' }, 'id=?', [req.student.id]);
+    res.redirect('/portal');
+  } catch (e) { next(e); }
+});
+router.get('/privacy', async (req, res, next) => {
+  try {
+    const reqs = await db.query('SELECT * FROM data_requests WHERE student_id=? ORDER BY id DESC LIMIT 20', [req.student.id]);
+    res.render('portal/privacy', { title: 'Privacy & my data', reqs });
+  } catch (e) { next(e); }
+});
+router.get('/privacy/export', async (req, res, next) => {
+  try {
+    const id = req.student.id;
+    const st = await db.one('SELECT * FROM students WHERE id=?', [id]);
+    delete st.pin_hash; delete st.card_token;
+    const out = {
+      exported_at: new Date().toISOString(), note: 'Your personal data held by ' + res.locals.S.institute_name,
+      profile: st,
+      payments: await db.query('SELECT id, class_id, pay_type, month, amount, method, status, receipt_no, note, created_at, approved_at FROM payments WHERE student_id=? ORDER BY id', [id]),
+      attendance: await db.query('SELECT class_id, att_date, mode FROM attendance WHERE student_id=? ORDER BY att_date', [id]),
+      exam_marks: await db.query('SELECT exam_id, marks, absent, remark FROM exam_marks WHERE student_id=?', [id]),
+      class_history: await db.query('SELECT class_id, start_month, end_month, joined FROM student_class_history WHERE student_id=?', [id]),
+      assignment_submissions: await db.query('SELECT assignment_id, answer, file_path, status, marks, feedback, submitted_at FROM assignment_submissions WHERE student_id=?', [id]).catch(() => []),
+      privacy_requests: await db.query('SELECT type, details, status, response, created_at, closed_at FROM data_requests WHERE student_id=?', [id]),
+    };
+    res.setHeader('Content-Disposition', `attachment; filename="my-data-${st.student_id}.json"`);
+    res.type('application/json').send(JSON.stringify(out, null, 2));
+  } catch (e) { next(e); }
+});
+router.post('/privacy/request', async (req, res, next) => {
+  try {
+    const type = ['access', 'correction', 'erasure', 'withdraw', 'objection'].includes(req.body.type) ? req.body.type : null;
+    if (!type) throw new Error('Choose what you want us to do');
+    const open = await db.one("SELECT id FROM data_requests WHERE student_id=? AND type=? AND status='open'", [req.student.id, type]);
+    if (open) throw new Error('You already have an open request of this kind');
+    await db.insert('data_requests', { student_id: req.student.id, type, details: String(req.body.details || '').trim().slice(0, 2000) || null });
+    notify.staffAlert('privacy.manage', { title: 'New privacy request', body: `${req.student.student_id} · ${type}`, url: '/admin/privacy' }).catch(() => {});
+    req.flash('success', 'Request received. We will reply within 21 days.');
+  } catch (e) { req.flash('error', e.message); }
+  res.redirect('/portal/privacy');
+});
+
 // ---- Assignments ----
 const { TARGETED, nowLK: nowSL } = require('./admin/assignments');
 async function myAssignment(req, id) {

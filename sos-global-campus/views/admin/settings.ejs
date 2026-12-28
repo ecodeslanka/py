@@ -2,7 +2,7 @@
 <%
   const sec = (k) => S[k] ? '••••••••' : '';
   const ck = (k) => S[k] === '1' ? 'checked' : '';
-  const tabs = [['general','General','building-2'],['fees','Fees, IDs & PayHere','wallet'],['sms','SMS (Dialog)','message-square'],['whatsapp','WhatsApp','message-circle'],['email','Email','mail'],['zoom','Zoom API','video'],['ai','AI (Gemini)','sparkles'],['storage','File storage (Cloudflare)','cloud'],['alerts','Alerts & templates','bell-ring']];
+  const tabs = [['general','General','building-2'],['fees','Fees, IDs & PayHere','wallet'],['sms','SMS (Dialog)','message-square'],['whatsapp','WhatsApp','message-circle'],['email','Email','mail'],['zoom','Zoom API','video'],['ai','AI (Gemini)','sparkles'],['storage','File storage (Cloudflare)','cloud'],['legal','Privacy & legal','shield-check'],['alerts','Alerts & templates','bell-ring']];
 %>
 <div class="tabs"><% tabs.forEach(([k,l,i]) => { %><a href="?tab=<%= k %>" class="<%= tab===k?'on':'' %>"><i data-lucide="<%= i %>"></i><%= l %></a><% }) %></div>
 <div class="grid g-side">
@@ -138,6 +138,20 @@
     </div>
     <div class="field"><label>Public URL of the bucket</label><input type="url" name="r2_public_url" value="<%= S.r2_public_url %>" placeholder="https://files.yourdomain.com  or  https://pub-xxxx.r2.dev"><div class="hint">Cloudflare → R2 → your bucket → Settings → connect a custom domain or enable the r2.dev public URL. Saved files are linked as this URL + /uploads/…</div></div>
     <p class="small muted">Create the keys in Cloudflare → R2 → Manage API tokens (permission: Object Read &amp; Write).</p>
+  <% } %>
+  <% if (tab === 'legal') { %>
+    <h3>Privacy &amp; legal (PDPA)</h3>
+    <p class="small muted" style="margin-top:0">These details fill your public <a href="/privacy" target="_blank">Privacy Policy</a> and <a href="/terms" target="_blank">Terms &amp; Conditions</a>. Under Sri Lanka's Personal Data Protection Act (controller and processor duties apply from <b>1 January 2027</b>) you must name a contact for data questions and keep a breach register. Manage requests and breaches in <a href="/admin/privacy">Privacy &amp; data</a>.</p>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Legal name of the institute</label><input type="text" name="legal_name" value="<%= S.legal_name %>" placeholder="<%= S.institute_name %> (Pvt) Ltd"></div>
+      <div class="field"><label>Policy effective date</label><input type="date" name="legal_effective" value="<%= S.legal_effective %>"></div>
+      <div class="field"><label>Data Protection Officer / privacy contact</label><input type="text" name="dpo_name" value="<%= S.dpo_name %>" placeholder="Name"></div>
+      <div class="field"><label>Privacy contact email</label><input type="email" name="dpo_email" value="<%= S.dpo_email %>"></div>
+      <div class="field"><label>Privacy contact phone</label><input type="text" name="dpo_phone" value="<%= S.dpo_phone %>"></div>
+      <div class="field"><label>Keep payment records (years)</label><input type="number" min="1" max="20" name="retention_years" value="<%= S.retention_years %>"></div>
+      <div class="field"><label>Breach notice target (hours)</label><input type="number" min="1" max="720" name="breach_hours" value="<%= S.breach_hours %>"></div>
+    </div>
+    <div class="flash info"><i data-lucide="info"></i><div>The texts are a ready-made template. Please have a lawyer check them against the final PDPA rules and your own practices before you rely on them.</div></div>
   <% } %>
   <% if (tab === 'alerts') { %>
     <h3>Automatic messages</h3>

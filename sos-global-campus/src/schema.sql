@@ -501,3 +501,31 @@ CREATE TABLE IF NOT EXISTS teacher_classes (
   class_id INT NOT NULL,
   PRIMARY KEY (user_id, class_id), KEY (class_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS data_requests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  type VARCHAR(20) NOT NULL,
+  details TEXT NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'open',
+  response TEXT NULL,
+  handled_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  closed_at DATETIME NULL,
+  KEY (student_id), KEY (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS data_breaches (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  occurred_at DATETIME NULL,
+  discovered_at DATETIME NOT NULL,
+  description TEXT NOT NULL,
+  data_affected VARCHAR(300) NULL,
+  people_affected VARCHAR(100) NULL,
+  actions TEXT NULL,
+  reported_dpa TINYINT(1) NOT NULL DEFAULT 0,
+  reported_at DATETIME NULL,
+  notified_people TINYINT(1) NOT NULL DEFAULT 0,
+  created_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

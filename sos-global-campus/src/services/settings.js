@@ -17,6 +17,8 @@ const DEFAULTS = {
   cashier_auto_approve: '1',
   // Online self-registration on the login page
   reg_enabled: '1',
+  // Privacy & legal (Sri Lanka PDPA)
+  legal_name: '', dpo_name: '', dpo_email: '', dpo_phone: '', retention_years: '7', breach_hours: '72', legal_effective: '2027-01-01',
   reg_closed_msg: 'Online registration is closed right now. Please contact the admin for more information about registration.',
   // SMS (Dialog e-SMS)
   sms_enabled: '0',

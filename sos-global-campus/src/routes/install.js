@@ -17,6 +17,9 @@ async function runSchema(conn) {
 
 // Columns added in later versions (works on MySQL and MariaDB)
 const MIGRATIONS = [
+  ['students', 'consent_at', 'ALTER TABLE students ADD COLUMN consent_at DATETIME NULL'],
+  ['students', 'consent_version', 'ALTER TABLE students ADD COLUMN consent_version VARCHAR(20) NULL'],
+  ['students', 'consent_by', 'ALTER TABLE students ADD COLUMN consent_by VARCHAR(10) NULL'],
   ['students', 'fee_type', "ALTER TABLE students ADD COLUMN fee_type VARCHAR(10) NOT NULL DEFAULT 'full'"],
   ['students', 'fee_custom', 'ALTER TABLE students ADD COLUMN fee_custom DECIMAL(10,2) NULL'],
   ['users', 'whatsapp', 'ALTER TABLE users ADD COLUMN whatsapp VARCHAR(20) NULL AFTER mobile'],
@@ -110,10 +113,22 @@ async function upgradePermissions25() {
   await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v25','1') ON DUPLICATE KEY UPDATE v='1'");
 }
 
+async function upgradePermissionsLegal() {
+  const done = await db.one("SELECT v FROM settings WHERE k='perm_upgrade_legal'").catch(() => null);
+  if (done) return;
+  for (const r of await db.query('SELECT id, permissions, is_system FROM roles')) {
+    if (r.is_system) continue;
+    let p = []; try { p = JSON.parse(r.permissions); } catch {}
+    if ((p.includes('students.manage') && p.includes('reports.view')) && !p.includes('privacy.manage')) { p.push('privacy.manage'); await db.query('UPDATE roles SET permissions=? WHERE id=?', [JSON.stringify(p), r.id]); }
+  }
+  await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_legal','1') ON DUPLICATE KEY UPDATE v='1'");
+}
+
 async function ensureSchema() {
   const conn = await db.getPool().getConnection();
   try { await runSchema(conn); await migrate(conn); } finally { conn.release(); }
   await upgradePermissions().catch(e => console.error('[SOS] permission upgrade:', e.message));
+  await upgradePermissionsLegal().catch(e => console.error('[SOS] permission upgrade legal:', e.message));
   await upgradePermissions25().catch(e => console.error('[SOS] permission upgrade v25:', e.message));
   await upgradePermissions19().catch(e => console.error('[SOS] permission upgrade v19:', e.message));
 }

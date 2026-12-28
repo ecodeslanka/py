@@ -1,0 +1,10 @@
+<%- include('../partials/portal-top') %>
+<form method="post" action="/portal/consent" class="card pad-lg" style="max-width:640px">
+  <div class="row" style="gap:12px"><span class="ic" style="width:44px;height:44px"><i data-lucide="shield-check"></i></span><h3 style="margin:0">Please review our updated terms</h3></div>
+  <p>We have updated our <b>Privacy Policy</b> and <b>Terms &amp; Conditions</b> to follow Sri Lanka's Personal Data Protection Act. They explain what personal data <%= S.institute_name %> keeps about you, why, who sees it, how long we keep it, and your rights (to see, correct or delete your data, and to withdraw consent).</p>
+  <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px"><a class="btn soft" href="/privacy" target="_blank"><i data-lucide="shield"></i>Privacy Policy</a><a class="btn soft" href="/terms" target="_blank"><i data-lucide="scroll-text"></i>Terms &amp; Conditions</a></div>
+  <label class="check card flat" style="padding:12px;margin-bottom:14px"><input type="checkbox" name="agree" value="1" required><span class="small">I have read and agree to the Terms &amp; Conditions and Privacy Policy. If I am under 18, my parent or guardian has agreed.</span></label>
+  <button class="btn lg block"><i data-lucide="check"></i>Agree and continue</button>
+  <p class="small muted mt-s">Questions? Contact <%= S.dpo_email || S.email %>.</p>
+</form>
+<%- include('../partials/portal-bottom') %>

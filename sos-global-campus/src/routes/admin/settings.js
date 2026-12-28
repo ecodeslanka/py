@@ -18,6 +18,7 @@ const TAB_FIELDS = {
   email: ['mail_enabled', 'mail_host', 'mail_port', 'mail_secure', 'mail_user', 'mail_pass', 'mail_from'],
   zoom: ['zoom_account_id', 'zoom_client_id', 'zoom_client_secret'],
   ai: ['ai_enabled', 'gemini_api_key', 'gemini_model', 'gemini_tts_model', 'ai_tts_enabled', 'gemini_voice_a', 'gemini_voice_b', 'gemini_voice_narrator', 'ai_temperature', 'ai_mark_writing', 'ai_extra', 'ai_images_enabled', 'gemini_image_model', 'ai_image_style'],
+  legal: ['legal_name', 'dpo_name', 'dpo_email', 'dpo_phone', 'retention_years', 'breach_hours', 'legal_effective'],
   storage: ['r2_enabled', 'r2_account_id', 'r2_access_key', 'r2_secret_key', 'r2_bucket', 'r2_public_url'],
   alerts: ['ev_register_sms', 'ev_register_wa', 'ev_register_email', 'ev_payment_sms', 'ev_payment_wa', 'ev_payment_email', 'ev_reject_sms', 'ev_reject_wa', 'ev_reject_email', 'ev_attendance_sms', 'tpl_register', 'tpl_payment', 'tpl_reject', 'tpl_attendance', 'tpl_otp'],
 };

@@ -1,0 +1,54 @@
+<%- include('../partials/admin-top') %>
+<div class="tabs mb"><% [['requests','Data requests','inbox'],['breaches','Breach register','shield-alert'],['consent','Consent','badge-check']].forEach(([k,l,i]) => { %><a href="?tab=<%= k %>" class="<%= tab===k?'on':'' %>"><i data-lucide="<%= i %>"></i><%= l %><% if (k==='requests' && requests.filter(r=>r.status==='open').length) { %> <span class="badge warn"><%= requests.filter(r=>r.status==='open').length %></span><% } %></a><% }) %></div>
+<div class="flash info mb"><i data-lucide="info"></i><div>Sri Lanka's Personal Data Protection Act (controller &amp; processor duties from <b>1 Jan 2027</b>). Public pages: <a href="/privacy" target="_blank">Privacy Policy</a> · <a href="/terms" target="_blank">Terms</a>. Edit your contact details in <a href="/admin/settings?tab=legal">Settings → Privacy &amp; legal</a>.</div></div>
+
+<% if (tab === 'requests') { %>
+  <% if (!requests.length) { %><div class="card"><div class="empty"><div class="ic"><i data-lucide="inbox"></i></div><b>No requests</b><p>Students can ask to see, correct or delete their data from <i>Privacy &amp; my data</i> in the portal. Reply within 21 days.</p></div></div><% } %>
+  <% requests.forEach(r => { %><div class="card mb">
+    <div class="row between" style="flex-wrap:wrap;gap:8px"><div><b><%= r.sname %></b> <span class="badge"><%= r.sid %></span> <span class="small muted"><%= h.fmtDateTime(r.created_at) %></span></div>
+      <span class="badge <%= r.status==='open'?'warn':r.status==='done'?'ok':'gray' %>"><%= {access:'See my data',correction:'Correct',erasure:'Delete',withdraw:'Withdraw consent',objection:'Object'}[r.type] %> · <%= r.status %></span></div>
+    <% if (r.details) { %><p style="white-space:pre-line;margin:8px 0"><%= r.details %></p><% } %>
+    <% if (r.status === 'open') { %><form method="post" action="/admin/privacy/requests/<%= r.id %>" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div class="field grow" style="margin:0;min-width:220px"><label>Reply to the student</label><input type="text" name="response" maxlength="1000" placeholder="What was done / why declined"></div>
+      <% if (r.type === 'erasure') { %><label class="check" style="padding:0"><input type="checkbox" name="anonymise" value="1">Anonymise this student now</label><% } %>
+      <button class="btn sm" name="status" value="done"><i data-lucide="check"></i>Mark done</button><button class="btn ghost sm" name="status" value="rejected">Decline</button>
+    </form><% if (r.type === 'erasure') { %><div class="small muted mt-s">Anonymise removes name, phone numbers, email, parent details and photo and blocks login. Payment and attendance rows stay (legal record keeping) without identifying the person.</div><% } %>
+    <% } else { %><div class="small muted">Reply: <%= r.response || '—' %> · closed <%= r.closed_at ? h.fmtDate(r.closed_at) : '' %></div><% } %>
+  </div><% }) %>
+<% } %>
+
+<% if (tab === 'breaches') { %>
+  <form method="post" action="/admin/privacy/breaches" class="card pad-lg mb">
+    <h3 style="margin-top:0">Record a data breach</h3>
+    <p class="small muted">Any loss, leak, wrong sending or unauthorised access to personal data. Record it the same day; if it may harm people, tell the Data Protection Authority and the people affected without delay (target <%= S.breach_hours %> hours).</p>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>When it happened <span class="muted">(if known)</span></label><input type="datetime-local" name="occurred_at"></div>
+      <div class="field"><label>When discovered *</label><input type="datetime-local" name="discovered_at" required></div></div>
+    <div class="field"><label>What happened *</label><textarea name="description" rows="3" required></textarea></div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label>Data involved</label><input type="text" name="data_affected" placeholder="e.g. names, phone numbers"></div><div class="field"><label>People affected</label><input type="text" name="people_affected" placeholder="e.g. about 40 students"></div></div>
+    <div class="field"><label>Action taken</label><textarea name="actions" rows="2"></textarea></div>
+    <button class="btn"><i data-lucide="plus"></i>Add to register</button>
+  </form>
+  <% breaches.forEach(b => { %><div class="card mb">
+    <div class="row between"><b>Discovered <%= h.fmtDateTime(b.discovered_at) %></b><span class="badge <%= b.reported_dpa ? 'ok' : 'warn' %>"><%= b.reported_dpa ? 'DPA notified' : 'DPA not notified' %></span></div>
+    <p style="white-space:pre-line;margin:8px 0"><%= b.description %></p>
+    <div class="small muted"><%= b.data_affected ? 'Data: ' + b.data_affected + ' · ' : '' %><%= b.people_affected ? 'People: ' + b.people_affected + ' · ' : '' %>Logged by <%= b.by_name || '—' %></div>
+    <form method="post" action="/admin/privacy/breaches/<%= b.id %>" class="row mt-s" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
+      <label class="check" style="padding:0"><input type="checkbox" name="reported_dpa" value="1" <%= b.reported_dpa?'checked':'' %>>Reported to the Data Protection Authority</label>
+      <label class="check" style="padding:0"><input type="checkbox" name="notified_people" value="1" <%= b.notified_people?'checked':'' %>>People affected were told</label>
+      <div class="field grow" style="margin:0;min-width:200px"><input type="text" name="actions" value="<%= b.actions || '' %>" placeholder="Action taken"></div>
+      <button class="btn soft sm">Save</button></form>
+  </div><% }) %>
+  <% if (!breaches.length) { %><div class="card"><div class="empty"><b>No breaches recorded</b></div></div><% } %>
+<% } %>
+
+<% if (tab === 'consent') { %>
+  <div class="grid g3 mb">
+    <div class="card stat"><div class="v"><%= c.total || 0 %></div><div class="l">Active students</div></div>
+    <div class="card stat"><div class="v"><%= c.current_ok || 0 %></div><div class="l">Agreed to current policy (v<%= version %>)</div></div>
+    <div class="card stat"><div class="v"><%= (c.total || 0) - (c.current_ok || 0) %></div><div class="l">Still to agree — shown a prompt at next sign-in</div></div>
+  </div>
+  <div class="card"><div class="card-h"><h3>Not yet agreed</h3></div><div class="list">
+    <% needing.forEach(s => { %><div class="li"><span class="b"><b><%= s.student_id %> · <%= s.name %></b><span><%= s.consent_at ? 'Agreed v' + s.consent_version + ' on ' + h.fmtDate(s.consent_at) : 'No consent recorded' %></span></span></div><% }) %>
+    <% if (!needing.length) { %><div class="empty">Everyone has agreed</div><% } %></div></div>
+<% } %>
+<%- include('../partials/admin-bottom') %>

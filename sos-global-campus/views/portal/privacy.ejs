@@ -1,0 +1,19 @@
+<%- include('../partials/portal-top') %>
+<div class="stack" style="max-width:720px">
+  <div class="card pad-lg"><h3 style="margin-top:0">Your data, your rights</h3>
+    <p class="small muted">Read the <a href="/privacy" target="_blank">Privacy Policy</a> and <a href="/terms" target="_blank">Terms</a>.
+    You agreed on <%= student.consent_at ? h.fmtDate(student.consent_at) : '—' %> (policy v<%= student.consent_version || '—' %>).</p>
+    <a class="btn soft" href="/portal/privacy/export"><i data-lucide="download"></i>Download my data (JSON)</a></div>
+  <form method="post" action="/portal/privacy/request" class="card pad-lg">
+    <h3 style="margin-top:0">Make a request</h3>
+    <div class="field"><label>I want to</label><select name="type" required><option value="">Choose…</option>
+      <option value="access">See what data you hold about me</option><option value="correction">Correct my data</option>
+      <option value="erasure">Delete my data</option><option value="withdraw">Withdraw my consent (e.g. AI features)</option><option value="objection">Object to how my data is used</option></select></div>
+    <div class="field"><label>Details <span class="muted">(optional)</span></label><textarea name="details" rows="3" maxlength="2000"></textarea></div>
+    <button class="btn"><i data-lucide="send"></i>Send request</button>
+    <div class="small muted mt-s">We reply within 21 days. Payment records we must keep by law are kept but made anonymous.</div>
+  </form>
+  <% if (reqs.length) { %><div class="card"><div class="card-h"><h3>My requests</h3></div><div class="list">
+    <% reqs.forEach(r => { %><div class="li"><span class="b"><b><%= {access:'See my data',correction:'Correct my data',erasure:'Delete my data',withdraw:'Withdraw consent',objection:'Object'}[r.type] %></b><span><%= h.fmtDate(r.created_at) %><%= r.response ? ' · ' + r.response : '' %></span></span><span class="badge <%= r.status==='open' ? 'warn' : r.status==='done' ? 'ok' : 'gray' %>"><%= r.status==='done' ? 'completed' : r.status %></span></div><% }) %></div></div><% } %>
+</div>
+<%- include('../partials/portal-bottom') %>
