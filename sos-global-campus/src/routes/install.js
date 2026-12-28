@@ -50,10 +50,10 @@ const MIGRATIONS = [
 ];
 
 async function migrate(conn) {
-  for (const [table, col, sql] of MIGRATIONS) {
-    const [rows] = await conn.query('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [table, col]);
-    if (!rows.length) await conn.query(sql);
-  }
+  // one query for all columns instead of one per migration
+  const [cols] = await conn.query('SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()');
+  const have = new Set(cols.map(r => r.t + '.' + r.c));
+  for (const [table, col, sql] of MIGRATIONS) if (!have.has(table + '.' + col)) await conn.query(sql);
   // v6: payments.pay_type gets 'admission'
   const [pt] = await conn.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND COLUMN_NAME = 'pay_type'");
   if (pt.length && !String(pt[0].t).includes('admission')) await conn.query("ALTER TABLE payments MODIFY pay_type ENUM('monthly','course','admission') NOT NULL DEFAULT 'monthly'");
@@ -125,8 +125,17 @@ async function upgradePermissionsLegal() {
 }
 
 async function ensureSchema() {
-  const conn = await db.getPool().getConnection();
-  try { await runSchema(conn); await migrate(conn); } finally { conn.release(); }
+  // Running ~80 CREATE TABLE / information_schema checks on every start is slow on shared hosting.
+  // Do it only when the schema or migration list changed since the last successful run.
+  const sig = require('crypto').createHash('md5').update(SCHEMA + JSON.stringify(MIGRATIONS) + 'v3').digest('hex');
+  const last = await db.one("SELECT v FROM settings WHERE k='schema_sig'").catch(() => null);
+  if (!last || last.v !== sig) {
+    const t0 = Date.now();
+    const conn = await db.getPool().getConnection();
+    try { await runSchema(conn); await migrate(conn); } finally { conn.release(); }
+    await db.query("INSERT INTO settings (k, v) VALUES ('schema_sig', ?) ON DUPLICATE KEY UPDATE v=VALUES(v)", [sig]);
+    console.log('[SOS] database updated in ' + (Date.now() - t0) + ' ms');
+  }
   await upgradePermissions().catch(e => console.error('[SOS] permission upgrade:', e.message));
   await upgradePermissionsLegal().catch(e => console.error('[SOS] permission upgrade legal:', e.message));
   await upgradePermissions25().catch(e => console.error('[SOS] permission upgrade v25:', e.message));

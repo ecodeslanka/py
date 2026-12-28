@@ -12,9 +12,14 @@ const helpers = require('./helpers');
 const app = express();
 app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
+app.set('view cache', true); // compile each template once (otherwise every page is re-read and re-compiled)
 app.set('views', path.join(__dirname, '..', 'views'));
 app.disable('x-powered-by');
 
+// gzip pages and assets when the optional "compression" package is installed (smaller, faster downloads)
+try { app.use(require('compression')({ threshold: 1024 })); } catch (e) { /* run `npm install` to enable */ }
+// log slow requests so slowness can be traced from the host's log
+app.use((req, res, next) => { const t = Date.now(); res.on('finish', () => { const ms = Date.now() - t; if (ms > 1500 && !/^\/(uploads|vendor|css|js|img)/.test(req.path)) console.warn(`[SOS] slow ${req.method} ${req.path} ${ms} ms`); }); next(); });
 app.use(express.urlencoded({ extended: true, limit: '8mb' }));
 app.use(express.json({ limit: '8mb' }));
 app.use((req, res, next) => { if (!req.body) req.body = {}; next(); }); // Express 5: empty forms
