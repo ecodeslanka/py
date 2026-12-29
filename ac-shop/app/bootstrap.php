@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '7.2.1'); // bump on every release — System Update compares it
+define('APP_VERSION', '7.3.0'); // bump on every release — System Update compares it
 $CONFIG = require APP_ROOT . '/config.php';
 date_default_timezone_set($CONFIG['timezone'] ?? 'Asia/Colombo');
 

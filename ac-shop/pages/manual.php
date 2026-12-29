@@ -25,6 +25,20 @@ $S = [
 </ol>
 <p class="tip">ඊළඟ වතාවේ ඔබගේ username (හෝ ඊ-මේල්) සහ මුරපදය භාවිතයෙන් ඇතුල් වන්න.</p>', 'all'],
 
+['dashboard', 'home', 'Dashboard', 'Dashboard (මුල් පිටුව)',
+'<ul><li><b>Top banner</b>: today\'s sales and money received, plus quick buttons — Invoice, Quotation, Job, Receive stock, Customer, Warranty, Expense, Calendar.</li>
+<li><b>Needs attention</b>: coloured tiles for overdue / today\'s services, ACs waiting for installation, agreement visits, late jobs, out-of-stock and low-stock items, open claims and invoices unpaid for over 30 days. Tap a tile to open the list. On a phone, swipe the row sideways.</li>
+<li><b>Key figures</b>: today\'s sales (vs yesterday), money received this month, this month\'s sales (vs the same days last month) and what customers owe. Admins also see gross profit (FIFO) with margin and net after expenses, expenses and purchases, stock value (FIFO) and what you owe suppliers.</li>
+<li><b>Sales &amp; money received chart</b>: choose 7, 14 or 30 days; the totals above the chart change with it. Touch or hover a bar to see that day\'s figures. Today\'s bar is orange.</li>
+<li><b>Today\'s agenda</b>: AC services and agreement visits due, with call, SMS and Open buttons.</li>
+<li>Also: recent invoices and quotations, top items and top customers of the month, the month at a glance (paid / partly paid / unpaid and payment methods), jobs by status, low stock and open warranty claims.</li></ul>',
+'<ul><li><b>ඉහළ බැනරය</b>: අද විකුණුම් සහ ලැබුණු මුදල, සහ ඉක්මන් බොත්තම් — Invoice, Quotation, Job, Receive stock, Customer, Warranty, Expense, Calendar.</li>
+<li><b>අවධානය යොමු කළ යුතු දේ</b>: ප්‍රමාද වූ / අද සේවා, ස්ථාපනය සඳහා බලා සිටින AC, ගිවිසුම් චාරිකා, ප්‍රමාද වූ ජොබ්, තොග අවසන් / අඩු භාණ්ඩ, විවෘත වගකීම් ඉල්ලීම් සහ දින 30කට වඩා නොගෙවූ බිල්පත් සඳහා වර්ණ ටයිල්. ටයිල් එක තට්ටු කර ලැයිස්තුව විවෘත කරන්න. දුරකථනයේ පේළිය පැත්තට ඇදගන්න.</li>
+<li><b>ප්‍රධාන සංඛ්‍යා</b>: අද විකුණුම් (ඊයේට සාපේක්ෂව), මේ මාසයේ ලැබුණු මුදල, මේ මාසයේ විකුණුම් (පසුගිය මාසයේ එම දිනවලට සාපේක්ෂව) සහ පාරිභෝගිකයින් ගෙවිය යුතු මුදල. Admin හට දළ ලාභය (FIFO), ලාභ ප්‍රතිශතය, වියදම්වලින් පසු ශුද්ධ ලාභය, වියදම් සහ මිලදී ගැනීම්, තොග වටිනාකම (FIFO) සහ සැපයුම්කරුවන්ට ගෙවිය යුතු මුදලද පෙනේ.</li>
+<li><b>විකුණුම් සහ ලැබුණු මුදල ප්‍රස්ථාරය</b>: දින 7, 14 හෝ 30 තෝරන්න; ඉහළ එකතුවද ඒ අනුව වෙනස් වේ. දිනයක විස්තර බැලීමට තීරුව ස්පර්ශ කරන්න. අද තීරුව තැඹිලි පාටයි.</li>
+<li><b>අද කළ යුතු දේ</b>: නියමිත AC සේවා සහ ගිවිසුම් චාරිකා, ඇමතුම්, SMS සහ Open බොත්තම් සමඟ.</li>
+<li>එසේම: මෑත බිල්පත් සහ මිල ගණන්, මාසයේ වැඩිපුර විකිණුණු භාණ්ඩ සහ ප්‍රධාන පාරිභෝගිකයින්, මාසය එක බැල්මකින් (ගෙවූ / අර්ධ / නොගෙවූ සහ ගෙවීම් ක්‍රම), තත්ත්වය අනුව ජොබ්, අඩු තොග සහ විවෘත වගකීම් ඉල්ලීම්.</li></ul>', 'all'],
+
 ['app', 'download', 'Use it as a phone app', 'දුරකථනයේ App එකක් ලෙස භාවිතය',
 '<p><b>Android (Chrome):</b> open the system, tap the menu <b>⋮</b> → <b>Install app</b> / <b>Add to Home screen</b>. You can also use <b>Install app</b> in the side menu.</p>
 <p><b>iPhone (Safari):</b> tap <b>Share</b> → <b>Add to Home Screen</b>.</p>
