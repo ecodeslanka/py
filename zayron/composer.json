@@ -1,0 +1,14 @@
+{
+    "name": "zayron/platform",
+    "description": "ZAYRON website security platform",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-pdo_mysql": "*",
+        "ext-zip": "*",
+        "anthropic-ai/sdk": "^1.25",
+        "guzzlehttp/guzzle": "^7.8"
+    },
+    "config": { "allow-plugins": { "php-http/discovery": true }, "sort-packages": true }
+}

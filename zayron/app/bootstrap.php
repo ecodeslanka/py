@@ -1,0 +1,67 @@
+<?php
+namespace Zayron;
+
+spl_autoload_register(static function (string $class): void {
+    if (str_starts_with($class, 'Zayron\\')) {
+        foreach ([__DIR__, dirname(__DIR__) . '/connector/src'] as $dir) {
+            if (is_file($f = $dir . '/' . substr($class, 7) . '.php')) {
+                require $f;
+                return;
+            }
+        }
+    }
+});
+if (is_file($vendor = dirname(__DIR__) . '/vendor/autoload.php')) {
+    require $vendor;
+}
+ini_set('display_errors', PHP_SAPI === 'cli' ? '1' : '0');
+
+/** Everything the platform needs: configuration, database, language. */
+final class App
+{
+    public static array $c;
+    public static Db $db;
+    public static string $lang = 'si';
+
+    public static function boot(): void
+    {
+        $file = getenv('ZAYRON_CONFIG') ?: dirname(__DIR__) . '/config.php';
+        if (!is_file($file)) {
+            throw new \RuntimeException('config.php not found. Copy config.sample.php to config.php first.');
+        }
+        self::$c = array_merge(require dirname(__DIR__) . '/config.sample.php', require $file);
+        if (strlen(self::$c['app_secret']) < 32) {
+            throw new \RuntimeException('config.php: app_secret must have at least 32 characters.');
+        }
+        self::$c['base_url'] = rtrim(self::$c['base_url'], '/');
+        self::$lang = self::$c['language'] === 'en' ? 'en' : 'si';
+        self::$db = new Db(self::$c);
+    }
+
+    public static function ip(): string
+    {
+        return Ip::client($_SERVER, self::$c);
+    }
+
+    public static function sign(string $data): string
+    {
+        return hash_hmac('sha256', $data, self::$c['app_secret']);
+    }
+
+    public static function mail(string $to, string $subject, string $text): bool
+    {
+        return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $text,
+            ['From' => 'ZAYRON <' . self::$c['mail_from'] . '>', 'Content-Type' => 'text/plain; charset=utf-8']);
+    }
+}
+
+/** English or Sinhala, whichever the visitor uses. */
+function L(string $en, string $si): string
+{
+    return App::$lang === 'en' ? $en : $si;
+}
+
+function h(mixed $s): string
+{
+    return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}

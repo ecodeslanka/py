@@ -1,0 +1,4 @@
+config.php
+vendor/
+connector/storage/*
+!connector/storage/.htaccess
