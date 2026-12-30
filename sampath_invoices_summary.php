@@ -172,8 +172,9 @@ table.sis-t tfoot td{position:sticky;bottom:0;background:#f1f5f9;font-weight:800
 .sis-p{display:inline-block;padding:2px 9px;border-radius:11px;font-size:11px;font-weight:700} .sis-p.nogrn{background:#fee2e2;color:#991b1b} .sis-p.ready{background:#fef3c7;color:#92400e} .sis-p.submitted{background:#dbeafe;color:#1e40af} .sis-p.paid{background:#dcfce7;color:#166534}
 .sis-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px} .sis-bar .sp{margin-left:auto}
 .sis-msg{border-radius:8px;padding:10px 16px;margin-bottom:12px;font-size:13px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.sis-a{background:none;border:0;padding:0;font:inherit;font-weight:700;color:#1d4ed8;text-decoration:underline;cursor:pointer}
 .sis-e{text-align:center;padding:26px;color:#64748b}
-.sis-m{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;z-index:9999;padding:24px 14px;overflow:auto} .sis-m.open{display:flex}
+.sis-m{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;z-index:99990;padding:24px 14px;overflow:auto} .sis-m.open{display:flex}
 .sis-mb{background:#fff;color:#1f2937;border-radius:12px;width:100%;max-width:980px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .sis-mh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid #e2e6f0} .sis-mh h3{margin:0 auto 0 0;font-size:17px} .sis-md{padding:16px 20px 22px}
 @media (max-width:720px){.sis-f>div{flex:1 1 140px}.sis-bar .sp{margin-left:0}}
@@ -232,6 +233,7 @@ table.sis-t tfoot td{position:sticky;bottom:0;background:#f1f5f9;font-weight:800
 (function(){
 const $ = id => document.getElementById(id), PAGE = 100;
 const LBL = {nogrn:'No GRN yet', ready:'Not submitted', submitted:'Submitted', paid:'Paid'};
+document.body.appendChild($('sisModal'));   // out of the scrolling page area, so the site header / sidebar cannot cover it
 let ROWS = [], view = [], page = 1, loadNo = 0, detNo = 0, shown = {from:'', to:''};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const m  = v => (Number(v) || 0).toLocaleString('en-LK', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -307,7 +309,7 @@ const LH = [['#'],['Bill no'],['Bill date'],['Party'],['Secondary value',1],['GR
 function listHtml(rows, start, btn){
     const h = '<thead><tr>' + LH.map(c => '<th' + (c[1] ? ' class="n"' : '') + '>' + c[0] + '</th>').join('') + (btn ? '<th></th>' : '') + '</tr></thead>';
     if (!view.length) return h + '<tbody><tr><td colspan="14" class="sis-e">No invoices match this filter.</td></tr></tbody>';
-    return h + '<tbody>' + rows.map((r, i) => '<tr><td>' + (start + i + 1) + '</td><td><b>' + esc(r.bill) + '</b></td><td>' + dt(r.date) + '</td><td class="p">' + esc(r.party) + '</td>'
+    return h + '<tbody>' + rows.map((r, i) => '<tr><td>' + (start + i + 1) + '</td><td>' + (btn ? '<button type="button" class="sis-a" title="View invoice" data-bill="' + esc(r.bill) + '">' + esc(r.bill) + '</button>' : '<b>' + esc(r.bill) + '</b>') + '</td><td>' + dt(r.date) + '</td><td class="p">' + esc(r.party) + '</td>'
         + '<td class="n">' + m(r.sec) + '</td><td class="n">' + (r.grn_n || '—') + '</td><td>' + dt(r.grn_date) + '</td><td class="n">' + (r.grn_n ? m(r.grn) : '—') + '</td><td class="n">' + (r.diff === null ? '—' : m(r.diff)) + '</td>'
         + '<td>' + (r.req === null ? '—' : dt(r.req_date) + ' (#' + r.req + ')') + '</td><td class="n">' + (r.req === null ? '—' : m(r.req_val)) + '</td><td>' + dt(r.chq_date) + '</td><td>' + pill(r.stage) + '</td>'
         + (btn ? '<td><button type="button" class="sis-b l s" data-bill="' + esc(r.bill) + '">View</button></td>' : '') + '</tr>').join('')
