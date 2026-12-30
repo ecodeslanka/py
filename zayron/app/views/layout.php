@@ -29,7 +29,8 @@ $names = ['overview' => L('Overview', 'සාරාංශය'), 'attacks' => L('
       <?php endforeach ?><hr>
     <?php endif ?>
     <a href="index.php?p=account"<?= $page === 'account' ? ' aria-current="page"' : '' ?>><?= h(L('Account', 'ගිණුම')) ?></a>
-    <?php if ($user['is_admin']): ?><a href="index.php?p=admin"<?= $page === 'admin' ? ' aria-current="page"' : '' ?>><?= h(L('Customers', 'පාරිභෝගිකයන්')) ?></a><?php endif ?>
+    <?php if ($user['is_admin']): ?><a href="index.php?p=admin"<?= $page === 'admin' ? ' aria-current="page"' : '' ?>><?= h(L('Customers', 'පාරිභෝගිකයන්')) ?></a>
+    <a href="index.php?p=update"<?= $page === 'update' ? ' aria-current="page"' : '' ?>><?= h(L('System update', 'System update')) ?></a><?php endif ?>
   </nav>
 </aside>
 <?php endif ?>

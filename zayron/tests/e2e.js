@@ -12,7 +12,7 @@ fs.writeFileSync(W + '/config.php', `<?php return ['base_url'=>'${P}','db_host'=
 'setup_key'=>'setup-key-for-tests','app_secret'=>'${'s'.repeat(40)}','ai_api_key'=>'test-key','ai_base_url'=>'http://127.0.0.1:8096','language'=>'en','trusted_proxies'=>['127.0.0.1'],'allow_private_targets'=>true];`);
 const env = { ...process.env, ZAYRON_CONFIG: W + '/config.php', PHP_CLI_SERVER_WORKERS: '6' };
 const log = fs.openSync(W + '/log', 'a');
-const php = (port, dir) => spawn('php', ['-d', 'opcache.enable=0', '-d', 'sendmail_path=cat >> ' + W + '/mail', '-S', '127.0.0.1:' + port, '-t', dir], { env, stdio: ['ignore', log, log], detached: true });
+const php = (port, dir) => spawn('php', ['-d', 'opcache.enable=0', '-d', 'upload_max_filesize=64M', '-d', 'post_max_size=64M', '-d', 'sendmail_path=cat >> ' + W + '/mail', '-S', '127.0.0.1:' + port, '-t', dir], { env, stdio: ['ignore', log, log], detached: true });
 const rows = (q, ...a) => JSON.parse(execFileSync('php', ['-r', `require '${src}/app/bootstrap.php'; Zayron\\App::boot(); echo json_encode(Zayron\\App::$db->all($argv[1], array_slice($argv, 2)));`, '--', q, ...a], { env }).toString());
 
 // Stand-in for the Claude API: answers in the shape the request's schema asks for.
@@ -145,6 +145,15 @@ setTimeout(() => { console.log('STOPPED: took too long'); servers.forEach(x => p
     await login(p2, 'owner@example.com', 'wrong-password'); ok('wrong password', (await p2.content()).includes('Wrong email'));
     await login(p2, 'owner@example.com', 'owner-password-1'); await p2.goto(`${P}/index.php?p=site&id=${id}&t=ips`); ok('no access to other accounts', p2.url().endsWith('p=sites'), p2.url());
     await p2.goto(P + '/index.php?p=admin'); ok('admin list', (await p2.content()).includes('nimal@example.com')); await page.goto(P + '/index.php?p=admin'); ok('admin is admin-only', page.url().endsWith('p=sites'));
+    ok('update page is admin-only', (await page.goto(P + '/index.php?p=update'), page.url().endsWith('p=sites')));
+    if (process.env.SRC && process.env.UPDATE_ZIP) { // replaces files, so only on a copy
+      const up = async (zip, w) => { await p2.goto(P + '/index.php?p=update'); await p2.setInputFiles('[name=zip]', zip); await p2.fill('form:has([value=update]) [name=old]', w); await p2.click('form:has([value=update]) button'); await p2.waitForSelector('.notice[role=status]'); return p2.textContent('.notice[role=status]'); };
+      let r = await up(process.env.UPDATE_ZIP, 'wrong-password'); ok('update needs password', /wrong/.test(r), r);
+      r = await up(W + '/c.zip', 'owner-password-1'); ok('other zip refused', /not a complete/.test(r), r);
+      r = await up(process.env.UPDATE_ZIP, 'owner-password-1'); ok('updated by zip', /Updated to version 9\.9\.9/.test(r), r); ok('new version shown', (await p2.content()).includes('<b>9.9.9</b>')); if (process.env.SHOTS) await p2.screenshot({ path: process.env.SHOTS + '/update.png', fullPage: true });
+      ok('config kept, migrated', fs.readFileSync(src + '/config.php', 'utf8').includes('KEEP-ME') && !fs.existsSync(src + '/app/storage/migrate') && fs.existsSync(src + '/app/New.php'));
+      await p2.fill('form:has([value=rollback]) [name=old]', 'owner-password-1'); await p2.click('form:has([value=rollback]) button'); await p2.waitForSelector('.notice[role=status]'); ok('went back', !(await p2.content()).includes('9.9.9') && !fs.existsSync(src + '/app/New.php'), await p2.textContent('main'));
+    }
     // CSRF, new key, reset, delete
     await page.request.post(`${P}/index.php?p=site&id=${id}&t=ips`, { form: { do: 'rule', ip: '7.7.7.7', action: 'block', csrf: 'x' } }); ok('csrf', rows("SELECT id FROM {ip_rules} WHERE cidr='7.7.7.7'").length === 0);
     ok('key works', (await sync(key)).status === 200); await go('connect'); await page.click('form:has([value=newkey]) button'); await page.waitForSelector('.notice'); ok('old key stops', (await sync(key)).status === 401);

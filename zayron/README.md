@@ -43,6 +43,12 @@ Nginx `.htaccess` කියවන්නේ නැත. PHP location එකට **�
 
 පාරිභෝගික site එකේ: `location ~ ^/zayron/ { deny all; }`
 
+### System එක update කිරීම (zip ගොනුවකින්)
+
+Admin ලෙස ඇතුල් වී **System update** පිටුවට ගොස්, අලුත් `zayron.zip` එක තෝරා, ඔබේ මුරපදය දී "දැන් update කරන්න" ඔබන්න.
+`config.php`, database දත්ත සහ `install.php` වෙනස් නොවේ. පැරණි ගොනු `app/storage` හි backup වේ (අවසන් 3); එම පිටුවෙන්ම පැරණි version එකට යා හැක.
+Database එකේ backup එකක් මෙයින් සෑදෙන්නේ **නැත**. මෙම පිටුව අවශ්‍ය නැත්නම් `config.php` හි `'allow_updates' => false` දමන්න.
+
 ## 2. වෙබ් අඩවියක් ආරක්ෂා කිරීම
 
 1. ලියාපදිංචි වී domain එක එකතු කරන්න.

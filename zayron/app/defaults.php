@@ -39,5 +39,7 @@ return [
     'trust_cloudflare' => true,
     'keep_events_days' => 90,
 
+    'allow_updates' => true,          // admin may update the system with a zip file
+
     'allow_private_targets' => false, // tests only: lets the checker visit local addresses
 ];

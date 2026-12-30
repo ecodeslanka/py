@@ -42,7 +42,18 @@ final class App
         }
         self::$c['base_url'] = rtrim(self::$c['base_url'], '/');
         self::$lang = self::$c['language'] === 'en' ? 'en' : 'si';
+        $flag = __DIR__ . '/storage/maintenance';
+        if (is_file($flag) && filemtime($flag) > time() - 60) { // the updater is replacing files
+            http_response_code(503);
+            header('Retry-After: 5');
+            exit('Updating, please try again in a few seconds.');
+        }
         self::$db = new Db(self::$c);
+        $flag = __DIR__ . '/storage/migrate';
+        if (is_file($flag)) { // first request with the new files: add new tables
+            self::$db->installSchema();
+            @unlink($flag);
+        }
     }
 
     public static function ip(): string

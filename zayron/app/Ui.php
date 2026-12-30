@@ -9,6 +9,14 @@ final class Ui
         return '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
     }
 
+    /** A size from php.ini in bytes; "no limit" is a very large number. */
+    public static function bytes(string $setting): int
+    {
+        $v = trim((string) ini_get($setting));
+        $n = (int) $v * (['k' => 1024, 'm' => 1048576, 'g' => 1073741824][strtolower(substr($v, -1))] ?? 1);
+        return $n > 0 ? $n : PHP_INT_MAX;
+    }
+
     /** A form with a single button. */
     public static function button(string $do, string $label, array $values = [], string $class = 'small'): string
     {

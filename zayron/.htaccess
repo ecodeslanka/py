@@ -1,6 +1,6 @@
 Options -Indexes
 DirectoryIndex index.php
-<FilesMatch "^(composer\.(json|lock)|schema\.sql|config(\.sample)?\.php|cron\.php|README\.md|\.gitignore)$">
+<FilesMatch "^(composer\.(json|lock)|schema\.sql|config(\.sample)?\.php|cron\.php|README\.md|\.gitignore|\.user\.ini)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

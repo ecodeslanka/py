@@ -2,7 +2,7 @@
 /** Website and dashboard: every page is index.php?p=... */
 require __DIR__ . '/app/bootstrap.php';
 
-use Zayron\{Ai, App, Db, FileScanner, Ip, Options, Protect, Robot, SiteCheck, Sites, Ui};
+use Zayron\{Ai, App, Db, FileScanner, Ip, Options, Protect, Robot, SiteCheck, Sites, Ui, Updater};
 use function Zayron\L;
 
 header('Content-Type: text/html; charset=utf-8');
@@ -78,6 +78,10 @@ if ($site && !$site['verified_at']) {
 /* ---------- actions ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $do = $f('do');
+    if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > Ui::bytes('post_max_size')) {
+        $say(L('The file is too big for this server. Raise post_max_size and upload_max_filesize in the PHP settings.', 'ගොනුව මෙම server එකට විශාල වැඩියි. PHP settings හි post_max_size සහ upload_max_filesize වැඩි කරන්න.'));
+        $go(http_build_query(array_filter(['p' => $page])));
+    }
     if (!hash_equals($_SESSION['csrf'], $f('csrf'))) {
         $say(L('The page expired. Please try again.', 'පිටුව කල් ඉකුත් වී ඇත. නැවත උත්සාහ කරන්න.'));
         $go(http_build_query(array_filter(['p' => $page, 'id' => $g('id'), 't' => $g('t')])));
@@ -177,6 +181,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $go('p=site&t=connect&id=' . Sites::add($user['id'], $domain));
         }
         $go('p=sites');
+    }
+    if ($page === 'update' && $user['is_admin'] && App::$c['allow_updates']) {
+        $file = $_FILES['zip'] ?? null;
+        if (App::$db->hit('login-user', $user['email'], 900) > 15 || !password_verify(is_string($_POST['old'] ?? null) ? $_POST['old'] : '', $user['password_hash'])) {
+            $say(L('The current password is wrong.', 'දැනට ඇති මුරපදය වැරදියි.'));
+            $go('p=update');
+        }
+        set_time_limit(300);
+        ignore_user_abort(true);
+        try {
+            $up = new Updater(__DIR__);
+            if ($do === 'rollback') {
+                $v = $up->rollback();
+                $say(L("Version $v was put back.", "Version $v නැවත තැබුවා."), true);
+            } elseif ($do === 'update') {
+                if (!is_array($file) || !is_int($file['error'] ?? null) || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+                    throw new RuntimeException(L('The upload failed. The file may be too big for this server.', 'Upload එක අසාර්ථකයි. ගොනුව server එකට විශාල වැඩි විය හැක.'));
+                }
+                $v = $up->apply($file['tmp_name']);
+                $say(L("Updated to version $v.", "Version $v වෙත update කළා."), true);
+            }
+            error_log("zayron: $do by admin {$user['id']}");
+        } catch (RuntimeException $e) {
+            $say($e->getMessage());
+        }
+        $go('p=update');
     }
     if ($page === 'admin' && $user['is_admin']) {
         $target = (int) $f('user');
@@ -302,8 +332,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
-if ($page === 'admin' && !$user['is_admin']) {
+if (in_array($page, ['admin', 'update'], true) && !$user['is_admin']) {
     $go('p=sites');
 }
-$view = in_array($page, ['home', 'sites', 'site', 'account', 'admin'], true) ? $page : 'auth';
+$view = in_array($page, ['home', 'sites', 'site', 'account', 'admin', 'update'], true) ? $page : 'auth';
 require __DIR__ . '/app/views/layout.php';
