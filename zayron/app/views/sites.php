@@ -7,6 +7,7 @@ $limit = App::$c['plans'][$user['plan']]['sites'] ?? 0;
 <h1><?= h(L('My websites', 'මගේ වෙබ් අඩවි')) ?></h1>
 <form method="post" class="card row"><?= Ui::csrf() ?><input type="hidden" name="do" value="add">
 <label class="grow"><?= h(L('Add a website', 'වෙබ් අඩවියක් එකතු කරන්න')) ?><input name="domain" placeholder="example.com" required></label>
+<?php if ($user['is_admin']): ?><?= Ui::check('skip', false, L('Special: add without verification', 'විශේෂ: තහවුරු කිරීමකින් තොරව එකතු කරන්න'), L('Admin only. Use it only for websites you may manage.', 'Admin ට පමණයි. ඔබට අවසර ඇති වෙබ් අඩවි සඳහා පමණක් භාවිතා කරන්න.')) ?><?php endif ?>
 <button><?= h(L('Add website', 'එකතු කරන්න')) ?></button>
 <small class="muted"><?= count($rows) ?> / <?= $limit ?> · <?= h(ucfirst($user['plan'])) ?></small></form>
 <?php if (!$rows): ?><?= Ui::empty(L('Add your first website to begin.', 'පටන් ගැනීමට ඔබේ පළමු වෙබ් අඩවිය එකතු කරන්න.')) ?>

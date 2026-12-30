@@ -27,13 +27,15 @@ if ($site) {
     $state = Sites::state($site);
     $o = Sites::options($site);
     $on = $state === 'active';
+    $proved = $site['verify_method'] !== 'admin';
     $check = App::$db->one('SELECT * FROM {checks} WHERE site_id = ? AND created_at > ? ORDER BY id DESC LIMIT 1', [$site['id'], time() - 2592000]);
     $f = $check ? json_decode($check['findings'], true) : [];
     $blocked = App::$db->value("SELECT COUNT(*) FROM {events} WHERE site_id = ? AND action = 'block' AND created_at > ?", [$site['id'], time() - 2592000]);
     $clean = $site['last_file_scan'] > time() - 7 * 86400 && !App::$db->value("SELECT 1 FROM {files} WHERE site_id = ? AND status = 'open' AND severity = 'high' LIMIT 1", [$site['id']]);
     // Only what is true right now is listed.
     $items = array_filter([
-        [true, L('Website owner verified', 'වෙබ් අඩවියේ හිමිකරු තහවුරු කර ඇත'), L('The owner proved control of this domain.', 'මෙම domain එක පාලනය කරන බව හිමිකරු ඔප්පු කර ඇත.')],
+        [!$proved, L('Approved by the ZAYRON team', 'ZAYRON කණ්ඩායම විසින් අනුමත කර ඇත'), L('Added by the administrator. Ownership was not checked automatically.', 'Administrator විසින් එකතු කරන ලදී. හිමිකම ස්වයංක්‍රීයව පරීක්ෂා කර නැත.')],
+        [$proved, L('Website owner verified', 'වෙබ් අඩවියේ හිමිකරු තහවුරු කර ඇත'), L('The owner proved control of this domain.', 'මෙම domain එක පාලනය කරන බව හිමිකරු ඔප්පු කර ඇත.')],
         [$on, L('Attack protection is on', 'ප්‍රහාර ආරක්ෂාව සක්‍රියයි'), L('Harmful requests and attackers’ addresses are blocked.', 'හානිකර ඉල්ලීම් සහ ප්‍රහාරකයන්ගේ IP අවහිර කෙරේ.')],
         [$on && $o['spam_check'], L('Spam protection is on', 'ස්පෑම් ආරක්ෂාව සක්‍රියයි'), L('Forms are checked for spam.', 'Forms ස්පෑම් සඳහා පරීක්ෂා කෙරේ.')],
         [$on && ($o['block_ai_bots'] || $o['block_tools'] || $o['under_attack']), L('Extra robot protection is on', 'අමතර robot ආරක්ෂාව සක්‍රියයි'), L('Unwanted robots are stopped.', 'අනවශ්‍ය robots නවත්වනු ලැබේ.')],
@@ -50,11 +52,11 @@ if ($site) {
 <div class="actions"><a href="site.php?id=<?= h($id) ?>&amp;lang=<?= $other ?>" lang="<?= $other ?>"><?= $other === 'si' ? 'සිංහල' : 'English' ?></a></div></header><main>
 <?php if (!$site): ?><section class="card"><h1><?= h(L('Not verified by ZAYRON', 'ZAYRON මගින් තහවුරු කර නැත')) ?></h1><p><?= h(L('We do not protect a website with this code. Do not trust a badge that leads here.', 'මෙම කේතය සහිත වෙබ් අඩවියක් අප ආරක්ෂා නොකරයි. මෙතැනට යොමු වන badge එකක් විශ්වාස නොකරන්න.')) ?></p></section>
 <?php else: ?>
-<section class="card verdict <?= $on ? 'on' : '' ?>"><p><?= h($on ? L('Secured by ZAYRON', 'ZAYRON මගින් ආරක්ෂිතයි') : L('Verified by ZAYRON. Live protection is not running now.', 'ZAYRON මගින් තහවුරු කර ඇත. සජීවී ආරක්ෂාව දැනට ක්‍රියාත්මක නැත.')) ?></p>
+<section class="card verdict <?= $on ? 'on' : '' ?>"><p><?= h($on ? L('Secured by ZAYRON', 'ZAYRON මගින් ආරක්ෂිතයි') : ($proved ? L('Verified by ZAYRON. Live protection is not running now.', 'ZAYRON මගින් තහවුරු කර ඇත. සජීවී ආරක්ෂාව දැනට ක්‍රියාත්මක නැත.') : L('Approved by ZAYRON. Live protection is not running now.', 'ZAYRON මගින් අනුමත කර ඇත. සජීවී ආරක්ෂාව දැනට ක්‍රියාත්මක නැත.'))) ?></p>
 <h1><?= h($site['domain']) ?></h1><p class="muted"><?= h(L('Check that the address in your browser is the same.', 'ඔබේ browser එකේ ලිපිනය මෙයම දැයි බලන්න.')) ?></p></section>
 <?php if ($site['public_details']): ?><div class="stats"><div class="card"><small><?= h(L('Threats blocked, 30 days', 'අවහිර කළ තර්ජන, දින 30')) ?></small><b><?= number_format($blocked) ?></b></div>
 <?php if ($check): ?><div class="card"><small><?= h(L('Security grade', 'ආරක්ෂක ශ්‍රේණිය')) ?></small><b><?= Ui::grade($check['score']) ?></b></div><?php endif ?>
-<div class="card"><small><?= h(L('Verified since', 'තහවුරු කළ දිනය')) ?></small><b class="date"><?= gmdate('Y-m-d', $site['verified_at']) ?></b></div></div><?php endif ?>
+<div class="card"><small><?= h($proved ? L('Verified since', 'තහවුරු කළ දිනය') : L('Approved since', 'අනුමත කළ දිනය')) ?></small><b class="date"><?= gmdate('Y-m-d', $site['verified_at']) ?></b></div></div><?php endif ?>
 <section class="card"><h2><?= h(L('Confirmed security', 'තහවුරු කළ ආරක්ෂාව')) ?></h2><ul class="checks"><?php foreach ($items as $i): ?><li class="pass"><b><?= h($i[1]) ?></b><p><?= h($i[2]) ?></p></li><?php endforeach ?></ul>
 <?php if ($check): ?><p class="muted"><?= h(L('Last check', 'අවසන් පරීක්ෂාව')) ?>: <?= Ui::when($check['created_at']) ?></p><?php endif ?></section>
 <p class="muted"><?= h(L('No service can promise complete security. Never share passwords or card PINs in a chat or email.', 'කිසිදු සේවාවකට 100% ආරක්ෂාවක් පොරොන්දු විය නොහැක. මුරපද හෝ card PIN chat හෝ email මගින් ලබා නොදෙන්න.')) ?></p>

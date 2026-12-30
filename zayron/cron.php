@@ -34,7 +34,7 @@ if (Ai::available()) {
         });
     }
 }
-foreach ($db->all('SELECT * FROM {sites} WHERE verified_at IS NOT NULL AND verify_checked < ? LIMIT 20', [time() - 86400]) as $s) {
+foreach ($db->all("SELECT * FROM {sites} WHERE verified_at IS NOT NULL AND verify_method <> 'admin' AND verify_checked < ? LIMIT 20", [time() - 86400]) as $s) {
     $try("Ownership {$s['domain']}", static function () use ($db, $s) {
         $ok = Sites::proves($s, $s['verify_method']);
         // Three failed days in a row, so a short outage does not matter.

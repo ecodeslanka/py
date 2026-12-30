@@ -164,6 +164,20 @@ setTimeout(() => { console.log('STOPPED: took too long'); servers.forEach(x => p
     await login(page, 'nimal@example.com', 'new-password-22'); await page.setViewportSize({ width: 390, height: 800 }); await go('overview'); await shot('phone');
     ok('no sideways scroll on phones', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await page.evaluate(() => document.documentElement.scrollWidth));
     await go('connect'); await page.fill('[name=confirm]', '127.0.0.1:8097'); await page.click('form:has([name=confirm]) button'); ok('site deleted', rows('SELECT id FROM {sites}').length === 0 && rows('SELECT id FROM {events}').length === 0);
+    // special: without verification, admin only
+    await page.goto(P + '/index.php?p=sites'); ok('customers do not see the special option', await page.locator('[name=skip]').count() === 0);
+    await page.evaluate(() => { const i = document.createElement('input'); i.type = 'hidden'; i.name = 'skip'; i.value = '1'; document.querySelector('main form').append(i); });
+    await page.fill('[name=domain]', 'pending.example'); await page.click('main form button');
+    const site = d => rows('SELECT * FROM {sites} WHERE domain = ?', d)[0]; ok('customer cannot skip verification', site('pending.example').verified_at === null);
+    const csrf = await page.locator('[name=csrf]').first().inputValue(), pid = site('pending.example').id;
+    await page.request.post(P + '/index.php?p=admin', { form: { do: 'approve', site: pid, csrf } }); ok('customer cannot approve', site('pending.example').verified_at === null);
+    await p2.goto(P + '/index.php?p=sites'); await p2.fill('[name=domain]', 'special.example'); await p2.check('[name=skip]'); await p2.click('main form button');
+    ok('admin adds without verification', (await p2.content()).includes('Added without verification') && site('special.example').verify_method === 'admin', await p2.textContent('main'));
+    await p2.goto(P + '/index.php?p=admin'); await p2.click('text=Approve without verification'); ok('admin approves customer site', site('pending.example').verify_method === 'admin'); if (process.env.SHOTS) await p2.screenshot({ path: process.env.SHOTS + '/admin.png', fullPage: true });
+    const pp = await (await fetch(`${P}/site.php?id=${site('pending.example').public_id}&lang=en`)).text(); ok('public page is honest', pp.includes('Approved by the ZAYRON team') && !pp.includes('owner verified') && !pp.includes('Verified'));
+    rows('UPDATE {sites} SET verify_checked = 1, verify_fails = 2, last_check = ?', String(Math.floor(Date.now() / 1000))); await promisify(execFile)('php', [src + '/cron.php'], { env, timeout: 30000 }); ok('approval survives daily check', site('pending.example').verified_at !== null);
+    await p2.goto(P + '/index.php?p=sites'); await p2.fill('[name=domain]', 'pending.example'); await p2.check('[name=skip]'); await p2.click('main form button'); ok('domain of another account needs proof', rows("SELECT id FROM {sites} WHERE domain = 'pending.example' AND verified_at IS NOT NULL").length === 1 && (await p2.content()).includes('Another account'));
+    await p2.goto(P + '/index.php?p=admin'); await p2.click('tr:has-text("nimal@example.com") >> text=Cancel approval'); ok('approval cancelled', rows('SELECT verified_at FROM {sites} WHERE id = ?', String(pid))[0].verified_at === null);
     ok('shop still works without ZAYRON', (await hit('8.1.1.1', '/', { headers: { Cookie: 'x=1' } })).s < 504);
   } catch (e) { bad++; console.log('STOPPED', e.message.slice(0, 600), page.url()); await shot('stopped'); }
   ok('no script errors', errors.length === 0, errors.join(' | '));

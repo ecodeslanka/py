@@ -113,6 +113,25 @@ final class Sites
         return true;
     }
 
+    /**
+     * Admin only: accept a site without proof of ownership. Marked as 'admin', so public pages never say the owner proved it.
+     * Returns false when another account has already proved that it owns the domain.
+     */
+    public static function approve(array $site): bool
+    {
+        if (App::$db->value('SELECT 1 FROM {sites} WHERE domain = ? AND id <> ? AND verified_at IS NOT NULL', [$site['domain'], $site['id']])) {
+            return false;
+        }
+        App::$db->run("UPDATE {sites} SET verified_at = ?, verify_method = 'admin', verify_checked = ?, verify_fails = 0 WHERE id = ? AND verified_at IS NULL", [time(), time(), $site['id']]);
+        return true;
+    }
+
+    /** Undo approve(). A site whose owner gave real proof is not changed. */
+    public static function unapprove(int $id): void
+    {
+        App::$db->run("UPDATE {sites} SET verified_at = NULL, verify_method = NULL WHERE id = ? AND verify_method = 'admin'", [$id]);
+    }
+
     public static function sameSite(string $url, string $domain): bool
     {
         $p = parse_url($url);

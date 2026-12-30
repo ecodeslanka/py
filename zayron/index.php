@@ -178,7 +178,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (App::$db->value('SELECT COUNT(*) FROM {sites} WHERE user_id = ?', [$user['id']]) >= $limit) {
             $say(L("Your plan allows $limit website(s).", "ඔබේ plan එකට වෙබ් අඩවි $limit ක් පමණයි."));
         } else {
-            $go('p=site&t=connect&id=' . Sites::add($user['id'], $domain));
+            $id = Sites::add($user['id'], $domain);
+            if ($user['is_admin'] && isset($_POST['skip'])) {
+                Sites::approve(['id' => $id, 'domain' => $domain])
+                    ? $say(L('Added without verification.', 'තහවුරු කිරීමකින් තොරව එකතු කළා.'), true)
+                    : $say(L('Another account already has this domain, so it must be verified.', 'මෙම domain එක වෙනත් ගිණුමක ඇත. එබැවින් තහවුරු කළ යුතුයි.'));
+            }
+            $go("p=site&t=connect&id=$id");
         }
         $go('p=sites');
     }
@@ -212,6 +218,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $target = (int) $f('user');
         if ($do === 'plan' && isset(App::$c['plans'][$f('plan')])) {
             App::$db->run('UPDATE {users} SET plan = ? WHERE id = ?', [$f('plan'), $target]);
+        } elseif ($do === 'approve') {
+            $s = App::$db->one('SELECT * FROM {sites} WHERE id = ?', [(int) $f('site')]);
+            if (!$s || !Sites::approve($s)) {
+                $say(L('Another account already has this domain, so it must be verified.', 'මෙම domain එක වෙනත් ගිණුමක ඇත. එබැවින් තහවුරු කළ යුතුයි.'));
+                $go('p=admin');
+            }
+            error_log("zayron: site {$s['id']} approved without verification by admin {$user['id']}");
+        } elseif ($do === 'unapprove') {
+            Sites::unapprove((int) $f('site'));
         } elseif ($do === 'suspend' && $target !== $user['id']) {
             App::$db->run('UPDATE {users} SET suspended = 1 - suspended WHERE id = ?', [$target]);
         }

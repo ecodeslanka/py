@@ -76,7 +76,7 @@ try {
         $reply(['error' => 'Wrong website'], 403);
     }
     if ($a === 'badge' && $id !== Robot::SELF) {
-        $reply(['domain' => $site['domain'], 'state' => Sites::state($site)]);
+        $reply(['domain' => $site['domain'], 'state' => Sites::state($site), 'proved' => $site['verify_method'] !== 'admin']);
     }
     if ($a === 'challenge') {
         $reply(Robot::challenge($id));

@@ -6,7 +6,7 @@
     var host = location.host.toLowerCase();
     if (!d.domain || (host !== d.domain && location.hostname.toLowerCase() !== d.domain && host.slice(-d.domain.length - 1) !== "." + d.domain)) return;
     // "Secured by" only while the protection is really running.
-    var text = d.state === "active" ? "Secured by" : "Verified by";
+    var text = d.state === "active" ? "Secured by" : (d.proved ? "Verified by" : "Approved by");
     var el = document.createElement("div"), root = el.attachShadow({ mode: "open" });
     root.innerHTML = '<style>a{all:initial;position:fixed;' + side + ':0;top:50%;transform:translateY(-50%);z-index:2147483000;box-sizing:border-box;width:104px;padding:8px 6px 7px;background:#fff;border:1px solid #d5dbe7;border-' + side + ':0;' +
       'border-radius:' + (side === "right" ? "12px 0 0 12px" : "0 12px 12px 0") + ';box-shadow:0 4px 18px rgba(11,22,80,.18);text-align:center;font:600 11px/1.3 system-ui,sans-serif;color:#0b1650;cursor:pointer;transition:width .15s}' +
