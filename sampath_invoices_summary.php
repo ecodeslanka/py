@@ -215,7 +215,7 @@ table.sis-t tfoot td{position:sticky;bottom:0;background:#f1f5f9;font-weight:800
       <input class="sis-in" type="search" id="sisQ" aria-label="Search invoices" placeholder="Search bill, party, T-code, GRN or cheque no" style="flex:1 1 240px;max-width:380px">
       <select class="sis-in" id="sisStage" aria-label="Status">
         <option value="all">All invoices</option><option value="grn">With GRN</option><option value="nogrn">No GRN yet</option>
-        <option value="notsub">All not submitted</option><option value="ready">GRN received, not submitted</option><option value="sub">All submitted</option>
+        <option value="notsub">Not submitted (with all No GRN)</option><option value="ready">GRN received, not submitted</option><option value="sub">All submitted</option>
         <option value="submitted">Submitted, waiting for payment</option><option value="paid">Paid</option>
       </select>
       <span id="sisCount"></span>
@@ -247,8 +247,9 @@ const m  = v => (Number(v) || 0).toLocaleString('en-LK', {minimumFractionDigits:
 const i0 = v => (Number(v) || 0).toLocaleString('en-LK');
 const dt = s => s && !String(s).startsWith('0000') ? String(s).substr(8,2) + '/' + String(s).substr(5,2) + '/' + String(s).substr(0,4) : '—';
 const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
-const IS = { all:()=>true, grn:r=>r.grn_n>0, nogrn:r=>!r.grn_n, ready:r=>r.stage==='ready', notsub:r=>r.stage==='nogrn'||r.stage==='ready', sub:r=>r.req!==null, submitted:r=>r.stage==='submitted', paid:r=>r.stage==='paid' };
-// Not submitted value = GRN value, or the secondary value while there is no GRN yet
+const IS = { all:()=>true, grn:r=>r.grn_n>0, nogrn:r=>!r.grn_n, ready:r=>r.stage==='ready', notsub:r=>!r.grn_n||r.stage==='ready', sub:r=>r.req!==null, submitted:r=>r.stage==='submitted', paid:r=>r.stage==='paid' };
+// Not submitted = GRN received but not submitted (GRN value) + every No GRN invoice (secondary value),
+// including No GRN invoices already sent to payments, so those are in both Not submitted and Submitted
 const notSubVal = a => a.filter(IS.notsub).reduce((t, r) => t + (r.grn_n ? r.grn : r.sec), 0);
 const pill = s => '<span class="sis-p ' + s + '">' + LBL[s] + '</span>';
 const period = () => !shown.from && !shown.to ? 'All dates' : (shown.from ? dt(shown.from) : 'Start') + ' to ' + (shown.to ? dt(shown.to) : 'today');
@@ -280,7 +281,7 @@ function cards(){
         ['all', 'Secondary invoices', ROWS.length, sum(ROWS,'sec'), 'Secondary value'],
         ['grn', 'Invoices with GRN', g.length, sum(g,'grn'), 'GRN value, ' + i0(sum(g,'grn_n')) + ' GRNs'],
         ['nogrn', 'No GRN yet', ng.length, sum(ng,'sec'), 'Secondary value'],
-        ['notsub', 'Not submitted', ns.length, notSubVal(ROWS), 'GRN value, or secondary value if no GRN'],
+        ['notsub', 'Not submitted', ns.length, notSubVal(ROWS), 'GRN not submitted + all No GRN value'],
         ['sub', 'Submitted for payment', s.length, sum(s,'req_val'), 'GRN value, or secondary value if no GRN'],
         ['submitted', 'Submitted, waiting for payment', w.length, sum(w,'req_val'), 'GRN value, or secondary value if no GRN'],
         ['paid', 'Paid', p.length, sum(p,'paid'), 'Cheque value'],
