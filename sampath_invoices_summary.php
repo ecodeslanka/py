@@ -10,6 +10,8 @@
 //    Secondary value  = secondary_invoice_import_details.final_bill_amount (empty / zero bills left out)
 //    GRN value        = sampath_grn_summary by Ref No, manual links / excludes applied (sampath_grn_invoice_links)
 //    Submitted        = invoice is in a payment request (sampath_pay_request_items + sampath_pay_requests)
+//    Submitted value  = GRN value at send time, or the secondary value when there was no GRN at send time
+//    No GRN           = every invoice without a GRN, also when already submitted / paid
 //    Paid             = a super payment with a cheque date exists for the invoice
 //    Difference       = Secondary value − GRN value − manual adjustments (only when a GRN exists)
 //
@@ -45,6 +47,11 @@ function sis_table($conn, $t) {
 function sis_key($v) { return strtoupper(rtrim((string)$v)); }
 function sis_date($v) { return (!$v || strpos($v, '0000') === 0) ? null : substr($v, 0, 10); }
 function sis_valid_date($v) { return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$v, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1]); }
+/** Submitted value = GRN value at send time; if there was no GRN then, the secondary invoice value. */
+function sis_sub_val($s, $sec) {
+    if (abs((float)$s['grn_value']) >= 0.005) return (float)$s['grn_value'];
+    return (float)$s['secondary_value'] ?: (float)$sec;
+}
 function sis_json($d) {
     while (ob_get_level()) ob_end_clean();
     header('Content-Type: application/json; charset=utf-8');
@@ -92,7 +99,7 @@ if (($_GET['ajax'] ?? '') === 'list') {
         foreach (sis_rows($conn, "SELECT bill_no, SUM(amount) AS a FROM sampath_invoice_manual_adjustments GROUP BY bill_no", $err) as $r) $adj[sis_key($r['bill_no'])] = (float)$r['a'];
     $sub = [];
     if (sis_table($conn, 'sampath_pay_request_items') && sis_table($conn, 'sampath_pay_requests'))
-        foreach (sis_rows($conn, "SELECT i.bill_no, i.grn_value, i.request_id, r.send_date FROM sampath_pay_request_items i JOIN sampath_pay_requests r ON r.id = i.request_id", $err) as $r) $sub[sis_key($r['bill_no'])] = $r;
+        foreach (sis_rows($conn, "SELECT i.bill_no, i.grn_value, i.secondary_value, i.request_id, r.send_date FROM sampath_pay_request_items i JOIN sampath_pay_requests r ON r.id = i.request_id", $err) as $r) $sub[sis_key($r['bill_no'])] = $r;
     $pay = [];
     if (sis_table($conn, 'sampath_super_payment_invoices') && sis_table($conn, 'sampath_super_payments'))
         foreach (sis_rows($conn, "SELECT spi.bill_no, SUM(spi.amount) AS a, MAX(sp.cheque_date) AS cd, GROUP_CONCAT(DISTINCT sp.cheque_no SEPARATOR ', ') AS cn
@@ -108,7 +115,7 @@ if (($_GET['ajax'] ?? '') === 'list') {
             'sec' => (float)$r['sec'],
             'grn_n' => $g ? $g['n'] : 0, 'grn' => $g ? round($g['v'], 2) : 0, 'grn_date' => $g ? $g['d'] : null, 'grn_no' => $g ? implode(', ', $g['no']) : '',
             'diff' => $g ? round((float)$r['sec'] - $g['v'] - ($adj[$k] ?? 0), 2) : null,
-            'req' => $s ? (int)$s['request_id'] : null, 'req_date' => $s ? sis_date($s['send_date']) : null, 'req_val' => $s ? round((float)$s['grn_value'], 2) : 0,
+            'req' => $s ? (int)$s['request_id'] : null, 'req_date' => $s ? sis_date($s['send_date']) : null, 'req_val' => $s ? round(sis_sub_val($s, $r['sec']), 2) : 0,
             'chq_date' => $cd, 'chq_no' => $p ? $p['cn'] : null, 'paid' => $cd ? (float)$p['a'] : 0,
             'stage' => $cd ? 'paid' : ($s ? 'submitted' : ($g ? 'ready' : 'nogrn')),
         ];
@@ -240,7 +247,7 @@ const m  = v => (Number(v) || 0).toLocaleString('en-LK', {minimumFractionDigits:
 const i0 = v => (Number(v) || 0).toLocaleString('en-LK');
 const dt = s => s && !String(s).startsWith('0000') ? String(s).substr(8,2) + '/' + String(s).substr(5,2) + '/' + String(s).substr(0,4) : '—';
 const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
-const IS = { all:()=>true, grn:r=>r.grn_n>0, nogrn:r=>r.stage==='nogrn', ready:r=>r.stage==='ready', notsub:r=>r.stage==='nogrn'||r.stage==='ready', sub:r=>r.req!==null, submitted:r=>r.stage==='submitted', paid:r=>r.stage==='paid' };
+const IS = { all:()=>true, grn:r=>r.grn_n>0, nogrn:r=>!r.grn_n, ready:r=>r.stage==='ready', notsub:r=>r.stage==='nogrn'||r.stage==='ready', sub:r=>r.req!==null, submitted:r=>r.stage==='submitted', paid:r=>r.stage==='paid' };
 // Not submitted value = GRN value, or the secondary value while there is no GRN yet
 const notSubVal = a => a.filter(IS.notsub).reduce((t, r) => t + (r.grn_n ? r.grn : r.sec), 0);
 const pill = s => '<span class="sis-p ' + s + '">' + LBL[s] + '</span>';
@@ -273,9 +280,9 @@ function cards(){
         ['all', 'Secondary invoices', ROWS.length, sum(ROWS,'sec'), 'Secondary value'],
         ['grn', 'Invoices with GRN', g.length, sum(g,'grn'), 'GRN value, ' + i0(sum(g,'grn_n')) + ' GRNs'],
         ['nogrn', 'No GRN yet', ng.length, sum(ng,'sec'), 'Secondary value'],
-        ['notsub', 'Not submitted', ns.length, notSubVal(ROWS), 'GRN value + value of No GRN invoices'],
-        ['sub', 'Submitted for payment', s.length, sum(s,'req_val'), 'GRN value when submitted'],
-        ['submitted', 'Submitted, waiting for payment', w.length, sum(w,'req_val'), 'GRN value when submitted'],
+        ['notsub', 'Not submitted', ns.length, notSubVal(ROWS), 'GRN value, or secondary value if no GRN'],
+        ['sub', 'Submitted for payment', s.length, sum(s,'req_val'), 'GRN value, or secondary value if no GRN'],
+        ['submitted', 'Submitted, waiting for payment', w.length, sum(w,'req_val'), 'GRN value, or secondary value if no GRN'],
         ['paid', 'Paid', p.length, sum(p,'paid'), 'Cheque value'],
     ];
 }
@@ -344,9 +351,9 @@ function detailHtml(d, row){
         ['Gross sales', m(v.gross_sales), 1], ['Total discount', m(v.total_discount), 1], ['Bill value', m(v.bill_value), 1], ['Good returns', m(v.good_returns_value), 1], ['Damage / expiry / shortage', m(v.damage_expiry_shortage_value), 1],
         ['Secondary final value', m(row.sec), 1], ['GRN value', d.grns.length ? m(g) : '—', 1], ['Manual adjustment', m(adj), 1], ['Difference', d.grns.length ? m(row.sec - g - adj) : '—', 1]]) + '</div></div>';
     h += d.grns.length ? table('GRNs', [['GRN no'],['GRN date'],['Supplier'],['Ref no'],['Match'],['GRN value',1]], d.grns.map(x => [esc(x.grn_no), dt(x.grn_date), esc(x.supplier), esc(x.ref_no), x.link_type === 'link' ? 'Manual link' : 'Ref no', m(x.grn_value)]), ['Total','','','','',m(g)]) : '<h4>GRNs</h4><p>No GRN received for this invoice yet.</p>';
-    const q = d.request;
-    h += q ? table('Submitted for payment', [['Request'],['Send date'],['Submitted by'],['Remark'],['Submitted GRN value',1]], [['#' + esc(q.id), dt(q.send_date), esc(q.created_by), esc(q.remark || '—'), m(q.grn_value)]]) : '<h4>Submitted for payment</h4><p>Not submitted yet.</p>';
-    if (q && Math.abs(q.grn_value - g) >= 0.01) h += '<p><b>Note:</b> the GRN value changed after submission (now ' + m(g) + ').</p>';
+    const q = d.request, noG = q && Math.abs(q.grn_value) < 0.005;
+    h += q ? table('Submitted for payment', [['Request'],['Send date'],['Submitted by'],['Remark'],['Value based on'],['Submitted value',1]], [['#' + esc(q.id), dt(q.send_date), esc(q.created_by), esc(q.remark || '—'), noG ? 'Secondary value (no GRN)' : 'GRN value', m(row.req_val)]]) : '<h4>Submitted for payment</h4><p>Not submitted yet.</p>';
+    if (q && Math.abs(q.grn_value - g) >= 0.01) h += '<p><b>Note:</b> ' + (noG ? 'the GRN was received after submission (GRN value ' : 'the GRN value changed after submission (now ') + m(g) + ').</p>';
     h += d.payments.length ? table('Payments', [['Payment'],['Payment date'],['Cheque no'],['Cheque date'],['Bank'],['Amount',1]], d.payments.map(x => ['#' + esc(x.id), dt(x.payment_date), esc(x.cheque_no || '—'), dt(x.cheque_date), esc(x.bank_name || '—'), m(x.amount)]), ['Total','','','','',m(sum(d.payments,'amount'))]) : '<h4>Payments</h4><p>No payment received yet.</p>';
     h += table('Goods rejected', [['Reference'],['Delivery date'],['Status'],['Amount',1]], d.rejected.map(x => [esc(x.grn_ref), dt(x.delivery_date), esc(x.status), m(x.total_amount)]));
     h += table('Credit notes', [['GRN no'],['Branch'],['Applied by'],['Amount',1]], d.credit_notes.map(x => [esc(x.grn_no || '—'), esc(x.branch_name || '—'), esc(x.applied_by || '—'), m(x.amount)]));
