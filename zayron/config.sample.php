@@ -1,10 +1,10 @@
 <?php
 /**
- * මෙය config.php ලෙස copy කර ඔබේ විස්තර පුරවන්න.
- * Copy to config.php and fill in. Never publish config.php.
+ * මෙය config.php ලෙස rename (හෝ copy) කර ඔබේ විස්තර පුරවන්න.
+ * Rename or copy to config.php and fill in. Never publish config.php.
  */
 return [
-    'base_url'  => 'https://security.example.com',   // address of this platform, no slash at the end
+    'base_url'  => 'https://security.example.com',   // address of this platform, with the folder if any: https://my-site.com/zayron
 
     'db_host'   => 'localhost',
     'db_port'   => 3306,

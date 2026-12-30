@@ -20,7 +20,7 @@ ZAYRON යනු PHP සහ MySQL වලින් සෑදූ, පාරිභ�
 
 1. මෙම folder එක server එකට upload කර, එය තුළ `composer install --no-dev` ධාවනය කරන්න. (Hosting එකේ Composer නැත්නම් ඔබේ පරිගණකයේ එය කර `vendor` folder එකත් upload කරන්න.)
 2. හිස් MySQL database එකක් සාදන්න.
-3. `config.sample.php` ගොනුව `config.php` ලෙස copy කර පුරවන්න. `app_secret` සහ `setup_key` සඳහා අහඹු වචන දෙකක්: `php -r "echo bin2hex(random_bytes(32));"`
+3. `config.sample.php` ගොනුව `config.php` ලෙස rename (හෝ copy) කර පුරවන්න. `base_url` ට folder එකත් ඇතුළත් කරන්න, උදා: `https://ඔබේ-domain/zayron`. `app_secret` සහ `setup_key` සඳහා අහඹු වචන දෙකක්: `php -r "echo bin2hex(random_bytes(32));"`
 4. Browser එකෙන් `https://ඔබේ-domain/install.php` විවෘත කර admin ගිණුම සාදන්න. ඉන්පසු **install.php මකන්න**.
 5. Cron job එක (AI පරීක්ෂාව, සතිපතා site පරීක්ෂාව, පිරිසිදු කිරීම):
 

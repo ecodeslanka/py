@@ -2,7 +2,8 @@
 // DB_NAME=<empty test db> DB_USER=.. DB_PASS=.. node tests/e2e.js      (needs PHP, unzip and Playwright)
 const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { spawn, execFile, execFileSync } = require('child_process'), { promisify } = require('util');
-const src = path.dirname(__dirname), W = fs.mkdtempSync(os.tmpdir() + '/zy'), shop = W + '/shop', P = 'http://127.0.0.1:8098', S = 'http://127.0.0.1:8097';
+// SRC and BASE test a copy inside a subfolder, for example SRC=/x/zayron BASE=/zayron
+const BASE = process.env.BASE || '', src = process.env.SRC || path.dirname(__dirname), W = fs.mkdtempSync(os.tmpdir() + '/zy'), shop = W + '/shop', P = 'http://127.0.0.1:8098' + BASE, S = 'http://127.0.0.1:8097';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 let n = 0, bad = 0;
 const ok = (name, cond, got) => { n++; if (!cond) { bad++; console.log('FAIL', name, got === undefined ? '' : String(got).slice(0, 300)); } };
@@ -32,7 +33,7 @@ const home = (head, tail = '') => fs.writeFileSync(shop + '/index.php', `<?php i
 if (isset($_POST['contact'])) { exit(!zayron_robot_ok() ? 'ROBOT' : (zayron_is_spam() ? 'SPAM' : 'SENT')); } ?>
 <!doctype html><html lang="en"><head><title>Shop</title>${head}</head><body><h1>SHOP OK</h1><form method="post"><input name="contact" value="hello"><?php if (function_exists('zayron') && zayron()) echo zayron_robot_widget(), zayron_form_fields(); ?><button id="send">Send</button></form>${tail}</body></html>`);
 home('');
-const servers = [php(8098, src), php(8097, shop)];
+const servers = [php(8098, BASE ? path.dirname(src) : src), php(8097, shop)];
 const hit = async (ip, url, o = {}) => { const r = await fetch(S + url, { redirect: 'manual', ...o, headers: { 'X-Forwarded-For': ip, 'User-Agent': 'Mozilla/5.0 Test', ...o.headers } }); return { s: r.status, t: await r.text() }; };
 
 // Make the connector sync now instead of after its normal minute.

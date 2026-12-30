@@ -27,9 +27,16 @@ final class App
     {
         $file = getenv('ZAYRON_CONFIG') ?: dirname(__DIR__) . '/config.php';
         if (!is_file($file)) {
-            throw new \RuntimeException('config.php not found. Copy config.sample.php to config.php first.');
+            throw new \RuntimeException('config.php not found. Rename config.sample.php to config.php and fill it in.');
         }
-        self::$c = array_merge(require dirname(__DIR__) . '/config.sample.php', require $file);
+        $own = require $file;
+        if (!is_array($own)) {
+            throw new \RuntimeException('config.php must start with <?php and return the list of settings, as in config.sample.php.');
+        }
+        self::$c = array_merge(require __DIR__ . '/defaults.php', $own);
+        if (!preg_match('~^https?://[^/]+~', self::$c['base_url']) || str_contains(self::$c['base_url'], '//security.example.com')) {
+            throw new \RuntimeException('config.php: set base_url to the address of this folder, for example https://your-domain.com/zayron');
+        }
         if (strlen(self::$c['app_secret']) < 32) {
             throw new \RuntimeException('config.php: app_secret must have at least 32 characters.');
         }
