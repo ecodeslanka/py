@@ -208,7 +208,7 @@ table.sis-t tfoot td{position:sticky;bottom:0;background:#f1f5f9;font-weight:800
       <input class="sis-in" type="search" id="sisQ" aria-label="Search invoices" placeholder="Search bill, party, T-code, GRN or cheque no" style="flex:1 1 240px;max-width:380px">
       <select class="sis-in" id="sisStage" aria-label="Status">
         <option value="all">All invoices</option><option value="grn">With GRN</option><option value="nogrn">No GRN yet</option>
-        <option value="ready">GRN received, not submitted</option><option value="sub">All submitted</option>
+        <option value="notsub">All not submitted</option><option value="ready">GRN received, not submitted</option><option value="sub">All submitted</option>
         <option value="submitted">Submitted, waiting for payment</option><option value="paid">Paid</option>
       </select>
       <span id="sisCount"></span>
@@ -240,7 +240,9 @@ const m  = v => (Number(v) || 0).toLocaleString('en-LK', {minimumFractionDigits:
 const i0 = v => (Number(v) || 0).toLocaleString('en-LK');
 const dt = s => s && !String(s).startsWith('0000') ? String(s).substr(8,2) + '/' + String(s).substr(5,2) + '/' + String(s).substr(0,4) : '—';
 const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
-const IS = { all:()=>true, grn:r=>r.grn_n>0, nogrn:r=>r.stage==='nogrn', ready:r=>r.stage==='ready', sub:r=>r.req!==null, submitted:r=>r.stage==='submitted', paid:r=>r.stage==='paid' };
+const IS = { all:()=>true, grn:r=>r.grn_n>0, nogrn:r=>r.stage==='nogrn', ready:r=>r.stage==='ready', notsub:r=>r.stage==='nogrn'||r.stage==='ready', sub:r=>r.req!==null, submitted:r=>r.stage==='submitted', paid:r=>r.stage==='paid' };
+// Not submitted value = GRN value, or the secondary value while there is no GRN yet
+const notSubVal = a => a.filter(IS.notsub).reduce((t, r) => t + (r.grn_n ? r.grn : r.sec), 0);
 const pill = s => '<span class="sis-p ' + s + '">' + LBL[s] + '</span>';
 const period = () => !shown.from && !shown.to ? 'All dates' : (shown.from ? dt(shown.from) : 'Start') + ' to ' + (shown.to ? dt(shown.to) : 'today');
 
@@ -266,12 +268,12 @@ async function load(){
     }
 }
 function cards(){
-    const g = ROWS.filter(IS.grn), s = ROWS.filter(IS.sub), rd = ROWS.filter(IS.ready), ng = ROWS.filter(IS.nogrn), w = ROWS.filter(IS.submitted), p = ROWS.filter(IS.paid);
+    const g = ROWS.filter(IS.grn), s = ROWS.filter(IS.sub), ns = ROWS.filter(IS.notsub), ng = ROWS.filter(IS.nogrn), w = ROWS.filter(IS.submitted), p = ROWS.filter(IS.paid);
     return [
         ['all', 'Secondary invoices', ROWS.length, sum(ROWS,'sec'), 'Secondary value'],
         ['grn', 'Invoices with GRN', g.length, sum(g,'grn'), 'GRN value, ' + i0(sum(g,'grn_n')) + ' GRNs'],
         ['nogrn', 'No GRN yet', ng.length, sum(ng,'sec'), 'Secondary value'],
-        ['ready', 'GRN received, not submitted', rd.length, sum(rd,'grn'), 'GRN value to submit'],
+        ['notsub', 'Not submitted', ns.length, notSubVal(ROWS), 'GRN value + value of No GRN invoices'],
         ['sub', 'Submitted for payment', s.length, sum(s,'req_val'), 'GRN value when submitted'],
         ['submitted', 'Submitted, waiting for payment', w.length, sum(w,'req_val'), 'GRN value when submitted'],
         ['paid', 'Paid', p.length, sum(p,'paid'), 'Cheque value'],
@@ -283,16 +285,16 @@ function months(){
     return Object.keys(by).sort().reverse().map(k => line(k, by[k]));
 }
 function line(k, a){
-    const g = a.filter(IS.grn), s = a.filter(IS.sub), rd = a.filter(IS.ready), p = a.filter(IS.paid);
-    return [k, a.length, sum(a,'sec'), g.length, sum(g,'grn'), a.filter(IS.nogrn).length, rd.length, sum(rd,'grn'), s.length, sum(s,'req_val'), p.length, sum(p,'paid')];
+    const g = a.filter(IS.grn), s = a.filter(IS.sub), ng = a.filter(IS.nogrn), p = a.filter(IS.paid);
+    return [k, a.length, sum(a,'sec'), g.length, sum(g,'grn'), ng.length, sum(ng,'sec'), a.filter(IS.notsub).length, notSubVal(a), s.length, sum(s,'req_val'), p.length, sum(p,'paid')];
 }
-const MH = ['Month','Secondary invoices','Secondary value','With GRN','GRN value','No GRN','Not submitted','Not submitted value','Submitted','Submitted value','Paid','Paid value'];
-const MONEY = [2,4,7,9,11];
+const MH = ['Month','Secondary invoices','Secondary value','With GRN','GRN value','No GRN','No GRN value','Not submitted','Not submitted value','Submitted','Submitted value','Paid','Paid value'];
+const MONEY = [2,4,6,8,10,12];
 function monthTable(){
     const tr = (r, i) => '<td>' + esc(r[0]) + '</td>' + r.slice(1).map((v, j) => '<td class="n">' + (MONEY.includes(j + 1) ? m(v) : i0(v)) + '</td>').join('');
     const L = months();
     return '<thead><tr>' + MH.map((h, i) => '<th' + (i ? ' class="n"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>'
-        + (L.map(r => '<tr>' + tr(r) + '</tr>').join('') || '<tr><td colspan="12" class="sis-e">No invoices in this period.</td></tr>')
+        + (L.map(r => '<tr>' + tr(r) + '</tr>').join('') || '<tr><td colspan="13" class="sis-e">No invoices in this period.</td></tr>')
         + '</tbody>' + (L.length ? '<tfoot><tr>' + tr(line('Total', ROWS)) + '</tr></tfoot>' : '');
 }
 function summary(){
