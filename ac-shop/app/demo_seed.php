@@ -5,7 +5,7 @@
  * quotations, jobs, AC services, warranty claim, expenses, petty cash and low-stock alerts.
  *
  * Load it from Super Admin → Overview → "Demo shop", or on the command line:  php tools/demo.php
- * Logins:  demo / demo123 (shop admin)   ·   kasun / kasun123 (staff)
+ * Logins:  demo / demo123 (shop admin)   ·   kasun / kasun123 (staff, Cashier role)
  * All names, companies and numbers are made up.
  */
 
@@ -53,6 +53,11 @@ function demo_fill(int $tid, int $uid): void
 {
     q("INSERT INTO users (tenant_id, user_type, username, full_name, email, description, password_hash) VALUES (?,?,?,?,?,?,?)",
         [$tid, 'staff', DEMO_STAFF['username'], DEMO_STAFF['full_name'], '', 'Sales & billing', password_hash(DEMO_STAFF['password'], PASSWORD_DEFAULT)]);
+    $staffId = (int)db()->lastInsertId();
+    // sample roles; the demo staff user works as a cashier
+    $roleIds = [];
+    foreach (['cashier', 'technician', 'store'] as $k) { [$rn, $rd, $rp] = perm_presets()[$k]; q("INSERT INTO roles (name, description, perms) VALUES (?,?,?)", [$rn, $rd, json_encode($rp)]); $roleIds[$k] = (int)db()->lastInsertId(); }
+    q("UPDATE users SET role_id=? WHERE id=?", [$roleIds['cashier'], $staffId]);
     foreach ([
         'tagline' => 'Cool comfort, expert care', 'mobile1' => '077 123 4567', 'mobile2' => '071 765 4321', 'landline' => '011 234 5678',
         'whatsapp' => '0771234567', 'website' => 'www.coolbreeze.example', 'address' => 'No. 125, Galle Road, Colombo 03', 'low_stock_default' => '3',
@@ -227,6 +232,35 @@ function demo_fill(int $tid, int $uid): void
     $j6 = $job('Install inverter AC – bedroom', 'Ruwan Wickramasinghe', null, $d(62), $d(60), 'open', 'Sunil', 'Kadawatha', []);
     link_job_document($j6, $rw, 'invoice');
     link_job_document($j1, $qt1, 'quotation');
+
+    /* ---------- third-party jobs already billed: outstanding + one bulk payment with WHT ---------- */
+    $tpJobs = [
+        ['Skyline Builders (Pvt) Ltd', 'Block A – 4 units install', 'Green Leaf Garments (Pvt) Ltd', 58, [['INV-12', 4, 178000], ['CP-1438', 20], ['BRK-01', 4], ['SV-INST', 4, 10000]]],
+        ['Skyline Builders (Pvt) Ltd', 'Block A – gas top up & service', 'Green Leaf Garments (Pvt) Ltd', 44, [['SV-GEN', 8, 4000], ['GAS-R32', 2]]],
+        ['Skyline Builders (Pvt) Ltd', 'Site office – 2 units', 'Hotel Seaview Negombo', 27, [['INV-12', 2, 180000], ['CP-1438', 8], ['SV-INST', 2, 10000]]],
+        ['Skyline Builders (Pvt) Ltd', 'Show flat repair', 'Ruwan Wickramasinghe', 12, [['SV-REP', 2], ['CAP-35', 2], ['FAN-IDU', 1]]],
+        ['Orbit Facility Management', 'Monthly service – October', 'Hotel Seaview Negombo', 40, [['SV-GEN', 12, 4000], ['FLT-01', 6]]],
+        ['Orbit Facility Management', 'Monthly service – November', 'Hotel Seaview Negombo', 18, [['SV-GEN', 12, 4000], ['GAS-R32', 1]]],
+        ['Orbit Facility Management', 'Breakdown – kitchen AC', 'Hotel Seaview Negombo', 6, [['SV-REP', 1], ['PCB-INV', 1]]],
+        ['Green Homes Developers', 'Show house – 3 units', 'Chamari Perera', 35, [['NI-09', 3, null], ['CP-1438', 9], ['SV-INST', 3]]],
+    ];
+    $tpInv = [];
+    foreach ($tpJobs as [$tpn, $title, $cust, $ago, $lines]) {
+        $jid = $job($title, $cust, $tpn, $d($ago + 2), $d($ago), 'completed', 'Sunil & Ajith', 'Site', array_map(fn($l) => [$l[0], $l[1], $l[2] ?? null], $lines));
+        $iid = $inv('invoice', $cust, $d($ago), array_map(fn($l) => !empty($l[2]) ? [$l[0], $l[1], $l[2]] : [$l[0], $l[1]], $lines), []);
+        link_job_document($jid, $iid, 'invoice');
+        $tpInv[$tpn][] = $iid;
+    }
+    // Skyline paid the two oldest invoices by cheque, keeping 5 % WHT
+    $sky = row("SELECT * FROM third_parties WHERE id=?", [$TP['Skyline Builders (Pvt) Ltd']]);
+    $pi = rows("SELECT id, balance FROM invoices WHERE id IN (" . implode(',', array_slice($tpInv['Skyline Builders (Pvt) Ltd'], 0, 2)) . ") ORDER BY doc_date, id");
+    $al = tp_allocate($pi, 0, 'percent', 5); $al = tp_allocate($pi, $al['need'], 'percent', 5);
+    tp_save_payment($sky, $pi, $al, ['date' => $d(20), 'method' => 'cheque', 'amount' => $al['need'], 'ded_type' => 'percent', 'ded_value' => 5, 'ded_note' => 'WHT 5%', 'reference' => 'CHQ 204518 · BOC', 'cheque_date' => $d(18), 'remark' => 'Block A invoices']);
+    // Orbit part-paid October by bank transfer
+    $orb = row("SELECT * FROM third_parties WHERE id=?", [$TP['Orbit Facility Management']]);
+    $pi = rows("SELECT id, balance FROM invoices WHERE id=?", [$tpInv['Orbit Facility Management'][0]]);
+    $al = tp_allocate($pi, 30000, '', 0);
+    tp_save_payment($orb, $pi, $al, ['date' => $d(10), 'method' => 'bank', 'amount' => 30000, 'ded_type' => '', 'ded_value' => 0, 'reference' => 'TT 88213', 'remark' => 'Part payment']);
 
     /* ---------- expenses & petty cash ---------- */
     $cat = array_column(rows("SELECT id, name FROM expense_categories"), 'id', 'name');

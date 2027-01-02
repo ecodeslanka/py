@@ -63,7 +63,7 @@ if ($action === 'categories') {
 /* ---------------- expense add / edit / delete ---------------- */
 if ($action === 'expense-delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     delete_expense($id);
     flash('success', 'Expense deleted.');
     redirect('accounts/expenses');
@@ -161,7 +161,7 @@ if ($action === 'expenses') {
 /* ---------------- petty cash ---------------- */
 if ($action === 'petty-delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     $r = row("SELECT * FROM petty_cash WHERE id=?", [$id]);
     if ($r && $r['expense_id']) delete_expense((int)$r['expense_id']);
     elseif ($r) q("DELETE FROM petty_cash WHERE id=?", [$id]);
@@ -253,7 +253,7 @@ if ($action === 'petty') {
 /* ---------------- shared period figures ---------------- */
 $sales = (float)val("SELECT COALESCE(SUM(total),0) FROM invoices WHERE doc_type='invoice' AND doc_date BETWEEN ? AND ?", [$from, $to]);
 $cogs = (float)val("SELECT COALESCE(SUM(ii.qty*ii.cost_price),0) FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.doc_type='invoice' AND i.doc_date BETWEEN ? AND ?", [$from, $to]);
-$collBy = rows("SELECT p.method, SUM(p.amount) t FROM invoice_payments p JOIN invoices i ON i.id=p.invoice_id WHERE i.doc_type='invoice' AND COALESCE(p.paid_date, i.doc_date) BETWEEN ? AND ? GROUP BY p.method", [$from, $to]);
+$collBy = rows("SELECT p.method, SUM(p.amount) t FROM invoice_payments p JOIN invoices i ON i.id=p.invoice_id WHERE i.doc_type='invoice' AND p.method<>'deduction' AND COALESCE(p.paid_date, i.doc_date) BETWEEN ? AND ? GROUP BY p.method", [$from, $to]);
 $coll = array_sum(array_column($collBy, 't'));
 $expBy = rows("SELECT COALESCE(c.name,'Uncategorised') name, SUM(e.amount) t FROM expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.exp_date BETWEEN ? AND ? GROUP BY c.name ORDER BY t DESC", [$from, $to]);
 $exp = array_sum(array_column($expBy, 't'));

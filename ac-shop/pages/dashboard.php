@@ -16,8 +16,8 @@ $tSales = $salesBetween($today, $today);
 $ySales = $salesBetween($yest, $yest);
 $mSales = $salesBetween($mFrom, $today);
 $lmSales = $salesBetween($lmFrom, $lmTo);
-$tPaid = (float)val("SELECT COALESCE(SUM(amount),0) FROM invoice_payments WHERE paid_date=?", [$today]);
-$mPaid = (float)val("SELECT COALESCE(SUM(amount),0) FROM invoice_payments WHERE paid_date BETWEEN ? AND ?", [$mFrom, $today]);
+$tPaid = (float)val("SELECT COALESCE(SUM(amount),0) FROM invoice_payments WHERE paid_date=? AND method<>'deduction'", [$today]);
+$mPaid = (float)val("SELECT COALESCE(SUM(amount),0) FROM invoice_payments WHERE paid_date BETWEEN ? AND ? AND method<>'deduction'", [$mFrom, $today]);
 $out = row("SELECT COALESCE(SUM(balance),0) t, COUNT(DISTINCT customer_id) c, COUNT(*) n FROM invoices WHERE doc_type='invoice' AND balance>0");
 $overdueInv = row("SELECT COUNT(*) n, COALESCE(SUM(balance),0) t FROM invoices WHERE doc_type='invoice' AND balance>0 AND doc_date < DATE_SUB(CURDATE(), INTERVAL 30 DAY)");
 $quotesOpen = row("SELECT COUNT(*) n, COALESCE(SUM(total),0) t FROM invoices WHERE doc_type='quotation' AND doc_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)");
@@ -58,12 +58,12 @@ $topCust = rows("SELECT x.customer_id, COALESCE(c.name, 'Walk-in') name, COUNT(*
 $st = row("SELECT SUM(balance<=0) paid, SUM(balance>0 AND paid>0) part, SUM(balance>0 AND paid<=0) unpaid FROM invoices WHERE doc_type='invoice' AND doc_date BETWEEN ? AND ?", [$mFrom, $today]);
 $st = array_map('intval', $st ?: ['paid' => 0, 'part' => 0, 'unpaid' => 0]);
 $stN = max(1, array_sum($st));
-$methods = rows("SELECT method, SUM(amount) t FROM invoice_payments WHERE paid_date BETWEEN ? AND ? GROUP BY method ORDER BY t DESC", [$mFrom, $today]);
+$methods = rows("SELECT method, SUM(amount) t FROM invoice_payments WHERE paid_date BETWEEN ? AND ? AND method<>'deduction' GROUP BY method ORDER BY t DESC", [$mFrom, $today]);
 
 // chart: 30 days of sales and money received
 $cs = $cp = [];
 foreach (rows("SELECT doc_date d, SUM(total) t, COUNT(*) n FROM invoices WHERE doc_type='invoice' AND doc_date > DATE_SUB(CURDATE(), INTERVAL 30 DAY) GROUP BY doc_date") as $r) $cs[$r['d']] = [(float)$r['t'], (int)$r['n']];
-foreach (rows("SELECT paid_date d, SUM(amount) t FROM invoice_payments WHERE paid_date > DATE_SUB(CURDATE(), INTERVAL 30 DAY) GROUP BY paid_date") as $r) $cp[$r['d']] = (float)$r['t'];
+foreach (rows("SELECT paid_date d, SUM(amount) t FROM invoice_payments WHERE paid_date > DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND method<>'deduction' GROUP BY paid_date") as $r) $cp[$r['d']] = (float)$r['t'];
 $range = [];
 foreach ([7, 14, 30] as $n) {
     $s = $p = $c = 0; $mx = 1;

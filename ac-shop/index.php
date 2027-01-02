@@ -29,7 +29,7 @@ $routes = [
     'customers', 'invoices', 'quotations', 'services', 'claims', 'warranty-check',
     'reports', 'sms', 'notifications', 'profile', 'api', 'b',
     'register', 'super', 'subscription', 'manual',
-    'grn', 'suppliers', 'jobs', 'accounts', 'calendar', 'spareparts', 'agreements',
+    'grn', 'suppliers', 'jobs', 'accounts', 'calendar', 'spareparts', 'agreements', 'thirdparty',
 ];
 if ($page === '') $page = 'dashboard';
 if (!in_array($page, $routes, true) || !preg_match('/^[a-z0-9\-]+$/', $action)) {
@@ -76,6 +76,7 @@ if (!in_array($page, $public, true) || ($page === 'manual' && user())) {
             redirect('subscription');
         }
         if ($page === 'super' && !($action === 'return' && impersonating())) redirect('');
+        perm_guard($page, $action, $id);   // user roles: page / button permissions
     }
 }
 

@@ -25,7 +25,7 @@ customers, invoices, quotations, jobs, AC services, a warranty claim, expenses a
 | Login | Username | Password |
 |---|---|---|
 | Demo shop admin | `demo` | `demo123` |
-| Demo shop staff | `kasun` | `kasun123` |
+| Demo shop staff (Cashier role) | `kasun` | `kasun123` |
 | Super admin | `superadmin` | `super123` |
 
 Resetting deletes the demo shop and creates it again from scratch.
@@ -104,6 +104,9 @@ Powered by **ECODES IT SOLUTIONS** — https://ecodes.lk
 - **Invoice & quotation types**: invoices — Unit + Service (NEW AIR CONDITION INVOICE), Unit Only (AIR CONDITION SUPPLY INVOICE), Service Only (SERVICE INVOICE), Repair (REPAIR INVOICE); quotations — New AC, Supply Only, Repair, Cleaning / Service with *valid for N days*. Each type has its own printed title and terms (filled from your warranty years, editable per bill and in *Shop Settings → Invoice & quotation types*); type filters on the lists; quotations convert to the matching invoice type
 - **Warranty quick options** in the item window: *Compressor*, *Unit*, *PCB / Inverter* (one tap on/off, periods from your Warranty types) + *Custom*
 - **Dashboard**: greeting banner with today's sales and quick actions, *Needs attention* tiles, 8 key figures with trends (sales vs yesterday / last month, received, owed, FIFO gross profit and net, expenses, FIFO stock value, supplier payables — staff see services and jobs instead), 7/14/30-day sales vs received chart with tooltips, today's agenda (services + agreement visits), top items / customers, month at a glance (payment status donut, methods), jobs by status, low stock, claims
+- **Printing (v7.4)**: every document prints in **A4** or on an **80 / 58 mm thermal** printer; *Settings → Printing* picks the default size, one button or both (A4 + 80mm), and the A4 style per document — **Modern** (estimate layout, bundled Inter font), **Classic** or **Compact**; brand colour, signature label, receipt footer; print pages have a **← Back** button; job cards, GRNs and third-party receipts print too
+- **Third-party outstanding (v7.4)**: companies with billed / outstanding / oldest unpaid; receive one payment for many invoices (select all or some) with a **% or fixed deduction** (WHT / commission) shared by balance, oldest invoice paid first, live preview, part payments, receipts (A4 / 80mm), delete puts balances back; deductions are kept out of "received" totals
+- **User roles (v7.4)**: *Users → Roles & permissions* — per page View / Add / Edit / Delete and special buttons (payments, convert, SMS, stock adjust, profit); ready-made Manager, Cashier, Technician, Store keeper roles; menu items and buttons hidden and URLs blocked on the server; staff without a role keep classic rights
 - Notifications bell, dashboard
 - SMS: Dialog eSMS (both methods from Dialog SMS API v1.7), plus Notify.lk / Text.lk / custom HTTP gateways, editable templates, log
 - Bill / quotation links: every invoice and quotation gets a private link (`/b/<code>`) the customer opens without logging in; `{link}` in SMS templates
@@ -124,3 +127,6 @@ If you can't see the URL Message Key section, ask Dialog eSMS admin to enable "S
 Set **Public web address** (e.g. `https://www.yourshop.lk/ac-shop`) so the links in SMS open for customers. Links built from `localhost` only work inside your network.
 
 Shop staff users cannot open settings, users, SMS settings, profit/stock reports, or delete records.
+
+### Font licence
+`assets/fonts/inter-*.woff2` is the Inter typeface (c) The Inter Project Authors, SIL Open Font License 1.1.

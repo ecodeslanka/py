@@ -77,6 +77,7 @@ function nav_items(): array
         ['invoices', 'invoices', 'Invoices', 'file'],
         ['quotations', 'quotations', 'Quotations', 'quote'],
         ['jobs', 'jobs', 'Jobs', 'briefcase'],
+        ['thirdparty', 'thirdparty', 'Third-party Outstanding', 'building'],
         ['agreements', 'agreements', 'Agreements', 'contract'],
         ['calendar', 'calendar', 'Calendar', 'calendar'],
         ['customers', 'customers', 'Customers', 'users'],
@@ -105,6 +106,9 @@ function nav_items(): array
     }
     $n[] = ['_sep', '', 'Help', ''];
     $n[] = ['manual', 'manual', 'User Manual / උපදෙස්', 'help'];
+    // user roles: drop the pages this user may not open (and separators left empty)
+    $n = array_values(array_filter($n, fn($x) => $x[0][0] === '_' || perm_link_ok($x[1])));
+    $n = array_values(array_filter($n, fn($x, $k) => $x[0] !== '_sep' || (isset($n[$k + 1]) && $n[$k + 1][0] !== '_sep'), ARRAY_FILTER_USE_BOTH));
     return $n;
 }
 
@@ -264,7 +268,9 @@ function layout_end(string $active = ''): void
         ['services', 'services', 'Services', 'wrench'],
         ['_more', '#', 'More', 'more'],
     ];
+    $tabs = array_values(array_filter($tabs, fn($t) => $t[0] === '_more' || perm_link_ok($t[1])));
     $tabKeys = array_column($tabs, 0);
+    $pd = perm_denied_paths();
     ?>
       <?= powered_by() ?>
     </div>
@@ -279,6 +285,20 @@ function layout_end(string $active = ''): void
   <?php endforeach; ?>
 </nav>
 <script src="<?= asset('assets/app.js') ?>"></script>
+<?php if ($pd): ?>
+<script>/* user role: hide links, buttons and forms this user may not use */
+(function (P) {
+  var base = (window.APP_BASE || '').replace(/\/$/, '');
+  function m(path, p) { if (p.slice(-1) === '$') return path === p.slice(0, -1); if (path === p.replace(/\/$/, '')) return true; if (path.indexOf(p) !== 0) return false; return p.slice(-1) === '/' || path.charAt(p.length) === '/' || path.length === p.length; }
+  function best(path, list) { var l = -1; list.forEach(function (p) { if (m(path, p) && p.length > l) l = p.length; }); return l; }
+  function bad(u) { if (!u || u.charAt(0) === '#' || /^(tel|mailto|javascript):/.test(u)) return false; var a = document.createElement('a'); a.href = u; if (a.origin !== location.origin) return false;
+    var path = a.pathname.replace(base, '').replace(/^\/+|\/+$/g, ''); if (!path) return false; var d = best(path, P.deny); return d >= 0 && d >= best(path, P.allow); }
+  document.querySelectorAll('a[href]').forEach(function (a) { if (bad(a.getAttribute('href'))) a.remove(); });
+  document.querySelectorAll('form[action]').forEach(function (f) { if (bad(f.getAttribute('action'))) f.remove(); });
+  document.querySelectorAll('button[formaction]').forEach(function (b) { if (bad(b.getAttribute('formaction'))) b.remove(); });
+})(<?= json_encode($pd) ?>);
+</script>
+<?php endif; ?>
 </body>
 </html>
 <?php

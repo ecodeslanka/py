@@ -3,7 +3,7 @@
 
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     if (val("SELECT COUNT(*) FROM grns WHERE supplier_id=?", [$id]) || val("SELECT COUNT(*) FROM supplier_payments WHERE supplier_id=?", [$id])) {
         q("UPDATE suppliers SET is_active=0 WHERE id=?", [$id]);
         flash('info', 'This supplier has GRNs / payments, so it was deactivated instead of deleted.');
@@ -13,7 +13,7 @@ if ($action === 'delete' && is_post()) {
 
 if ($action === 'payment-delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     $p = row("SELECT * FROM supplier_payments WHERE id=?", [$id]);
     if ($p) { q("DELETE FROM supplier_payments WHERE id=?", [$id]); flash('success', 'Payment deleted.'); redirect('suppliers/view/' . $p['supplier_id']); }
     redirect('suppliers');
@@ -132,14 +132,14 @@ if ($action === 'view') {
               <td data-l="Purchase" class="num"><?= $t['cr'] ? money($t['cr'], false) : '-' ?></td>
               <td data-l="Paid" class="num"><?= $t['dr'] ? money($t['dr'], false) : '-' ?></td>
               <td data-l="Balance" class="num b"><?= money($bal, false) ?></td>
-              <td class="acts"><?= $t['pid'] && is_admin() ? delete_btn('suppliers/payment-delete/' . $t['pid'], '', 'Delete this payment?') : '' ?></td>
+              <td class="acts"><?= $t['pid'] && can_here('delete') ? delete_btn('suppliers/payment-delete/' . $t['pid'], '', 'Delete this payment?') : '' ?></td>
             </tr>
             <?php endforeach; ?>
           </tbody>
         </table>
         <?= $tx ? '' : '<div class="empty">No GRNs or payments yet.</div>' ?>
       </div>
-      <div class="card"><div class="card-h"><h2>Supplier</h2><a class="btn sm" href="<?= e(url('suppliers/edit/' . $id)) ?>"><?= icon('edit', 16) ?></a><?= is_admin() ? delete_btn('suppliers/delete/' . $id) : '' ?></div>
+      <div class="card"><div class="card-h"><h2>Supplier</h2><a class="btn sm" href="<?= e(url('suppliers/edit/' . $id)) ?>"><?= icon('edit', 16) ?></a><?= can_here('delete') ? delete_btn('suppliers/delete/' . $id) : '' ?></div>
         <div class="card-b"><dl class="kv">
           <dt>Contact</dt><dd><?= e($sp['contact_person'] ?: '-') ?></dd>
           <dt>Mobile</dt><dd><?= $sp['mobile'] ? '<a href="tel:' . e($sp['mobile']) . '">' . e($sp['mobile']) . '</a>' : '-' ?></dd>

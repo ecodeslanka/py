@@ -3,7 +3,7 @@ $statuses = ['open' => 'Open', 'in_progress' => 'In progress', 'resolved' => 'Re
 
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     q("DELETE FROM warranty_claims WHERE id=?", [$id]);
     flash('success', 'Claim deleted.');
     redirect('claims');
@@ -88,7 +88,7 @@ if (in_array($action, ['add', 'edit'], true)) {
         <dt>Warranties</dt><dd><?php $cw = $c['invoice_item_id'] ? rows("SELECT * FROM invoice_item_warranties WHERE invoice_item_id=?", [$c['invoice_item_id']]) : [];
           foreach ($cw as $w): ?><div><?= e($w['name']) ?> — until <?= fdate($w['expiry_date']) ?> <?= status_badge(warranty_status($w['expiry_date'])) ?></div><?php endforeach; ?><?= $cw ? '' : '-' ?></dd>
       </dl></div></div>
-      <?= is_admin() ? delete_btn('claims/delete/' . $id, 'Delete claim') : '' ?></div>
+      <?= can_here('delete') ? delete_btn('claims/delete/' . $id, 'Delete claim') : '' ?></div>
     <?php endif; ?>
     </div>
     <?php

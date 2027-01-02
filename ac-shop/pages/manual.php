@@ -79,13 +79,27 @@ $S = [
 <li><b>Admin</b> — everything, including settings, users, SMS settings, profit and stock reports, and deleting records.</li>
 <li><b>Staff</b> — invoices, quotations, customers, items, services and claims, but no settings, profit report or deleting.</li>
 </ul>
-<p>Usernames are unique across the whole system — if one is taken, choose another. Untick <b>Active</b> to stop a user signing in. Every user can change their own password in <b>My Account</b>.</p>',
+<p>Usernames are unique across the whole system — if one is taken, choose another. Untick <b>Active</b> to stop a user signing in. Every user can change their own password in <b>My Account</b>.</p>
+<h4>Roles &amp; permissions</h4>
+<ol>
+<li><b>Users → Roles &amp; permissions → New role</b> (or start from a ready-made role: Manager, Cashier, Technician, Store keeper, Staff).</li>
+<li>Tick what the role may do on each page: <b>View, Add, Edit, Delete</b> and the special buttons — <b>Payments</b>, <b>Convert</b> (quotation → invoice), <b>SMS</b>, <b>Stock adjust</b> and <b>Profit / cost</b>. Use the column or <b>All</b> boxes to tick many at once.</li>
+<li>Edit a staff user and pick the <b>Role</b>.</li>
+</ol>
+<p>The user then sees only the allowed menu items, and the buttons they may not use (New, Edit, Delete, Receive payment…) disappear. Opening a blocked page shows <b>No permission</b>. Staff with no role keep the classic rights; admins always have everything.</p>',
 '<p><b>මෙනුව → Users → Add user</b>. වර්ගය තෝරන්න:</p>
 <ul>
 <li><b>Admin</b> — සැකසුම්, පරිශීලකයින්, SMS සැකසුම්, ලාභ සහ තොග වාර්තා, දත්ත මකා දැමීම ඇතුළු සියල්ල.</li>
 <li><b>Staff</b> — බිල්පත්, quotations, ගනුදෙනුකරුවන්, භාණ්ඩ, සේවා සහ වගකීම් ප්‍රකාශ. සැකසුම්, ලාභ වාර්තාව සහ මකා දැමීම නොහැක.</li>
 </ul>
-<p>Username එක සම්පූර්ණ පද්ධතියටම අද්විතීය විය යුතුය — දැනටමත් භාවිතයේ ඇත්නම් වෙනත් එකක් තෝරන්න. පරිශීලකයෙකු ඇතුල්වීම නැවැත්වීමට <b>Active</b> ඉවත් කරන්න. සෑම පරිශීලකයෙකුටම <b>My Account</b> හි තමන්ගේ මුරපදය වෙනස් කළ හැක.</p>', 'admin'],
+<p>Username එක සම්පූර්ණ පද්ධතියටම අද්විතීය විය යුතුය — දැනටමත් භාවිතයේ ඇත්නම් වෙනත් එකක් තෝරන්න. පරිශීලකයෙකු ඇතුල්වීම නැවැත්වීමට <b>Active</b> ඉවත් කරන්න. සෑම පරිශීලකයෙකුටම <b>My Account</b> හි තමන්ගේ මුරපදය වෙනස් කළ හැක.</p>
+<h4>භූමිකා (Roles) සහ අවසර</h4>
+<ol>
+<li><b>Users → Roles &amp; permissions → New role</b> (හෝ සූදානම් භූමිකාවකින් අරඹන්න: Manager, Cashier, Technician, Store keeper, Staff).</li>
+<li>එක් එක් පිටුවේ භූමිකාවට කළ හැකි දේ ලකුණු කරන්න: <b>View, Add, Edit, Delete</b> සහ විශේෂ බොත්තම් — <b>Payments</b>, <b>Convert</b> (Quotation → බිල්පත), <b>SMS</b>, <b>Stock adjust</b> සහ <b>Profit / cost</b>. තීරු හෝ <b>All</b> කොටුවෙන් එකවර බොහෝ ඒවා ලකුණු කළ හැක.</li>
+<li>Staff පරිශීලකයා Edit කර <b>Role</b> තෝරන්න.</li>
+</ol>
+<p>එවිට පරිශීලකයාට පෙනෙන්නේ අවසර ඇති මෙනු පමණි; භාවිත කළ නොහැකි බොත්තම් (New, Edit, Delete, Receive payment…) නොපෙන්වයි. අවසර නැති පිටුවක් විවෘත කළ විට <b>No permission</b> පෙන්වයි. Role එකක් නැති Staff ට සාමාන්‍ය Staff අයිතිවාසිකම් ඇත; Admin ට සැමවිටම සියල්ල.</p>', 'admin'],
 
 ['warranties', 'shield', 'Warranty types', 'වගකීම් වර්ග (Warranty Types)',
 '<p><b>Menu → Warranty Types</b>. Add each warranty you give, with a name and a period (e.g. <i>Compressor warranty — 5 years</i>, <i>Service warranty — 1 year</i>).</p>
@@ -286,6 +300,42 @@ $S = [
 </ol>
 <p><b>පෙරහන්:</b> තත්ව බොත්තම් (Active, Open, In progress, Completed, Quoted, Billed, Cancelled, All), තෙවන පාර්ශව සමාගම, තමන්ගේම Jobs, දින පරාසය සහ සෙවීම (Job අංකය, මාතෘකාව, ගනුදෙනුකරු, දුරකථනය, ස්ථානය).</p>
 <p>සමාගම් <b>Third-party Companies</b> හි කළමනාකරණය කරන්න. Job පිටුවෙන් Job වියදම් (උදා: තෙවන පාර්ශව ගාස්තු) එකතු කළ හැකි අතර Job ලාභය පෙන්වයි.</p>', 'all'],
+
+['thirdparty', 'building', 'Third-party outstanding & payments', 'තෙවන පාර්ශව හිඟ මුදල් සහ ගෙවීම්',
+'<p><b>Menu → Third-party Outstanding</b> lists every company with its billed total, outstanding balance, oldest unpaid invoice and last payment. Invoices belong to a company when they are made from that company\'s job.</p>
+<ol>
+<li>Tap <b>Receive</b> on a company. Its unpaid invoices are listed with the age in days.</li>
+<li>Tick the invoices the company is paying — or <b>Select all</b>.</li>
+<li>If the company keeps a <b>deduction</b> (WHT, commission…), choose <b>% of selected</b> or <b>Fixed amount</b> and enter the value and a note. The deduction is shared across the ticked invoices by their balance.</li>
+<li>The amount to receive is filled in; change it for a part payment. The table shows, for each invoice, the deduction, the amount paid now and what is left. The money settles the oldest invoice first.</li>
+<li>Pick the date, method and cheque / transfer reference and tap <b>Save payment</b>.</li>
+</ol>
+<p>Each invoice gets its own payment lines (the deduction shows as <b>Deduction</b>, which is not counted as money received). Print the <b>payment receipt</b> in A4 or 80mm from the payment list. Deleting a payment (admin) puts the invoice balances back.</p>',
+'<p><b>මෙනුව → Third-party Outstanding</b> හි සෑම සමාගමක්ම, බිල් කළ මුළු මුදල, හිඟ ශේෂය, පැරණිම නොගෙවූ බිල්පත සහ අවසන් ගෙවීම සමඟ පෙන්වයි. සමාගමේ Job එකකින් සෑදූ බිල්පත් එම සමාගමට අයත් වේ.</p>
+<ol>
+<li>සමාගමක <b>Receive</b> ඔබන්න. නොගෙවූ බිල්පත් දින ගණන සමඟ පෙන්වයි.</li>
+<li>සමාගම ගෙවන බිල්පත් ලකුණු කරන්න — හෝ <b>Select all</b>.</li>
+<li>සමාගම <b>අඩු කිරීමක්</b> (WHT, කොමිස්…) රඳවා ගන්නේ නම් <b>% of selected</b> හෝ <b>Fixed amount</b> තෝරා අගය සහ සටහනක් ඇතුළත් කරන්න. එය ලකුණු කළ බිල්පත් අතර ශේෂය අනුව බෙදේ.</li>
+<li>ලැබිය යුතු මුදල ස්වයංක්‍රීයව පිරේ; කොටස් ගෙවීමක් නම් වෙනස් කරන්න. එක් එක් බිල්පතට අඩු කිරීම, දැන් ගෙවන මුදල සහ ඉතිරිය වගුවේ පෙන්වයි. මුදල පළමුව පැරණිම බිල්පතට යොදයි.</li>
+<li>දිනය, ක්‍රමය සහ චෙක්/හුවමාරු අංකය තෝරා <b>Save payment</b> ඔබන්න.</li>
+</ol>
+<p>සෑම බිල්පතකටම ගෙවීම් පේළි එකතු වේ (අඩු කිරීම <b>Deduction</b> ලෙස පෙන්වන අතර ලැබුණු මුදලක් ලෙස ගණන් නොගනී). ගෙවීම් ලැයිස්තුවෙන් <b>ගෙවීම් රිසිට්පත</b> A4 හෝ 80mm ලෙස මුද්‍රණය කරන්න. ගෙවීමක් මැකූ විට (Admin) බිල්පත් ශේෂ නැවත පෙර තත්වයට පැමිණේ.</p>', 'all'],
+
+['printing', 'file', 'Printing — A4 styles & 80mm receipts', 'මුද්‍රණය — A4 මෝස්තර සහ 80mm රිසිට්පත්',
+'<p>Invoices, quotations, job cards, GRNs and payment receipts print in <b>A4</b> or on an <b>80mm</b> (or 58mm) thermal printer. The print page has a bar with <b>← Back</b> (return to the system), the size switch, the style list and <b>Print</b>.</p>
+<p><b>Settings → Printing</b>:</p>
+<ul>
+<li><b>Default size</b> — A4 or 80mm. <b>Print buttons</b> — one button (default size) or show both <b>A4</b> and <b>80mm</b> buttons.</li>
+<li><b>Invoice style</b> and <b>Quotation style</b> — <b>Modern</b> (the estimate layout: navy bands, big title, “Prepared for”, total box, “Yours faithfully”), <b>Classic</b> (the earlier layout) or <b>Compact</b> (more lines per page). <b>Other documents</b> — Modern or Compact.</li>
+<li>Brand colour, signature label (e.g. Manager), receipt width (80 / 58 mm), receipt footer line, logo on receipt, terms on receipt and item codes.</li>
+</ul>',
+'<p>බිල්පත්, quotations, Job cards, GRN සහ ගෙවීම් රිසිට්පත් <b>A4</b> හෝ <b>80mm</b> (හෝ 58mm) තාප මුද්‍රකයේ මුද්‍රණය කළ හැක. මුද්‍රණ පිටුවේ <b>← Back</b> (පද්ධතියට ආපසු), ප්‍රමාණය, මෝස්තරය සහ <b>Print</b> බොත්තම් ඇත.</p>
+<p><b>Settings → Printing</b>:</p>
+<ul>
+<li><b>Default size</b> — A4 හෝ 80mm. <b>Print buttons</b> — එක් බොත්තමක් හෝ <b>A4</b> සහ <b>80mm</b> දෙකම පෙන්වීම.</li>
+<li><b>Invoice style</b> සහ <b>Quotation style</b> — <b>Modern</b> (Estimate මෝස්තරය: නිල් තීරු, විශාල මාතෘකාව, “Prepared for”, මුළු මුදල් කොටුව, “Yours faithfully”), <b>Classic</b> (පැරණි මෝස්තරය) හෝ <b>Compact</b>. <b>Other documents</b> — Modern හෝ Compact.</li>
+<li>වර්ණය, අත්සන් නාමය (උදා: Manager), රිසිට් පළල (80 / 58 mm), රිසිට් පාද පේළිය, රිසිට්හි ලාංඡනය, නියමයන් සහ අයිතම කේත.</li>
+</ul>', 'all'],
 
 ['calendar', 'calendar', 'Smart calendar', 'ස්මාර්ට් දින දර්ශනය (Calendar)',
 '<p><b>Calendar</b> shows on one month view: <span style="color:#1e63c8">●</span> <b>jobs</b> (job date and due date), <span style="color:#16794a">●</span> <b>AC services</b> due and <span style="color:#b26a00">●</span> <b>installations</b>. Overdue days are shaded red.</p>

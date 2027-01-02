@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS invoice_item_warranties (
 CREATE TABLE IF NOT EXISTS invoice_payments (
   id INT AUTO_INCREMENT PRIMARY KEY,
   invoice_id INT NOT NULL,
-  method ENUM('cash','card','bank','cheque') NOT NULL DEFAULT 'cash',
+  method VARCHAR(20) NOT NULL DEFAULT 'cash',
   amount DECIMAL(14,2) NOT NULL DEFAULT 0,
   reference VARCHAR(120) NULL,
   cheque_date DATE NULL,

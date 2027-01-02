@@ -25,7 +25,7 @@ if ($action === 'done' && is_post()) {
 
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     q("DELETE FROM service_schedules WHERE id=?", [$id]);
     flash('success', 'Service deleted.');
     redirect('services');

@@ -1,7 +1,7 @@
 <?php
 $tab = $action === 'index' ? 'sales' : $action;
 $tabs = ['sales' => 'Invoice report', 'profit' => 'Profit report', 'payments' => 'Payments', 'outstanding' => 'Outstanding', 'stock' => 'Stock value', 'batches' => 'Stock batches (FIFO)', 'low' => 'Low stock / Re-order'];
-if (!is_admin()) unset($tabs['profit'], $tabs['stock'], $tabs['batches']);
+if (!can('reports', 'profit')) unset($tabs['profit'], $tabs['stock'], $tabs['batches']);
 if (!isset($tabs[$tab])) redirect('reports');
 $from = get('from', date('Y-m-01'));
 $to = get('to', date('Y-m-d'));
@@ -125,11 +125,11 @@ layout_start('Reports', 'reports');
 
 <?php elseif ($tab === 'payments'):
   $byM = []; foreach ($data as $r) $byM[$r['method']] = ($byM[$r['method']] ?? 0) + $r['amount'];
-  $names = ['cash' => 'Cash', 'card' => 'Card', 'bank' => 'Bank transfer', 'cheque' => 'Cheque']; ?>
-  <div class="stats"><?php foreach ($names as $k => $v): ?><div class="stat"><div class="k"><?= $v ?></div><div class="v"><?= money($byM[$k] ?? 0) ?></div></div><?php endforeach; ?></div>
+  $names = PAY_METHODS; $ded = $byM['deduction'] ?? 0; unset($byM['deduction']); ?>
+  <div class="stats"><?php foreach ($names as $k => $v): ?><div class="stat"><div class="k"><?= $v ?></div><div class="v"><?= money($byM[$k] ?? 0) ?></div></div><?php endforeach; ?><?php if ($ded > 0): ?><div class="stat amber"><div class="k">Deductions (not cash)</div><div class="v"><?= money($ded) ?></div></div><?php endif; ?></div>
   <div class="card"><div class="card-h"><h2>Payments received · <?= money(array_sum($byM)) ?></h2><a class="btn sm" href="<?= e($qs(['export' => 'csv'])) ?>">Export CSV</a></div>
     <table class="tbl cards"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
-    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('invoices/view/' . $r['inv_id'])) ?>"><b><?= e($r['doc_no']) ?></b></a></td><td data-l="Date"><?= fdate($r['paid_date']) ?></td><td data-l="Customer"><?= e($r['cname']) ?></td><td data-l="Method"><?= e($names[$r['method']]) ?></td>
+    <tbody><?php foreach ($data as $r): ?><tr><td class="t-main"><a href="<?= e(url('invoices/view/' . $r['inv_id'])) ?>"><b><?= e($r['doc_no']) ?></b></a></td><td data-l="Date"><?= fdate($r['paid_date']) ?></td><td data-l="Customer"><?= e($r['cname']) ?></td><td data-l="Method"><?= e(PAY_LABELS[$r['method']] ?? $r['method']) ?></td>
       <td data-l="Reference"><?= e($r['reference']) ?><?= $r['cheque_date'] ? ' <small>(' . fdate($r['cheque_date']) . ')</small>' : '' ?><?= $r['remark'] ? '<br><small>' . e($r['remark']) . '</small>' : '' ?></td><td data-l="Amount" class="num b"><?= money($r['amount'], false) ?></td></tr><?php endforeach; ?></tbody>
     </table><?= $data ? '' : '<div class="empty">No payments in this period.</div>' ?></div>
 

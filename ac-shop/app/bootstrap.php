@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '7.3.0'); // bump on every release — System Update compares it
+define('APP_VERSION', '7.4.0'); // bump on every release — System Update compares it
 $CONFIG = require APP_ROOT . '/config.php';
 date_default_timezone_set($CONFIG['timezone'] ?? 'Asia/Colombo');
 
@@ -29,7 +29,9 @@ class TenantPDO extends PDO
         // v8
         'agreements', 'agreement_units', 'agreement_visits',
         // v9
-        'stock_batches', 'stock_batch_moves'];
+        'stock_batches', 'stock_batch_moves',
+        // v11
+        'tp_payments', 'tp_payment_lines', 'roles'];
     public string $prefix = '';
     /** true = run SQL exactly as written (platform installer / shop deletion only) */
     public bool $raw = false;
@@ -268,7 +270,7 @@ function delete_tenant(int $id): void
 function migrate(PDO $pdo): void
 {
     $v = (int)$pdo->query("SELECT svalue FROM settings WHERE skey='db_version'")->fetchColumn();
-    if ($v >= 10) return;
+    if ($v >= 11) return;
     if ($v < 2) migrate_v2($pdo);
     if ($v < 3) migrate_v3($pdo);
     // v4: installation date — services are counted from it
@@ -282,7 +284,57 @@ function migrate(PDO $pdo): void
     migrate_v8($pdo);
     migrate_v9($pdo);
     migrate_v10($pdo);
-    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','10') ON DUPLICATE KEY UPDATE svalue='10'");
+    migrate_v11($pdo);
+    $pdo->exec("INSERT INTO settings (skey, svalue) VALUES ('db_version','11') ON DUPLICATE KEY UPDATE svalue='11'");
+}
+
+/** v11: third-party company payments (many invoices at once, with deductions) and user roles / permissions */
+function migrate_v11(PDO $pdo): void
+{
+    $col = fn($t, $c) => (bool)$pdo->query("SHOW COLUMNS FROM $t LIKE '$c'")->fetchColumn();
+    if (!$col('invoices', 'third_party_id')) {
+        $pdo->exec("ALTER TABLE invoices ADD third_party_id INT NULL, ADD KEY (third_party_id)");
+        $pdo->exec("UPDATE invoices i JOIN jobs j ON j.id=i.job_id SET i.third_party_id=j.third_party_id WHERE j.third_party_id IS NOT NULL");
+        $pdo->exec("UPDATE invoices i JOIN jobs j ON j.invoice_id=i.id SET i.third_party_id=j.third_party_id WHERE i.third_party_id IS NULL AND j.third_party_id IS NOT NULL");
+    }
+    // deductions (WHT / commission) are stored as invoice payments with method 'deduction'
+    $pdo->exec("ALTER TABLE invoice_payments MODIFY method VARCHAR(20) NOT NULL DEFAULT 'cash'");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tp_payments (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      pay_no VARCHAR(30) NOT NULL,
+      third_party_id INT NOT NULL,
+      pay_date DATE NOT NULL,
+      method VARCHAR(20) NOT NULL DEFAULT 'bank',
+      amount DECIMAL(14,2) NOT NULL DEFAULT 0,
+      deduction DECIMAL(14,2) NOT NULL DEFAULT 0,
+      ded_type VARCHAR(10) NULL,
+      ded_value DECIMAL(14,2) NULL,
+      ded_note VARCHAR(150) NULL,
+      reference VARCHAR(100) NULL,
+      cheque_date DATE NULL,
+      remark VARCHAR(255) NULL,
+      n_invoices INT NOT NULL DEFAULT 0,
+      created_by INT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY (third_party_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tp_payment_lines (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      tp_payment_id INT NOT NULL,
+      invoice_id INT NOT NULL,
+      amount DECIMAL(14,2) NOT NULL DEFAULT 0,
+      deduction DECIMAL(14,2) NOT NULL DEFAULT 0,
+      KEY (tp_payment_id), KEY (invoice_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS roles (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(60) NOT NULL,
+      description VARCHAR(255) NULL,
+      perms TEXT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    if (!$col('users', 'role_id')) $pdo->exec("ALTER TABLE users ADD role_id INT NULL");
+    $pdo->exec("INSERT IGNORE INTO settings (skey, svalue) VALUES ('tp_pay_prefix','TPP-')");
 }
 
 /** v10: item cost / selling price always come from the FIFO batches */
@@ -719,3 +771,5 @@ require __DIR__ . '/layout.php';
 require __DIR__ . '/sms.php';
 require __DIR__ . '/invoice_lib.php';
 require __DIR__ . '/erp_lib.php';
+require __DIR__ . '/print_lib.php';
+require __DIR__ . '/perm_lib.php';

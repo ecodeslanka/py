@@ -2,6 +2,8 @@
 /* Shared helpers for item types / units, suppliers + GRN, jobs, accounts and petty cash (v5) */
 
 const PAY_METHODS = ['cash' => 'Cash', 'card' => 'Card', 'bank' => 'Bank transfer', 'cheque' => 'Cheque'];
+/** invoice payment methods incl. deductions (WHT / commission kept by a third-party company) — a deduction settles the invoice but is not money received */
+const PAY_LABELS = PAY_METHODS + ['deduction' => 'Deduction'];
 const EXP_METHODS = ['cash' => 'Cash', 'petty_cash' => 'Petty cash', 'bank' => 'Bank transfer', 'card' => 'Card', 'cheque' => 'Cheque'];
 const JOB_STATUSES = ['open' => 'Open', 'in_progress' => 'In progress', 'completed' => 'Completed', 'quoted' => 'Quoted', 'billed' => 'Billed', 'cancelled' => 'Cancelled'];
 
@@ -114,7 +116,7 @@ function open_jobs_for_editor(int $includeJob = 0): array
 function link_job_document(int $jobId, int $docId, string $docType): void
 {
     if (!$jobId || !val("SELECT COUNT(*) FROM jobs WHERE id=?", [$jobId])) return;
-    q("UPDATE invoices SET job_id=? WHERE id=?", [$jobId, $docId]);
+    q("UPDATE invoices SET job_id=?, third_party_id=COALESCE(third_party_id, (SELECT third_party_id FROM jobs WHERE id=?)) WHERE id=?", [$jobId, $jobId, $docId]);
     if ($docType === 'invoice') q("UPDATE jobs SET invoice_id=?, status='billed', updated_at=NOW() WHERE id=?", [$docId, $jobId]);
     else q("UPDATE jobs SET quotation_id=?, status=IF(status IN ('open','in_progress','completed'),'quoted',status), updated_at=NOW() WHERE id=?", [$docId, $jobId]);
 }
@@ -286,4 +288,65 @@ function agr_render(string $text): string
 function agr_auto_expire(): void
 {
     q("UPDATE agreements SET status='expired' WHERE status='active' AND end_date < CURDATE()");
+}
+
+/* ------------------------------------------------ third-party payments (v7.4) */
+/** invoices of a company (via the invoice or its job) */
+function tp_invoice_where(string $a = 'i'): string
+{
+    return "$a.doc_type='invoice' AND ($a.third_party_id=? OR ($a.third_party_id IS NULL AND $a.job_id IN (SELECT id FROM jobs WHERE third_party_id=?)))";
+}
+function tp_recalc_invoice(int $invId): void
+{
+    $paid = (float)val("SELECT COALESCE(SUM(amount),0) FROM invoice_payments WHERE invoice_id=?", [$invId]);
+    q("UPDATE invoices SET paid=?, balance=total-? WHERE id=?", [$paid, $paid, $invId]);
+}
+/**
+ * Split a payment over the selected invoices: the deduction in proportion to each balance,
+ * then the money received oldest invoice first.  $invs rows need id, balance (oldest first).
+ */
+function tp_allocate(array $invs, float $amount, string $dType, float $dVal): array
+{
+    $B = array_sum(array_map(fn($r) => (float)$r['balance'], $invs));
+    $D = $dType === 'percent' ? round($B * min(100, max(0, $dVal)) / 100, 2) : ($dType === 'amount' ? min(max(0, $dVal), $B) : 0);
+    $out = []; $dLeft = $D; $n = count($invs);
+    foreach (array_values($invs) as $k => $r) {
+        $d = $k === $n - 1 ? $dLeft : ($B > 0 ? round((float)$r['balance'] * $D / $B, 2) : 0);
+        $d = min($d, (float)$r['balance']); $dLeft = round($dLeft - $d, 2);
+        $out[(int)$r['id']] = ['bal' => (float)$r['balance'], 'ded' => $d, 'pay' => 0.0];
+    }
+    $left = $amount;
+    foreach ($out as &$o) { $p = min(max(0, $o['bal'] - $o['ded']), max(0, $left)); $o['pay'] = round($p, 2); $left = round($left - $p, 2); }
+    unset($o);
+    return ['lines' => $out, 'B' => $B, 'D' => $D, 'need' => round($B - $D, 2), 'extra' => max(0, $left)];
+}
+/** Save a third-party payment: money + deduction split over the invoices ($al from tp_allocate). Returns [id, pay_no, invoices settled]. */
+function tp_save_payment(array $tp, array $invs, array $al, array $o): array
+{
+    $method = isset(PAY_METHODS[$o['method'] ?? '']) ? $o['method'] : 'bank';
+    $chq = $method === 'cheque' && !empty($o['cheque_date']) ? $o['cheque_date'] : null;
+    $ref = trim((string)($o['reference'] ?? '')) ?: null;
+    $dNote = trim((string)($o['ded_note'] ?? '')) ?: null;
+    $own = !db()->inTransaction();
+    if ($own) db()->beginTransaction();
+    try {
+        $no = next_running_no('tp_pay_prefix', 'TPP-', 'tp_payments', 'pay_no');
+        q("INSERT INTO tp_payments (pay_no, third_party_id, pay_date, method, amount, deduction, ded_type, ded_value, ded_note, reference, cheque_date, remark, n_invoices, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [$no, $tp['id'], $o['date'], $method, $o['amount'], $al['D'], $o['ded_type'] ?: null, $o['ded_type'] ? $o['ded_value'] : null, $dNote, $ref, $chq, trim((string)($o['remark'] ?? '')) ?: null, 0, user()['id'] ?? null]);
+        $pid = (int)db()->lastInsertId();
+        $n = 0;
+        foreach ($al['lines'] as $iid => $l) {
+            if ($l['pay'] <= 0 && $l['ded'] <= 0) continue;
+            $n++;
+            q("INSERT INTO tp_payment_lines (tp_payment_id, invoice_id, amount, deduction) VALUES (?,?,?,?)", [$pid, $iid, $l['pay'], $l['ded']]);
+            if ($l['pay'] > 0) q("INSERT INTO invoice_payments (invoice_id, method, amount, reference, cheque_date, remark, paid_date) VALUES (?,?,?,?,?,?,?)",
+                [$iid, $method, $l['pay'], $ref, $chq, "Third-party payment $no · " . $tp['name'], $o['date']]);
+            if ($l['ded'] > 0) q("INSERT INTO invoice_payments (invoice_id, method, amount, reference, remark, paid_date) VALUES (?,?,?,?,?,?)",
+                [$iid, 'deduction', $l['ded'], $dNote ?: 'Deduction', "Third-party payment $no · deduction", $o['date']]);
+            tp_recalc_invoice($iid);
+        }
+        q("UPDATE tp_payments SET n_invoices=? WHERE id=?", [$n, $pid]);
+        if ($own) db()->commit();
+        return [$pid, $no, $n];
+    } catch (Throwable $ex) { if ($own) db()->rollBack(); throw $ex; }
 }

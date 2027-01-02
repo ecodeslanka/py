@@ -79,7 +79,7 @@ if (in_array($action, ['types', 'units'], true)) {
 /* ---------------- delete ---------------- */
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     if (val("SELECT COUNT(*) FROM invoice_items WHERE item_id=?", [$id]) || val("SELECT COUNT(*) FROM grn_items WHERE item_id=?", [$id]) || val("SELECT COUNT(*) FROM job_items WHERE item_id=?", [$id])) {
         q("UPDATE items SET is_active=0 WHERE id=?", [$id]);
         flash('info', 'This item is used in invoices / GRNs / jobs, so it was deactivated instead of deleted.');
@@ -359,7 +359,7 @@ if ($action === 'view') {
       <div>
         <div class="card"><div class="card-h"><h2><?= e($it['item_code']) ?> · <?= e($it['name']) ?></h2>
           <a class="btn sm" href="<?= e(url('items/edit/' . $id)) ?>"><?= icon('edit', 16) ?> Edit</a>
-          <?= is_admin() ? delete_btn('items/delete/' . $id, 'Delete') : '' ?></div>
+          <?= can_here('delete') ? delete_btn('items/delete/' . $id, 'Delete') : '' ?></div>
           <div class="card-b">
             <p style="margin-top:0"><span class="badge blue"><?= e(item_type_name((int)$it['type_id']) ?: 'No type') ?></span> <span class="badge grey">Unit: <?= e($unit ?: '-') ?></span> <?= !$it['is_active'] ? '<span class="badge grey">Inactive</span>' : '' ?></p>
             <p class="mb0" style="margin-top:0"><?= nl2br(e($it['description'] ?: 'No description')) ?></p>

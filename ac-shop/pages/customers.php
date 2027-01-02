@@ -1,7 +1,7 @@
 <?php
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     if (val("SELECT COUNT(*) FROM invoices WHERE customer_id=?", [$id])) flash('error', 'This customer has invoices/quotations and cannot be deleted.');
     else { q("DELETE FROM customers WHERE id=?", [$id]); flash('success', 'Customer deleted.'); }
     redirect('customers');
@@ -71,7 +71,7 @@ if ($action === 'view') {
           <?= $svcs ? '' : '<div class="empty">No services scheduled.</div>' ?>
         </div>
       </div>
-      <div class="card"><div class="card-h"><h2>Customer</h2><a class="btn sm" href="<?= e(url('customers/edit/' . $id)) ?>"><?= icon('edit', 16) ?> Edit</a><?= is_admin() ? delete_btn('customers/delete/' . $id) : '' ?></div>
+      <div class="card"><div class="card-h"><h2>Customer</h2><a class="btn sm" href="<?= e(url('customers/edit/' . $id)) ?>"><?= icon('edit', 16) ?> Edit</a><?= can_here('delete') ? delete_btn('customers/delete/' . $id) : '' ?></div>
         <div class="card-b"><dl class="kv">
           <dt>Mobile</dt><dd><?= $c['mobile'] ? '<a href="tel:' . e($c['mobile']) . '">' . e($c['mobile']) . '</a>' : '-' ?></dd>
           <dt>Address</dt><dd><?= nl2br(e($c['address'] ?: '-')) ?></dd>

@@ -60,7 +60,7 @@ if ($action === 'status' && is_post()) {
 /* ---------------- delete ---------------- */
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     if ($a = row("SELECT agr_no FROM agreements WHERE id=?", [$id])) {
         q("UPDATE invoices SET agreement_id=NULL WHERE agreement_id=?", [$id]);
         q("UPDATE agreements SET renewed_from=NULL WHERE renewed_from=?", [$id]);
@@ -437,7 +437,7 @@ if ($action === 'view') {
         </div>
       </div>
       <div>
-        <div class="card"><div class="card-h"><h2>Details</h2><?= is_admin() ? delete_btn('agreements/delete/' . $id, '', 'Delete this agreement and its visits? Invoices stay.') : '' ?></div>
+        <div class="card"><div class="card-h"><h2>Details</h2><?= can_here('delete') ? delete_btn('agreements/delete/' . $id, '', 'Delete this agreement and its visits? Invoices stay.') : '' ?></div>
           <div class="card-b"><dl class="kv">
             <dt>Customer</dt><dd><?= $a['customer_id'] ? '<a href="' . e(url('customers/view/' . $a['customer_id'])) . '">' . e($a['cname']) . '</a>' . ($a['cmobile'] ? '<br><a href="tel:' . e($a['cmobile']) . '">' . e($a['cmobile']) . '</a>' : '') : '-' ?></dd>
             <?php if ($a['contact']): ?><dt>Contact</dt><dd><?= e($a['contact']) ?></dd><?php endif; ?>

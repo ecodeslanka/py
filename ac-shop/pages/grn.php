@@ -4,7 +4,7 @@
 /* ---------------- delete (admin) ---------------- */
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     $g = row("SELECT * FROM grns WHERE id=?", [$id]);
     if (!$g) redirect('grn');
     $lines = rows("SELECT gi.*, it.name FROM grn_items gi JOIN items it ON it.id=gi.item_id WHERE gi.grn_id=?", [$id]);
@@ -177,6 +177,33 @@ if ($action === 'new') {
 }
 
 /* ---------------- view ---------------- */
+/* ---------------- print (A4 / 80mm) ---------------- */
+if ($action === 'print') {
+    $g = row("SELECT g.*, s.name sname, s.mobile smobile, s.address saddress FROM grns g JOIN suppliers s ON s.id=g.supplier_id WHERE g.id=?", [$id]);
+    if (!$g) redirect('grn');
+    $lines = rows("SELECT gi.*, it.name, it.item_code, it.unit_id FROM grn_items gi JOIN items it ON it.id=gi.item_id WHERE gi.grn_id=? ORDER BY gi.id", [$id]);
+    $paid = (float)val("SELECT COALESCE(SUM(amount),0) FROM supplier_payments WHERE grn_id=?", [$id]);
+    $m = fn($v) => money($v, false);
+    $size = print_req_size(); $style = print_req_style('grn', false);
+    $d = [
+        'title' => 'Goods Received Note', 'num_label' => 'GRN number', 'no' => $g['grn_no'], 'date' => date('d/m/Y', strtotime($g['grn_date'])),
+        'meta' => $g['supplier_ref'] ? [['Supplier ref', $g['supplier_ref']]] : [],
+        'party' => ['Supplier', $g['sname'], [$g['saddress'], $g['smobile']]],
+        'cols' => ['qty' => 'Qty', 'price' => 'Unit cost', 'total' => 'Amount'],
+        'rows' => array_map(fn($l) => [$l['name'], array_filter([$l['item_code'] ? 'Code: ' . e($l['item_code']) : '', $l['serials'] ? 'S/N: ' . e(str_replace("\n", ', ', $l['serials'])) : '']),
+            print_qty((float)$l['qty'], unit_short((int)$l['unit_id'])), $m($l['unit_cost']), '', $m($l['line_total']), $l['serials'] ? ['S/N: ' . str_replace("\n", ', ', $l['serials'])] : []], $lines),
+        'totals' => $g['discount'] > 0 ? [['Sub total', $m($g['subtotal'])], ['Discount', '-' . $m($g['discount'])]] : [],
+        'grand' => ['Total', $m($g['total'])],
+        'after' => [['Paid', $m($paid)], ['Due to supplier', $m($g['total'] - $paid), true]],
+        'sections' => $g['notes'] ? [['Notes', '<div>' . nl2br(e($g['notes'])) . '</div>']] : [],
+        'sign_right' => 'Received by', 'footer_text' => e(setting('shop_name')) . ' · Goods Received Note',
+    ];
+    print_page_start($g['grn_no'], $size, ['back' => url('grn/view/' . $id), 'styles' => ['modern', 'compact'], 'style' => $style]);
+    $size === '80mm' ? print_doc_80($d) : print_doc_a4($d, $style);
+    print_page_end();
+    exit;
+}
+
 if ($action === 'view') {
     $g = row("SELECT g.*, s.name sname, s.mobile smobile, u.username FROM grns g JOIN suppliers s ON s.id=g.supplier_id LEFT JOIN users u ON u.id=g.created_by WHERE g.id=?", [$id]);
     if (!$g) redirect('grn');
@@ -213,7 +240,7 @@ if ($action === 'view') {
           <?= $pays ? '' : '<div class="empty">No payment against this GRN.</div>' ?>
         </div>
       </div>
-      <div class="card"><div class="card-h"><h2>GRN</h2><button class="btn sm" onclick="window.print()"><?= icon('print', 16) ?></button><?= is_admin() ? delete_btn('grn/delete/' . $id, '', 'Delete this GRN? Stock added by it will be removed.') : '' ?></div>
+      <div class="card"><div class="card-h"><h2>GRN</h2><?= print_buttons('grn/print/' . $id, 'btn sm', true) ?><?= can_here('delete') ? delete_btn('grn/delete/' . $id, '', 'Delete this GRN? Stock added by it will be removed.') : '' ?></div>
         <div class="card-b"><dl class="kv">
           <dt>GRN no</dt><dd><b><?= e($g['grn_no']) ?></b></dd>
           <dt>Date</dt><dd><?= fdate($g['grn_date']) ?></dd>

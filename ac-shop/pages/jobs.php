@@ -34,6 +34,7 @@ if ($action === 'companies') {
         <ul class="list"><?php foreach ($list as $r): ?>
           <li><div class="grow"><b><?= e($r['name']) ?></b><?= $r['is_active'] ? '' : ' <span class="badge grey">inactive</span>' ?>
             <small><?= e(trim($r['contact_person'] . ' ' . $r['mobile'])) ?: 'No contact' ?> · <a href="<?= e(url('jobs?tp=' . $r['id'] . '&status=all')) ?>"><?= (int)$r['n'] ?> job(s)</a>, <?= (int)$r['act'] ?> active</small></div>
+            <a class="btn sm" href="<?= e(url('thirdparty/view/' . $r['id'])) ?>" title="Outstanding &amp; payments"><?= icon('wallet', 15) ?></a>
             <a class="btn sm" href="<?= e(url('jobs/companies/' . $r['id'])) ?>"><?= icon('edit', 15) ?></a>
             <?php if (is_admin()): ?><form method="post" class="inline" data-confirm="Delete <?= e($r['name']) ?>?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn sm ghost danger"><?= icon('trash', 15) ?></button></form><?php endif; ?></li>
         <?php endforeach; ?></ul>
@@ -72,7 +73,7 @@ if ($action === 'status' && is_post()) {
 /* ---------------- delete ---------------- */
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     $j = row("SELECT * FROM jobs WHERE id=?", [$id]);
     if ($j) {
         q("UPDATE invoices SET job_id=NULL WHERE job_id=?", [$id]);
@@ -203,6 +204,42 @@ if (in_array($action, ['add', 'edit'], true)) {
     return;
 }
 
+/* ---------------- job card print (A4 / 80mm) ---------------- */
+if ($action === 'print') {
+    $j = row("SELECT j.*, c.name cname, c.mobile cmobile, c.address caddress, t.name tpname, t.mobile tpmobile FROM jobs j LEFT JOIN customers c ON c.id=j.customer_id LEFT JOIN third_parties t ON t.id=j.third_party_id WHERE j.id=?", [$id]);
+    if (!$j) redirect('jobs');
+    $items = rows("SELECT ji.*, it.unit_id FROM job_items ji LEFT JOIN items it ON it.id=ji.item_id WHERE ji.job_id=? ORDER BY ji.sort_order, ji.id", [$id]);
+    $m = fn($v) => money($v, false);
+    $est = array_sum(array_map(fn($l) => $l['qty'] * $l['unit_price'], $items));
+    $size = print_req_size(); $style = print_req_style('job', false);
+    $meta = [['Status', JOB_STATUSES[$j['status']] ?? $j['status']]];
+    if ($j['due_date']) $meta[] = ['Due', date('d/m/Y', strtotime($j['due_date']))];
+    $det = array_filter([
+        'Job' => e($j['title']),
+        'Location' => e((string)$j['location']),
+        'Technician' => e((string)$j['technician']),
+        'Third party' => $j['tpname'] ? e($j['tpname'] . ($j['tpmobile'] ? ' · ' . $j['tpmobile'] : '')) : '',
+        'Work to do' => nl2br(e((string)$j['description'])),
+    ]);
+    $d = [
+        'title' => 'Job Card', 'num_label' => 'Job number', 'no' => $j['job_no'], 'date' => date('d/m/Y', strtotime($j['job_date'])), 'meta' => $meta,
+        'party' => ['Customer', $j['cname'] ?: '-', [$j['caddress'], $j['cmobile']]],
+        'party2' => $j['tpname'] ? ['Third-party company', $j['tpname'], [$j['tpmobile']]] : null,
+        'party2_80' => $j['tpname'] ? [['Third party', $j['tpname']]] : [],
+        'sections' => [['Job details', '<table class="mini">' . implode('', array_map(fn($k, $v) => '<tr><th style="width:130px">' . e($k) . '</th><td>' . $v . '</td></tr>', array_keys($det), $det)) . '</table>']],
+        'rows' => array_map(fn($l) => [$l['name'], array_filter([$l['description'] ? e($l['description']) : '']), print_qty((float)$l['qty'], $l['unit_id'] ? unit_short((int)$l['unit_id']) : null), $m($l['unit_price']), '', $m($l['qty'] * $l['unit_price']), []], $items),
+        'grand' => $items ? ['Estimated total', $m($est)] : null,
+        'r80' => [['Job', array_map(fn($k, $v) => [$k, strip_tags(str_replace('<br />', ' ', $v))], array_keys($det), $det)]],
+        'note' => $j['notes'] ? '<b>Notes:</b> ' . nl2br(e($j['notes'])) : '',
+        'sign_right' => 'Customer signature', 'footer_text' => e(setting('shop_name')) . ' · Job card',
+    ];
+    if ($items) { $dd = $d['sections']; $d['sections'] = []; $d['sections_before'] = $dd; }
+    print_page_start($j['job_no'], $size, ['back' => url('jobs/view/' . $id), 'styles' => ['modern', 'compact'], 'style' => $style]);
+    $size === '80mm' ? print_doc_80($d) : print_doc_a4($d, $style);
+    print_page_end();
+    exit;
+}
+
 /* ---------------- view ---------------- */
 if ($action === 'view') {
     $j = row("SELECT j.*, c.name cname, c.mobile cmobile, c.address caddress, t.name tpname, t.mobile tpmobile, u.username
@@ -260,7 +297,7 @@ if ($action === 'view') {
         </div>
       </div>
       <div>
-        <div class="card"><div class="card-h"><h2>Details</h2><button class="btn sm" onclick="window.print()"><?= icon('print', 16) ?></button><?= is_admin() ? delete_btn('jobs/delete/' . $id, '', 'Delete this job? Linked invoices stay.') : '' ?></div>
+        <div class="card"><div class="card-h"><h2>Details</h2><?= print_buttons('jobs/print/' . $id, 'btn sm', true) ?><?= can_here('delete') ? delete_btn('jobs/delete/' . $id, '', 'Delete this job? Linked invoices stay.') : '' ?></div>
           <div class="card-b"><dl class="kv">
             <dt>Customer</dt><dd><?= $j['customer_id'] ? '<a href="' . e(url('customers/view/' . $j['customer_id'])) . '">' . e($j['cname']) . '</a>' . ($j['cmobile'] ? '<br><a href="tel:' . e($j['cmobile']) . '">' . e($j['cmobile']) . '</a>' : '') : '-' ?></dd>
             <dt>Third party</dt><dd><?= $j['third_party_id'] ? e($j['tpname']) . ($j['tpmobile'] ? '<br><a href="tel:' . e($j['tpmobile']) . '">' . e($j['tpmobile']) . '</a>' : '') : 'Own job' ?></dd>

@@ -2,7 +2,8 @@
 require_admin();
 $fields = ['shop_name', 'address', 'email', 'landline', 'mobile1', 'mobile2', 'whatsapp', 'website', 'tagline',
     'invoice_prefix', 'quotation_prefix', 'claim_prefix', 'currency', 'service_reminder_days', 'low_stock_default', 'invoice_terms', 'footer_mode', 'quotation_valid_days',
-    'agreement_prefix', 'agr_short', 'agr_reg_rate', 'agr_chem_rate', 'agr_reg_freq', 'agr_chem_freq'];
+    'agreement_prefix', 'agr_short', 'agr_reg_rate', 'agr_chem_rate', 'agr_reg_freq', 'agr_chem_freq',
+    'print_size', 'print_buttons', 'invoice_style', 'quotation_style', 'doc_style', 'print_signatory', 'print_80_width', 'print_80_footer'];
 
 if (is_post()) {
     check_csrf();
@@ -31,6 +32,8 @@ if (is_post()) {
             save_setting('agr_' . $k, $t === trim(agr_text_default($k)) ? '' : $t);
         }
         save_setting('fifo_sell_price', post('fifo_sell_price') ? '1' : '0');
+        foreach (['print_80_logo', 'print_80_terms', 'print_item_code'] as $f) save_setting($f, post($f) ? '1' : '0');
+        save_setting('print_color', preg_match('/^#[0-9a-f]{6}$/i', post('print_color')) ? post('print_color') : '#0b2a5b');
         flash('success', 'Shop settings saved.');
     }
     redirect('settings');
@@ -114,6 +117,33 @@ layout_start('Shop Settings', 'settings');
   <div class="field"><label>Introduction (one paragraph per line)</label><textarea name="agr[intro]" rows="4"><?= e(agr_text('intro')) ?></textarea></div>
   <div class="field"><label>Terms &amp; conditions (one per line — can be changed on each agreement)</label><textarea name="agr[terms]" rows="8"><?= e(agr_text('terms')) ?></textarea></div>
   <div class="field"><label>Customer declaration</label><textarea name="agr[declaration]" rows="2"><?= e(agr_text('declaration')) ?></textarea></div>
+</div></div>
+<?php $lastInv = (int)val("SELECT id FROM invoices WHERE doc_type='invoice' ORDER BY id DESC LIMIT 1"); $lastQt = (int)val("SELECT id FROM invoices WHERE doc_type='quotation' ORDER BY id DESC LIMIT 1"); ?>
+<div class="card" id="printing"><div class="card-h"><h2><?= icon('print', 18) ?> Printing</h2></div><div class="card-b">
+  <div class="grid g3">
+    <div class="field"><label>Default print size</label><select name="print_size"><option value="a4">A4 page</option><option value="80mm" <?= setting('print_size') === '80mm' ? 'selected' : '' ?>>Thermal receipt (80 / 58 mm)</option></select><div class="hint">Used by the Print button and Save &amp; Print.</div></div>
+    <div class="field"><label>Print buttons</label><select name="print_buttons"><option value="default">One button — default size</option><option value="both" <?= setting('print_buttons') === 'both' ? 'selected' : '' ?>>Show both — A4 and 80mm</option></select><div class="hint">The size can also be switched on the print page.</div></div>
+    <div class="field"><label>Receipt paper width</label><select name="print_80_width"><option value="80">80 mm</option><option value="58" <?= setting('print_80_width') === '58' ? 'selected' : '' ?>>58 mm</option></select></div>
+  </div>
+  <?php foreach (['invoice_style' => ['Invoice style (A4)', $lastInv], 'quotation_style' => ['Quotation / estimate style (A4)', $lastQt], 'doc_style' => ['GRN, job card &amp; receipt style (A4)', 0]] as $key => [$lbl, $pid]): $cur = setting($key, 'modern'); ?>
+  <div class="field"><label><?= $lbl ?></label>
+    <div class="style-pick">
+    <?php foreach (PRINT_STYLES as $k => [$nm, $ds]): if ($key === 'doc_style' && $k === 'classic') continue; ?>
+      <label class="sp <?= $cur === $k ? 'on' : '' ?>"><input type="radio" name="<?= $key ?>" value="<?= $k ?>" <?= $cur === $k ? 'checked' : '' ?>>
+        <span class="sp-img sp-<?= $k ?>"><i></i><i></i><i></i><i></i></span>
+        <span class="sp-t"><b><?= e($nm) ?><?= $k === 'modern' ? ' <small class="badge blue">default</small>' : '' ?></b><small><?= e($ds) ?></small>
+        <?php if ($pid): ?><a href="<?= e(url('invoices/print/' . $pid . '?size=a4&style=' . $k)) ?>" target="_blank">Preview</a><?php endif; ?></span></label>
+    <?php endforeach; ?>
+    </div></div>
+  <?php endforeach; ?>
+  <div class="grid g3">
+    <div class="field"><label>Colour (Modern &amp; Compact)</label><input type="color" name="print_color" value="<?= e(print_color()) ?>" style="height:42px;padding:4px"></div>
+    <div class="field"><label>Signature label</label><input type="text" name="print_signatory" value="<?= $s('print_signatory', 'Manager') ?>" placeholder="Manager"><div class="hint">Under "Yours faithfully,".</div></div>
+    <div class="field"><label>Receipt footer line</label><input type="text" name="print_80_footer" value="<?= $s('print_80_footer', 'Thank you! Come again.') ?>"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="print_80_logo" value="1" <?= setting('print_80_logo', '1') === '1' ? 'checked' : '' ?>> Print the logo on receipts</label>
+  <label class="check"><input type="checkbox" name="print_80_terms" value="1" <?= setting('print_80_terms', '1') === '1' ? 'checked' : '' ?>> Print terms &amp; conditions on receipts</label>
+  <label class="check"><input type="checkbox" name="print_item_code" value="1" <?= setting('print_item_code', '0') === '1' ? 'checked' : '' ?>> Show item codes on A4 prints</label>
 </div></div>
 <div class="card" id="types"><div class="card-h"><h2>Invoice &amp; quotation types</h2></div><div class="card-b">
   <p class="muted" style="margin-top:0">Each type has its own printed title and terms. The terms are filled into new invoices / quotations of that type and can still be edited there.

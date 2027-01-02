@@ -1,7 +1,7 @@
 <?php
 $docType = $docType ?? (get('type') === 'quotation' ? 'quotation' : 'invoice');
 $mod = $docType === 'quotation' ? 'quotations' : 'invoices';
-$methods = ['cash' => 'Cash', 'card' => 'Card', 'bank' => 'Bank transfer', 'cheque' => 'Cheque'];
+$methods = PAY_LABELS;
 
 function load_invoice(int $id): ?array
 {
@@ -69,7 +69,7 @@ function save_invoice_from_post(?array $existing, string $docType): int
             if ($amt == 0) continue;
             $m = $P['method'] ?? 'cash';
             $pays[] = [
-                'method' => in_array($m, ['cash', 'card', 'bank', 'cheque'], true) ? $m : 'cash', 'amount' => $amt,
+                'method' => isset(PAY_LABELS[$m]) ? $m : 'cash', 'amount' => $amt,
                 'reference' => trim((string)($P['reference'] ?? '')), 'cheque_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($P['cheque_date'] ?? '')) ? $P['cheque_date'] : null,
                 'remark' => trim((string)($P['remark'] ?? '')), 'paid_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($P['paid_date'] ?? '')) ? $P['paid_date'] : $date,
             ];
@@ -134,7 +134,7 @@ function save_invoice_from_post(?array $existing, string $docType): int
 /* ================================================================ actions */
 if ($action === 'delete' && is_post()) {
     check_csrf();
-    require_admin();
+    require_delete();
     $inv = row("SELECT * FROM invoices WHERE id=?", [$id]);
     if ($inv) {
         db()->beginTransaction();
@@ -488,10 +488,10 @@ if ($action === 'view') {
     ?>
     <div class="kind-bar"><span class="badge blue"><?= e(doc_kind_label($inv['doc_type'], $inv['doc_kind'])) ?></span> <small class="muted">Printed as <b><?= e(doc_kind_title($inv['doc_type'], $inv['doc_kind'])) ?></b><?php if (!$isInv && $inv['valid_days']): ?> · valid until <b><?= fdate(date('Y-m-d', strtotime($inv['doc_date'] . ' +' . (int)$inv['valid_days'] . ' days'))) ?></b><?php endif; ?></small></div>
     <div class="btns" style="margin-bottom:14px">
-      <a class="btn primary" href="<?= e(url('invoices/print/' . $id)) ?>" target="_blank"><?= icon('print', 16) ?> Print</a>
+      <?= print_buttons('invoices/print/' . $id, 'btn primary') ?>
       <a class="btn" href="<?= e(url('invoices/edit/' . $id)) ?>"><?= icon('edit', 16) ?> Edit</a>
       <?php if (!$isInv): ?><form method="post" class="inline" action="<?= e(url('invoices/convert/' . $id)) ?>" data-confirm="Create an invoice from this quotation?"><?= csrf_field() ?><button class="btn green"><?= icon('file', 16) ?> Convert to invoice</button></form><?php endif; ?>
-      <?= is_admin() ? delete_btn('invoices/delete/' . $id, 'Delete', 'Delete ' . $inv['doc_no'] . '? Stock will be returned.') : '' ?>
+      <?= can_here('delete') ? delete_btn($mod . '/delete/' . $id, 'Delete', 'Delete ' . $inv['doc_no'] . '? Stock will be returned.') : '' ?>
     </div>
     <div class="grid split">
       <div>
@@ -671,7 +671,7 @@ $kq = fn($k) => url($mod . '?' . http_build_query(array_filter(['kind' => $k, 's
         <td data-l="Total" class="num b"><?= money($i['total'], false) ?></td>
         <?php if ($isInv): ?><td data-l="Balance" class="num <?= $i['balance'] > 0 ? 'text-red' : '' ?>"><?= money($i['balance'], false) ?></td><?php endif; ?>
         <td data-l="Status"><?= pay_status($i) ?></td>
-        <td class="acts"><a class="btn sm" href="<?= e(url('invoices/view/' . $i['id'])) ?>"><?= icon('eye', 16) ?></a> <a class="btn sm ghost" href="<?= e(url('invoices/print/' . $i['id'])) ?>" target="_blank"><?= icon('print', 16) ?></a> <a class="btn sm ghost" href="<?= e(url('invoices/edit/' . $i['id'])) ?>"><?= icon('edit', 16) ?></a></td>
+        <td class="acts"><a class="btn sm" href="<?= e(url('invoices/view/' . $i['id'])) ?>"><?= icon('eye', 16) ?></a> <?= print_buttons('invoices/print/' . $i['id'], 'btn sm ghost', true) ?> <a class="btn sm ghost" href="<?= e(url('invoices/edit/' . $i['id'])) ?>"><?= icon('edit', 16) ?></a></td>
       </tr>
     <?php endforeach; ?>
     </tbody>
