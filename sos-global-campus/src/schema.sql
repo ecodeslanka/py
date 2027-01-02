@@ -529,3 +529,53 @@ CREATE TABLE IF NOT EXISTS data_breaches (
   created_by INT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS absent_months (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  class_id INT NULL,
+  month CHAR(7) NOT NULL,
+  reason VARCHAR(250) NULL,
+  marked_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_absent (student_id, month)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  user_name VARCHAR(120) NULL,
+  action VARCHAR(40) NOT NULL,
+  entity VARCHAR(40) NOT NULL,
+  entity_id INT NULL,
+  summary VARCHAR(300) NULL,
+  data MEDIUMTEXT NULL,
+  ip VARCHAR(60) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (entity, entity_id),
+  KEY (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS bulk_messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  body TEXT NULL,
+  image VARCHAR(255) NULL,
+  link VARCHAR(500) NULL,
+  audience VARCHAR(20) NOT NULL DEFAULT 'all',
+  target_id INT NULL,
+  target_name VARCHAR(200) NULL,
+  ch_sms TINYINT(1) NOT NULL DEFAULT 0,
+  ch_wa TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('pending','sent','rejected') NOT NULL DEFAULT 'pending',
+  requested_by INT NULL,
+  requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  decided_by INT NULL,
+  decided_at DATETIME NULL,
+  decision_note VARCHAR(300) NULL,
+  notification_id INT NULL,
+  recipients INT NULL,
+  deleted_at DATETIME NULL,
+  deleted_by INT NULL,
+  KEY (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

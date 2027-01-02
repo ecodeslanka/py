@@ -155,7 +155,8 @@ module.exports = (router, can) => {
       const sched = await db.one("SELECT u.*, c.name to_name FROM class_upgrades u JOIN classes c ON c.id=u.to_class WHERE u.student_id=? AND u.status='scheduled' ORDER BY u.id DESC LIMIT 1", [st.id]);
       const practice = await db.query(`SELECT a.*, e.title FROM practice_attempts a JOIN practice_exams e ON e.id=a.exam_id WHERE a.student_id=? AND a.submitted_at IS NOT NULL ORDER BY a.id DESC LIMIT 10`, [st.id]);
       const nextFirst = require('../../helpers').addMonths(require('../../helpers').currentMonth(), 1) + '-01';
-      res.render('admin/student-view', { title: st.name, st, led, pays, att, classes, regLink, exams, history, sched, practice, nextFirst });
+      const absents = await db.query('SELECT a.*, u.name by_name FROM absent_months a LEFT JOIN users u ON u.id=a.marked_by WHERE a.student_id=? ORDER BY a.month DESC', [st.id]);
+      res.render('admin/student-view', { absents, title: st.name, st, led, pays, att, classes, regLink, exams, history, sched, practice, nextFirst });
     } catch (e) { next(e); }
   });
 
@@ -167,7 +168,8 @@ module.exports = (router, can) => {
       req.flash('success', 'Student has payment history and was deactivated (not deleted).');
       return res.redirect('/admin/students/' + id);
     }
-    for (const t of ['payments', 'attendance', 'otps']) await db.query(`DELETE FROM ${t} WHERE student_id=?`, [id]);
+    { const old = await db.one('SELECT * FROM students WHERE id=?', [id]); if (old) { delete old.pin_hash; delete old.card_token; await require('../../services/audit').log(req, 'delete', 'student', id, `Deleted student ${old.student_id} ${old.name}`, old); } }
+    for (const t of ['payments', 'attendance', 'otps', 'absent_months']) await db.query(`DELETE FROM ${t} WHERE student_id=?`, [id]);
     await db.query("DELETE FROM push_subscriptions WHERE owner_type='student' AND owner_id=?", [id]);
     await db.query('DELETE FROM students WHERE id=?', [id]);
     req.flash('success', 'Student deleted');
@@ -193,13 +195,32 @@ module.exports = (router, can) => {
     res.redirect('/admin/students/' + st.id);
   });
 
+  // Mark a month as absent: no fee for it; the student carries on and pays the next month
+  router.post('/students/:id/absent', can('students.absent'), async (req, res) => {
+    try {
+      const st = await studentsSvc.getFull(req.params.id);
+      if (req.user.branch_id && st.branch_id && st.branch_id !== req.user.branch_id) throw new Error('This student belongs to another branch');
+      await require('../../services/absent').mark(req, st, req.body.month, req.body.reason);
+      req.flash('success', 'Marked absent. No fee is due for that month; the student pays from the next month.');
+    } catch (e) { req.flash('error', e.message); }
+    res.redirect('/admin/students/' + req.params.id);
+  });
+  router.post('/students/:id/absent/:month/delete', can('students.absent'), async (req, res) => {
+    try {
+      const st = await studentsSvc.getFull(req.params.id);
+      await require('../../services/absent').unmark(req, st, req.params.month);
+      req.flash('success', 'Absent mark removed. That month is due again.');
+    } catch (e) { req.flash('error', e.message); }
+    res.redirect('/admin/students/' + req.params.id);
+  });
+
   // Clear a month (waive) — counts as paid without money
   router.post('/students/:id/waive', can('payments.approve'), async (req, res) => {
     try {
       const st = await studentsSvc.getFull(req.params.id);
       const led = await studentsSvc.ledger(st);
       const item = led.items.find(i => i.key === req.body.key);
-      if (!item || item.status === 'paid' || item.status === 'waived' || item.status === 'free') throw new Error('Nothing to clear');
+      if (!item || item.status === 'paid' || item.status === 'waived' || item.status === 'free' || item.status === 'absent') throw new Error('Nothing to clear');
       if (item.payment && item.payment.status === 'pending') await db.query("UPDATE payments SET status='rejected', reject_reason='Cleared by office' WHERE id=?", [item.payment.id]);
       const id = await db.insert('payments', { student_id: st.id, class_id: item.classId, pay_type: item.type, month: item.month, amount: 0, method: 'waived', status: 'pending', note: req.body.note || 'Cleared by office', created_by: req.user.id });
       await studentsSvc.approvePayment(id, req.user.id);

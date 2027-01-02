@@ -58,6 +58,7 @@ module.exports = (router, can) => {
       if (!p) throw new Error('Payment not found');
       if (req.user.branch_id && p.branch_id && p.branch_id !== req.user.branch_id) throw new Error('This payment belongs to another branch');
       if (p.status === 'approved' && !req.user.perms.includes('payments.delete')) throw new Error('Approved payments can only be deleted by staff with the "Delete payments" permission');
+      { const o = { ...p }; await require('../../services/audit').log(req, 'delete', 'payment', p.id, `Deleted payment ${p.receipt_no || '#' + p.id} LKR ${p.amount} (${p.status})`, o); }
       await db.query('DELETE FROM payments WHERE id=?', [p.id]);
       req.flash('success', `Payment deleted${p.receipt_no ? ' (receipt ' + p.receipt_no + ')' : ''}`);
     } catch (e) { req.flash('error', e.message); }

@@ -28,7 +28,7 @@
       <div class="ledger">
       <% led.items.slice().reverse().forEach(i => { %>
         <div class="it <%= i.status %> <%= led.payable && led.payable.key===i.key ? 'next' : '' %>">
-          <span class="ic"><i data-lucide="<%= i.status==='paid'||i.status==='waived'||i.status==='free' ? 'check' : i.status==='pending' ? 'hourglass' : 'circle-dollar-sign' %>"></i></span>
+          <span class="ic"><i data-lucide="<%= i.status==='paid'||i.status==='waived'||i.status==='free' ? 'check' : i.status==='absent' ? 'user-x' : i.status==='pending' ? 'hourglass' : 'circle-dollar-sign' %>"></i></span>
           <div class="b"><b><%= i.label %></b><span class="small muted"><%= i.payment && i.payment.receipt_no ? 'Receipt ' + i.payment.receipt_no : (i.dueDate ? 'Due ' + h.fmtDate(i.dueDate) : '') %></span></div>
           <div class="row" style="gap:6px;justify-content:flex-end">
             <span class="amt">LKR <%= h.money(i.amount) %></span><span class="badge <%= i.overdue?'overdue':i.grace?'warn':i.status %>"><%= i.overdue?'overdue · locked':i.grace?'due ' + h.fmtDate(i.dueDate).slice(0,6):i.status %></span>
@@ -48,6 +48,15 @@
       </div>
     </div>
 
+    <% if (st.class_id && (perms.includes('students.absent') || absents.length)) { %>
+    <div class="card">
+      <div class="card-h"><h3>Absent months</h3><% if (perms.includes('students.absent')) { %><button class="btn soft sm" data-open="#abs"><i data-lucide="user-x"></i>Mark absent</button><% } %></div>
+      <p class="small muted" style="margin:0 0 8px">A month marked absent has no fee. The student skips it and pays from the next month.</p>
+      <% if (!absents.length) { %><div class="empty">No absent months</div><% } %>
+      <div class="list"><% absents.forEach(a => { %><div class="li"><span class="ic"><i data-lucide="user-x"></i></span><span class="b"><b><%= h.monthLabel(a.month) %></b><span><%= a.reason || 'No reason given' %> · by <%= a.by_name || '—' %> · <%= h.fmtDate(a.created_at) %></span></span>
+        <% if (perms.includes('students.absent')) { %><form method="post" action="/admin/students/<%= st.id %>/absent/<%= a.month %>/delete" data-confirm="Remove the absent mark? That month becomes due again."><button class="btn ghost sm"><i data-lucide="x"></i></button></form><% } %></div><% }) %></div>
+    </div>
+    <% } %>
     <div class="card">
       <div class="card-h"><h3>Payment history</h3></div>
       <div class="table-wrap cards"><table class="t"><thead><tr><th>Item</th><th>Method</th><th>Amount</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>
@@ -132,6 +141,13 @@
     <% } %>
   </div>
 </div>
+<% if (perms.includes('students.absent') && st.class_id) { %><dialog class="modal" id="abs"><form method="post" action="/admin/students/<%= st.id %>/absent">
+  <div class="mh"><h3>Mark absent for a month</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>
+  <div class="mb"><div class="field"><label>Month *</label><select name="month" required><% [0,1].forEach(n => { const m = h.addMonths(h.currentMonth(), n); %><option value="<%= m %>"><%= h.monthLabel(m) %></option><% }) %></select></div>
+    <div class="field"><label>Reason <span class="muted">(optional)</span></label><input type="text" name="reason" maxlength="200" placeholder="e.g. travelling, illness"></div>
+    <p class="small muted">No fee is due for this month and the class link stays closed for it. The student is told by notification.</p></div>
+  <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn"><i data-lucide="user-x"></i>Mark absent</button></div>
+</form></dialog><% } %>
 <% if (st.class_id && (perms.includes('classes.manage') || perms.includes('students.manage'))) { %>
 <dialog class="modal" id="upg"><form method="post" action="/admin/students/<%= st.id %>/upgrade">
   <div class="mh"><h3>Upgrade <%= st.student_id %> to a new class</h3><button type="button" class="iconbtn" data-close><i data-lucide="x"></i></button></div>

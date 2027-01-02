@@ -46,7 +46,7 @@ router.get('/lookup', can('attendance.mark', 'payments.collect'), async (req, re
       outstanding: money(led.outstanding), dueCount: led.items.filter(i => i.status === 'unpaid').length,
       currentPaid: led.access.has(currentMonth()),
       attendedToday: !!att, last: last.map(l => fmtDate(l.att_date)),
-      canCollect: req.user.perms.includes('payments.collect'), autoApprove: (await settings.all()).cashier_auto_approve === '1' || req.user.perms.includes('payments.approve'), canMark: req.user.perms.includes('attendance.mark'),
+      canCollect: req.user.perms.includes('payments.collect'), autoApprove: (await settings.all()).cashier_auto_approve === '1' || req.user.perms.includes('payments.approve'), canMark: req.user.perms.includes('attendance.mark'), canAbsent: req.user.perms.includes('students.absent') && !!st.class_id,
     });
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
@@ -66,8 +66,17 @@ router.post('/attend', can('attendance.mark'), async (req, res) => {
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
 
+router.post('/absent', can('students.absent'), async (req, res) => {
+  try {
+    const st = await findStudent(req, req.body.sid);
+    await require('../services/absent').mark(req, st, req.body.month || currentMonth(), req.body.reason);
+    res.json({ ok: true, message: `${st.name} marked absent. No fee for that month; pays from the next month.` });
+  } catch (e) { res.json({ ok: false, error: e.message }); }
+});
+
 router.post('/collect', can('payments.collect'), uploads.slip.single('slip'), async (req, res) => {
   try {
+    if (!req.file) throw new Error('Upload the payment slip photo first. A slip is required for every payment.');
     const st = await findStudent(req, req.body.sid);
     const led = await studentsSvc.ledger(st);
     if (!led.payable) throw new Error('Nothing due for this student');

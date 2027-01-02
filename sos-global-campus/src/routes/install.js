@@ -17,6 +17,7 @@ async function runSchema(conn) {
 
 // Columns added in later versions (works on MySQL and MariaDB)
 const MIGRATIONS = [
+  ['notifications', 'deleted_at', 'ALTER TABLE notifications ADD COLUMN deleted_at DATETIME NULL'],
   ['students', 'consent_at', 'ALTER TABLE students ADD COLUMN consent_at DATETIME NULL'],
   ['students', 'consent_version', 'ALTER TABLE students ADD COLUMN consent_version VARCHAR(20) NULL'],
   ['students', 'consent_by', 'ALTER TABLE students ADD COLUMN consent_by VARCHAR(10) NULL'],
@@ -113,6 +114,20 @@ async function upgradePermissions25() {
   await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v25','1') ON DUPLICATE KEY UPDATE v='1'");
 }
 
+// v30: absent-month permission for roles that manage students or collect fees
+async function upgradePermissions30() {
+  const done = await db.one("SELECT v FROM settings WHERE k='perm_upgrade_v30'").catch(() => null);
+  if (done) return;
+  const roles = await db.query('SELECT id, permissions, is_system FROM roles');
+  for (const r of roles) {
+    if (r.is_system) continue;
+    let p = []; try { p = JSON.parse(r.permissions); } catch {}
+    if (['students.manage', 'payments.collect'].some(x => p.includes(x)) && !p.includes('students.absent')) p.push('students.absent');
+    await db.query('UPDATE roles SET permissions=? WHERE id=?', [JSON.stringify(p), r.id]);
+  }
+  await db.query("INSERT INTO settings (k, v) VALUES ('perm_upgrade_v30','1') ON DUPLICATE KEY UPDATE v='1'");
+}
+
 async function upgradePermissionsLegal() {
   const done = await db.one("SELECT v FROM settings WHERE k='perm_upgrade_legal'").catch(() => null);
   if (done) return;
@@ -137,6 +152,7 @@ async function ensureSchema() {
     console.log('[SOS] database updated in ' + (Date.now() - t0) + ' ms');
   }
   await upgradePermissions().catch(e => console.error('[SOS] permission upgrade:', e.message));
+  await upgradePermissions30().catch(e => console.error('[SOS] permission upgrade v30:', e.message));
   await upgradePermissionsLegal().catch(e => console.error('[SOS] permission upgrade legal:', e.message));
   await upgradePermissions25().catch(e => console.error('[SOS] permission upgrade v25:', e.message));
   await upgradePermissions19().catch(e => console.error('[SOS] permission upgrade v19:', e.message));

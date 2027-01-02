@@ -63,6 +63,7 @@ require('./admin/speaking')(router, can);
 require('./admin/updates')(router, can);
 require('./admin/assignments')(router, can);
 require('./admin/privacy')(router, can);
+require('./admin/audit')(router, can);
 require('./admin/content')(router, can);
 require('./admin/students')(router, can);
 require('./admin/reglinks')(router, can);

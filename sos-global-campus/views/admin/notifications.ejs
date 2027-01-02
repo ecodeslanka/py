@@ -2,6 +2,7 @@
 <div class="grid g-side">
   <form class="card pad-lg" method="post" action="/admin/notifications/send" enctype="multipart/form-data">
     <h3>New notification</h3>
+    <% if (!canApprove) { %><div class="flash info"><i data-lucide="info"></i><div>Your message goes to the <b>admin for approval</b> first. Students receive it after it is approved.</div></div><% } %>
     <p class="small muted">Shows inside the student portal, pops up live, and is sent as a push notification to <b><%= subs %></b> student device(s) with notifications enabled.</p>
     <div class="field"><label>Send to</label>
       <select name="audience" id="aud">
@@ -23,16 +24,32 @@
       <label class="check"><input type="checkbox" name="ch_sms" value="1">SMS (Dialog) <span class="muted small">— charges apply per SMS</span></label>
       <label class="check"><input type="checkbox" name="ch_wa" value="1">WhatsApp <span class="muted small">— sent one by one with a gap (daily limit <%= S.wa_daily_limit || 50 %>), starting with "Hi &lt;name&gt;"</span></label>
     </div>
-    <button class="btn lg block"><i data-lucide="send"></i>Send notification</button>
+    <button class="btn lg block"><i data-lucide="send"></i><%= canApprove ? "Send notification" : "Send for approval" %></button>
   </form>
   <div class="stack">
-    <div class="card"><div class="card-h"><h3>Sent</h3></div>
+    <% const pend = rows.filter(n => n.status === 'pending' && !n.deleted_at); %>
+    <% if (pend.length) { %><div class="card" style="border-color:#EED9B5;background:var(--warn-bg)"><div class="card-h"><h3 style="color:var(--warn)">Waiting for approval (<%= pend.length %>)</h3></div>
+      <% pend.forEach(n => { %><div class="n" style="margin-bottom:10px"><span class="ic"><i data-lucide="hourglass"></i></span><div class="b">
+        <b><%= n.title %></b>
+        <div class="small muted"><span class="badge"><%= n.audience %><%= n.target_name ? ': ' + n.target_name : '' %></span> · from <b><%= n.requester || '—' %></b> · <%= h.timeAgo(n.requested_at) %><%= n.ch_sms ? ' · SMS' : '' %><%= n.ch_wa ? ' · WhatsApp' : '' %></div>
+        <% if (n.body) { %><div class="small soft mt-s" style="white-space:pre-line"><%= n.body.slice(0,400) %></div><% } %>
+        <% if (n.image) { %><div class="img"><a href="<%= n.image %>" target="_blank"><img src="<%= n.image %>" alt=""></a></div><% } %>
+        <% if (canApprove) { %><div class="row mt-s" style="gap:8px;flex-wrap:wrap">
+          <form method="post" action="/admin/notifications/<%= n.id %>/approve" data-confirm="Approve and send this message to students now?"><button class="btn ok sm"><i data-lucide="check"></i>Approve &amp; send</button></form>
+          <form method="post" action="/admin/notifications/<%= n.id %>/reject" class="row" style="gap:6px"><input type="text" name="note" placeholder="Reason (optional)" maxlength="200" style="height:34px"><button class="btn danger sm">Reject</button></form>
+        </div><% } else { %><div class="small muted mt-s">Waiting for the admin to approve.</div><% } %>
+      </div></div><% }) %></div><% } %>
+    <div class="card"><div class="card-h"><h3><%= canApprove ? 'Message log' : 'My messages' %></h3></div>
+      <div class="small muted" style="margin:-4px 0 10px">Every message is recorded with who sent it. Deleted messages stay in this log.</div>
       <div class="notes">
-      <% rows.forEach(n => { %>
-        <div class="n">
+      <% rows.filter(n => !(n.status === 'pending' && !n.deleted_at)).forEach(n => { %>
+        <div class="n" <%- n.deleted_at ? 'style="opacity:.65"' : '' %>>
           <span class="ic"><i data-lucide="<%= n.audience==='all'?'globe':n.audience==='branch'?'map-pin':n.audience==='class'?'book-open':n.audience==='student'?'user':n.audience==='staff'?'shield':'users' %>"></i></span>
-          <div class="b"><div class="row between"><b><%= n.title %></b><form method="post" action="/admin/notifications/<%= n.id %>/delete" data-confirm="Delete?"><button class="btn ghost sm" style="height:28px;padding:0 8px"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form></div>
-            <div class="small muted"><span class="badge"><%= n.audience %><%= n.target_name ? ': ' + n.target_name : '' %></span> · <%= h.timeAgo(n.created_at) %> · <%= n.read_count %> read<%= n.sender ? ' · by ' + n.sender : '' %></div>
+          <div class="b"><div class="row between"><b><%= n.title %></b>
+            <% if (canApprove && !n.deleted_at) { %><form method="post" action="/admin/notifications/<%= n.id %>/delete" data-confirm="Remove this message for students? A full copy stays in the log."><button class="btn ghost sm" style="height:28px;padding:0 8px" title="Delete (logged)"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form><% } %></div>
+            <div class="small muted"><span class="badge <%= n.status==='sent'?'ok':n.status==='rejected'?'bad':'warn' %>"><%= n.status %></span> <span class="badge"><%= n.audience %><%= n.target_name ? ': ' + n.target_name : '' %></span> · <%= h.fmtDateTime(n.requested_at) %> · by <b><%= n.requester || '—' %></b><%= n.status==='sent' ? ' · ' + (n.recipients ?? '—') + ' recipients · ' + n.read_count + ' read' : '' %><%= n.decider && n.decider !== n.requester ? ' · approved by ' + n.decider : '' %><%= n.ch_sms ? ' · SMS' : '' %><%= n.ch_wa ? ' · WhatsApp' : '' %></div>
+            <% if (n.status === 'rejected') { %><div class="small" style="color:var(--bad,#b44)">Rejected by <%= n.decider || '—' %><%= n.decision_note ? ': ' + n.decision_note : '' %></div><% } %>
+            <% if (n.deleted_at) { %><div class="small" style="color:var(--bad,#b44)"><i data-lucide="trash-2" style="width:12px;height:12px"></i> Deleted by <%= n.deleter || '—' %> on <%= h.fmtDateTime(n.deleted_at) %></div><% } %>
             <% if (n.body) { %><div class="small soft mt-s"><%= n.body.slice(0,160) %></div><% } %>
             <% if (n.image) { %><div class="img"><a href="<%= n.image %>" target="_blank" title="View image"><img src="<%= n.image %>" alt=""></a></div><% } %></div>
         </div>

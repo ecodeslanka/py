@@ -61,8 +61,9 @@
       <div class="row mt">
         ${j.canMark && s.cls ? `<button class="btn lg block ${j.attendedToday?'ghost':''}" style="padding:16px;font-size:1.05rem" id="markBtn" ${j.attendedToday?'disabled':''}><i data-lucide="user-check"></i>${j.attendedToday?'Marked':'Mark attendance'}</button>`:''}
       </div>
+      ${j.canAbsent?`<button class="btn ghost block mt-s" id="absBtn"><i data-lucide="user-x"></i>Mark absent this month</button>`:''}
       ${j.canCollect && j.payable ? `<div class="card flat mt" style="background:var(--surface-2);padding:12px">
-        <div style="margin:0 0 8px"><label class="small muted" style="display:block;margin-bottom:6px">Payment slip / proof <span class="muted">(optional)</span></label>
+        <div style="margin:0 0 8px"><label class="small muted" style="display:block;margin-bottom:6px">Payment slip / proof <b style="color:var(--danger,#b44)">* required</b></label>
           <div class="grid g2" style="gap:8px"><label class="btn soft block" style="cursor:pointer"><i data-lucide="camera"></i>Take slip photo<input type="file" id="slipCam" accept="image/*" capture="environment" hidden></label>
           <label class="btn ghost block" style="cursor:pointer"><i data-lucide="image-plus"></i>Choose file<input type="file" id="slipFile" accept="image/*,application/pdf" hidden></label></div>
           <div id="slipPrev" class="row mt-s" style="display:none;gap:10px"><img id="slipImg" alt="" style="height:64px;border-radius:8px;border:1px solid var(--line)"><span class="small grow" id="slipName"></span><button type="button" class="btn danger sm" id="slipX"><i data-lucide="x"></i></button></div></div>
@@ -82,12 +83,21 @@
       if (slip.type.startsWith('image/')) document.getElementById('slipImg').src = URL.createObjectURL(slip);
     }
     if (sc) { sc.onchange = () => setSlip(sc.files[0]); sf0.onchange = () => setSlip(sf0.files[0]); document.getElementById('slipX').onclick = () => { sc.value=''; sf0.value=''; setSlip(null); }; }
+    const ab = document.getElementById('absBtn'); if (ab) ab.onclick = async () => {
+      const why = prompt('Mark ' + s.name + ' ABSENT for this month? No fee will be due and the student pays from next month.\n\nReason (optional):', '');
+      if (why === null) return;
+      ab.disabled = true;
+      const fd = new URLSearchParams({ sid: s.sid, reason: why });
+      const r = await (await fetch('/cashier/absent',{method:'POST',headers:{Accept:'application/json'},body:fd})).json();
+      alert(r.ok ? r.message : r.error); ab.disabled = false; if (r.ok) ready(), document.getElementById('sid').value='';
+    };
     const mb = document.getElementById('markBtn'); if (mb) mb.onclick = () => mark(s.sid);
     const cb = document.getElementById('cashBtn'); if (cb) cb.onclick = async () => {
+      if (!slip){ alert('Please take a slip photo or choose a slip file first. A slip is required for every payment.'); return; }
       if (!confirm(`Collect LKR ${j.payable.amountTxt} cash for ${j.payable.label}?`)) return;
       cb.disabled = true;
       const fd = new FormData(); fd.append('sid', s.sid); fd.append('key', j.payable.key);
-      if (slip) fd.append('slip', slip, slip.name || 'slip.jpg');
+      fd.append('slip', slip, slip.name || 'slip.jpg');
       fd.append('note', (document.getElementById('payNote')||{}).value || '');
       const r = await (await fetch('/cashier/collect',{method:'POST',headers:{Accept:'application/json'},body:fd})).json();
       if (!r.ok){ alert(r.error); cb.disabled=false; return; }

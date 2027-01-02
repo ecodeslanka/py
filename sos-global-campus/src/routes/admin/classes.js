@@ -73,6 +73,7 @@ module.exports = (router, can) => {
   });
 
   router.post('/classes/:id/delete', can('classes.manage'), async (req, res) => {
+    { const o = await db.one('SELECT * FROM classes WHERE id=?', [req.params.id]); if (o) await require('../../services/audit').log(req, 'delete', 'class', o.id, `Deleted / deactivated class ${o.name}`, o); }
     const [r] = await db.query('SELECT COUNT(*) n FROM payments WHERE class_id=?', [req.params.id]);
     if (r.n > 0) { await db.query('UPDATE classes SET active=0 WHERE id=?', [req.params.id]); req.flash('success', 'Class has payment history, so it was deactivated instead of deleted.'); }
     else { await db.query('UPDATE students SET class_id=NULL, class_start=NULL, class_joined=NULL WHERE class_id=?', [req.params.id]); await db.query('DELETE FROM classes WHERE id=?', [req.params.id]); req.flash('success', 'Class deleted'); }
@@ -91,8 +92,8 @@ module.exports = (router, can) => {
       const c = await db.one('SELECT c.*, b.name branch_name FROM classes c LEFT JOIN branches b ON b.id=c.branch_id WHERE c.id=?', [req.params.id]);
       if (!c) return res.redirect('/admin/classes');
       const cur = currentMonth();
-      const students = await db.query(`SELECT s.*, (SELECT p.status FROM payments p WHERE p.student_id=s.id AND p.class_id=s.class_id AND p.month=? AND (p.status='approved' OR (p.status='pending' AND p.method<>'online')) ORDER BY p.status='approved' DESC LIMIT 1) cur_status
-        FROM students s WHERE s.class_id=? ORDER BY s.student_id`, [cur, c.id]);
+      const students = await db.query(`SELECT s.*, (SELECT p.status FROM payments p WHERE p.student_id=s.id AND p.class_id=s.class_id AND p.month=? AND (p.status='approved' OR (p.status='pending' AND p.method<>'online')) ORDER BY p.status='approved' DESC LIMIT 1) cur_status, (SELECT 1 FROM absent_months am WHERE am.student_id=s.id AND am.month=? LIMIT 1) cur_absent
+        FROM students s WHERE s.class_id=? ORDER BY s.student_id`, [cur, cur, c.id]);
       // students who can be assigned: same type/branch, without class
       const candidates = await db.query(`SELECT id, student_id, name FROM students WHERE status='active' AND class_id IS NULL AND class_type=? ${c.class_type === 'physical' ? 'AND branch_id=' + Number(c.branch_id) : ''} ORDER BY student_id LIMIT 500`, [c.class_type]);
       const scheduled = await db.query(`SELECT u.*, s.student_id sid, s.name, t.name to_name FROM class_upgrades u JOIN students s ON s.id=u.student_id JOIN classes t ON t.id=u.to_class WHERE u.from_class=? AND u.status='scheduled' ORDER BY u.effective_date, s.student_id`, [c.id]);

@@ -94,7 +94,8 @@ module.exports = (router, can) => {
                 UNION ALL SELECT h.student_id, h.class_id, 1 FROM student_class_history h WHERE h.start_month<=? AND h.end_month>=?) e
           JOIN students s ON s.id=e.sid JOIN classes c ON c.id=e.cid LEFT JOIN branches b ON b.id=s.branch_id
           WHERE ${w.join(' AND ')} ${bw} ORDER BY c.name, s.student_id`, [f.month, f.month, f.month, f.month, ...p]);
-        const list = rows.filter(r => r.pstatus !== 'approved' && !(Number(r.monthly_fee) <= 0));
+        const absSet = new Set((await db.query('SELECT student_id FROM absent_months WHERE month=?', [f.month])).map(a => a.student_id));
+        const list = rows.filter(r => r.pstatus !== 'approved' && !(Number(r.monthly_fee) <= 0) && !(!r.past && absSet.has(r.id)));
         const cc = req.user.perms.includes('students.contact');
         if (f.csv) return csv(res, `pending_${f.month}`, ['Student ID', 'Name', 'Mobile', 'Parent mobile', 'Class', 'Branch', 'Shareable', 'Fee', 'Status'],
           list.map(r => [r.student_id, r.name, cc ? displayMobile(r.mobile) : '', cc ? displayMobile(r.parent_mobile) : '', r.class_name, r.branch_name || 'Online', r.shareable ? 'Yes' : 'No', r.monthly_fee, r.pstatus || 'unpaid']));

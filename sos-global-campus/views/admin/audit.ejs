@@ -1,0 +1,15 @@
+<%- include('../partials/admin-top') %>
+<div class="flash info mb"><i data-lucide="info"></i><div>Every deletion and important action is kept here with who did it and a copy of the removed data. Entries cannot be edited or deleted.</div></div>
+<form class="filters mb" method="get">
+  <select name="entity" onchange="this.form.submit()"><option value="">All items</option><% ['message','student','payment','class','user'].forEach(e => { %><option value="<%= e %>" <%= f.entity===e?'selected':'' %>><%= e %></option><% }) %></select>
+  <select name="action" onchange="this.form.submit()"><option value="">All actions</option><% ['delete','approve','reject','absent','absent-removed'].forEach(e => { %><option value="<%= e %>" <%= f.action===e?'selected':'' %>><%= e %></option><% }) %></select>
+  <input type="search" name="q" value="<%= f.q || '' %>" placeholder="Search who / what"><button class="btn soft">Search</button>
+</form>
+<% if (open) { %><div class="card mb"><div class="card-h"><h3>#<%= open.id %> · <%= open.summary %></h3><a class="btn ghost sm" href="/admin/audit">Close</a></div>
+  <div class="small muted">By <b><%= open.user_name || '—' %></b> · <%= h.fmtDateTime(open.created_at) %> · IP <%= open.ip || '—' %></div>
+  <% if (pretty) { %><pre style="white-space:pre-wrap;word-break:break-word;background:var(--surface-2);padding:12px;border-radius:10px;font-size:12px;max-height:420px;overflow:auto;margin-top:10px"><%= pretty %></pre><% } else { %><div class="small muted mt-s">No data copy for this entry.</div><% } %></div><% } %>
+<div class="card"><div class="table-wrap cards"><table class="t"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>What</th><th></th></tr></thead><tbody>
+<% rows.forEach(r => { %><tr><td data-label="When"><%= h.fmtDateTime(r.created_at) %></td><td data-label="Who"><b><%= r.user_name || '—' %></b></td><td data-label="Action"><span class="badge <%= r.action==='delete'?'bad':'' %>"><%= r.action %></span></td><td data-label="Item"><%= r.entity %></td><td data-label="What"><%= r.summary %></td><td><% if (r.has_data) { %><a class="btn ghost sm" href="?open=<%= r.id %>">View data</a><% } %></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td colspan="6"><div class="empty">Nothing logged yet</div></td></tr><% } %>
+</tbody></table></div></div>
+<%- include('../partials/admin-bottom') %>

@@ -115,11 +115,12 @@ function enrollmentItems(e, cls, pays, today, cur) {
   // months from the start month up to the end month (never future months)
   for (const m of start <= end ? monthRange(start, end) : []) {
     const p = find('monthly', m);
-    const status = !p && monthBase <= 0 ? 'free' : st(p);
+    const isAbs = !p && e.absent && e.absent.has(m);
+    const status = isAbs ? 'absent' : !p && monthBase <= 0 ? 'free' : st(p);
     const dueDate = monthDue(m);
     const grace = status === 'unpaid' && today <= dueDate;
     const amount = p && status !== 'unpaid' && p.method !== 'waived' && Number(p.amount) > 0 ? Number(p.amount) : monthBase;
-    items.push({ key: k(m), type: 'monthly', month: m, label: lbl(monthLabel(m)), amount, status, payment: p, dueDate, grace, overdue: status === 'unpaid' && !grace, open: entryOk && (settled(status) || grace) });
+    items.push({ key: k(m), type: 'monthly', month: m, label: lbl(monthLabel(m)), amount, status, payment: p, dueDate, grace, overdue: status === 'unpaid' && !grace, open: entryOk && !isAbs && (settled(status) || grace) });
   }
   for (const it of items) { it.classId = cls.id; it.className = cls.name; it.past = !!e.prefix; }
   return { items, admissionOk, courseOk: entryOk };
@@ -138,12 +139,14 @@ async function ledger(student) {
   const today = todayLK();
   const items = [];
   // earlier classes
+  const absRows = student.id ? await db.query('SELECT class_id, month FROM absent_months WHERE student_id=?', [student.id]) : [];
+  const absFor = (cid) => new Set(absRows.filter(a => !a.class_id || a.class_id === cid).map(a => a.month));
   const hist = student.id ? await db.query('SELECT * FROM student_class_history WHERE student_id=? ORDER BY start_month, id', [student.id]) : [];
   for (const h of hist) {
     const hc = await db.one('SELECT * FROM classes WHERE id=?', [h.class_id]);
     if (!hc) continue;
     const hp = await db.query(`SELECT * FROM payments WHERE student_id=? AND class_id=? AND (status='approved' OR (status='pending' AND method<>'online')) ORDER BY id DESC`, [student.id, hc.id]);
-    const r = enrollmentItems({ start: h.start_month, joined: h.joined ? String(h.joined).slice(0, 10) : null, end: h.end_month, exempt: !!h.admission_exempt, courseExempt: !!h.course_exempt, prefix: `h${h.id}:`, labelPrefix: `${hc.name} · ` }, hc, hp, today, cur);
+    const r = enrollmentItems({ start: h.start_month, joined: h.joined ? String(h.joined).slice(0, 10) : null, end: h.end_month, exempt: !!h.admission_exempt, courseExempt: !!h.course_exempt, absent: absFor(hc.id), prefix: `h${h.id}:`, labelPrefix: `${hc.name} · ` }, hc, hp, today, cur);
     // only what is still owed (or waiting for approval) from an old class is shown
     // never in the old class for a full month (moved straight away) -> its entry fees are not owed
     const noMonths = h.start_month > h.end_month;
@@ -154,7 +157,7 @@ async function ledger(student) {
   if (cls) {
     const pays = await db.query(`SELECT * FROM payments WHERE student_id=? AND class_id=? AND (status='approved' OR (status='pending' AND method<>'online')) ORDER BY id DESC`, [student.id, cls.id]);
     const start = student.class_start || cur;
-    cr = enrollmentItems({ feeType: student.fee_type, feeCustom: student.fee_custom, start, joined: student.class_joined ? String(student.class_joined).slice(0, 10) : `${start}-01`, exempt: Number(student.admission_exempt_class) === cls.id, courseExempt: Number(student.course_exempt_class) === cls.id }, cls, pays, today, cur);
+    cr = enrollmentItems({ absent: absFor(cls.id), feeType: student.fee_type, feeCustom: student.fee_custom, start, joined: student.class_joined ? String(student.class_joined).slice(0, 10) : `${start}-01`, exempt: Number(student.admission_exempt_class) === cls.id, courseExempt: Number(student.course_exempt_class) === cls.id }, cls, pays, today, cur);
     items.push(...cr.items);
   }
   if (!items.length && !cls) return empty;

@@ -31,9 +31,9 @@
       <div class="ledger">
       <% led.items.slice().reverse().forEach(i => { %>
         <div class="it <%= i.status %> <%= led.payable && led.payable.key === i.key ? 'next' : '' %>">
-          <span class="ic"><i data-lucide="<%= i.status==='paid'||i.status==='waived'||i.status==='free' ? 'check' : i.status==='pending' ? 'hourglass' : 'circle-dollar-sign' %>"></i></span>
-          <div class="b"><b><%= i.label %></b><span class="small muted"><%= i.status==='paid' && i.payment ? 'Receipt ' + i.payment.receipt_no : i.status==='waived' ? 'Cleared by office' : i.status==='free' ? 'Free card — nothing to pay' : i.status==='pending' ? 'Waiting for approval' : (i.overdue ? 'Overdue since ' + h.fmtDate(i.dueDate) + ' · locked' : 'Pay by ' + h.fmtDate(i.dueDate) + ' · class open') %></span></div>
-          <div style="text-align:right"><div class="amt"><%= i.status === 'free' ? 'Free' : 'LKR ' + h.money(i.amount) %></div><span class="badge <%= i.overdue ? 'overdue' : i.grace ? 'warn' : i.status %>"><%= i.overdue ? 'overdue' : i.grace ? 'due soon' : i.status === 'waived' ? 'cleared' : i.status %></span></div>
+          <span class="ic"><i data-lucide="<%= i.status==='paid'||i.status==='waived'||i.status==='free' ? 'check' : i.status==='absent' ? 'user-x' : i.status==='pending' ? 'hourglass' : 'circle-dollar-sign' %>"></i></span>
+          <div class="b"><b><%= i.label %></b><span class="small muted"><%= i.status==='paid' && i.payment ? 'Receipt ' + i.payment.receipt_no : i.status==='waived' ? 'Cleared by office' : i.status==='free' ? 'Free card — nothing to pay' : i.status==='absent' ? 'Marked absent — no fee, continue next month' : i.status==='pending' ? 'Waiting for approval' : (i.overdue ? 'Overdue since ' + h.fmtDate(i.dueDate) + ' · locked' : 'Pay by ' + h.fmtDate(i.dueDate) + ' · class open') %></span></div>
+          <div style="text-align:right"><div class="amt"><%= i.status === 'free' ? 'Free' : i.status === 'absent' ? '—' : 'LKR ' + h.money(i.amount) %></div><span class="badge <%= i.overdue ? 'overdue' : i.grace ? 'warn' : i.status %>"><%= i.overdue ? 'overdue' : i.grace ? 'due soon' : i.status === 'waived' ? 'cleared' : i.status === 'absent' ? 'absent' : i.status %></span></div>
         </div>
       <% }) %>
       </div>

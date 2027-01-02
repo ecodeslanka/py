@@ -8,10 +8,10 @@ const router = express.Router();
 function visibleWhere(req) {
   if (req.student) {
     const s = req.student;
-    return [`(n.audience='all' OR (n.audience=? ) OR (n.audience='branch' AND n.target_id=?) OR (n.audience='class' AND n.target_id=?) OR (n.audience='student' AND n.target_id=?))
+    return [`n.deleted_at IS NULL AND (n.audience='all' OR (n.audience=? ) OR (n.audience='branch' AND n.target_id=?) OR (n.audience='class' AND n.target_id=?) OR (n.audience='student' AND n.target_id=?))
       AND n.created_at >= DATE_SUB(?, INTERVAL 7 DAY)`, [s.class_type, s.branch_id || 0, s.class_id || 0, s.id, s.created_at], 'student', s.id];
   }
-  if (req.user) return ["n.audience='staff'", [], 'user', req.user.id];
+  if (req.user) return ["n.deleted_at IS NULL AND n.audience='staff'", [], 'user', req.user.id];
   return null;
 }
 

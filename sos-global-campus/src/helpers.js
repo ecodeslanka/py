@@ -8,6 +8,9 @@ const PERMISSIONS = {
   'classes.manage': 'Manage classes & assign students',
   'content.manage': 'Manage class content (Zoom, documents, recordings)',
   'students.fee': 'Set a student\'s fee: full / half card / free card / custom amount',
+  'students.absent': 'Mark a student absent for a month (fee skipped, pay the next month)',
+  'notifications.approve': 'Approve & send staff notifications, delete sent messages (logged)',
+  'audit.view': 'View the activity / deletion log',
   'privacy.manage': 'Privacy & data: handle data requests, breach register, consent records',
   'stats.view': 'See student counts, fee totals & charts (dashboard and class lists)',
   'assignments.manage': 'Create assignments & review / mark submissions',
@@ -32,7 +35,7 @@ const PERMISSIONS = {
 
 const DEFAULT_ROLES = [
   { name: 'Super Admin', is_system: 1, permissions: Object.keys(PERMISSIONS) },
-  { name: 'Branch Manager', is_system: 0, permissions: ['dashboard.view', 'students.view', 'students.manage', 'students.contact', 'students.fee', 'privacy.manage', 'stats.view', 'assignments.manage', 'assignments.view_all', 'classes.manage', 'content.manage', 'classes.zoom', 'updates.manage', 'updates.view_all', 'payments.view', 'payments.approve', 'payments.collect', 'attendance.mark', 'attendance.manage', 'notifications.send', 'reports.view', 'exams.manage'] },
+  { name: 'Branch Manager', is_system: 0, permissions: ['dashboard.view', 'students.view', 'students.manage', 'students.contact', 'students.fee', 'students.absent', 'privacy.manage', 'stats.view', 'assignments.manage', 'assignments.view_all', 'classes.manage', 'content.manage', 'classes.zoom', 'updates.manage', 'updates.view_all', 'payments.view', 'payments.approve', 'payments.collect', 'attendance.mark', 'attendance.manage', 'notifications.send', 'reports.view', 'exams.manage'] },
   { name: 'Cashier', is_system: 0, permissions: ['dashboard.view', 'students.view', 'payments.view', 'payments.collect', 'attendance.mark'] },
   { name: 'Accountant', is_system: 0, permissions: ['dashboard.view', 'stats.view', 'students.view', 'payments.view', 'payments.approve', 'reports.view'] },
   { name: 'Teacher', is_system: 0, permissions: ['dashboard.view', 'students.view', 'content.manage', 'classes.zoom', 'updates.manage', 'assignments.manage', 'attendance.mark', 'notifications.send', 'exams.manage'] },

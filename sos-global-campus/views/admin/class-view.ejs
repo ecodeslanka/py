@@ -30,7 +30,7 @@
 <% students.forEach(s => { %><tr>
   <td class="lead"><a href="/admin/students/<%= s.id %>" class="who" style="color:inherit"><span class="avatar sm"><% if (s.photo) { %><img src="<%= s.photo %>"><% } else { %><%= h.initials(s.name) %><% } %></span><span><b><%= s.name %></b><span class="small muted"><%= s.student_id %></span></span></a></td>
   <% if (canContact) { %><td data-label="Mobile">0<%= s.mobile %></td><% } %><td data-label="Joined"><%= s.class_joined ? h.fmtDate(s.class_joined) : h.monthLabel(s.class_start, true) %></td>
-  <td data-label="Status"><span class="badge <%= s.cur_status === 'approved' ? 'paid' : s.cur_status || 'unpaid' %>"><%= s.cur_status === 'approved' ? 'paid' : s.cur_status || 'unpaid' %></span></td>
+  <td data-label="Status"><% const stx = s.cur_absent ? 'absent' : s.cur_status === 'approved' ? 'paid' : s.cur_status || 'unpaid'; %><span class="badge <%= stx %>"><%= stx %></span></td>
   <td class="acts"><% if (perms.includes('classes.manage')) { %><form method="post" action="/admin/classes/<%= c.id %>/unassign/<%= s.id %>" data-confirm="Remove <%= s.name %> from this class?"><button class="btn ghost sm"><i data-lucide="user-minus"></i></button></form><% } %></td>
 </tr><% }) %>
 </tbody></table></div>

@@ -59,6 +59,7 @@ module.exports = (router, can) => {
 
   router.post('/users/:id/delete', can('users.manage'), async (req, res) => {
     if (Number(req.params.id) === req.user.id) { req.flash('error', 'You cannot delete yourself'); return res.redirect('/admin/users'); }
+    await require('../../services/audit').log(req, 'delete', 'user', req.params.id, 'Removed staff user #' + req.params.id, null);
     await db.query('UPDATE users SET active=0, username=CONCAT(username, \'_del\', id) WHERE id=?', [req.params.id]);
     req.flash('success', 'User removed');
     res.redirect('/admin/users');

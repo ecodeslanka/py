@@ -14,7 +14,7 @@
       <div class="grid g2 mt" style="gap:10px">
         <div class="glass"><small style="opacity:.8">My class</small><div style="font-weight:700"><%= st.class_name || 'Not selected' %></div></div>
         <div class="glass"><small style="opacity:.8"><%= h.monthLabel(cur) %></small><div style="font-weight:700">
-          <% if (!st.class_id) { %>—<% } else if (curItem && (curItem.status==='paid'||curItem.status==='waived'||curItem.status==='free')) { %>✔ Paid · <%= attCount %> class<%= attCount == 1 ? '' : 'es' %> attended<% } else if (curItem && curItem.status==='pending') { %>⏳ Payment pending approval<% } else if (curItem && curItem.grace) { %>Open · pay by <%= h.fmtDate(curItem.dueDate) %><% } else { %>🔒 Locked · fee overdue<% } %>
+          <% if (!st.class_id) { %>—<% } else if (curItem && (curItem.status==='paid'||curItem.status==='waived'||curItem.status==='free')) { %>✔ Paid · <%= attCount %> class<%= attCount == 1 ? '' : 'es' %> attended<% } else if (curItem && curItem.status==='absent') { %>Marked absent · no fee this month<% } else if (curItem && curItem.status==='pending') { %>⏳ Payment pending approval<% } else if (curItem && curItem.grace) { %>Open · pay by <%= h.fmtDate(curItem.dueDate) %><% } else { %>🔒 Locked · fee overdue<% } %>
         </div></div>
       </div>
     </section>

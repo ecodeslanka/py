@@ -10,7 +10,7 @@
 <h3>Months</h3>
 <div class="months">
 <% months.forEach(m => { const open = led.access.has(m.month);
-     const tag = m.status === 'paid' ? ['paid','Paid'] : m.status === 'waived' ? ['waived','Cleared'] : m.status === 'free' ? ['paid','Free card'] : m.status === 'pending' ? ['pending','Approval pending'] : m.grace ? ['warn','Pay by ' + h.fmtDate(m.dueDate).slice(0,6)] : ['overdue','Locked · unpaid']; %>
+     const tag = m.status === 'paid' ? ['paid','Paid'] : m.status === 'waived' ? ['waived','Cleared'] : m.status === 'free' ? ['paid','Free card'] : m.status === 'absent' ? ['absent','Absent · no fee'] : m.status === 'pending' ? ['pending','Approval pending'] : m.grace ? ['warn','Pay by ' + h.fmtDate(m.dueDate).slice(0,6)] : ['overdue','Locked · unpaid']; %>
   <a href="/portal/class/<%= m.month %>" class="mtile <%= open ? '' : 'locked' %> <%= m.month === h.currentMonth() ? 'cur' : '' %>">
     <div class="row between"><span class="m"><%= h.monthLabel(m.month, true) %></span><i data-lucide="<%= open ? 'unlock' : 'lock' %>" style="color:<%= open ? 'var(--ok)' : 'var(--muted)' %>"></i></div>
     <span class="badge <%= tag[0] %>" style="text-transform:none"><%= tag[1] %></span>
