@@ -151,6 +151,7 @@
       if (t && hit) d.open = true;
     });
     document.querySelector('.man-toc').style.display = t ? 'none' : '';
+    $$('.man-part').forEach(h => h.style.display = t ? 'none' : '');
   });
   $$('.man-toc a').forEach(a => a.addEventListener('click', () => { const d = document.querySelector(a.getAttribute('href')); if (d) d.open = true; }));
 })();

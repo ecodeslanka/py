@@ -514,6 +514,15 @@ html:not([data-lang="en"]) body [lang="en"], html[data-lang="en"] body [lang="si
 .man-sec .tip { background: var(--blue-soft); color: var(--blue); padding: 10px 12px; border-radius: 10px; }
 .man-sec code { background: var(--grey-soft); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
 .man-sec { scroll-margin-top: 80px; }
+.man-sec h4 { font-size: 14.5px; margin: 12px 0 6px; }
+.man-part { margin: 18px 4px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 700; }
+.man-figs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; align-items: flex-start; }
+.man-fig { margin: 0; flex: 1 1 100%; }
+.man-fig.phone { flex: 0 0 auto; width: 200px; }
+.man-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow); background: #fff; }
+.man-fig.phone img { border-radius: 18px; }
+.man-fig figcaption { font-size: 12.5px; color: var(--ink-3); margin-top: 5px; text-align: center; }
+@media (max-width: 560px) { .man-fig.phone { width: calc(50% - 6px); } }
 body.public-man .topbar .icon-btn { display: inline-grid; }
 @media (min-width: 1024px) { body.public-man .topbar { padding-left: 28px; } }
 

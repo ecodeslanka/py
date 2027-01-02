@@ -77,6 +77,11 @@ Works on normal shared hosting (one database, no extra privileges beyond creatin
 `/manual` (menu → *User Manual / උපදෙස්*, and a link on the sign-in page). Opens in **Sinhala by default**;
 tap *English* to switch — the choice is remembered on the device. Has a table of contents and search.
 Staff see only the parts they can use; the super admin also sees the Super Admin guide.
+Every section has screenshots from the demo shop (`assets/manual/*.webp`).
+
+The text lives in one place, `app/manual_data.php`, and is used by both the in-app manual and the printed
+**PDF manual** `docs/AC-Shop-User-Manual.pdf` (A4, Sinhala and English side by side, with screenshots). The in-app
+manual shows a *PDF manual* download button when that file is on the server.
 
 Powered by **ECODES IT SOLUTIONS** — https://ecodes.lk
 
